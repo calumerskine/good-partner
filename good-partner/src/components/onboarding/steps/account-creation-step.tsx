@@ -2,7 +2,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { Spacing } from '@/constants/theme'
 import type { StepScreenProps } from '../step-types'
-import type { AccountCreationStep } from '@/utils/sanity/types/onboarding'
 
 export function AccountCreationStepScreen({
   step,
@@ -10,7 +9,8 @@ export function AccountCreationStepScreen({
   onBack,
   isFirst,
 }: StepScreenProps) {
-  const s = step as AccountCreationStep
+  if (step._type !== 'accountCreationStep') return null
+  const s = step
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"

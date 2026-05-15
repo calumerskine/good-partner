@@ -18,6 +18,10 @@ export function NumberInput({ value, onChange }: Props) {
       keyboardType="numeric"
       value={value !== undefined ? String(value) : ''}
       onChangeText={(text) => {
+        if (text === '') {
+          onChange(undefined as any)
+          return
+        }
         const num = parseInt(text, 10)
         if (!isNaN(num)) onChange(num)
       }}

@@ -2,7 +2,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { Spacing } from '@/constants/theme'
 import type { StepScreenProps } from '../step-types'
-import type { CommitmentContractStep } from '@/utils/sanity/types/onboarding'
 
 export function CommitmentContractStepScreen({
   step,
@@ -10,7 +9,8 @@ export function CommitmentContractStepScreen({
   onBack,
   isFirst,
 }: StepScreenProps) {
-  const s = step as CommitmentContractStep
+  if (step._type !== 'commitmentContractStep') return null
+  const s = step
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"

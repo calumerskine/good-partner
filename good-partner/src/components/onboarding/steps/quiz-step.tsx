@@ -5,7 +5,7 @@ import { SelectOneInput } from '../inputs/select-one-input'
 import { SelectManyInput } from '../inputs/select-many-input'
 import { NumberInput } from '../inputs/number-input'
 import type { StepScreenProps } from '../step-types'
-import type { OnboardingQuestion, QuizStep } from '@/utils/sanity/types/onboarding'
+import type { OnboardingQuestion } from '@/utils/sanity/types/onboarding'
 
 function renderQuestion(
   question: OnboardingQuestion,
@@ -42,7 +42,8 @@ export function QuizStepScreen({
   onBack,
   isFirst,
 }: StepScreenProps) {
-  const quizStep = step as QuizStep
+  if (step._type !== 'quizStep') return null
+  const quizStep = step
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"

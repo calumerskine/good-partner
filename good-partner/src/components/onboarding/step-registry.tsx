@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { Spacing } from '@/constants/theme'
 import type { StepScreenProps } from './step-types'
+import type { OnboardingStep } from '@/utils/sanity/types/onboarding'
 import { QuizStepScreen } from './steps/quiz-step'
 import { AccountCreationStepScreen } from './steps/account-creation-step'
 import { SpiderGraphStepScreen } from './steps/spider-graph-step'
@@ -37,7 +38,7 @@ const styles = StyleSheet.create({
   button: { padding: Spacing.two },
 })
 
-const STEP_REGISTRY: Record<string, ComponentType<StepScreenProps>> = {
+const STEP_REGISTRY: Record<OnboardingStep['_type'], ComponentType<StepScreenProps>> = {
   quizStep: QuizStepScreen,
   accountCreationStep: AccountCreationStepScreen,
   spiderGraphStep: SpiderGraphStepScreen,
@@ -48,5 +49,5 @@ const STEP_REGISTRY: Record<string, ComponentType<StepScreenProps>> = {
 }
 
 export function getStepComponent(type: string): ComponentType<StepScreenProps> {
-  return STEP_REGISTRY[type] ?? PlaceholderStepScreen
+  return STEP_REGISTRY[type as OnboardingStep['_type']] ?? PlaceholderStepScreen
 }

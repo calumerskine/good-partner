@@ -2,7 +2,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { Spacing } from '@/constants/theme'
 import type { StepScreenProps } from '../step-types'
-import type { SpiderGraphStep } from '@/utils/sanity/types/onboarding'
 
 export function SpiderGraphStepScreen({
   step,
@@ -10,7 +9,8 @@ export function SpiderGraphStepScreen({
   onBack,
   isFirst,
 }: StepScreenProps) {
-  const s = step as SpiderGraphStep
+  if (step._type !== 'spiderGraphStep') return null
+  const s = step
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"

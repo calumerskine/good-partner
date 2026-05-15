@@ -2,7 +2,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { Spacing } from '@/constants/theme'
 import type { StepScreenProps } from '../step-types'
-import type { ProgramDisplayStep } from '@/utils/sanity/types/onboarding'
 
 export function ProgramDisplayStepScreen({
   step,
@@ -10,7 +9,8 @@ export function ProgramDisplayStepScreen({
   onBack,
   isFirst,
 }: StepScreenProps) {
-  const s = step as ProgramDisplayStep
+  if (step._type !== 'programDisplayStep') return null
+  const s = step
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"

@@ -2,7 +2,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { Spacing } from '@/constants/theme'
 import type { StepScreenProps } from '../step-types'
-import type { PaywallStep } from '@/utils/sanity/types/onboarding'
 
 export function PaywallStepScreen({
   step,
@@ -10,7 +9,8 @@ export function PaywallStepScreen({
   onBack,
   isFirst,
 }: StepScreenProps) {
-  const s = step as PaywallStep
+  if (step._type !== 'paywallStep') return null
+  const s = step
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
