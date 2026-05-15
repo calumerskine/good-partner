@@ -1,16 +1,24 @@
-export const onboardingFlowsQuery = /* groq */ `
-  *[_type == "onboardingFlow"] {
+export const onboardingFlowQuery = /* groq */ `
+  *[_type == "onboardingFlow"][0] {
     _id,
     title,
     steps[] {
+      _type,
       _key,
-      key,
       title,
-      type,
-      options[] {
-        value,
-        label
-      }
+      subtitle,
+      questions[] {
+        _key,
+        key,
+        title,
+        type,
+        options[] { value, label }
+      },
+      dimensions[] { key, label },
+      testimonials[] { quote, author },
+      body,
+      ctaLabel,
+      features
     }
   }
-`;
+`

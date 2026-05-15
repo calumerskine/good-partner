@@ -1,10 +1,6 @@
-import { useQuery } from 'react-query';
+import { useQuery } from 'react-query'
+import { fetchOnboardingFlow, onboardingFlowQueryKey } from '@/utils/sanity/api/onboarding-steps'
 
-import {
-  fetchOnboardingFlows,
-  onboardingFlowsQueryKey,
-} from '@/utils/sanity/api/onboarding-steps';
-
-export function useOnboardingFlows() {
-  return useQuery(onboardingFlowsQueryKey, fetchOnboardingFlows);
+export function useOnboardingFlow() {
+  return useQuery(onboardingFlowQueryKey, fetchOnboardingFlow)
 }

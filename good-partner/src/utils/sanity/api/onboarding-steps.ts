@@ -1,9 +1,9 @@
-import { client } from '@/utils/sanity/client';
-import { onboardingFlowsQuery } from '@/utils/sanity/queries/onboarding';
-import type { OnboardingFlow } from '@/utils/sanity/types/onboarding';
+import { client } from '@/utils/sanity/client'
+import { onboardingFlowQuery } from '@/utils/sanity/queries/onboarding'
+import type { OnboardingFlow } from '@/utils/sanity/types/onboarding'
 
-export const onboardingFlowsQueryKey = ['onboarding-flows'] as const;
+export const onboardingFlowQueryKey = ['onboarding-flow'] as const
 
-export async function fetchOnboardingFlows(): Promise<OnboardingFlow[]> {
-  return client.fetch<OnboardingFlow[]>(onboardingFlowsQuery);
+export async function fetchOnboardingFlow(): Promise<OnboardingFlow | null> {
+  return client.fetch<OnboardingFlow | null>(onboardingFlowQuery)
 }
