@@ -5,6 +5,7 @@ import { Spacing } from '@/constants/theme'
 import type { StepScreenProps } from './step-types'
 import type { OnboardingStep } from '@/utils/sanity/types/onboarding'
 import { QuizStepScreen } from './steps/quiz-step'
+import { DimensionsStepScreen } from './steps/dimensions-step'
 import { AccountCreationStepScreen } from './steps/account-creation-step'
 import { SpiderGraphStepScreen } from './steps/spider-graph-step'
 import { ProgramGenerationStepScreen } from './steps/program-generation-step'
@@ -40,6 +41,7 @@ const styles = StyleSheet.create({
 
 const STEP_REGISTRY: Record<OnboardingStep['_type'], ComponentType<StepScreenProps>> = {
   quizStep: QuizStepScreen,
+  dimensionsStep: DimensionsStepScreen,
   accountCreationStep: AccountCreationStepScreen,
   spiderGraphStep: SpiderGraphStepScreen,
   programGenerationStep: ProgramGenerationStepScreen,

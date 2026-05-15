@@ -6,6 +6,7 @@ import { Spacing } from '@/constants/theme'
 import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { getStepComponent } from './step-registry'
 import { useTheme } from '@/hooks/use-theme'
+import type { AppDimension } from '@/utils/sanity/types/app-config'
 import type { OnboardingStep } from '@/utils/sanity/types/onboarding'
 
 function flattenSteps(steps: OnboardingStep[]): OnboardingStep[] {
@@ -18,7 +19,11 @@ function flattenSteps(steps: OnboardingStep[]): OnboardingStep[] {
   })
 }
 
-export function Wizard() {
+type WizardProps = {
+  dimensions: AppDimension[]
+}
+
+export function Wizard({ dimensions }: WizardProps) {
   const { data: flow, isLoading, isError, error } = useOnboardingFlow()
   const [currentStep, setCurrentStep] = useState(0)
   const [answers, setAnswers] = useState<Record<string, any>>({})
@@ -70,6 +75,7 @@ export function Wizard() {
   return (
     <StepComponent
       step={step}
+      dimensions={dimensions}
       answers={answers}
       onAnswer={handleAnswer}
       onNext={() => setCurrentStep((s) => s + 1)}

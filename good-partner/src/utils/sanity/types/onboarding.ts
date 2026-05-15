@@ -21,6 +21,13 @@ export type QuizStep = {
   questions: OnboardingQuestion[]
 }
 
+export type DimensionsStep = {
+  _type: 'dimensionsStep'
+  _key: string
+  title: string
+  subtitle?: string
+}
+
 export type AccountCreationStep = {
   _type: 'accountCreationStep'
   _key: string
@@ -69,6 +76,7 @@ export type PaywallStep = {
 
 export type OnboardingStep =
   | QuizStep
+  | DimensionsStep
   | AccountCreationStep
   | SpiderGraphStep
   | ProgramGenerationStep
