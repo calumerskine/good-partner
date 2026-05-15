@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/use-theme'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
 import { useEffect } from 'react'
+import { Collapsible } from '@/components/ui/collapsible'
 
 function generateDimensionScores(dimensions: AppDimension[]): Record<string, number> {
   return Object.fromEntries(
@@ -50,15 +51,12 @@ export function DimensionsStepScreen({
         <ThemedText type="default">{dimensionsStep.subtitle}</ThemedText>
         {dimensions.map((dimension) => (
           <View key={dimension.id} style={styles.question}>
-            <ThemedText type="default">{dimension.name}</ThemedText>
             {dimension.description ? (
-              <ThemedText themeColor="textSecondary">{dimension.description}</ThemedText>
+              <Collapsible title={`${dimension.name}: ${answers.dimensions?.[dimension.id] ?? ''}`}>
+              <ThemedText type="small" themeColor="textSecondary">{dimension.description}</ThemedText>
+              </Collapsible>
             ) : null}
-            {answers.dimensions?.[dimension.id] != null ? (
-              <ThemedText themeColor="textSecondary">
-                {answers.dimensions[dimension.id]}
-              </ThemedText>
-            ) : null}
+            
           </View>
         ))}
         
