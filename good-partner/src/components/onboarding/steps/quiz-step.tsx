@@ -1,11 +1,13 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
-import { Spacing } from '@/constants/theme'
+import { BottomTabInset, Spacing } from '@/constants/theme'
 import { SelectOneInput } from '../inputs/select-one-input'
 import { SelectManyInput } from '../inputs/select-many-input'
 import { NumberInput } from '../inputs/number-input'
 import type { StepScreenProps } from '../step-types'
 import type { OnboardingQuestion } from '@/utils/sanity/types/onboarding'
+import { useTheme } from '@/hooks/use-theme'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 function renderQuestion(
   question: OnboardingQuestion,
@@ -44,19 +46,23 @@ export function QuizStepScreen({
 }: StepScreenProps) {
   if (step._type !== 'quizStep') return null
   const quizStep = step
+  const theme = useTheme();
+  const safeAreaInsets = useSafeAreaInsets();
+  const insets = {
+    ...safeAreaInsets,
+    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
+  };
   return (
     <ScrollView
+    style={[styles.scrollView, { backgroundColor: theme.background }]}
       contentInsetAdjustmentBehavior="automatic"
+      contentInset={insets}
       contentContainerStyle={styles.container}
     >
-      <ThemedText type="subtitle">{quizStep.title}</ThemedText>
-      {quizStep.subtitle ? (
-        <ThemedText themeColor="textSecondary">{quizStep.subtitle}</ThemedText>
-      ) : null}
       <View style={styles.questions}>
         {(quizStep.questions ?? []).map((question) => (
           <View key={question._key ?? question.key} style={styles.question}>
-            <ThemedText type="smallBold">{question.title}</ThemedText>
+            <ThemedText type="subtitle">{question.title}</ThemedText>
             {renderQuestion(
               question,
               answers[question.key],
@@ -82,6 +88,7 @@ export function QuizStepScreen({
 }
 
 const styles = StyleSheet.create({
+  scrollView: { flex: 1 },
   container: { padding: Spacing.four, gap: Spacing.four },
   questions: { gap: Spacing.four },
   question: { gap: Spacing.two },

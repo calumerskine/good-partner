@@ -5,15 +5,28 @@ import { ThemedView } from '@/components/themed-view'
 import { Spacing } from '@/constants/theme'
 import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { getStepComponent } from './step-registry'
+import { useTheme } from '@/hooks/use-theme'
+import type { OnboardingStep } from '@/utils/sanity/types/onboarding'
+
+function flattenSteps(steps: OnboardingStep[]): OnboardingStep[] {
+  return steps.flatMap((step) => {
+    if (step._type !== 'quizStep') return [step]
+    return (step.questions ?? []).map((question) => ({
+      ...step,
+      questions: [question],
+    }))
+  })
+}
 
 export function Wizard() {
   const { data: flow, isLoading, isError, error } = useOnboardingFlow()
   const [currentStep, setCurrentStep] = useState(0)
   const [answers, setAnswers] = useState<Record<string, any>>({})
+  const theme = useTheme();
 
   if (isLoading) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.center}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.center, { backgroundColor: theme.background}]}>
         <ThemedText>Loading…</ThemedText>
       </ScrollView>
     )
@@ -21,7 +34,7 @@ export function Wizard() {
 
   if (isError || !flow) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.center}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.center, { backgroundColor: theme.background}]}>
         <ThemedText>
           {error instanceof Error ? error.message : 'Failed to load onboarding flow'}
         </ThemedText>
@@ -29,13 +42,13 @@ export function Wizard() {
     )
   }
 
-  const steps = flow.steps ?? []
+  const steps = flattenSteps(flow.steps ?? [])
 
   if (currentStep >= steps.length) {
     return (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[styles.container, { backgroundColor: theme.background }]}
       >
         <ThemedText type="subtitle">All done!</ThemedText>
         <ThemedView type="backgroundElement" style={styles.jsonBlock}>

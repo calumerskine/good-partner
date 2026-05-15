@@ -34,7 +34,7 @@ export default function AppTabs() {
           src={require('@/assets/images/tabIcons/explore.png')}
           renderingMode="template"
         />
-      </NativeTabs.Trigger>
+    </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
