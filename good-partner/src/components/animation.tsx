@@ -24,7 +24,7 @@ export function FadeIn({ children, delay = 0, slide = true }: FadeInProps) {
   const style = useAnimatedStyle(() => ({
     opacity: progress.value,
     transform: slide
-      ? [{ translateY: (1 - progress.value) * Motion.slideDistance }]
+      ? [{ translateY: (1 - progress.value) * Motion.distance.base }]
       : [],
   }))
 
@@ -46,7 +46,7 @@ export function SlideUp({ children, delay = 0 }: SlideUpProps) {
 
   const style = useAnimatedStyle(() => ({
     opacity: progress.value,
-    transform: [{ translateY: (1 - progress.value) * Motion.slideDistanceLarge }],
+    transform: [{ translateY: (1 - progress.value) * Motion.distance.lg }],
   }))
 
   return <Animated.View style={style}>{children}</Animated.View>

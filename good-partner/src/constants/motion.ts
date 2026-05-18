@@ -1,14 +1,13 @@
+import { Easing } from 'react-native-reanimated'
+
 export const Motion = {
-  duration: {
-    fast: 150,
-    base: 250,
-    slow: 400,
+  duration: { fast: 150, base: 250, slow: 400, xslow: 600 },
+  easing: {
+    standard: Easing.out(Easing.cubic),
+    enter:    Easing.out(Easing.exp),
+    exit:     Easing.in(Easing.cubic),
   },
-  spring: {
-    damping: 20,
-    stiffness: 180,
-  },
-  stagger: 80,              // ms between FadeIn children
-  slideDistance: 12,        // px — upward slide distance on FadeIn entrance
-  slideDistanceLarge: 40,   // px — upward slide distance on SlideUp entrance
-} as const;
+  spring:   { damping: 20, stiffness: 180 },
+  stagger:  { tight: 50, base: 80, loose: 130 },
+  distance: { sm: 8, base: 12, lg: 40 },
+}

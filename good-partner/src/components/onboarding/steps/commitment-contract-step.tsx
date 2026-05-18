@@ -12,7 +12,7 @@ export function CommitmentContractStepScreen({ step, onNext, onBack, isFirst, is
       <FadeIn>
         <ThemedText type="subtitle">{s.title}</ThemedText>
       </FadeIn>
-      <FadeIn delay={Motion.stagger}>
+      <FadeIn delay={Motion.stagger.base}>
         <ThemedText themeColor="textSecondary">[Step type: commitmentContractStep]</ThemedText>
       </FadeIn>
     </ScreenShell>

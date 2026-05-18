@@ -58,7 +58,7 @@ export function QuizStepScreen({
           {question.title}
         </ThemedText>
       </FadeIn>
-      <FadeIn delay={Motion.stagger}>
+      <FadeIn delay={Motion.stagger.base}>
         {renderQuestion(question, answers[question.key], (v) =>
           onAnswer(question.key, v),
         )}

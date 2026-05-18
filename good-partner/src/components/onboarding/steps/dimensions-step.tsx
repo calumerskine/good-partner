@@ -46,12 +46,12 @@ export function DimensionsStepScreen({
         <ThemedText type="subtitle">{s.title}</ThemedText>
       </FadeIn>
       {s.subtitle ? (
-        <FadeIn delay={Motion.stagger}>
+        <FadeIn delay={Motion.stagger.base}>
           <ThemedText>{s.subtitle}</ThemedText>
         </FadeIn>
       ) : null}
       {dimensions.map((dimension, index) => (
-        <FadeIn key={dimension.id} delay={Motion.stagger * (index + 2)}>
+        <FadeIn key={dimension.id} delay={Motion.stagger.base * (index + 2)}>
           {dimension.description ? (
             <Collapsible
               title={`${dimension.name}: ${answers.dimensions?.[dimension.id] ?? ""}`}

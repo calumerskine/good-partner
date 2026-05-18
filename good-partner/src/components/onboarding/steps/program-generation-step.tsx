@@ -12,7 +12,7 @@ export function ProgramGenerationStepScreen({ step, onNext, onBack, isFirst, isL
       <FadeIn>
         <ThemedText type="subtitle">{s.title}</ThemedText>
       </FadeIn>
-      <FadeIn delay={Motion.stagger}>
+      <FadeIn delay={Motion.stagger.base}>
         <ThemedText themeColor="textSecondary">[Step type: programGenerationStep]</ThemedText>
       </FadeIn>
     </ScreenShell>

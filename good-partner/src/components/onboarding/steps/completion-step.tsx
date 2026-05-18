@@ -13,7 +13,7 @@ export function CompletionStepScreen({ step, onComplete, onBack, isFirst, isLast
         <ThemedText type="subtitle">{s.title}</ThemedText>
       </FadeIn>
       {s.subtitle ? (
-        <FadeIn delay={Motion.stagger}>
+        <FadeIn delay={Motion.stagger.base}>
           <ThemedText themeColor="textSecondary">{s.subtitle}</ThemedText>
         </FadeIn>
       ) : null}

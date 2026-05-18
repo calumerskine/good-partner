@@ -13,11 +13,11 @@ export function AccountCreationStepScreen({ step, onNext, onBack, isFirst, isLas
         <ThemedText type="subtitle">{s.title}</ThemedText>
       </FadeIn>
       {s.subtitle ? (
-        <FadeIn delay={Motion.stagger}>
+        <FadeIn delay={Motion.stagger.base}>
           <ThemedText themeColor="textSecondary">{s.subtitle}</ThemedText>
         </FadeIn>
       ) : null}
-      <FadeIn delay={Motion.stagger * 2}>
+      <FadeIn delay={Motion.stagger.base * 2}>
         <ThemedText themeColor="textSecondary">[Step type: accountCreationStep]</ThemedText>
       </FadeIn>
     </ScreenShell>

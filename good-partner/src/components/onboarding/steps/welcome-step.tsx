@@ -24,7 +24,7 @@ export function WelcomeStepScreen({
           {s.title}
         </ThemedText>
       </FadeIn>
-      <FadeIn delay={Motion.stagger}>
+      <FadeIn delay={Motion.stagger.base}>
         <ThemedText className="text-center">{s.subtitle}</ThemedText>
       </FadeIn>
     </ScreenShell>
