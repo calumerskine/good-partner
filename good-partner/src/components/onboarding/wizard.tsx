@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
+import { ScrollView, StyleSheet } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
-import { ThemedView } from '@/components/themed-view'
 import { Spacing } from '@/constants/theme'
 import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { useOnboardingState } from '@/hooks/use-onboarding-state'
@@ -11,7 +10,7 @@ import type { AppDimension } from '@/utils/sanity/types/app-config'
 import type { OnboardingStep } from '@/utils/sanity/types/onboarding'
 
 function flattenSteps(steps: OnboardingStep[]): OnboardingStep[] {
-  return steps.flatMap((step) => {
+  return steps.flatMap((step): OnboardingStep[] => {
     if (step._type !== 'quizStep') return [step]
     return (step.questions ?? []).map((question) => ({
       ...step,
@@ -78,22 +77,7 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
   }
 
   if (currentStep >= steps.length) {
-    return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.container, { backgroundColor: theme.background }]}
-      >
-        <ThemedText type="subtitle">All done!</ThemedText>
-        <ThemedView type="backgroundElement" style={styles.jsonBlock}>
-          <ThemedText type="code" selectable>
-            {JSON.stringify(answers, null, 2)}
-          </ThemedText>
-        </ThemedView>
-        <Pressable onPress={onComplete} style={styles.button}>
-          <Text style={styles.buttonText}>Get Started</Text>
-        </Pressable>
-      </ScrollView>
-    )
+    return null
   }
 
   const step = steps[currentStep]
@@ -128,6 +112,7 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
       onAnswer={handleAnswer}
       onNext={handleNext}
       onBack={handleBack}
+      onComplete={onComplete}
       isFirst={currentStep === 0}
       isLast={currentStep === steps.length - 1}
     />
@@ -136,22 +121,4 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
 
 const styles = StyleSheet.create({
   center: { flex: 1, padding: Spacing.four, alignItems: 'center', justifyContent: 'center' },
-  container: { padding: Spacing.four, gap: Spacing.four },
-  jsonBlock: {
-    padding: Spacing.three,
-    borderRadius: Spacing.two,
-    borderCurve: 'continuous',
-  },
-  button: {
-    marginTop: Spacing.four,
-    backgroundColor: '#000',
-    borderRadius: Spacing.two,
-    padding: Spacing.three,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
-  },
 })

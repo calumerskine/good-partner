@@ -12,6 +12,7 @@ import { ProgramGenerationStepScreen } from './steps/program-generation-step'
 import { ProgramDisplayStepScreen } from './steps/program-display-step'
 import { CommitmentContractStepScreen } from './steps/commitment-contract-step'
 import { PaywallStepScreen } from './steps/paywall-step'
+import { CompletionStepScreen } from './steps/completion-step'
 
 function PlaceholderStepScreen({ step, onNext, onBack, isFirst }: StepScreenProps) {
   return (
@@ -48,6 +49,7 @@ const STEP_REGISTRY: Record<OnboardingStep['_type'], ComponentType<StepScreenPro
   programDisplayStep: ProgramDisplayStepScreen,
   commitmentContractStep: CommitmentContractStepScreen,
   paywallStep: PaywallStepScreen,
+  completionStep: CompletionStepScreen,
 }
 
 export function getStepComponent(type: string): ComponentType<StepScreenProps> {

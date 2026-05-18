@@ -74,6 +74,14 @@ export type PaywallStep = {
   ctaLabel: string
 }
 
+export type CompletionStep = {
+  _type: 'completionStep'
+  _key: string
+  title: string
+  subtitle?: string
+  ctaLabel: string
+}
+
 export type OnboardingStep =
   | QuizStep
   | DimensionsStep
@@ -83,6 +91,7 @@ export type OnboardingStep =
   | ProgramDisplayStep
   | CommitmentContractStep
   | PaywallStep
+  | CompletionStep
 
 export type OnboardingFlow = {
   _id: string

@@ -8,6 +8,7 @@ export type StepScreenProps = {
   onAnswer: (key: string, value: any) => void
   onNext: () => void
   onBack: () => void
+  onComplete: () => void
   isFirst: boolean
   isLast: boolean
 }

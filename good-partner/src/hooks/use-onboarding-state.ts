@@ -52,7 +52,8 @@ export function useOnboardingState() {
   const markComplete = useCallback(async () => {
     try {
       await markOnboardingComplete(db)
-      setState((prev) => (prev ? { ...prev, completedAt: new Date().toISOString() } : prev))
+      const updated = await getOnboardingState(db)
+      setState(updated)
     } catch (e) {
       console.error('[sqlite] Failed to mark onboarding complete', e)
     }
