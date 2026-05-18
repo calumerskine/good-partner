@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, StyleSheet } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { ThemedView } from '@/components/themed-view'
 import { Spacing } from '@/constants/theme'
@@ -29,9 +29,10 @@ function getStepId(step: OnboardingStep): string {
 
 type WizardProps = {
   dimensions: AppDimension[]
+  onComplete: () => void
 }
 
-export function Wizard({ dimensions }: WizardProps) {
+export function Wizard({ dimensions, onComplete }: WizardProps) {
   const { data: flow, isLoading: flowLoading, isError, error } = useOnboardingFlow()
   const { state: savedState, isLoading: stateLoading, saveState, error: sqliteError } = useOnboardingState()
   const theme = useTheme()
@@ -88,6 +89,9 @@ export function Wizard({ dimensions }: WizardProps) {
             {JSON.stringify(answers, null, 2)}
           </ThemedText>
         </ThemedView>
+        <Pressable onPress={onComplete} style={styles.button}>
+          <Text style={styles.buttonText}>Get Started</Text>
+        </Pressable>
       </ScrollView>
     )
   }
@@ -137,5 +141,17 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Spacing.two,
     borderCurve: 'continuous',
+  },
+  button: {
+    marginTop: Spacing.four,
+    backgroundColor: '#000',
+    borderRadius: Spacing.two,
+    padding: Spacing.three,
+    alignItems: 'center',
+  },
+  buttonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 16,
   },
 })
