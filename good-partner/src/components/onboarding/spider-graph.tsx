@@ -1,4 +1,3 @@
-import { BottomTabInset, Spacing } from "@/constants/theme";
 import { AppDimension } from "@/utils/sanity/types/app-config";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Canvas, Path, Skia } from "@shopify/react-native-skia";
@@ -16,7 +15,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { useEffect, useMemo, useState } from "react";
 import { ThemedText } from "../themed-text";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/use-theme";
 
 const CHART_PADDING = 56;
@@ -135,11 +133,13 @@ export function SpiderGraph({
   subtitle,
   dimensions,
   navigation,
+  navInset,
 }: {
   title: string;
   subtitle?: string;
   dimensions: DimensionWithAnswer[];
   navigation: React.ReactNode;
+  navInset: number;
 }) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [chartSize, setChartSize] = useState({ width: 0, height: 0 });
@@ -273,11 +273,6 @@ export function SpiderGraph({
   const canRender = width > 0 && height > 0 && count >= 2 && axisPath != null;
 
   const theme = useTheme();
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
 
   if (!canRender) {
     return <View style={styles.screen} />;
@@ -288,7 +283,7 @@ export function SpiderGraph({
       <ScrollView
         style={styles.scrollView}
         contentInsetAdjustmentBehavior="automatic"
-        contentInset={{ top: insets.top, left: insets.left, right: insets.right }}
+        contentInset={{ top: 0, left: 0, right: 0 }}
         contentContainerStyle={styles.scrollContent}
       >
         <Animated.View style={[styles.header, titleStyle]}>
@@ -339,7 +334,7 @@ export function SpiderGraph({
           </View>
         </View>
       </ScrollView>
-      <View style={[styles.nav, { paddingBottom: insets.bottom }]}>
+      <View style={[styles.nav, { paddingBottom: navInset }]}>
         {navigation}
       </View>
     </View>
@@ -353,9 +348,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   header: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.four,
-    gap: Spacing.two,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    gap: 8,
   },
   chart: {
     flex: 1,
@@ -363,9 +358,9 @@ const styles = StyleSheet.create({
   nav: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.four,
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    paddingBottom: 24,
   },
   label: {
     position: "absolute",
