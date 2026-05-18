@@ -1,5 +1,4 @@
 import { StyleSheet, TextInput } from 'react-native'
-import { Spacing } from '@/constants/theme'
 import { useTheme } from '@/hooks/use-theme'
 
 type Props = {
@@ -33,9 +32,9 @@ export function NumberInput({ value, onChange }: Props) {
 
 const styles = StyleSheet.create({
   input: {
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    borderRadius: Spacing.two,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderRadius: 8,
     borderCurve: 'continuous',
     fontSize: 16,
   },

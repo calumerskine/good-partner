@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
-import { Spacing } from '@/constants/theme'
 import { useTheme } from '@/hooks/use-theme'
 import type { OnboardingQuestionOption } from '@/utils/sanity/types/onboarding'
 
@@ -34,11 +33,11 @@ export function SelectOneInput({ options, value, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: Spacing.two },
+  container: { gap: 8 },
   option: {
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    borderRadius: Spacing.two,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderRadius: 8,
     borderCurve: 'continuous',
   },
 })
