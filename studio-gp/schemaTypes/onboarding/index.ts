@@ -1,5 +1,6 @@
 import {onboardingQuestion} from './onboardingQuestion'
 import {onboardingFlow} from './onboardingFlow'
+import {welcomeStep} from './welcomeStep'
 import {quizStep} from './quizStep'
 import {dimensionsStep} from './dimensionsStep'
 import {accountCreationStep} from './accountCreationStep'
@@ -13,6 +14,7 @@ import {completionStep} from './completionStep'
 export const onboardingSchemaTypes = [
   onboardingFlow,
   onboardingQuestion,
+  welcomeStep,
   quizStep,
   dimensionsStep,
   accountCreationStep,
