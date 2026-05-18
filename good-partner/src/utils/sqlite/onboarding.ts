@@ -3,7 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite'
 export type OnboardingStateRow = {
   id: string
   currentStep: string
-  answers: Record<string, any>
+  answers: Record<string, unknown>
 }
 
 function generateId(): string {
@@ -21,7 +21,7 @@ export async function getOnboardingState(db: SQLiteDatabase): Promise<Onboarding
     'SELECT id, current_step, answers FROM user_onboarding_state LIMIT 1'
   )
   if (!row) return null
-  let answers: Record<string, any> = {}
+  let answers: Record<string, unknown> = {}
   try {
     answers = row.answers ? JSON.parse(row.answers) : {}
   } catch {
@@ -34,10 +34,14 @@ export async function upsertOnboardingState(
   db: SQLiteDatabase,
   id: string,
   currentStep: string,
-  answers: Record<string, any>
+  answers: Record<string, unknown>
 ): Promise<void> {
   await db.runAsync(
-    'INSERT OR REPLACE INTO user_onboarding_state (id, current_step, answers) VALUES (?, ?, ?)',
+    `INSERT INTO user_onboarding_state (id, current_step, answers)
+     VALUES (?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       current_step = excluded.current_step,
+       answers = excluded.answers`,
     [id, currentStep, JSON.stringify(answers)]
   )
 }
