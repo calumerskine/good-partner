@@ -10,4 +10,4 @@ export const Motion = {
   spring:   { damping: 20, stiffness: 180 },
   stagger:  { tight: 50, base: 80, loose: 130 },
   distance: { sm: 8, base: 12, lg: 40 },
-}
+} as const
