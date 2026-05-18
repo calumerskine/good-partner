@@ -1,73 +1,42 @@
-import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+import clsx from "clsx";
+import { Text, type TextProps } from "react-native";
 
-import { Fonts, ThemeColor } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { ThemeColor } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+
+const typeClasses = {
+  default: "text-base font-gabarito leading-6",
+  title: "text-5xl font-gabarito-semi-bold leading-[52px]",
+  small: "text-sm font-gabarito-medium leading-5",
+  smallBold: "text-sm font-gabarito-bold leading-5",
+  subtitle: "text-[32px] font-gabarito-semi-bold leading-[44px]",
+  link: "text-sm leading-[30px]",
+  linkPrimary: "text-sm leading-[30px] text-[#3c87f7]",
+  code: "font-mono text-xs font-medium android:font-gabarito-bold",
+} as const;
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  type?: keyof typeof typeClasses;
   themeColor?: ThemeColor;
 };
 
-export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
+export function ThemedText({
+  className,
+  style,
+  type = "default",
+  themeColor,
+  ...rest
+}: ThemedTextProps) {
   const theme = useTheme();
 
   return (
     <Text
+      className={clsx("font-gabarito", typeClasses[type], className)}
       style={[
-        { color: theme[themeColor ?? 'text'] },
-        type === 'default' && styles.default,
-        type === 'title' && styles.title,
-        type === 'small' && styles.small,
-        type === 'smallBold' && styles.smallBold,
-        type === 'subtitle' && styles.subtitle,
-        type === 'link' && styles.link,
-        type === 'linkPrimary' && styles.linkPrimary,
-        type === 'code' && styles.code,
+        type !== "linkPrimary" && { color: theme[themeColor ?? "text"] },
         style,
       ]}
       {...rest}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  small: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 500,
-  },
-  smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 700,
-  },
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: 500,
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: 600,
-    lineHeight: 52,
-  },
-  subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: 600,
-  },
-  link: {
-    lineHeight: 30,
-    fontSize: 14,
-  },
-  linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
-    color: '#3c87f7',
-  },
-  code: {
-    fontFamily: Fonts.mono,
-    fontWeight: Platform.select({ android: 700 }) ?? 500,
-    fontSize: 12,
-  },
-});
