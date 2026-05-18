@@ -12,6 +12,9 @@ import { useAppConfig } from "@/hooks/use-app-config";
 import { useOnboardingState } from "@/hooks/use-onboarding-state";
 import { queryClient } from "@/utils/query-client";
 import { DB_NAME, migrateDbIfNeeded } from "@/utils/sqlite/client";
+import { ThemeContext, mergeBrandTheme } from "@/contexts/theme-context";
+import { useBrandTheme } from "@/utils/sanity/api/brand-theme";
+import { Colors } from "@/constants/theme";
 import "@/global.css";
 
 function AppShell() {
@@ -25,6 +28,8 @@ function AppShell() {
     isLoading: configLoading,
     isError: configError,
   } = useAppConfig();
+  const { data: brandTheme } = useBrandTheme();
+  const mergedColors = mergeBrandTheme(Colors, brandTheme);
 
   if (stateLoading || configLoading) {
     return null;
@@ -38,11 +43,15 @@ function AppShell() {
     );
   }
 
-  if (!completedAt) {
-    return <Wizard dimensions={config.dimensions} onComplete={markComplete} />;
-  }
-
-  return <AppTabs />;
+  return (
+    <ThemeContext.Provider value={mergedColors}>
+      {!completedAt ? (
+        <Wizard dimensions={config.dimensions} onComplete={markComplete} />
+      ) : (
+        <AppTabs />
+      )}
+    </ThemeContext.Provider>
+  );
 }
 
 export default function TabLayout() {
