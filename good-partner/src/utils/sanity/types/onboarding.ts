@@ -1,88 +1,99 @@
-export type OnboardingQuestionInputType = 'select_one' | 'select_many' | 'number'
+export type OnboardingQuestionInputType =
+  | "select_one"
+  | "select_many"
+  | "number";
 
 export type OnboardingQuestionOption = {
-  value: string
-  label: string
-}
+  value: string;
+  label: string;
+};
 
 export type OnboardingQuestion = {
-  _key?: string
-  key: string
-  title: string
-  type: OnboardingQuestionInputType
-  options?: OnboardingQuestionOption[]
-}
+  _key?: string;
+  key: string;
+  title: string;
+  type: OnboardingQuestionInputType;
+  options?: OnboardingQuestionOption[];
+};
+
+export type WelcomeStep = {
+  _type: "welcomeStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+};
 
 export type QuizStep = {
-  _type: 'quizStep'
-  _key: string
-  title: string
-  subtitle?: string
-  questions: OnboardingQuestion[]
-}
+  _type: "quizStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+  questions: OnboardingQuestion[];
+};
 
 export type DimensionsStep = {
-  _type: 'dimensionsStep'
-  _key: string
-  title: string
-  subtitle?: string
-}
+  _type: "dimensionsStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+};
 
 export type AccountCreationStep = {
-  _type: 'accountCreationStep'
-  _key: string
-  title: string
-  subtitle?: string
-}
+  _type: "accountCreationStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+};
 
 export type SpiderGraphStep = {
-  _type: 'spiderGraphStep'
-  _key: string
-  title: string
-  subtitle?: string
-  dimensions: { key: string; label: string }[]
-}
+  _type: "spiderGraphStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+  dimensions: { key: string; label: string }[];
+};
 
 export type ProgramGenerationStep = {
-  _type: 'programGenerationStep'
-  _key: string
-  title: string
-  testimonials: { quote: string; author: string }[]
-}
+  _type: "programGenerationStep";
+  _key: string;
+  title: string;
+  testimonials: { quote: string; author: string }[];
+};
 
 export type ProgramDisplayStep = {
-  _type: 'programDisplayStep'
-  _key: string
-  title: string
-  subtitle?: string
-}
+  _type: "programDisplayStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+};
 
 export type CommitmentContractStep = {
-  _type: 'commitmentContractStep'
-  _key: string
-  title: string
-  body: string
-  ctaLabel: string
-}
+  _type: "commitmentContractStep";
+  _key: string;
+  title: string;
+  body: string;
+  ctaLabel: string;
+};
 
 export type PaywallStep = {
-  _type: 'paywallStep'
-  _key: string
-  title: string
-  subtitle?: string
-  features: string[]
-  ctaLabel: string
-}
+  _type: "paywallStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+  features: string[];
+  ctaLabel: string;
+};
 
 export type CompletionStep = {
-  _type: 'completionStep'
-  _key: string
-  title: string
-  subtitle?: string
-  ctaLabel: string
-}
+  _type: "completionStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+  ctaLabel: string;
+};
 
 export type OnboardingStep =
+  | WelcomeStep
   | QuizStep
   | DimensionsStep
   | AccountCreationStep
@@ -91,10 +102,10 @@ export type OnboardingStep =
   | ProgramDisplayStep
   | CommitmentContractStep
   | PaywallStep
-  | CompletionStep
+  | CompletionStep;
 
 export type OnboardingFlow = {
-  _id: string
-  title: string
-  steps: OnboardingStep[]
-}
+  _id: string;
+  title: string;
+  steps: OnboardingStep[];
+};
