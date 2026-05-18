@@ -1,39 +1,20 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { FadeIn } from '@/components/animation'
+import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { ThemedText } from '@/components/themed-text'
-import { Spacing } from '@/constants/theme'
+import { Motion } from '@/constants/motion'
 import type { StepScreenProps } from '../step-types'
 
-export function CommitmentContractStepScreen({
-  step,
-  onNext,
-  onBack,
-  isFirst,
-}: StepScreenProps) {
+export function CommitmentContractStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
   if (step._type !== 'commitmentContractStep') return null
   const s = step
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={styles.container}
-    >
-      <ThemedText type="subtitle">{s.title}</ThemedText>
-      <ThemedText themeColor="textSecondary">[Step type: commitmentContractStep]</ThemedText>
-      <View style={styles.nav}>
-        {!isFirst ? (
-          <Pressable onPress={onBack} style={styles.button}><ThemedText>Back</ThemedText></Pressable>
-        ) : (
-          <View />
-        )}
-        <Pressable onPress={onNext} style={styles.button}>
-          <ThemedText>{s.ctaLabel ?? 'Continue'}</ThemedText>
-        </Pressable>
-      </View>
-    </ScrollView>
+    <ScreenShell onNext={onNext} onBack={onBack} isFirst={isFirst} isLast={isLast} nextLabel={s.ctaLabel}>
+      <FadeIn>
+        <ThemedText type="subtitle">{s.title}</ThemedText>
+      </FadeIn>
+      <FadeIn delay={Motion.stagger}>
+        <ThemedText themeColor="textSecondary">[Step type: commitmentContractStep]</ThemedText>
+      </FadeIn>
+    </ScreenShell>
   )
 }
-
-const styles = StyleSheet.create({
-  container: { padding: Spacing.four, gap: Spacing.four },
-  nav: { flexDirection: 'row', justifyContent: 'space-between', marginTop: Spacing.two },
-  button: { padding: Spacing.two },
-})

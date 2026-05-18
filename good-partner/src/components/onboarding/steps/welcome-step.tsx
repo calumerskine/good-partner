@@ -1,48 +1,20 @@
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { ThemedText } from "@/components/themed-text";
-import { BottomTabInset, Spacing } from "@/constants/theme";
-import type { StepScreenProps } from "../step-types";
-import { useTheme } from "@/hooks/use-theme";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FadeIn } from '@/components/animation'
+import { ScreenShell } from '@/components/onboarding/screen-shell'
+import { ThemedText } from '@/components/themed-text'
+import { Motion } from '@/constants/motion'
+import type { StepScreenProps } from '../step-types'
 
-export function WelcomeStepScreen({ step, onNext }: StepScreenProps) {
-  if (step._type !== "welcomeStep") return null;
-  const welcomeStep = step;
-  const theme = useTheme();
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
+export function WelcomeStepScreen({ step, onNext, isFirst, isLast }: StepScreenProps) {
+  if (step._type !== 'welcomeStep') return null
+  const s = step
   return (
-    <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInsetAdjustmentBehavior="automatic"
-      contentInset={insets}
-      contentContainerStyle={styles.container}
-    >
-      <View style={styles.questions}>
-        <ThemedText type="subtitle">{welcomeStep.title}</ThemedText>
-        <ThemedText type="default">{welcomeStep.subtitle}</ThemedText>
-      </View>
-      <View style={styles.nav}>
-        <Pressable onPress={onNext} style={styles.button}>
-          <ThemedText>{welcomeStep.ctaText}</ThemedText>
-        </Pressable>
-      </View>
-    </ScrollView>
-  );
+    <ScreenShell onNext={onNext} isFirst={isFirst} isLast={isLast} nextLabel={s.ctaText}>
+      <FadeIn>
+        <ThemedText type="subtitle">{s.title}</ThemedText>
+      </FadeIn>
+      <FadeIn delay={Motion.stagger}>
+        <ThemedText>{s.subtitle}</ThemedText>
+      </FadeIn>
+    </ScreenShell>
+  )
 }
-
-const styles = StyleSheet.create({
-  scrollView: { flex: 1 },
-  container: { padding: Spacing.four, gap: Spacing.four },
-  questions: { gap: Spacing.four },
-  question: { gap: Spacing.two },
-  nav: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: Spacing.two,
-  },
-  button: { padding: Spacing.two },
-});

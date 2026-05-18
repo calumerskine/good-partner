@@ -1,38 +1,25 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { FadeIn } from '@/components/animation'
+import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { ThemedText } from '@/components/themed-text'
-import { Spacing } from '@/constants/theme'
+import { Motion } from '@/constants/motion'
 import type { StepScreenProps } from '../step-types'
 
-export function ProgramDisplayStepScreen({
-  step,
-  onNext,
-  onBack,
-  isFirst,
-}: StepScreenProps) {
+export function ProgramDisplayStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
   if (step._type !== 'programDisplayStep') return null
   const s = step
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={styles.container}
-    >
-      <ThemedText type="subtitle">{s.title}</ThemedText>
-      {s.subtitle ? <ThemedText themeColor="textSecondary">{s.subtitle}</ThemedText> : null}
-      <ThemedText themeColor="textSecondary">[Step type: programDisplayStep]</ThemedText>
-      <View style={styles.nav}>
-        {!isFirst ? (
-          <Pressable onPress={onBack} style={styles.button}><ThemedText>Back</ThemedText></Pressable>
-        ) : (
-          <View />
-        )}
-        <Pressable onPress={onNext} style={styles.button}><ThemedText>Continue</ThemedText></Pressable>
-      </View>
-    </ScrollView>
+    <ScreenShell onNext={onNext} onBack={onBack} isFirst={isFirst} isLast={isLast}>
+      <FadeIn>
+        <ThemedText type="subtitle">{s.title}</ThemedText>
+      </FadeIn>
+      {s.subtitle ? (
+        <FadeIn delay={Motion.stagger}>
+          <ThemedText themeColor="textSecondary">{s.subtitle}</ThemedText>
+        </FadeIn>
+      ) : null}
+      <FadeIn delay={Motion.stagger * 2}>
+        <ThemedText themeColor="textSecondary">[Step type: programDisplayStep]</ThemedText>
+      </FadeIn>
+    </ScreenShell>
   )
 }
-
-const styles = StyleSheet.create({
-  container: { padding: Spacing.four, gap: Spacing.four },
-  nav: { flexDirection: 'row', justifyContent: 'space-between', marginTop: Spacing.two },
-  button: { padding: Spacing.two },
-})
