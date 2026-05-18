@@ -11,6 +11,9 @@
   --font-gabarito-bold: "Gabarito-Bold";
   --font-gabarito-extra-bold: "Gabarito-ExtraBold";
   --font-gabarito-black: "Gabarito-Black";
+  
+  --color-primary: oklch(56% 0.021 213.5);
+  --color-background: oklch(98.7% 0.002 197.1);
 }
 
 :root {

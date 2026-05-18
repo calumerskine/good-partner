@@ -13,6 +13,7 @@ const typeClasses = {
   link: "text-sm leading-[30px]",
   linkPrimary: "text-sm leading-[30px] text-[#3c87f7]",
   code: "font-mono text-xs font-medium android:font-gabarito-bold",
+  button: "text-xl font-gabarito-medium leading-6",
 } as const;
 
 export type ThemedTextProps = TextProps & {

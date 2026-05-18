@@ -1,8 +1,10 @@
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomTabInset } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { ThemedText } from "../themed-text";
+import { FadeIn } from "../animation";
+import { Motion } from "@/constants/motion";
+import { Button } from "../ui/button";
 
 type ScreenShellProps = {
   children: React.ReactNode;
@@ -25,16 +27,16 @@ export function ScreenShell({
 }: ScreenShellProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const bottomPad = insets.bottom + BottomTabInset + 16;
+  const bottomPad = insets.bottom + BottomTabInset;
 
   return (
     <View
       className="flex-1"
       style={{
         backgroundColor: theme.background,
-        paddingTop: insets.top,
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
+        paddingTop: insets.top + 32,
+        paddingLeft: insets.left + 16,
+        paddingRight: insets.right + 16,
       }}
     >
       {background && (
@@ -45,29 +47,29 @@ export function ScreenShell({
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
-          padding: 24,
+          padding: 16,
           gap: 24,
         }}
       >
         {children}
       </ScrollView>
-      <View
-        className="flex-row justify-between px-6 pt-2"
-        style={{ paddingBottom: bottomPad }}
-      >
-        {!isFirst && onBack ? (
-          <Pressable onPress={onBack}>
-            <ThemedText>Back</ThemedText>
-          </Pressable>
-        ) : (
-          <View />
-        )}
-        <Pressable onPress={onNext}>
-          <ThemedText>
+      <FadeIn delay={Motion.stagger * 3}>
+        <View
+          className="flex flex-col-reverse justify-between gap-3"
+          style={{ paddingBottom: bottomPad }}
+        >
+          {!isFirst && onBack ? (
+            <Button onPress={onBack} variant="text">
+              Back
+            </Button>
+          ) : (
+            <View />
+          )}
+          <Button onPress={onNext} variant="primary">
             {nextLabel ?? (isLast ? "Get Started" : "Continue")}
-          </ThemedText>
-        </Pressable>
-      </View>
+          </Button>
+        </View>
+      </FadeIn>
     </View>
   );
 }
