@@ -1,19 +1,18 @@
-import * as Device from 'expo-device';
-import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
-import { Platform, Pressable, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import * as Device from "expo-device";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useState } from "react";
+import { Platform, Pressable, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth } from '@/constants/theme';
-import { nukeLocalDatabase } from '@/utils/sqlite/client';
+import { AnimatedIcon } from "@/components/animated-icon";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { WebBadge } from "@/components/web-badge";
+import { BottomTabInset, MaxContentWidth } from "@/constants/theme";
+import { nukeLocalDatabase } from "@/utils/sqlite/client";
 
 function getDevMenuHint() {
-  if (Platform.OS === 'web') {
+  if (Platform.OS === "web") {
     return <ThemedText type="small">use browser devtools</ThemedText>;
   }
   if (Device.isDevice) {
@@ -23,7 +22,7 @@ function getDevMenuHint() {
       </ThemedText>
     );
   }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+  const shortcut = Platform.OS === "android" ? "cmd+m (or ctrl+m)" : "cmd+d";
   return (
     <ThemedText type="small">
       press <ThemedText type="code">{shortcut}</ThemedText>
@@ -41,7 +40,7 @@ export default function HomeScreen() {
     try {
       await nukeLocalDatabase(db);
     } catch (error) {
-      console.error('[sqlite] Failed to reset local database', error);
+      console.error("[sqlite] Failed to reset local database", error);
       setIsResetting(false);
     }
   }, [db, isResetting]);
@@ -60,30 +59,20 @@ export default function HomeScreen() {
           get started
         </ThemedText>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-          <Pressable
-            onPress={onNukeDatabase}
-            disabled={isResetting}
-            style={({ pressed }) => [
-              styles.nukeButton,
-              (pressed || isResetting) && styles.nukeButtonPressed,
-            ]}>
-            <ThemedText type="small" style={styles.nukeButtonLabel}>
-              {isResetting ? 'Resetting…' : 'Nuke local SQLite & restart'}
-            </ThemedText>
-          </Pressable>
-        </ThemedView>
+        <Pressable
+          onPress={onNukeDatabase}
+          disabled={isResetting}
+          style={({ pressed }) => [
+            styles.nukeButton,
+            (pressed || isResetting) && styles.nukeButtonPressed,
+          ]}
+        >
+          <ThemedText type="small" style={styles.nukeButtonLabel}>
+            {isResetting ? "Resetting…" : "Nuke local SQLite & restart"}
+          </ThemedText>
+        </Pressable>
 
-        {Platform.OS === 'web' && <WebBadge />}
+        {Platform.OS === "web" && <WebBadge />}
       </SafeAreaView>
     </ThemedView>
   );
@@ -92,51 +81,51 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    justifyContent: "center",
+    flexDirection: "row",
   },
   safeArea: {
     flex: 1,
     paddingHorizontal: 24,
-    alignItems: 'center',
+    alignItems: "center",
     gap: 16,
     paddingBottom: BottomTabInset + 16,
     maxWidth: MaxContentWidth,
   },
   heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     flex: 1,
     paddingHorizontal: 24,
     gap: 24,
   },
   title: {
-    textAlign: 'center',
+    textAlign: "center",
   },
   code: {
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
   },
   stepContainer: {
     gap: 16,
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
     paddingHorizontal: 16,
     paddingVertical: 24,
     borderRadius: 24,
   },
   nukeButton: {
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 8,
-    alignItems: 'center',
+    alignItems: "center",
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 80, 80, 0.45)',
+    borderColor: "rgba(255, 80, 80, 0.45)",
   },
   nukeButtonPressed: {
     opacity: 0.65,
   },
   nukeButtonLabel: {
-    color: '#ff5050',
-    textAlign: 'center',
+    color: "#ff5050",
+    textAlign: "center",
   },
 });

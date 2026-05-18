@@ -1,16 +1,21 @@
-import { useEffect } from 'react'
-import { FadeIn } from '@/components/animation'
-import { ScreenShell } from '@/components/onboarding/screen-shell'
-import { Collapsible } from '@/components/ui/collapsible'
-import { ThemedText } from '@/components/themed-text'
-import { Motion } from '@/constants/motion'
-import type { StepScreenProps } from '../step-types'
-import type { AppDimension } from '@/utils/sanity/types/app-config'
+import { useEffect } from "react";
+import { FadeIn } from "@/components/animation";
+import { ScreenShell } from "@/components/onboarding/screen-shell";
+import { Collapsible } from "@/components/ui/collapsible";
+import { ThemedText } from "@/components/themed-text";
+import { Motion } from "@/constants/motion";
+import type { StepScreenProps } from "../step-types";
+import type { AppDimension } from "@/utils/sanity/types/app-config";
 
-function generateDimensionScores(dimensions: AppDimension[]): Record<string, number> {
+function generateDimensionScores(
+  dimensions: AppDimension[],
+): Record<string, number> {
   return Object.fromEntries(
-    dimensions.map((dimension) => [dimension.id, Math.floor(Math.random() * 100)]),
-  )
+    dimensions.map((dimension) => [
+      dimension.id,
+      Math.floor(Math.random() * 100),
+    ]),
+  );
 }
 
 export function DimensionsStepScreen({
@@ -23,15 +28,20 @@ export function DimensionsStepScreen({
   isFirst,
   isLast,
 }: StepScreenProps) {
-  if (step._type !== 'dimensionsStep') return null
-  const s = step
+  if (step._type !== "dimensionsStep") return null;
+  const s = step;
 
   useEffect(() => {
-    onAnswer('dimensions', generateDimensionScores(dimensions))
-  }, [dimensions])
+    onAnswer("dimensions", generateDimensionScores(dimensions));
+  }, [dimensions]);
 
   return (
-    <ScreenShell onNext={onNext} onBack={onBack} isFirst={isFirst} isLast={isLast}>
+    <ScreenShell
+      onNext={onNext}
+      onBack={onBack}
+      isFirst={isFirst}
+      isLast={isLast}
+    >
       <FadeIn>
         <ThemedText type="subtitle">{s.title}</ThemedText>
       </FadeIn>
@@ -43,8 +53,10 @@ export function DimensionsStepScreen({
       {dimensions.map((dimension, index) => (
         <FadeIn key={dimension.id} delay={Motion.stagger * (index + 2)}>
           {dimension.description ? (
-            <Collapsible title={`${dimension.name}: ${answers.dimensions?.[dimension.id] ?? ''}`}>
-              <ThemedText type="small" themeColor="textSecondary">
+            <Collapsible
+              title={`${dimension.name}: ${answers.dimensions?.[dimension.id] ?? ""}`}
+            >
+              <ThemedText themeColor="textSecondary">
                 {dimension.description}
               </ThemedText>
             </Collapsible>
@@ -52,5 +64,5 @@ export function DimensionsStepScreen({
         </FadeIn>
       ))}
     </ScreenShell>
-  )
+  );
 }

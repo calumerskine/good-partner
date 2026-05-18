@@ -1,12 +1,12 @@
-import { FadeIn } from '@/components/animation'
-import { ScreenShell } from '@/components/onboarding/screen-shell'
-import { ThemedText } from '@/components/themed-text'
-import { Motion } from '@/constants/motion'
-import { SelectOneInput } from '../inputs/select-one-input'
-import { SelectManyInput } from '../inputs/select-many-input'
-import { NumberInput } from '../inputs/number-input'
-import type { StepScreenProps } from '../step-types'
-import type { OnboardingQuestion } from '@/utils/sanity/types/onboarding'
+import { FadeIn } from "@/components/animation";
+import { ScreenShell } from "@/components/onboarding/screen-shell";
+import { ThemedText } from "@/components/themed-text";
+import { Motion } from "@/constants/motion";
+import { SelectOneInput } from "../inputs/select-one-input";
+import { SelectManyInput } from "../inputs/select-many-input";
+import { NumberInput } from "../inputs/number-input";
+import type { StepScreenProps } from "../step-types";
+import type { OnboardingQuestion } from "@/utils/sanity/types/onboarding";
 
 function renderQuestion(
   question: OnboardingQuestion,
@@ -14,24 +14,24 @@ function renderQuestion(
   onChange: (v: any) => void,
 ) {
   switch (question.type) {
-    case 'select_one':
+    case "select_one":
       return (
         <SelectOneInput
           options={question.options ?? []}
           value={value}
           onChange={onChange}
         />
-      )
-    case 'select_many':
+      );
+    case "select_many":
       return (
         <SelectManyInput
           options={question.options ?? []}
           value={value ?? []}
           onChange={onChange}
         />
-      )
-    case 'number':
-      return <NumberInput value={value} onChange={onChange} />
+      );
+    case "number":
+      return <NumberInput value={value} onChange={onChange} />;
   }
 }
 
@@ -44,20 +44,25 @@ export function QuizStepScreen({
   isFirst,
   isLast,
 }: StepScreenProps) {
-  if (step._type !== 'quizStep') return null
-  const question = step.questions[0]
+  if (step._type !== "quizStep") return null;
+  const question = step.questions[0];
   return (
-    <ScreenShell onNext={onNext} onBack={onBack} isFirst={isFirst} isLast={isLast}>
+    <ScreenShell
+      onNext={onNext}
+      onBack={onBack}
+      isFirst={isFirst}
+      isLast={isLast}
+    >
       <FadeIn>
-        <ThemedText type="subtitle">{question.title}</ThemedText>
+        <ThemedText type="subtitle" className="text-center">
+          {question.title}
+        </ThemedText>
       </FadeIn>
       <FadeIn delay={Motion.stagger}>
-        {renderQuestion(
-          question,
-          answers[question.key],
-          (v) => onAnswer(question.key, v),
+        {renderQuestion(question, answers[question.key], (v) =>
+          onAnswer(question.key, v),
         )}
       </FadeIn>
     </ScreenShell>
-  )
+  );
 }

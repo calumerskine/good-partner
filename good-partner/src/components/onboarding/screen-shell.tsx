@@ -1,18 +1,18 @@
-import { ScrollView, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button } from '@expo/ui'
-import { BottomTabInset } from '@/constants/theme'
-import { useTheme } from '@/hooks/use-theme'
+import { Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomTabInset } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import { ThemedText } from "../themed-text";
 
 type ScreenShellProps = {
-  children: React.ReactNode
-  onNext: () => void
-  onBack?: () => void
-  isFirst?: boolean
-  isLast?: boolean
-  nextLabel?: string
-  background?: React.ReactNode
-}
+  children: React.ReactNode;
+  onNext: () => void;
+  onBack?: () => void;
+  isFirst?: boolean;
+  isLast?: boolean;
+  nextLabel?: string;
+  background?: React.ReactNode;
+};
 
 export function ScreenShell({
   children,
@@ -23,12 +23,20 @@ export function ScreenShell({
   nextLabel,
   background,
 }: ScreenShellProps) {
-  const theme = useTheme()
-  const insets = useSafeAreaInsets()
-  const bottomPad = insets.bottom + BottomTabInset + 16
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const bottomPad = insets.bottom + BottomTabInset + 16;
 
   return (
-    <View className="flex-1" style={{ backgroundColor: theme.background }}>
+    <View
+      className="flex-1"
+      style={{
+        backgroundColor: theme.background,
+        paddingTop: insets.top,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
+    >
       {background && (
         <View className="absolute inset-0" pointerEvents="none">
           {background}
@@ -36,14 +44,10 @@ export function ScreenShell({
       )}
       <ScrollView
         className="flex-1"
-        contentInset={{
-          top: insets.top,
-          left: insets.left,
-          right: insets.right,
-          bottom: bottomPad,
+        contentContainerStyle={{
+          padding: 24,
+          gap: 24,
         }}
-        contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ padding: 24, gap: 24 }}
       >
         {children}
       </ScrollView>
@@ -52,15 +56,18 @@ export function ScreenShell({
         style={{ paddingBottom: bottomPad }}
       >
         {!isFirst && onBack ? (
-          <Button label="Back" onPress={onBack} variant="text" />
+          <Pressable onPress={onBack}>
+            <ThemedText>Back</ThemedText>
+          </Pressable>
         ) : (
           <View />
         )}
-        <Button
-          label={nextLabel ?? (isLast ? 'Get Started' : 'Continue')}
-          onPress={onNext}
-        />
+        <Pressable onPress={onNext}>
+          <ThemedText>
+            {nextLabel ?? (isLast ? "Get Started" : "Continue")}
+          </ThemedText>
+        </Pressable>
       </View>
     </View>
-  )
+  );
 }

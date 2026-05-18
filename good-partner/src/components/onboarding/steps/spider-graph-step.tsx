@@ -1,9 +1,9 @@
-import { View } from 'react-native'
-import { Button } from '@expo/ui'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BottomTabInset } from '@/constants/theme'
-import { SpiderGraph } from '../spider-graph'
-import type { StepScreenProps } from '../step-types'
+import { Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomTabInset } from "@/constants/theme";
+import { SpiderGraph } from "../spider-graph";
+import type { StepScreenProps } from "../step-types";
+import { ThemedText } from "@/components/themed-text";
 
 export function SpiderGraphStepScreen({
   step,
@@ -14,16 +14,18 @@ export function SpiderGraphStepScreen({
   isFirst,
   isLast,
 }: StepScreenProps) {
-  if (step._type !== 'spiderGraphStep') return null
-  const s = step
-  const safeAreaInsets = useSafeAreaInsets()
-  const navInset = safeAreaInsets.bottom + BottomTabInset + 8
+  if (step._type !== "spiderGraphStep") return null;
+  const s = step;
+  const safeAreaInsets = useSafeAreaInsets();
+  const navInset = safeAreaInsets.bottom + BottomTabInset + 8;
 
-  const dimensionScores = answers.dimensions as Record<string, number> | undefined
+  const dimensionScores = answers.dimensions as
+    | Record<string, number>
+    | undefined;
   const dimensionsWithAnswers = dimensions.map((dimension) => ({
     ...dimension,
     answer: dimensionScores?.[dimension.id],
-  }))
+  }));
 
   return (
     <SpiderGraph
@@ -34,13 +36,17 @@ export function SpiderGraphStepScreen({
       navigation={
         <>
           {!isFirst ? (
-            <Button label="Back" onPress={onBack} variant="text" />
+            <Pressable onPress={onBack}>
+              <ThemedText>Back</ThemedText>
+            </Pressable>
           ) : (
             <View />
           )}
-          <Button label={isLast ? 'Get Started' : 'Continue'} onPress={onNext} />
+          <Pressable onPress={onNext}>
+            <ThemedText>{isLast ? "Get Started" : "Continue"}</ThemedText>
+          </Pressable>
         </>
       }
     />
-  )
+  );
 }
