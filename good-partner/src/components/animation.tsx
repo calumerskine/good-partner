@@ -28,7 +28,7 @@ export function FadeIn({
   slide    = true,
   visible  = true,
 }: FadeInProps) {
-  const progress = useSharedValue(visible ? 0 : 1)
+  const progress = useSharedValue(0)
 
   useEffect(() => {
     if (visible) {
@@ -57,7 +57,7 @@ export function SlideUp({
   easing   = Motion.easing.enter,
   visible  = true,
 }: AnimProps) {
-  const progress = useSharedValue(visible ? 0 : 1)
+  const progress = useSharedValue(0)
 
   useEffect(() => {
     if (visible) {
