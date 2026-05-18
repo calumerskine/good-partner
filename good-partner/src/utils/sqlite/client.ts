@@ -8,6 +8,7 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
       id TEXT PRIMARY KEY,
       current_step TEXT NOT NULL,
       answers TEXT,
+      completed_at TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
   `)
