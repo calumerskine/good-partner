@@ -33,7 +33,7 @@ type WizardProps = {
 
 export function Wizard({ dimensions }: WizardProps) {
   const { data: flow, isLoading: flowLoading, isError, error } = useOnboardingFlow()
-  const { state: savedState, isLoading: stateLoading, saveState } = useOnboardingState()
+  const { state: savedState, isLoading: stateLoading, saveState, error: sqliteError } = useOnboardingState()
   const theme = useTheme()
 
   const steps = useMemo(() => flattenSteps(flow?.steps ?? []), [flow])
@@ -63,14 +63,14 @@ export function Wizard({ dimensions }: WizardProps) {
     )
   }
 
-  if (isError || !flow) {
+  if (isError || sqliteError || !flow) {
     return (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.center, { backgroundColor: theme.background }]}
       >
         <ThemedText>
-          {error instanceof Error ? error.message : 'Failed to load onboarding flow'}
+          {sqliteError?.message ?? (error instanceof Error ? error.message : 'Failed to load onboarding flow')}
         </ThemedText>
       </ScrollView>
     )
@@ -110,7 +110,8 @@ export function Wizard({ dimensions }: WizardProps) {
   }
 
   function handleBack() {
-    const prev = Math.max(0, currentStep - 1)
+    if (currentStep === 0) return
+    const prev = currentStep - 1
     setCurrentStep(prev)
     saveState(getStepId(steps[prev]), answers)
   }
