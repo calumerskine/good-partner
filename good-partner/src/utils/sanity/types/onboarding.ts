@@ -20,7 +20,8 @@ export type WelcomeStep = {
   _type: "welcomeStep";
   _key: string;
   title: string;
-  subtitle?: string;
+  subtitle: string;
+  ctaText: string;
 };
 
 export type QuizStep = {

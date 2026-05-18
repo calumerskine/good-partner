@@ -5,14 +5,7 @@ import type { StepScreenProps } from "../step-types";
 import { useTheme } from "@/hooks/use-theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-export function WelcomeStepScreen({
-  step,
-  answers,
-  onAnswer,
-  onNext,
-  onBack,
-  isFirst,
-}: StepScreenProps) {
+export function WelcomeStepScreen({ step, onNext }: StepScreenProps) {
   if (step._type !== "welcomeStep") return null;
   const welcomeStep = step;
   const theme = useTheme();
@@ -33,15 +26,8 @@ export function WelcomeStepScreen({
         <ThemedText type="default">{welcomeStep.subtitle}</ThemedText>
       </View>
       <View style={styles.nav}>
-        {!isFirst ? (
-          <Pressable onPress={onBack} style={styles.button}>
-            <ThemedText>Back</ThemedText>
-          </Pressable>
-        ) : (
-          <View />
-        )}
         <Pressable onPress={onNext} style={styles.button}>
-          <ThemedText>Continue</ThemedText>
+          <ThemedText>{welcomeStep.ctaText}</ThemedText>
         </Pressable>
       </View>
     </ScrollView>
