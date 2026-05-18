@@ -7,6 +7,7 @@ export const welcomeStep = defineType({
   fields: [
     defineField({name: 'title', title: 'Title', type: 'string'}),
     defineField({name: 'subtitle', title: 'Subtitle', type: 'string'}),
+    defineField({name: 'ctaText', title: 'CTA Text', type: 'string'}),
   ],
   preview: {
     select: {title: 'title'},
