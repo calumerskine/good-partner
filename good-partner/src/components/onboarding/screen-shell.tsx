@@ -1,7 +1,6 @@
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '@expo/ui'
-import { FadeIn } from '@/components/animation'
 import { BottomTabInset } from '@/constants/theme'
 import { useTheme } from '@/hooks/use-theme'
 
@@ -46,7 +45,7 @@ export function ScreenShell({
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={{ padding: 24, gap: 24 }}
       >
-        <FadeIn>{children}</FadeIn>
+        {children}
       </ScrollView>
       <View
         className="flex-row justify-between px-6 pt-2"
