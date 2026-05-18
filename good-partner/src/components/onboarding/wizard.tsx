@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { ThemedView } from '@/components/themed-view'
 import { Spacing } from '@/constants/theme'
 import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
+import { useOnboardingState } from '@/hooks/use-onboarding-state'
 import { getStepComponent } from './step-registry'
 import { useTheme } from '@/hooks/use-theme'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
@@ -19,19 +20,44 @@ function flattenSteps(steps: OnboardingStep[]): OnboardingStep[] {
   })
 }
 
+function getStepId(step: OnboardingStep): string {
+  if (step._type === 'quizStep' && step.questions.length === 1) {
+    return `${step._key}:${step.questions[0].key}`
+  }
+  return step._key
+}
+
 type WizardProps = {
   dimensions: AppDimension[]
 }
 
 export function Wizard({ dimensions }: WizardProps) {
-  const { data: flow, isLoading, isError, error } = useOnboardingFlow()
-  const [currentStep, setCurrentStep] = useState(0)
-  const [answers, setAnswers] = useState<Record<string, any>>({})
-  const theme = useTheme();
+  const { data: flow, isLoading: flowLoading, isError, error } = useOnboardingFlow()
+  const { state: savedState, isLoading: stateLoading, saveState } = useOnboardingState()
+  const theme = useTheme()
 
-  if (isLoading) {
+  const steps = useMemo(() => flattenSteps(flow?.steps ?? []), [flow])
+
+  const [currentStep, setCurrentStep] = useState(0)
+  const [answers, setAnswers] = useState<Record<string, unknown>>({})
+  const [hydrated, setHydrated] = useState(false)
+
+  useEffect(() => {
+    if (hydrated || flowLoading || stateLoading) return
+    if (savedState && steps.length > 0) {
+      const idx = steps.findIndex((s) => getStepId(s) === savedState.currentStep)
+      if (idx >= 0) setCurrentStep(idx)
+      setAnswers(savedState.answers)
+    }
+    setHydrated(true)
+  }, [hydrated, flowLoading, stateLoading, savedState, steps])
+
+  if (flowLoading || stateLoading || !hydrated) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.center, { backgroundColor: theme.background}]}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[styles.center, { backgroundColor: theme.background }]}
+      >
         <ThemedText>Loading…</ThemedText>
       </ScrollView>
     )
@@ -39,15 +65,16 @@ export function Wizard({ dimensions }: WizardProps) {
 
   if (isError || !flow) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.center, { backgroundColor: theme.background}]}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[styles.center, { backgroundColor: theme.background }]}
+      >
         <ThemedText>
           {error instanceof Error ? error.message : 'Failed to load onboarding flow'}
         </ThemedText>
       </ScrollView>
     )
   }
-
-  const steps = flattenSteps(flow.steps ?? [])
 
   if (currentStep >= steps.length) {
     return (
@@ -68,8 +95,24 @@ export function Wizard({ dimensions }: WizardProps) {
   const step = steps[currentStep]
   const StepComponent = getStepComponent(step._type)
 
-  function handleAnswer(key: string, value: any) {
-    setAnswers((prev) => ({ ...prev, [key]: value }))
+  function handleAnswer(key: string, value: unknown) {
+    const updated = { ...answers, [key]: value }
+    setAnswers(updated)
+    saveState(getStepId(steps[currentStep]), updated)
+  }
+
+  function handleNext() {
+    const next = currentStep + 1
+    setCurrentStep(next)
+    if (next < steps.length) {
+      saveState(getStepId(steps[next]), answers)
+    }
+  }
+
+  function handleBack() {
+    const prev = Math.max(0, currentStep - 1)
+    setCurrentStep(prev)
+    saveState(getStepId(steps[prev]), answers)
   }
 
   return (
@@ -78,8 +121,8 @@ export function Wizard({ dimensions }: WizardProps) {
       dimensions={dimensions}
       answers={answers}
       onAnswer={handleAnswer}
-      onNext={() => setCurrentStep((s) => s + 1)}
-      onBack={() => setCurrentStep((s) => Math.max(0, s - 1))}
+      onNext={handleNext}
+      onBack={handleBack}
       isFirst={currentStep === 0}
       isLast={currentStep === steps.length - 1}
     />
