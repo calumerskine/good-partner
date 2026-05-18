@@ -12,9 +12,8 @@ import { useAppConfig } from "@/hooks/use-app-config";
 import { useOnboardingState } from "@/hooks/use-onboarding-state";
 import { queryClient } from "@/utils/query-client";
 import { DB_NAME, migrateDbIfNeeded } from "@/utils/sqlite/client";
-import { ThemeContext, mergeBrandTheme } from "@/contexts/theme-context";
 import { useBrandTheme } from "@/utils/sanity/api/brand-theme";
-import { Colors } from "@/constants/theme";
+import { brandVarsFromPalette } from "@/utils/brand-vars";
 import "@/global.css";
 
 function AppShell() {
@@ -29,7 +28,9 @@ function AppShell() {
     isError: configError,
   } = useAppConfig();
   const { data: brandTheme } = useBrandTheme();
-  const mergedColors = mergeBrandTheme(Colors, brandTheme);
+  const colorScheme = useColorScheme();
+  const palette = colorScheme === 'dark' ? brandTheme?.dark : brandTheme?.light;
+  const brandVars = brandVarsFromPalette(palette);
 
   if (stateLoading || configLoading) {
     return null;
@@ -44,34 +45,32 @@ function AppShell() {
   }
 
   return (
-    <ThemeContext.Provider value={mergedColors}>
+    <View style={[{ flex: 1 }, brandVars]}>
       {!completedAt ? (
         <Wizard dimensions={config.dimensions} onComplete={markComplete} />
       ) : (
         <AppTabs />
       )}
-    </ThemeContext.Provider>
+    </View>
   );
 }
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const [fontsLoaded] = useFonts({
-    "Gabarito-Regular": require("@/assets/fonts/Gabarito-Regular.ttf"),
-    "Gabarito-Medium": require("@/assets/fonts/Gabarito-Medium.ttf"),
-    "Gabarito-SemiBold": require("@/assets/fonts/Gabarito-SemiBold.ttf"),
-    "Gabarito-Bold": require("@/assets/fonts/Gabarito-Bold.ttf"),
-    "Gabarito-ExtraBold": require("@/assets/fonts/Gabarito-ExtraBold.ttf"),
-    "Gabarito-Black": require("@/assets/fonts/Gabarito-Black.ttf"),
+    "Gabarito-Regular":    require("@/assets/fonts/Gabarito-Regular.ttf"),
+    "Gabarito-Medium":     require("@/assets/fonts/Gabarito-Medium.ttf"),
+    "Gabarito-SemiBold":   require("@/assets/fonts/Gabarito-SemiBold.ttf"),
+    "Gabarito-Bold":       require("@/assets/fonts/Gabarito-Bold.ttf"),
+    "Gabarito-ExtraBold":  require("@/assets/fonts/Gabarito-ExtraBold.ttf"),
+    "Gabarito-Black":      require("@/assets/fonts/Gabarito-Black.ttf"),
   });
   if (!fontsLoaded) return null;
 
   return (
     <SQLiteProvider databaseName={DB_NAME} onInit={migrateDbIfNeeded}>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider
-          value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
-        >
+        <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
           <AnimatedSplashOverlay />
           <AppShell />
         </ThemeProvider>
