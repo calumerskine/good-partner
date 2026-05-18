@@ -4,6 +4,7 @@ import {
   clearOnboardingState,
   generateId,
   getOnboardingState,
+  markOnboardingComplete,
   upsertOnboardingState,
   type OnboardingStateRow,
 } from '@/utils/sqlite/onboarding'
@@ -48,11 +49,22 @@ export function useOnboardingState() {
     }
   }, [db])
 
+  const markComplete = useCallback(async () => {
+    try {
+      await markOnboardingComplete(db)
+      setState((prev) => (prev ? { ...prev, completedAt: new Date().toISOString() } : prev))
+    } catch (e) {
+      console.error('[sqlite] Failed to mark onboarding complete', e)
+    }
+  }, [db])
+
   return {
     state: state ?? null,
     isLoading: state === undefined,
     error,
+    completedAt: state?.completedAt ?? null,
     saveState,
     clearState,
+    markComplete,
   }
 }
