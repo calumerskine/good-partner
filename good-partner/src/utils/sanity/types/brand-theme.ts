@@ -8,6 +8,6 @@ export type BrandThemeColors = {
 
 export type BrandTheme = {
   _id: string
-  light: BrandThemeColors
-  dark: BrandThemeColors
+  light?: BrandThemeColors
+  dark?: BrandThemeColors
 }
