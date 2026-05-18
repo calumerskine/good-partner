@@ -1,5 +1,7 @@
 import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useState } from 'react';
+import { Platform, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnimatedIcon } from '@/components/animated-icon';
@@ -8,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { nukeLocalDatabase } from '@/utils/sqlite/client';
 
 function getDevMenuHint() {
   if (Platform.OS === 'web') {
@@ -29,6 +32,20 @@ function getDevMenuHint() {
 }
 
 export default function HomeScreen() {
+  const db = useSQLiteContext();
+  const [isResetting, setIsResetting] = useState(false);
+
+  const onNukeDatabase = useCallback(async () => {
+    if (isResetting) return;
+    setIsResetting(true);
+    try {
+      await nukeLocalDatabase(db);
+    } catch (error) {
+      console.error('[sqlite] Failed to reset local database', error);
+      setIsResetting(false);
+    }
+  }, [db, isResetting]);
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
@@ -53,6 +70,17 @@ export default function HomeScreen() {
             title="Fresh start"
             hint={<ThemedText type="code">npm run reset-project</ThemedText>}
           />
+          <Pressable
+            onPress={onNukeDatabase}
+            disabled={isResetting}
+            style={({ pressed }) => [
+              styles.nukeButton,
+              (pressed || isResetting) && styles.nukeButtonPressed,
+            ]}>
+            <ThemedText type="small" style={styles.nukeButtonLabel}>
+              {isResetting ? 'Resetting…' : 'Nuke local SQLite & restart'}
+            </ThemedText>
+          </Pressable>
         </ThemedView>
 
         {Platform.OS === 'web' && <WebBadge />}
@@ -94,5 +122,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.four,
     borderRadius: Spacing.four,
+  },
+  nukeButton: {
+    alignSelf: 'stretch',
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Spacing.two,
+    alignItems: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 80, 80, 0.45)',
+  },
+  nukeButtonPressed: {
+    opacity: 0.65,
+  },
+  nukeButtonLabel: {
+    color: '#ff5050',
+    textAlign: 'center',
   },
 });

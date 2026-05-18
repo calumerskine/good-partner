@@ -1,6 +1,14 @@
-import type { SQLiteDatabase } from 'expo-sqlite'
+import { reloadAppAsync } from 'expo'
+import { deleteDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite'
 
 export const DB_NAME = 'good-partner.db'
+
+/** Closes the open connection, deletes the DB file, and reloads the app. */
+export async function nukeLocalDatabase(db: SQLiteDatabase): Promise<void> {
+  await db.closeAsync()
+  await deleteDatabaseAsync(DB_NAME)
+  await reloadAppAsync('Local SQLite database reset')
+}
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   await db.execAsync(`
