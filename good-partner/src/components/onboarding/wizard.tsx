@@ -1,13 +1,13 @@
+// src/components/onboarding/wizard.tsx
 import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, StyleSheet } from 'react-native'
+import { View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
-import { Spacing } from '@/constants/theme'
 import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { useOnboardingState } from '@/hooks/use-onboarding-state'
 import { getStepComponent } from './step-registry'
-import { useTheme } from '@/hooks/use-theme'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
 import type { OnboardingStep } from '@/utils/sanity/types/onboarding'
+import type { TransitionDirection } from './step-types'
 
 function flattenSteps(steps: OnboardingStep[]): OnboardingStep[] {
   return steps.flatMap((step): OnboardingStep[] => {
@@ -34,13 +34,13 @@ type WizardProps = {
 export function Wizard({ dimensions, onComplete }: WizardProps) {
   const { data: flow, isLoading: flowLoading, isError, error } = useOnboardingFlow()
   const { state: savedState, isLoading: stateLoading, saveState, error: sqliteError } = useOnboardingState()
-  const theme = useTheme()
 
   const steps = useMemo(() => flattenSteps(flow?.steps ?? []), [flow])
 
   const [currentStep, setCurrentStep] = useState(0)
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const [hydrated, setHydrated] = useState(false)
+  const [direction, setDirection] = useState<TransitionDirection>('forward')
 
   useEffect(() => {
     if (hydrated || flowLoading || stateLoading) return
@@ -54,31 +54,23 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
 
   if (flowLoading || stateLoading || !hydrated) {
     return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.center, { backgroundColor: theme.background }]}
-      >
+      <View className="flex-1 items-center justify-center p-6">
         <ThemedText>Loading…</ThemedText>
-      </ScrollView>
+      </View>
     )
   }
 
   if (isError || sqliteError || !flow) {
     return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.center, { backgroundColor: theme.background }]}
-      >
+      <View className="flex-1 items-center justify-center p-6">
         <ThemedText>
           {sqliteError?.message ?? (error instanceof Error ? error.message : 'Failed to load onboarding flow')}
         </ThemedText>
-      </ScrollView>
+      </View>
     )
   }
 
-  if (currentStep >= steps.length) {
-    return null
-  }
+  if (currentStep >= steps.length) return null
 
   const step = steps[currentStep]
   const StepComponent = getStepComponent(step._type)
@@ -91,6 +83,7 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
 
   function handleNext() {
     const next = currentStep + 1
+    setDirection('forward')
     setCurrentStep(next)
     if (next < steps.length) {
       saveState(getStepId(steps[next]), answers)
@@ -100,12 +93,14 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
   function handleBack() {
     if (currentStep === 0) return
     const prev = currentStep - 1
+    setDirection('back')
     setCurrentStep(prev)
     saveState(getStepId(steps[prev]), answers)
   }
 
   return (
     <StepComponent
+      key={getStepId(step)}
       step={step}
       dimensions={dimensions}
       answers={answers}
@@ -115,10 +110,7 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
       onComplete={onComplete}
       isFirst={currentStep === 0}
       isLast={currentStep === steps.length - 1}
+      transitionDirection={direction}
     />
   )
 }
-
-const styles = StyleSheet.create({
-  center: { flex: 1, padding: Spacing.four, alignItems: 'center', justifyContent: 'center' },
-})
