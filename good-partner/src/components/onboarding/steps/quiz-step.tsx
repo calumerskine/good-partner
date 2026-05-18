@@ -1,13 +1,12 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { FadeIn } from '@/components/animation'
+import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { ThemedText } from '@/components/themed-text'
-import { BottomTabInset, Spacing } from '@/constants/theme'
+import { Motion } from '@/constants/motion'
 import { SelectOneInput } from '../inputs/select-one-input'
 import { SelectManyInput } from '../inputs/select-many-input'
 import { NumberInput } from '../inputs/number-input'
 import type { StepScreenProps } from '../step-types'
 import type { OnboardingQuestion } from '@/utils/sanity/types/onboarding'
-import { useTheme } from '@/hooks/use-theme'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 function renderQuestion(
   question: OnboardingQuestion,
@@ -43,59 +42,22 @@ export function QuizStepScreen({
   onNext,
   onBack,
   isFirst,
+  isLast,
 }: StepScreenProps) {
   if (step._type !== 'quizStep') return null
-  const quizStep = step
-  const theme = useTheme();
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
+  const question = step.questions[0]
   return (
-    <ScrollView
-    style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInsetAdjustmentBehavior="automatic"
-      contentInset={insets}
-      contentContainerStyle={styles.container}
-    >
-      <View style={styles.questions}>
-        {(quizStep.questions ?? []).map((question) => (
-          <View key={question._key ?? question.key} style={styles.question}>
-            <ThemedText type="subtitle">{question.title}</ThemedText>
-            {renderQuestion(
-              question,
-              answers[question.key],
-              (v) => onAnswer(question.key, v),
-            )}
-          </View>
-        ))}
-      </View>
-      <View style={styles.nav}>
-        {!isFirst ? (
-          <Pressable onPress={onBack} style={styles.button}>
-            <ThemedText>Back</ThemedText>
-          </Pressable>
-        ) : (
-          <View />
+    <ScreenShell onNext={onNext} onBack={onBack} isFirst={isFirst} isLast={isLast}>
+      <FadeIn>
+        <ThemedText type="subtitle">{question.title}</ThemedText>
+      </FadeIn>
+      <FadeIn delay={Motion.stagger}>
+        {renderQuestion(
+          question,
+          answers[question.key],
+          (v) => onAnswer(question.key, v),
         )}
-        <Pressable onPress={onNext} style={styles.button}>
-          <ThemedText>Continue</ThemedText>
-        </Pressable>
-      </View>
-    </ScrollView>
+      </FadeIn>
+    </ScreenShell>
   )
 }
-
-const styles = StyleSheet.create({
-  scrollView: { flex: 1 },
-  container: { padding: Spacing.four, gap: Spacing.four },
-  questions: { gap: Spacing.four },
-  question: { gap: Spacing.two },
-  nav: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: Spacing.two,
-  },
-  button: { padding: Spacing.two },
-})
