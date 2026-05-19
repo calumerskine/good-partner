@@ -72,8 +72,6 @@ export function ProgramGenerationStepScreen({
     setTimeout(onBack, Motion.duration.base);
   }, [onBack]);
 
-  console.log({ messages });
-
   return (
     <ScreenShell
       onNext={handleNext}
