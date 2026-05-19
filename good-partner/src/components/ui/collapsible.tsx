@@ -5,14 +5,12 @@ import Animated, { FadeIn } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { useSchemeColors } from "@/hooks/use-scheme-colors";
 
 export function Collapsible({
   children,
   title,
 }: PropsWithChildren & { title: string }) {
   const [isOpen, setIsOpen] = useState(false);
-  const colors = useSchemeColors();
 
   return (
     <ThemedView>
@@ -23,7 +21,10 @@ export function Collapsible({
         ]}
         onPress={() => setIsOpen((value) => !value)}
       >
-        <ThemedView type="backgroundElement" style={styles.button}>
+        <ThemedView
+          className="bg-canvas-subtle dark:bg-canvas-subtle-dark rounded-lg p-4"
+          style={styles.button}
+        >
           <SymbolView
             name={{
               ios: "chevron.right",
@@ -32,7 +33,7 @@ export function Collapsible({
             }}
             size={14}
             weight="bold"
-            tintColor={colors.text}
+            tintColor="var(--color-content-dark)"
             style={{ transform: [{ rotate: isOpen ? "-90deg" : "90deg" }] }}
           />
         </ThemedView>
@@ -41,7 +42,10 @@ export function Collapsible({
       </Pressable>
       {isOpen && (
         <Animated.View entering={FadeIn.duration(200)}>
-          <ThemedView type="backgroundElement" style={styles.content}>
+          <ThemedView
+            className="bg-canvas-subtle dark:bg-canvas-subtle-dark rounded-lg p-4"
+            style={styles.content}
+          >
             {children}
           </ThemedView>
         </Animated.View>

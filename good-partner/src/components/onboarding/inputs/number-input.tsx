@@ -1,39 +1,26 @@
-import { StyleSheet, TextInput } from 'react-native'
-import { useSchemeColors } from '@/hooks/use-scheme-colors'
+import { TextInput } from "react-native";
 
 type Props = {
-  value:    number | undefined
-  onChange: (value: number) => void
-}
+  value: number | undefined;
+  onChange: (value: number) => void;
+};
 
 export function NumberInput({ value, onChange }: Props) {
-  const colors = useSchemeColors()
   return (
     <TextInput
-      style={styles.input}
-      className="bg-[--color-bg-element] text-[--color-text]"
+      className="bg-canvas dark:bg-canvas-dark text-content dark:text-content-dark border border-canvas-subtle dark:border-canvas-subtle-dark rounded-lg px-4 py-6"
       keyboardType="numeric"
-      value={value !== undefined ? String(value) : ''}
+      value={value !== undefined ? String(value) : ""}
       onChangeText={(text) => {
-        if (text === '') {
-          onChange(undefined as any)
-          return
+        if (text === "") {
+          onChange(undefined as any);
+          return;
         }
-        const num = parseInt(text, 10)
-        if (!isNaN(num)) onChange(num)
+        const num = parseInt(text, 10);
+        if (!isNaN(num)) onChange(num);
       }}
       placeholder="Enter a number"
-      placeholderTextColor={colors.textSecondary}
+      placeholderTextColor="var(--color-content-muted-dark)"
     />
-  )
+  );
 }
-
-const styles = StyleSheet.create({
-  input: {
-    paddingHorizontal: 16,
-    paddingVertical:   16,
-    borderRadius:      8,
-    borderCurve:       'continuous',
-    fontSize:          16,
-  },
-})

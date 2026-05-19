@@ -29,7 +29,7 @@ export function ScreenShell({
 
   return (
     <View
-      className="flex-1 bg-[--color-bg]"
+      className="flex-1 bg-canvas dark:bg-canvas-dark"
       style={{
         paddingTop: insets.top + 32,
         paddingLeft: insets.left + 16,
@@ -52,7 +52,7 @@ export function ScreenShell({
       </ScrollView>
       <FadeIn delay={Motion.stagger.base * 3}>
         <View
-          className="flex flex-col-reverse justify-between gap-3 bg-[--color-bg]"
+          className="flex flex-col-reverse justify-between gap-3"
           style={{ paddingBottom: bottomPad }}
         >
           {!isFirst && onBack ? (

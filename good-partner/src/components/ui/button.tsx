@@ -16,18 +16,19 @@ type ButtonProps = {
 };
 
 const buttonVariants = {
-  primary: "bg-[--color-text]",
-  outline: "bg-transparent border border-[--color-text]",
-  text: "bg-transparent",
+  primary: "bg-primary dark:bg-primary-dark text-canvas dark:text-canvas-dark",
+  outline:
+    "bg-transparent border border-primary dark:border-primary-dark text-primary dark:text-primary-dark",
+  text: "bg-transparent text-primary dark:text-primary-dark",
 };
 
-const buttonTextThemeColor = {
-  primary: "background",
-  outline: "text",
-  text: "text",
-} as const;
-
 const baseButtonClasses = "w-full py-5 rounded-2xl";
+
+const textColors = {
+  primary: "text-content-dark dark:text-content-dark",
+  outline: "text-primary dark:text-primary-dark",
+  text: "text-primary dark:text-primary-dark",
+};
 
 export function Button({
   children,
@@ -35,13 +36,15 @@ export function Button({
   className,
   variant = "primary",
 }: ButtonProps) {
-  const textColor = buttonTextThemeColor[variant];
   return (
     <Pressable
       onPress={onPress}
       className={cn(baseButtonClasses, buttonVariants[variant], className)}
     >
-      <ThemedText type="button" themeColor={textColor} className="text-center">
+      <ThemedText
+        type="button"
+        className={cn("text-center", textColors[variant])}
+      >
         {children}
       </ThemedText>
     </Pressable>

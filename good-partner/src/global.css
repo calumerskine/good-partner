@@ -11,23 +11,19 @@
   --font-gabarito-bold:       "Gabarito-Bold";
   --font-gabarito-extra-bold: "Gabarito-ExtraBold";
   --font-gabarito-black:      "Gabarito-Black";
+  --font-space-mono:          "SpaceMono-Regular";
 
-  --color-text:           #000000;
-  --color-bg:             #ffffff;
-  --color-bg-element:     #F0F0F3;
-  --color-bg-selected:    #E0E1E6;
-  --color-text-secondary: #60646C;
-  --color-primary:        oklch(56% 0.021 213.5);
-}
+  --color-canvas:        #FFFFFF;
+  --color-canvas-subtle: #F6F6F6;
+  --color-content:       #1C1C1E;
+  --color-content-muted: #8E8E93;
+  --color-primary:       #BB86FC;
 
-@media (prefers-color-scheme: dark) {
-  @theme {
-    --color-text:           #ffffff;
-    --color-bg:             #000000;
-    --color-bg-element:     #212225;
-    --color-bg-selected:    #2E3135;
-    --color-text-secondary: #B0B4BA;
-  }
+  --color-canvas-dark:        #121212; 
+  --color-canvas-subtle-dark: #1E1E1E; 
+  --color-content-dark:       #F5F5F7; 
+  --color-content-muted-dark: #A1A1AA; 
+  --color-primary-dark:       #BB86FC;
 }
 
 :root {
