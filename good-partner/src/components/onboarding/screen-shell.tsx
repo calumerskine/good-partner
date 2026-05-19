@@ -49,7 +49,7 @@ export function ScreenShell({
   );
 
   return (
-    <View className="flex-1 bg-canvas dark:bg-canvas-dark">
+    <View className="flex-1">
       <Screen
         scroll
         background={background}
