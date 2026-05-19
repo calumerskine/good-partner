@@ -1,4 +1,5 @@
 import { AppDimension } from "@/utils/sanity/types/app-config";
+import { useSchemeColors } from "@/hooks/use-scheme-colors";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Canvas, Path, Skia } from "@shopify/react-native-skia";
 import { useWindowDimensions } from "react-native";
@@ -104,6 +105,7 @@ function DimensionLabel({
   count: number;
   progress: SharedValue<number>;
 }) {
+  const colors = useSchemeColors();
   const style = useAnimatedStyle(() => {
     const start = index / count;
     const end = (index + 1) / count;
@@ -119,7 +121,7 @@ function DimensionLabel({
 
   return (
     <Animated.Text
-      style={[styles.label, { left, top }, style]}
+      style={[styles.label, { left, top, color: colors.text }, style]}
       pointerEvents="none"
     >
       {name}
@@ -140,6 +142,7 @@ export function SpiderGraph({
   navigation: React.ReactNode;
   navInset: number;
 }) {
+  const colors = useSchemeColors();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [chartSize, setChartSize] = useState({ width: 0, height: 0 });
   const width = chartSize.width || windowWidth;
@@ -300,7 +303,7 @@ export function SpiderGraph({
           <Canvas style={StyleSheet.absoluteFill}>
             <Path
               path={axisPath}
-              color="#000000"
+              color={colors.textSecondary}
               style="stroke"
               strokeWidth={1.5}
               start={0}
@@ -362,7 +365,6 @@ const styles = StyleSheet.create({
   label: {
     position: "absolute",
     width: 120,
-    color: "#000",
     fontSize: 13,
     fontWeight: "500",
     textAlign: "center",
