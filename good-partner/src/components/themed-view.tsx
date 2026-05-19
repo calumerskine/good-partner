@@ -1,16 +1,25 @@
-import { View, type ViewProps } from 'react-native';
+import clsx from "clsx";
+import { View, type ViewProps } from "react-native";
+import type { ThemeColor } from "@/constants/theme";
 
-import { ThemeColor } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+const bgColorClasses: Record<ThemeColor, string> = {
+  text:               "bg-[--color-text]",
+  background:         "bg-[--color-bg]",
+  backgroundElement:  "bg-[--color-bg-element]",
+  backgroundSelected: "bg-[--color-bg-selected]",
+  textSecondary:      "bg-[--color-text-secondary]",
+};
 
 export type ThemedViewProps = ViewProps & {
-  lightColor?: string;
-  darkColor?: string;
   type?: ThemeColor;
 };
 
-export function ThemedView({ style, lightColor, darkColor, type, ...otherProps }: ThemedViewProps) {
-  const theme = useTheme();
-
-  return <View style={[{ backgroundColor: theme[type ?? 'background'] }, style]} {...otherProps} />;
+export function ThemedView({ style, className, type, ...otherProps }: ThemedViewProps) {
+  return (
+    <View
+      className={clsx(bgColorClasses[type ?? "background"], className)}
+      style={style}
+      {...otherProps}
+    />
+  );
 }
