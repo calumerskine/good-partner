@@ -23,9 +23,16 @@ function ProgramCard({ program, isUnlocked }: { program: Program; isUnlocked: bo
           </ThemedText>
         )}
       </View>
-      <ThemedText type="small" className="text-content-muted dark:text-content-muted-dark">
-        {program.primaryDimension}
-      </ThemedText>
+      <View style={styles.cardMeta}>
+        <ThemedText type="small" className="text-content-muted dark:text-content-muted-dark">
+          {program.primaryDimension}
+        </ThemedText>
+        {program.weeks.length > 0 && (
+          <ThemedText type="small" className="text-content-muted dark:text-content-muted-dark">
+            {program.weeks.length} weeks
+          </ThemedText>
+        )}
+      </View>
     </ThemedView>
   )
 }
@@ -103,5 +110,9 @@ const styles = StyleSheet.create({
   },
   cardName: {
     flex: 1,
+  },
+  cardMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
 })
