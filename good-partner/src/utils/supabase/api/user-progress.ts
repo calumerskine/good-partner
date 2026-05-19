@@ -11,6 +11,5 @@ export async function fetchUserProgress(): Promise<UserProgress> {
     weekTheme: 'Daily Anchors',
     completedActions: 3,
     totalActions: 20,
-    todayActionId: 'placeholder-action-id',
   }
 }

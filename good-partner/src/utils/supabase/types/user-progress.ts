@@ -5,5 +5,5 @@ export type UserProgress = {
   weekTheme: string
   completedActions: number
   totalActions: number
-  todayActionId: string
+  todayActionId?: string
 }

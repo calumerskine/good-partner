@@ -31,13 +31,21 @@ function ProgramCard({ program, isUnlocked }: { program: Program; isUnlocked: bo
 }
 
 export default function ProgramsScreen() {
-  const { data: programs, isLoading } = usePrograms()
+  const { data: programs, isLoading, isError } = usePrograms()
   const { data: progress } = useUserProgress()
 
   if (isLoading) {
     return (
       <ThemedView style={styles.fill}>
         <ThemedText type="small">Loading programs…</ThemedText>
+      </ThemedView>
+    )
+  }
+
+  if (isError) {
+    return (
+      <ThemedView style={styles.fill}>
+        <ThemedText type="small">Failed to load programs</ThemedText>
       </ThemedView>
     )
   }
