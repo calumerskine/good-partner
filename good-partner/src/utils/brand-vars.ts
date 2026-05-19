@@ -1,21 +1,50 @@
-import { vars } from 'nativewind'
-import type { BrandThemeColors } from '@/utils/sanity/types/brand-theme'
+import type { ColorSchemeName } from 'react-native'
+import { COLORS } from '@/constants/theme'
+import type {
+  BrandTheme,
+  BrandThemeColors,
+} from '@/utils/sanity/types/brand-theme'
 
-const PALETTE_TO_VAR: Record<keyof BrandThemeColors, string> = {
-  text:               '--color-text',
-  background:         '--color-bg',
-  backgroundElement:  '--color-bg-element',
+const PALETTE_TO_VAR: Record<keyof BrandThemeColors, `--${string}`> = {
+  text: '--color-text',
+  background: '--color-bg',
+  backgroundElement: '--color-bg-element',
   backgroundSelected: '--color-bg-selected',
-  textSecondary:      '--color-text-secondary',
+  textSecondary: '--color-text-secondary',
 }
 
-export function brandVarsFromPalette(palette: BrandThemeColors | undefined) {
-  if (!palette) return {}
-  const resolved: Record<string, string> = {}
-  for (const [key, cssVar] of Object.entries(PALETTE_TO_VAR)) {
-    const val = (palette as Record<string, string | undefined>)[key]
-    if (val) resolved[cssVar] = val
+export type ResolvedBrandPalette = {
+  [K in keyof BrandThemeColors]-?: string
+}
+
+/** Active light/dark palette: Sanity override per scheme, else static COLORS. */
+export function resolveBrandPalette(
+  brandTheme: BrandTheme | null | undefined,
+  scheme: ColorSchemeName | null | undefined,
+): ResolvedBrandPalette {
+  const mode = scheme === 'dark' ? 'dark' : 'light'
+  const fromSanity = brandTheme?.[mode]
+  const fallback = COLORS[mode]
+  return {
+    text: fromSanity?.text ?? fallback.text,
+    background: fromSanity?.background ?? fallback.background,
+    backgroundElement:
+      fromSanity?.backgroundElement ?? fallback.backgroundElement,
+    backgroundSelected:
+      fromSanity?.backgroundSelected ?? fallback.backgroundSelected,
+    textSecondary: fromSanity?.textSecondary ?? fallback.textSecondary,
   }
-  if (Object.keys(resolved).length === 0) return {}
-  return vars(resolved)
+}
+
+/** Values for NativeWind `VariableContextProvider` (propagates to all className children). */
+export function brandVariableProviderValue(
+  palette: ResolvedBrandPalette,
+): Record<`--${string}`, string> {
+  return {
+    [PALETTE_TO_VAR.text]: palette.text,
+    [PALETTE_TO_VAR.background]: palette.background,
+    [PALETTE_TO_VAR.backgroundElement]: palette.backgroundElement,
+    [PALETTE_TO_VAR.backgroundSelected]: palette.backgroundSelected,
+    [PALETTE_TO_VAR.textSecondary]: palette.textSecondary,
+  }
 }

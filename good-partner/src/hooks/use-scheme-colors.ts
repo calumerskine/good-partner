@@ -1,7 +1,9 @@
-import { useColorScheme } from 'react-native'
-import { COLORS } from '@/constants/theme'
+import { useColorScheme } from '@/hooks/use-color-scheme'
+import { useBrandTheme } from '@/utils/sanity/api/brand-theme'
+import { resolveBrandPalette } from '@/utils/brand-vars'
 
 export function useSchemeColors() {
   const scheme = useColorScheme()
-  return COLORS[scheme === 'dark' ? 'dark' : 'light']
+  const { data: brandTheme } = useBrandTheme()
+  return resolveBrandPalette(brandTheme, scheme)
 }

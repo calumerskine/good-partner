@@ -1,8 +1,9 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import { SQLiteProvider } from "expo-sqlite";
-import { useColorScheme, View } from "react-native";
+import { View } from "react-native";
 import { QueryClientProvider } from "react-query";
 import { useFonts } from "expo-font";
+import { VariableContextProvider } from "nativewind";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import AppTabs from "@/components/app-tabs";
@@ -12,8 +13,12 @@ import { useAppConfig } from "@/hooks/use-app-config";
 import { useOnboardingState } from "@/hooks/use-onboarding-state";
 import { queryClient } from "@/utils/query-client";
 import { DB_NAME, migrateDbIfNeeded } from "@/utils/sqlite/client";
+import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useBrandTheme } from "@/utils/sanity/api/brand-theme";
-import { brandVarsFromPalette } from "@/utils/brand-vars";
+import {
+  brandVariableProviderValue,
+  resolveBrandPalette,
+} from "@/utils/brand-vars";
 import "@/global.css";
 
 function AppShell() {
@@ -27,10 +32,6 @@ function AppShell() {
     isLoading: configLoading,
     isError: configError,
   } = useAppConfig();
-  const { data: brandTheme } = useBrandTheme();
-  const colorScheme = useColorScheme();
-  const palette = colorScheme === "dark" ? brandTheme?.dark : brandTheme?.light;
-  const brandVars = brandVarsFromPalette(palette);
 
   if (stateLoading || configLoading) {
     return null;
@@ -45,13 +46,24 @@ function AppShell() {
   }
 
   return (
-    <View style={[{ flex: 1 }, brandVars]}>
+    <View style={{ flex: 1 }}>
       {!completedAt ? (
         <Wizard dimensions={config.dimensions} onComplete={markComplete} />
       ) : (
         <AppTabs />
       )}
     </View>
+  );
+}
+
+function BrandThemeProvider({ children }: { children: React.ReactNode }) {
+  const colorScheme = useColorScheme();
+  const { data: brandTheme } = useBrandTheme();
+  const palette = resolveBrandPalette(brandTheme, colorScheme);
+  return (
+    <VariableContextProvider value={brandVariableProviderValue(palette)}>
+      {children}
+    </VariableContextProvider>
   );
 }
 
@@ -73,8 +85,10 @@ export default function TabLayout() {
         <ThemeProvider
           value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
         >
-          <AnimatedSplashOverlay />
-          <AppShell />
+          <BrandThemeProvider>
+            <AnimatedSplashOverlay />
+            <AppShell />
+          </BrandThemeProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </SQLiteProvider>

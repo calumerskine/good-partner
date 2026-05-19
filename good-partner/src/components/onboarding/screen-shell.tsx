@@ -52,7 +52,7 @@ export function ScreenShell({
       </ScrollView>
       <FadeIn delay={Motion.stagger.base * 3}>
         <View
-          className="flex flex-col-reverse justify-between gap-3"
+          className="flex flex-col-reverse justify-between gap-3 bg-[--color-bg]"
           style={{ paddingBottom: bottomPad }}
         >
           {!isFirst && onBack ? (

@@ -16,16 +16,16 @@ type ButtonProps = {
 };
 
 const buttonVariants = {
-  primary: "bg-primary",
-  outline: "bg-transparent border border-primary",
+  primary: "bg-[--color-text]",
+  outline: "bg-transparent border border-[--color-text]",
   text: "bg-transparent",
 };
 
-const textButtonVariants = {
-  primary: "text-background",
-  outline: "text-primary",
-  text: "text-primary",
-};
+const buttonTextThemeColor = {
+  primary: "background",
+  outline: "text",
+  text: "text",
+} as const;
 
 const baseButtonClasses = "w-full py-5 rounded-2xl";
 
@@ -35,7 +35,7 @@ export function Button({
   className,
   variant = "primary",
 }: ButtonProps) {
-  const textColor = variant === "text" ? "text" : "backgroundElement";
+  const textColor = buttonTextThemeColor[variant];
   return (
     <Pressable
       onPress={onPress}

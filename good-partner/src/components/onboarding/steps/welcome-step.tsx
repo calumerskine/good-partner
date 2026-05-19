@@ -1,8 +1,8 @@
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
+import type { StepScreenProps } from "../step-types";
 import { ThemedText } from "@/components/themed-text";
 import { Motion } from "@/constants/motion";
-import type { StepScreenProps } from "../step-types";
 
 export function WelcomeStepScreen({
   step,

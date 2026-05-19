@@ -9,7 +9,7 @@ const typeClasses = {
   smallBold:   "text-sm font-gabarito-bold leading-5",
   subtitle:    "text-[32px] font-gabarito-semi-bold leading-[44px]",
   link:        "text-sm leading-[30px]",
-  linkPrimary: "text-sm leading-[30px] text-[#3c87f7]",
+  linkPrimary: "text-sm leading-[30px]",
   code:        "font-mono text-xs font-medium android:font-gabarito-bold",
   button:      "text-xl font-gabarito-medium leading-6",
 } as const;
@@ -39,7 +39,7 @@ export function ThemedText({
       className={clsx(
         "font-gabarito",
         typeClasses[type],
-        type !== "linkPrimary" && textColorClasses[themeColor ?? "text"],
+        textColorClasses[themeColor ?? "text"],
         className,
       )}
       style={style}
