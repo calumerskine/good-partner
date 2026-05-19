@@ -58,6 +58,7 @@ export type ProgramGenerationStep = {
   _type: "programGenerationStep";
   _key: string;
   title: string;
+  loadingMessages?: string[];
   testimonials: { quote: string; author: string }[];
 };
 

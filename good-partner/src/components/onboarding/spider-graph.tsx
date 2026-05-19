@@ -1,8 +1,7 @@
+import { useColorScheme } from "@/hooks/use-color-scheme";
 import { AppDimension } from "@/utils/sanity/types/app-config";
-import { useSchemeColors } from "@/hooks/use-scheme-colors";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Canvas, Path, Skia } from "@shopify/react-native-skia";
-import { useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
   Extrapolation,
@@ -15,14 +14,18 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { useEffect, useMemo, useState } from "react";
-import { ThemedText } from "../themed-text";
 
-const CHART_PADDING = 56;
-const LABEL_GAP = 20;
+const CHART_PADDING = 48;
+const LABEL_GAP = 16;
 const MIN_CHART_RADIUS = 24;
+const CHART_HEIGHT = 360;
+/** Matches `global.css` canvas tokens (Skia cannot use Tailwind `dark:` vars). */
+const CHART_COLORS = {
+  light: { stroke: "#121212", label: "#121212" },
+  dark: { stroke: "#F5F5F7", label: "#F5F5F7" },
+} as const;
 
-const TITLE_DURATION = 420;
-const AXES_DELAY = 280;
+const AXES_DELAY = 120;
 const AXES_DURATION = 520;
 const LABELS_DELAY = AXES_DELAY + AXES_DURATION + 80;
 const LABELS_DURATION = 480;
@@ -30,6 +33,8 @@ const LINE_DELAY = LABELS_DELAY + LABELS_DURATION + 80;
 const LINE_DURATION = 880;
 
 const easeOut = Easing.out(Easing.cubic);
+
+export type SpiderGraphDimension = AppDimension & { answer?: number };
 
 function dimensionAngle(index: number, count: number) {
   "worklet";
@@ -88,8 +93,6 @@ function buildAxisPath(
   return builder.detach();
 }
 
-type DimensionWithAnswer = AppDimension & { answer?: number };
-
 function DimensionLabel({
   name,
   left,
@@ -97,6 +100,7 @@ function DimensionLabel({
   index,
   count,
   progress,
+  color,
 }: {
   name: string;
   left: number;
@@ -104,8 +108,8 @@ function DimensionLabel({
   index: number;
   count: number;
   progress: SharedValue<number>;
+  color: string;
 }) {
-  const colors = useSchemeColors();
   const style = useAnimatedStyle(() => {
     const start = index / count;
     const end = (index + 1) / count;
@@ -121,7 +125,7 @@ function DimensionLabel({
 
   return (
     <Animated.Text
-      style={[styles.label, { left, top, color: colors.text }, style]}
+      style={[styles.label, { left, top, color }, style]}
       pointerEvents="none"
     >
       {name}
@@ -129,41 +133,31 @@ function DimensionLabel({
   );
 }
 
-export function SpiderGraph({
-  title,
-  subtitle,
-  dimensions,
-  navigation,
-  navInset,
-}: {
-  title: string;
-  subtitle?: string;
-  dimensions: DimensionWithAnswer[];
-  navigation: React.ReactNode;
-  navInset: number;
-}) {
-  const colors = useSchemeColors();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+type SpiderGraphProps = {
+  dimensions: SpiderGraphDimension[];
+};
+
+export function SpiderGraph({ dimensions }: SpiderGraphProps) {
+  const scheme = useColorScheme();
+  const chartColors =
+    scheme === "dark" ? CHART_COLORS.dark : CHART_COLORS.light;
+
   const [chartSize, setChartSize] = useState({ width: 0, height: 0 });
-  const width = chartSize.width || windowWidth;
-  const height = chartSize.height || windowHeight;
+  const width = chartSize.width;
+  const height = chartSize.height;
   const count = dimensions.length;
 
-  const titleProgress = useSharedValue(0);
   const axesProgress = useSharedValue(0);
   const labelsProgress = useSharedValue(0);
   const lineProgress = useSharedValue(0);
 
+  const dimensionKey = dimensions.map((d) => d.id).join(",");
+
   useEffect(() => {
-    titleProgress.value = 0;
     axesProgress.value = 0;
     labelsProgress.value = 0;
     lineProgress.value = 0;
 
-    titleProgress.value = withTiming(1, {
-      duration: TITLE_DURATION,
-      easing: easeOut,
-    });
     axesProgress.value = withDelay(
       AXES_DELAY,
       withTiming(1, { duration: AXES_DURATION, easing: easeOut }),
@@ -176,17 +170,11 @@ export function SpiderGraph({
       LINE_DELAY,
       withTiming(1, { duration: LINE_DURATION, easing: easeOut }),
     );
-  }, [axesProgress, labelsProgress, lineProgress, title, titleProgress]);
-
-  const titleStyle = useAnimatedStyle(() => {
-    const opacity = titleProgress.value;
-    const translateY = interpolate(opacity, [0, 1], [14, 0]);
-    return { opacity, transform: [{ translateY }] };
-  });
+  }, [axesProgress, dimensionKey, labelsProgress, lineProgress]);
 
   const layout = useMemo(() => {
     const centerX = width / 2;
-    const centerY = height / 3;
+    const centerY = height / 2;
     const chartRadius = Math.max(
       MIN_CHART_RADIUS,
       Math.min(width, height) / 2 - CHART_PADDING,
@@ -274,36 +262,20 @@ export function SpiderGraph({
 
   const canRender = width > 0 && height > 0 && count >= 2 && axisPath != null;
 
-  if (!canRender) {
-    return <View style={styles.screen} />;
-  }
-
   return (
-    <View style={styles.screen} className="bg-[--color-bg]">
-      <ScrollView
-        style={styles.scrollView}
-        contentInsetAdjustmentBehavior="automatic"
-        contentInset={{ top: 0, left: 0, right: 0 }}
-        contentContainerStyle={styles.scrollContent}
-      >
-        <Animated.View style={[styles.header, titleStyle]}>
-          <ThemedText type="subtitle">{title}</ThemedText>
-          {subtitle ? (
-            <ThemedText themeColor="textSecondary">{subtitle}</ThemedText>
-          ) : null}
-        </Animated.View>
-
-        <View
-          style={styles.chart}
-          onLayout={(event) => {
-            const { width: w, height: h } = event.nativeEvent.layout;
-            setChartSize({ width: w, height: h });
-          }}
-        >
+    <View
+      style={styles.chartContainer}
+      onLayout={(event) => {
+        const { width: w, height: h } = event.nativeEvent.layout;
+        setChartSize({ width: w, height: h });
+      }}
+    >
+      {canRender ? (
+        <>
           <Canvas style={StyleSheet.absoluteFill}>
             <Path
               path={axisPath}
-              color={colors.textSecondary}
+              color={chartColors.stroke}
               style="stroke"
               strokeWidth={1.5}
               start={0}
@@ -311,7 +283,7 @@ export function SpiderGraph({
             />
             <Path
               path={animatedPath}
-              color="#007AFF"
+              color={chartColors.stroke}
               style="stroke"
               strokeWidth={2}
               start={0}
@@ -329,38 +301,20 @@ export function SpiderGraph({
                 index={index}
                 count={count}
                 progress={labelsProgress}
+                color={chartColors.label}
               />
             ))}
           </View>
-        </View>
-      </ScrollView>
-      <View style={[styles.nav, { paddingBottom: navInset }]}>
-        {navigation}
-      </View>
+        </>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  scrollView: { flex: 1 },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  header: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    gap: 8,
-  },
-  chart: {
-    flex: 1,
-  },
-  nav: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 24,
-    paddingTop: 8,
-    paddingBottom: 24,
+  chartContainer: {
+    width: "100%",
+    height: CHART_HEIGHT,
   },
   label: {
     position: "absolute",

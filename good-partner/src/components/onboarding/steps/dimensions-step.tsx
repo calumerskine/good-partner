@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { Collapsible } from "@/components/ui/collapsible";
@@ -18,6 +18,34 @@ function generateDimensionScores(
   );
 }
 
+function formatDimensionLabel(
+  dimension: AppDimension,
+  score: number | undefined,
+): string {
+  const value = score !== undefined && score !== null ? String(score) : "";
+  return value ? `${dimension.name}: ${value}` : dimension.name;
+}
+
+function DimensionResultRow({
+  dimension,
+  score,
+}: {
+  dimension: AppDimension;
+  score: number | undefined;
+}) {
+  const title = formatDimensionLabel(dimension, score);
+
+  if (dimension.description) {
+    return (
+      <Collapsible title={title}>
+        <ThemedText type="small">{dimension.description}</ThemedText>
+      </Collapsible>
+    );
+  }
+
+  return <ThemedText>{title}</ThemedText>;
+}
+
 export function DimensionsStepScreen({
   step,
   dimensions,
@@ -31,36 +59,54 @@ export function DimensionsStepScreen({
   if (step._type !== "dimensionsStep") return null;
   const s = step;
 
+  const dimensionScores = answers.dimensions as
+    | Record<string, number>
+    | undefined;
+
+  const [visible, setVisible] = useState(true);
+
   useEffect(() => {
     onAnswer("dimensions", generateDimensionScores(dimensions));
   }, [dimensions]);
 
+  const handleNext = useCallback(() => {
+    setVisible(false);
+    setTimeout(onNext, Motion.duration.base);
+  }, [onNext]);
+
+  const handleBack = useCallback(() => {
+    if (!onBack) return;
+    setVisible(false);
+    setTimeout(onBack, Motion.duration.base);
+  }, [onBack]);
+
   return (
     <ScreenShell
-      onNext={onNext}
-      onBack={onBack}
+      onNext={handleNext}
+      onBack={handleBack}
       isFirst={isFirst}
       isLast={isLast}
     >
-      <FadeIn>
-        <ThemedText type="subtitle">{s.title}</ThemedText>
+      <FadeIn visible={visible}>
+        <ThemedText type="subtitle" className="text-center">
+          {s.title}
+        </ThemedText>
       </FadeIn>
       {s.subtitle ? (
-        <FadeIn delay={Motion.stagger.base}>
-          <ThemedText>{s.subtitle}</ThemedText>
+        <FadeIn visible={visible} delay={Motion.stagger.base}>
+          <ThemedText className="text-center">{s.subtitle}</ThemedText>
         </FadeIn>
       ) : null}
       {dimensions.map((dimension, index) => (
-        <FadeIn key={dimension.id} delay={Motion.stagger.base * (index + 2)}>
-          {dimension.description ? (
-            <Collapsible
-              title={`${dimension.name}: ${answers.dimensions?.[dimension.id] ?? ""}`}
-            >
-              <ThemedText themeColor="textSecondary">
-                {dimension.description}
-              </ThemedText>
-            </Collapsible>
-          ) : null}
+        <FadeIn
+          key={dimension.id}
+          visible={visible}
+          delay={Motion.stagger.base * (index + (s.subtitle ? 2 : 1))}
+        >
+          <DimensionResultRow
+            dimension={dimension}
+            score={dimensionScores?.[dimension.id]}
+          />
         </FadeIn>
       ))}
     </ScreenShell>

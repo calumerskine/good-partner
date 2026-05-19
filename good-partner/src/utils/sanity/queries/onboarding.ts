@@ -15,6 +15,7 @@ export const onboardingFlowQuery = /* groq */ `
         options[] { value, label }
       },
       dimensions[] { key, label },
+      loadingMessages,
       testimonials[] { quote, author },
       body,
       ctaLabel,

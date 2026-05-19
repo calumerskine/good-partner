@@ -24,18 +24,7 @@ export function resolveBrandPalette(
 ): ResolvedBrandPalette {
   const mode = scheme === "dark" ? "dark" : "light";
   const fromSanity = brandTheme?.[mode];
-  console.log("fromSanity", fromSanity);
   const fallback = COLORS[mode];
-  console.log("fallback", fallback);
-  console.log("theme", {
-    text: fromSanity?.text ?? fallback.text,
-    background: fromSanity?.background ?? fallback.background,
-    backgroundElement:
-      fromSanity?.backgroundElement ?? fallback.backgroundElement,
-    backgroundSelected:
-      fromSanity?.backgroundSelected ?? fallback.backgroundSelected,
-    textSecondary: fromSanity?.textSecondary ?? fallback.textSecondary,
-  });
   return {
     text: fromSanity?.text ?? fallback.text,
     background: fromSanity?.background ?? fallback.background,

@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
@@ -46,19 +47,33 @@ export function QuizStepScreen({
 }: StepScreenProps) {
   if (step._type !== "quizStep") return null;
   const question = step.questions[0];
+
+  const [visible, setVisible] = useState(true);
+
+  const handleNext = useCallback(() => {
+    setVisible(false);
+    setTimeout(onNext, Motion.duration.base);
+  }, [onNext]);
+
+  const handleBack = useCallback(() => {
+    if (!onBack) return;
+    setVisible(false);
+    setTimeout(onBack, Motion.duration.base);
+  }, [onBack]);
+
   return (
     <ScreenShell
-      onNext={onNext}
-      onBack={onBack}
+      onNext={handleNext}
+      onBack={handleBack}
       isFirst={isFirst}
       isLast={isLast}
     >
-      <FadeIn>
+      <FadeIn visible={visible}>
         <ThemedText type="subtitle" className="text-center">
           {question.title}
         </ThemedText>
       </FadeIn>
-      <FadeIn delay={Motion.stagger.base}>
+      <FadeIn visible={visible} delay={Motion.stagger.base}>
         {renderQuestion(question, answers[question.key], (v) =>
           onAnswer(question.key, v),
         )}

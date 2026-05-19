@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import type { StepScreenProps } from "../step-types";
@@ -12,19 +13,27 @@ export function WelcomeStepScreen({
 }: StepScreenProps) {
   if (step._type !== "welcomeStep") return null;
   const s = step;
+
+  const [visible, setVisible] = useState(true);
+
+  const handleNext = useCallback(() => {
+    setVisible(false);
+    setTimeout(onNext, Motion.duration.base);
+  }, [onNext]);
+
   return (
     <ScreenShell
-      onNext={onNext}
+      onNext={handleNext}
       isFirst={isFirst}
       isLast={isLast}
       nextLabel={s.ctaText}
     >
-      <FadeIn>
+      <FadeIn visible={visible}>
         <ThemedText type="subtitle" className="text-center">
           {s.title}
         </ThemedText>
       </FadeIn>
-      <FadeIn delay={Motion.stagger.base}>
+      <FadeIn visible={visible}>
         <ThemedText className="text-center">{s.subtitle}</ThemedText>
       </FadeIn>
     </ScreenShell>

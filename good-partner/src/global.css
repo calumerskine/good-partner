@@ -17,13 +17,13 @@
   --color-canvas-subtle: #F6F6F6;
   --color-content:       #1C1C1E;
   --color-content-muted: #8E8E93;
-  --color-primary:       #BB86FC;
+  --color-primary:       oklch(27.9% 0.041 260.031);
 
   --color-canvas-dark:        #121212; 
   --color-canvas-subtle-dark: #1E1E1E; 
   --color-content-dark:       #F5F5F7; 
   --color-content-muted-dark: #A1A1AA; 
-  --color-primary-dark:       #BB86FC;
+  --color-primary-dark:       oklch(55.4% 0.046 257.417);
 }
 
 :root {

@@ -1,9 +1,10 @@
-import { Pressable, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BottomTabInset } from "@/constants/theme";
-import { SpiderGraph } from "../spider-graph";
-import type { StepScreenProps } from "../step-types";
+import { useCallback, useState } from "react";
+import { FadeIn } from "@/components/animation";
+import { ScreenShell } from "@/components/onboarding/screen-shell";
+import { SpiderGraph } from "@/components/onboarding/spider-graph";
 import { ThemedText } from "@/components/themed-text";
+import { Motion } from "@/constants/motion";
+import type { StepScreenProps } from "../step-types";
 
 export function SpiderGraphStepScreen({
   step,
@@ -16,8 +17,6 @@ export function SpiderGraphStepScreen({
 }: StepScreenProps) {
   if (step._type !== "spiderGraphStep") return null;
   const s = step;
-  const safeAreaInsets = useSafeAreaInsets();
-  const navInset = safeAreaInsets.bottom + BottomTabInset + 8;
 
   const dimensionScores = answers.dimensions as
     | Record<string, number>
@@ -27,26 +26,41 @@ export function SpiderGraphStepScreen({
     answer: dimensionScores?.[dimension.id],
   }));
 
+  const chartStaggerIndex = s.subtitle ? 2 : 1;
+
+  const [visible, setVisible] = useState(true);
+
+  const handleNext = useCallback(() => {
+    setVisible(false);
+    setTimeout(onNext, Motion.duration.base);
+  }, [onNext]);
+
+  const handleBack = useCallback(() => {
+    if (!onBack) return;
+    setVisible(false);
+    setTimeout(onBack, Motion.duration.base);
+  }, [onBack]);
+
   return (
-    <SpiderGraph
-      title={s.title}
-      subtitle={s.subtitle}
-      dimensions={dimensionsWithAnswers}
-      navInset={navInset}
-      navigation={
-        <>
-          {!isFirst ? (
-            <Pressable onPress={onBack}>
-              <ThemedText>Back</ThemedText>
-            </Pressable>
-          ) : (
-            <View />
-          )}
-          <Pressable onPress={onNext}>
-            <ThemedText>{isLast ? "Get Started" : "Continue"}</ThemedText>
-          </Pressable>
-        </>
-      }
-    />
+    <ScreenShell
+      onNext={handleNext}
+      onBack={handleBack}
+      isFirst={isFirst}
+      isLast={isLast}
+    >
+      <FadeIn visible={visible}>
+        <ThemedText type="subtitle" className="text-center">
+          {s.title}
+        </ThemedText>
+      </FadeIn>
+      <FadeIn visible={visible} delay={Motion.stagger.base * chartStaggerIndex}>
+        <SpiderGraph dimensions={dimensionsWithAnswers} />
+      </FadeIn>
+      {s.subtitle ? (
+        <FadeIn visible={visible} delay={Motion.stagger.base}>
+          <ThemedText className="text-center">{s.subtitle}</ThemedText>
+        </FadeIn>
+      ) : null}
+    </ScreenShell>
   );
 }
