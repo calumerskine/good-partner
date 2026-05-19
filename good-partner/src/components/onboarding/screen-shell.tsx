@@ -1,9 +1,10 @@
 import { useRef } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomTabInset } from "@/constants/theme";
 import { Button } from "../ui/button";
 import { FadeIn } from "@/components/animation";
+import { Screen } from "@/components/screen";
 
 type ScreenShellProps = {
   children: React.ReactNode;
@@ -32,67 +33,48 @@ export function ScreenShell({
   // where controls are always visible.
   const animateControls = useRef(!showControls).current;
 
+  const controls = (
+    <>
+      <Button onPress={onNext} variant="primary">
+        {nextLabel ?? (isLast ? "Get Started" : "Continue")}
+      </Button>
+      {!isFirst && onBack ? (
+        <Button onPress={onBack} variant="text">
+          Back
+        </Button>
+      ) : (
+        <View />
+      )}
+    </>
+  );
+
   return (
-    <View
-      className="flex-1 bg-canvas dark:bg-canvas-dark"
-      style={{
-        paddingTop: insets.top + 32,
-        paddingLeft: insets.left + 16,
-        paddingRight: insets.right + 16,
-      }}
-    >
-      {background ? (
-        <View style={styles.background} pointerEvents="none">
-          {background}
-        </View>
-      ) : null}
-      <ScrollView
-        className="flex-1"
-        contentContainerStyle={{
-          padding: 16,
-          gap: 24,
-        }}
+    <View className="flex-1 bg-canvas dark:bg-canvas-dark">
+      <Screen
+        scroll
+        background={background}
+        padding={{ top: 32, x: 16 }}
+        contentContainerStyle={{ padding: 16, gap: 24 }}
+        edges={["top", "left", "right"]}
       >
         {children}
-      </ScrollView>
+      </Screen>
       <View
         className="flex flex-col justify-between gap-3"
-        style={{ paddingBottom: bottomPad }}
+        style={{
+          paddingLeft: insets.left + 16,
+          paddingRight: insets.right + 16,
+          paddingBottom: bottomPad,
+        }}
       >
         {animateControls ? (
           <FadeIn visible={showControls} slide={false}>
-            <Button onPress={onNext} variant="primary">
-              {nextLabel ?? (isLast ? "Get Started" : "Continue")}
-            </Button>
-            {!isFirst && onBack ? (
-              <Button onPress={onBack} variant="text">
-                Back
-              </Button>
-            ) : (
-              <View />
-            )}
+            {controls}
           </FadeIn>
         ) : (
-          <>
-            <Button onPress={onNext} variant="primary">
-              {nextLabel ?? (isLast ? "Get Started" : "Continue")}
-            </Button>
-            {!isFirst && onBack ? (
-              <Button onPress={onBack} variant="text">
-                Back
-              </Button>
-            ) : (
-              <View />
-            )}
-          </>
+          controls
         )}
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  background: {
-    ...StyleSheet.absoluteFill,
-  },
-});
