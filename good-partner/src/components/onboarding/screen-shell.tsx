@@ -1,7 +1,6 @@
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomTabInset } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
 import { FadeIn } from "../animation";
 import { Motion } from "@/constants/motion";
 import { Button } from "../ui/button";
@@ -25,15 +24,13 @@ export function ScreenShell({
   nextLabel,
   background,
 }: ScreenShellProps) {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const bottomPad = insets.bottom + BottomTabInset;
 
   return (
     <View
-      className="flex-1"
+      className="flex-1 bg-[--color-bg]"
       style={{
-        backgroundColor: theme.background,
         paddingTop: insets.top + 32,
         paddingLeft: insets.left + 16,
         paddingRight: insets.right + 16,
