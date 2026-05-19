@@ -1,19 +1,17 @@
 import { StyleSheet, TextInput } from 'react-native'
-import { useTheme } from '@/hooks/use-theme'
+import { useSchemeColors } from '@/hooks/use-scheme-colors'
 
 type Props = {
-  value: number | undefined
+  value:    number | undefined
   onChange: (value: number) => void
 }
 
 export function NumberInput({ value, onChange }: Props) {
-  const theme = useTheme()
+  const colors = useSchemeColors()
   return (
     <TextInput
-      style={[
-        styles.input,
-        { backgroundColor: theme.backgroundElement, color: theme.text },
-      ]}
+      style={styles.input}
+      className="bg-[--color-bg-element] text-[--color-text]"
       keyboardType="numeric"
       value={value !== undefined ? String(value) : ''}
       onChangeText={(text) => {
@@ -25,7 +23,7 @@ export function NumberInput({ value, onChange }: Props) {
         if (!isNaN(num)) onChange(num)
       }}
       placeholder="Enter a number"
-      placeholderTextColor={theme.textSecondary}
+      placeholderTextColor={colors.textSecondary}
     />
   )
 }
@@ -33,9 +31,9 @@ export function NumberInput({ value, onChange }: Props) {
 const styles = StyleSheet.create({
   input: {
     paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    fontSize: 16,
+    paddingVertical:   16,
+    borderRadius:      8,
+    borderCurve:       'continuous',
+    fontSize:          16,
   },
 })
