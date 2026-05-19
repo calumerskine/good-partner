@@ -1,6 +1,13 @@
 import { ScrollView, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+const ALL_EDGES: ("top" | "bottom" | "left" | "right")[] = [
+  "top",
+  "bottom",
+  "left",
+  "right",
+];
+
 type PaddingProp =
   | number
   | { x?: number; y?: number; top?: number; bottom?: number };
@@ -11,7 +18,7 @@ type ScreenProps = {
   edges?: ("top" | "bottom" | "left" | "right")[];
   /** Wrap content in a ScrollView. Default: false (static View). */
   scroll?: boolean;
-  /** Forwarded to ScrollView's contentContainerStyle when scroll=true. */
+  /** Forwarded to ScrollView's contentContainerStyle. No-op when scroll=false. */
   contentContainerStyle?: StyleProp<ViewStyle>;
   /**
    * Padding added on top of safe area insets.
@@ -40,7 +47,7 @@ function resolvePadding(p: PaddingProp | undefined) {
 
 export function Screen({
   children,
-  edges = ["top", "bottom", "left", "right"],
+  edges = ALL_EDGES,
   scroll = false,
   contentContainerStyle,
   padding,
@@ -62,23 +69,25 @@ export function Screen({
   return (
     <View
       className="flex-1 bg-canvas dark:bg-canvas-dark"
-      style={[insetStyle, style]}
+      style={style}
     >
       {background ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           {background}
         </View>
       ) : null}
-      {scroll ? (
-        <ScrollView
-          className="flex-1"
-          contentContainerStyle={contentContainerStyle}
-        >
-          {children}
-        </ScrollView>
-      ) : (
-        <View className="flex-1">{children}</View>
-      )}
+      <View style={insetStyle} className="flex-1">
+        {scroll ? (
+          <ScrollView
+            className="flex-1"
+            contentContainerStyle={contentContainerStyle}
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          <View className="flex-1">{children}</View>
+        )}
+      </View>
     </View>
   );
 }
