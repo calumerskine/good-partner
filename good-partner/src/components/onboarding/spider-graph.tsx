@@ -15,7 +15,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { useEffect, useMemo, useState } from "react";
 import { ThemedText } from "../themed-text";
-import { useTheme } from "@/hooks/use-theme";
 
 const CHART_PADDING = 56;
 const LABEL_GAP = 20;
@@ -272,14 +271,12 @@ export function SpiderGraph({
 
   const canRender = width > 0 && height > 0 && count >= 2 && axisPath != null;
 
-  const theme = useTheme();
-
   if (!canRender) {
     return <View style={styles.screen} />;
   }
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+    <View style={styles.screen} className="bg-[--color-bg]">
       <ScrollView
         style={styles.scrollView}
         contentInsetAdjustmentBehavior="automatic"

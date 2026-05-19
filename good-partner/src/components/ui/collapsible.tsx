@@ -5,14 +5,14 @@ import Animated, { FadeIn } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { useTheme } from "@/hooks/use-theme";
+import { useSchemeColors } from "@/hooks/use-scheme-colors";
 
 export function Collapsible({
   children,
   title,
 }: PropsWithChildren & { title: string }) {
   const [isOpen, setIsOpen] = useState(false);
-  const theme = useTheme();
+  const colors = useSchemeColors();
 
   return (
     <ThemedView>
@@ -32,7 +32,7 @@ export function Collapsible({
             }}
             size={14}
             weight="bold"
-            tintColor={theme.text}
+            tintColor={colors.text}
             style={{ transform: [{ rotate: isOpen ? "-90deg" : "90deg" }] }}
           />
         </ThemedView>
