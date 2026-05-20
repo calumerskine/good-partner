@@ -141,14 +141,16 @@ export default function ProgramDetailScreen() {
               {program.primaryDimension}
             </ThemedText>
           </View>
-          <View className="rounded-full px-3 py-1 border border-primary dark:border-primary-dark">
-            <ThemedText
-              type="small"
-              className="text-primary dark:text-primary-dark"
-            >
-              {program.supportingDimension}
-            </ThemedText>
-          </View>
+          {program.supportingDimension ? (
+            <View className="rounded-full px-3 py-1 border border-primary dark:border-primary-dark">
+              <ThemedText
+                type="small"
+                className="text-primary dark:text-primary-dark"
+              >
+                {program.supportingDimension}
+              </ThemedText>
+            </View>
+          ) : null}
         </View>
 
         {/* Unlock condition */}
@@ -163,12 +165,12 @@ export default function ProgramDetailScreen() {
       </View>
 
       {/* Weeks */}
-      {program.weeks.length > 0 ? (
+      {(program.weeks ?? []).length > 0 ? (
         <View className="gap-3">
           <ThemedText type="smallBold">
             {program.weeks.length} week{program.weeks.length !== 1 ? "s" : ""}
           </ThemedText>
-          {program.weeks.map((week) => (
+          {(program.weeks ?? []).map((week) => (
             <WeekCard key={week.weekNumber} week={week} />
           ))}
         </View>

@@ -3,7 +3,7 @@ export type ProgramWeek = {
   theme: string;
   primaryFocus: string;
   supportingFocus: string;
-  intensityTarget: "easy" | "moderate" | "vulnerable";
+  intensityTarget?: "easy" | "moderate" | "vulnerable";
 };
 
 export type Program = {
