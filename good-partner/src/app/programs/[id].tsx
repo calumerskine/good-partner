@@ -168,7 +168,7 @@ export default function ProgramDetailScreen() {
       {(program.weeks ?? []).length > 0 ? (
         <View className="gap-3">
           <ThemedText type="smallBold">
-            {program.weeks.length} week{program.weeks.length !== 1 ? "s" : ""}
+            {(program.weeks ?? []).length} week{(program.weeks ?? []).length !== 1 ? "s" : ""}
           </ThemedText>
           {(program.weeks ?? []).map((week) => (
             <WeekCard key={week.weekNumber} week={week} />
