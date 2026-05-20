@@ -1,4 +1,5 @@
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
+import { router } from "expo-router";
 import { ThemedText } from "@/components/themed-text";
 import { usePrograms } from "@/hooks/use-programs";
 import { useUserProgress } from "@/hooks/use-user-progress";
@@ -14,7 +15,8 @@ function ProgramCard({
   isUnlocked: boolean;
 }) {
   return (
-    <View
+    <Pressable
+      onPress={() => router.push(`/programs/${program._id}`)}
       className={cn("rounded-2xl p-5 gap-1.5", !isUnlocked && "opacity-40")}
     >
       <View className="flex-row justify-between items-center">
@@ -46,7 +48,7 @@ function ProgramCard({
           </ThemedText>
         )}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -72,6 +74,7 @@ export default function ProgramsScreen() {
 
   return (
     <Screen
+      scroll
       padding={{ top: 32, x: 16 }}
       contentContainerStyle={{ padding: 16, gap: 24 }}
       edges={["top", "left", "right", "bottom"]}
