@@ -8,7 +8,7 @@ import { cn } from "@/utils/cn";
 import type { ProgramWeek } from "@/utils/sanity/types/program";
 
 const intensityStyles: Record<
-  ProgramWeek["intensityTarget"],
+  NonNullable<ProgramWeek["intensityTarget"]>,
   { badge: string; label: string }
 > = {
   easy: {
@@ -25,7 +25,7 @@ const intensityStyles: Record<
   },
 };
 
-function IntensityBadge({ intensity }: { intensity: ProgramWeek["intensityTarget"] }) {
+function IntensityBadge({ intensity }: { intensity: NonNullable<ProgramWeek["intensityTarget"]> }) {
   const styles = intensityStyles[intensity];
   return (
     <View className={cn("rounded-full px-2.5 py-0.5", styles.badge)}>
