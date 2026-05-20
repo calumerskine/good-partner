@@ -12,7 +12,7 @@ export default function TodayScreen() {
   );
   const isLoading = progressLoading || actionLoading;
 
-  if (true || isLoading) {
+  if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center">
         <ThemedText
