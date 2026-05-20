@@ -6,7 +6,7 @@ type ButtonProps = {
   children: React.ReactNode;
   onPress: () => void;
   className?: string;
-  variant?: "primary" | "outline" | "text";
+  variant?: "primary" | "outline" | "text" | "destructive";
   size?: "small" | "medium" | "large";
   disabled?: boolean;
   loading?: boolean;
@@ -20,6 +20,7 @@ const buttonVariants = {
   outline:
     "bg-transparent border border-primary dark:border-primary-dark text-primary dark:text-primary-dark",
   text: "bg-transparent text-primary dark:text-primary-dark",
+  destructive: "bg-transparent border border-red-500/45",
 };
 
 const baseButtonClasses = "w-full py-5 rounded-2xl";
@@ -28,6 +29,7 @@ const textColors = {
   primary: "text-content-dark dark:text-content-dark",
   outline: "text-primary dark:text-primary-dark",
   text: "text-primary dark:text-primary-dark",
+  destructive: "text-red-500",
 };
 
 export function Button({

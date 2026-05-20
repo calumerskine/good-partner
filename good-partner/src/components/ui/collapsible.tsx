@@ -1,10 +1,9 @@
 import { SymbolView } from "expo-symbols";
 import { PropsWithChildren, useState } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
 
 export function Collapsible({
   children,
@@ -13,7 +12,7 @@ export function Collapsible({
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <ThemedView>
+    <View>
       <Pressable
         style={({ pressed }) => [
           styles.heading,
@@ -21,7 +20,7 @@ export function Collapsible({
         ]}
         onPress={() => setIsOpen((value) => !value)}
       >
-        <ThemedView
+        <View
           className="bg-canvas-subtle dark:bg-canvas-subtle-dark rounded-lg p-4"
           style={styles.button}
         >
@@ -36,21 +35,21 @@ export function Collapsible({
             tintColor="var(--color-content-dark)"
             style={{ transform: [{ rotate: isOpen ? "-90deg" : "90deg" }] }}
           />
-        </ThemedView>
+        </View>
 
         <ThemedText>{title}</ThemedText>
       </Pressable>
       {isOpen && (
         <Animated.View entering={FadeIn.duration(200)}>
-          <ThemedView
+          <View
             className="bg-canvas-subtle dark:bg-canvas-subtle-dark rounded-lg p-4"
             style={styles.content}
           >
             {children}
-          </ThemedView>
+          </View>
         </Animated.View>
       )}
-    </ThemedView>
+    </View>
   );
 }
 
