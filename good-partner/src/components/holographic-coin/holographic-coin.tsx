@@ -92,7 +92,7 @@ export const HolographicCoin: React.FC<HolographicCoinProps> = ({
   return (
     <Canvas style={{ width, height }}>
       <Fill>
-        <Shader effect={runtimeEffect} uniforms={uniforms}>
+        <Shader source={runtimeEffect} uniforms={uniforms}>
           {/* Children bind to uniform shader declarations in AGSL order */}
           <ImageShader
             image={colorImage}
