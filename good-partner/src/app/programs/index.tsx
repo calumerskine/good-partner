@@ -76,7 +76,6 @@ export default function ProgramsScreen() {
     <Screen
       scroll
       padding={{ top: 32, x: 16 }}
-      contentContainerStyle={{ padding: 16, gap: 24 }}
       edges={["top", "left", "right", "bottom"]}
     >
       <ThemedText type="subtitle">Programs</ThemedText>
