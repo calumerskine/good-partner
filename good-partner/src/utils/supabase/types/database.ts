@@ -1,0 +1,100 @@
+// good-partner/src/utils/supabase/types/database.ts
+
+export type Json = string | number | boolean | null | { [key: string]: Json } | Json[]
+
+export type DimensionScores = {
+  presence: number
+  expression: number
+  initiative: number
+  resilience: number
+  curiosity: number
+  reliability: number
+}
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string
+          living_situation: 'cohabitants' | 'separated' | 'ldr' | null
+          relationship_state: 'healthy' | 'tension' | 'crisis' | null
+          dimension_scores: DimensionScores | null
+          onboarding_completed_at: string | null
+          subscription_status: 'free' | 'trial' | 'paid' | 'cancelled'
+          subscription_expires_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id: string
+          living_situation?: 'cohabitants' | 'separated' | 'ldr' | null
+          relationship_state?: 'healthy' | 'tension' | 'crisis' | null
+          dimension_scores?: DimensionScores | null
+          onboarding_completed_at?: string | null
+          subscription_status?: 'free' | 'trial' | 'paid' | 'cancelled'
+          subscription_expires_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          living_situation?: 'cohabitants' | 'separated' | 'ldr' | null
+          relationship_state?: 'healthy' | 'tension' | 'crisis' | null
+          dimension_scores?: DimensionScores | null
+          onboarding_completed_at?: string | null
+          subscription_status?: 'free' | 'trial' | 'paid' | 'cancelled'
+          subscription_expires_at?: string | null
+        }
+      }
+      user_programs: {
+        Row: {
+          id: string
+          user_id: string
+          program_id: number
+          program_name: string
+          week_theme: string | null
+          current_day: number
+          total_days: number
+          status: 'active' | 'completed' | 'abandoned'
+          enrolled_at: string
+          completed_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          program_id: number
+          program_name: string
+          week_theme?: string | null
+          current_day?: number
+          total_days?: number
+          status?: 'active' | 'completed' | 'abandoned'
+          enrolled_at?: string
+          completed_at?: string | null
+        }
+        Update: {
+          week_theme?: string | null
+          current_day?: number
+          status?: 'active' | 'completed' | 'abandoned'
+          completed_at?: string | null
+        }
+      }
+      user_action_completions: {
+        Row: {
+          id: string
+          user_id: string
+          program_id: number
+          day_number: number
+          action_id: string
+          completed_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          program_id: number
+          day_number: number
+          action_id: string
+          completed_at?: string
+        }
+        Update: never
+      }
+    }
+  }
+}
