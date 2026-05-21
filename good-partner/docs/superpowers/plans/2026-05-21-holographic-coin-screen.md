@@ -12,18 +12,19 @@
 
 ## File map
 
-| Action | Path | Responsibility |
-|--------|------|---------------|
-| Create | `src/components/holographic-coin/use-tactile-animation.ts` | Spring physics → 3D transform style |
-| Create | `src/components/holographic-coin/tactile-gesture-provider.tsx` | Pan gesture → shared value updates |
-| Create | `src/components/holographic-coin/holographic-coin.tsx` | Skia canvas + AGSL foil shader |
-| Create | `src/components/holographic-coin/holographic-coin-screen.tsx` | Modal chrome + shared value ownership |
+| Action | Path                                                           | Responsibility                        |
+| ------ | -------------------------------------------------------------- | ------------------------------------- |
+| Create | `src/components/holographic-coin/use-tactile-animation.ts`     | Spring physics → 3D transform style   |
+| Create | `src/components/holographic-coin/tactile-gesture-provider.tsx` | Pan gesture → shared value updates    |
+| Create | `src/components/holographic-coin/holographic-coin.tsx`         | Skia canvas + AGSL foil shader        |
+| Create | `src/components/holographic-coin/holographic-coin-screen.tsx`  | Modal chrome + shared value ownership |
 
 ---
 
 ## Task 1: Animation engine
 
 **Files:**
+
 - Create: `src/components/holographic-coin/use-tactile-animation.ts`
 
 - [ ] **Step 1: Create the file**
@@ -35,7 +36,7 @@ import {
   useDerivedValue,
   withSpring,
   type SharedValue,
-} from 'react-native-reanimated';
+} from "react-native-reanimated";
 
 interface AnimationConfig {
   perspective?: number;
@@ -51,33 +52,48 @@ export const useTactileAnimation = (
   translationY: SharedValue<number>,
   isActive: SharedValue<boolean>,
   layout: { width: number; height: number },
-  config: AnimationConfig = {}
+  config: AnimationConfig = {},
 ) => {
   const PERSPECTIVE = config.perspective ?? 400;
   const MAX_ROTATION_X = config.maxRotationX ?? 20;
   const MAX_ROTATION_Y = config.maxRotationY ?? 20;
   const COMPRESSION_SCALE = config.compressionScale ?? 0.95;
-  const SPRING_CONFIG_WOBBLE = config.springConfigWobble ?? { damping: 12, stiffness: 100, mass: 1 };
-  const SPRING_CONFIG_PRESS = config.springConfigPress ?? { damping: 20, stiffness: 180 };
+  const SPRING_CONFIG_WOBBLE = config.springConfigWobble ?? {
+    damping: 12,
+    stiffness: 100,
+    mass: 1,
+  };
+  const SPRING_CONFIG_PRESS = config.springConfigPress ?? {
+    damping: 20,
+    stiffness: 180,
+  };
 
   const halfWidth = layout.width / 2;
   const halfHeight = layout.height / 2;
 
   const rotateX = useDerivedValue(() => {
     if (!isActive.value) return withSpring(0, SPRING_CONFIG_WOBBLE);
-    const normalizedY = Math.min(Math.max(translationY.value / halfHeight, -1), 1);
+    const normalizedY = Math.min(
+      Math.max(translationY.value / halfHeight, -1),
+      1,
+    );
     return withSpring(-normalizedY * MAX_ROTATION_X, SPRING_CONFIG_PRESS);
   });
 
   const rotateY = useDerivedValue(() => {
     if (!isActive.value) return withSpring(0, SPRING_CONFIG_WOBBLE);
-    const normalizedX = Math.min(Math.max(translationX.value / halfWidth, -1), 1);
+    const normalizedX = Math.min(
+      Math.max(translationX.value / halfWidth, -1),
+      1,
+    );
     return withSpring(normalizedX * MAX_ROTATION_Y, SPRING_CONFIG_PRESS);
   });
 
   const scale = useDerivedValue(() => {
     const targetScale = isActive.value ? COMPRESSION_SCALE : 1;
-    const currentConfig = isActive.value ? SPRING_CONFIG_PRESS : SPRING_CONFIG_WOBBLE;
+    const currentConfig = isActive.value
+      ? SPRING_CONFIG_PRESS
+      : SPRING_CONFIG_WOBBLE;
     return withSpring(targetScale, currentConfig);
   });
 
@@ -112,15 +128,16 @@ git commit -m "feat: add tactile animation engine for holographic coin"
 ## Task 2: Interaction engine
 
 **Files:**
+
 - Create: `src/components/holographic-coin/tactile-gesture-provider.tsx`
 
 - [ ] **Step 1: Create the file**
 
 ```tsx
 // src/components/holographic-coin/tactile-gesture-provider.tsx
-import React from 'react';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { withSpring, type SharedValue } from 'react-native-reanimated';
+import React from "react";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { withSpring, type SharedValue } from "react-native-reanimated";
 
 interface InteractionProps {
   translationX: SharedValue<number>;
@@ -166,7 +183,7 @@ export const TactileGestureProvider: React.FC<InteractionProps> = ({
     .onFinalize((event) => {
       isActive.value = false;
       const velocityMagnitude = Math.sqrt(
-        event.velocityX * event.velocityX + event.velocityY * event.velocityY
+        event.velocityX * event.velocityX + event.velocityY * event.velocityY,
       );
       const springConfig =
         velocityMagnitude > VELOCITY_THRESHOLD
@@ -200,13 +217,14 @@ git commit -m "feat: add tactile gesture provider for holographic coin"
 ## Task 3: Graphics engine
 
 **Files:**
+
 - Create: `src/components/holographic-coin/holographic-coin.tsx`
 
 - [ ] **Step 1: Create the file**
 
 ```tsx
 // src/components/holographic-coin/holographic-coin.tsx
-import React from 'react';
+import React from "react";
 import {
   Canvas,
   Fill,
@@ -214,8 +232,8 @@ import {
   Shader,
   Skia,
   useImage,
-} from '@shopify/react-native-skia';
-import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
+} from "@shopify/react-native-skia";
+import { useDerivedValue, type SharedValue } from "react-native-reanimated";
 
 const HOLOGRAPHIC_AGSL = `
   uniform shader u_color_texture;
@@ -345,22 +363,26 @@ git commit -m "feat: add Skia graphics engine with normal-map AGSL shader"
 ## Task 4: Screen component
 
 **Files:**
+
 - Create: `src/components/holographic-coin/holographic-coin-screen.tsx`
 
 - [ ] **Step 1: Create the file**
 
 ```tsx
 // src/components/holographic-coin/holographic-coin-screen.tsx
-import React from 'react';
-import { Modal, View, StyleSheet, Pressable, Text } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { useSharedValue, useDerivedValue } from 'react-native-reanimated';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { LinearGradient } from 'expo-linear-gradient';
+import React from "react";
+import { Modal, View, StyleSheet, Pressable, Text } from "react-native";
+import Animated from "react-native-reanimated";
+import { useSharedValue, useDerivedValue } from "react-native-reanimated";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { LinearGradient } from "expo-linear-gradient";
 
-import { useTactileAnimation } from './use-tactile-animation';
-import { TactileGestureProvider, MAX_DRAG_BOUND } from './tactile-gesture-provider';
-import { HolographicCoin } from './holographic-coin';
+import { useTactileAnimation } from "./use-tactile-animation";
+import {
+  TactileGestureProvider,
+  MAX_DRAG_BOUND,
+} from "./tactile-gesture-provider";
+import { HolographicCoin } from "./holographic-coin";
 
 const COIN_SIZE = 280;
 
@@ -388,7 +410,7 @@ export const HolographicCoinScreen: React.FC<HolographicCoinScreenProps> = ({
     translationX,
     translationY,
     isActive,
-    { width: COIN_SIZE, height: COIN_SIZE }
+    { width: COIN_SIZE, height: COIN_SIZE },
   );
 
   return (
@@ -400,8 +422,12 @@ export const HolographicCoinScreen: React.FC<HolographicCoinScreenProps> = ({
       onRequestClose={onDismiss}
     >
       <GestureHandlerRootView style={styles.root}>
-        <LinearGradient colors={['#1a1a2e', '#0d0d1a']} style={styles.gradient}>
-          <Pressable style={styles.dismissButton} onPress={onDismiss} hitSlop={12}>
+        <LinearGradient colors={["#1a1a2e", "#0d0d1a"]} style={styles.gradient}>
+          <Pressable
+            style={styles.dismissButton}
+            onPress={onDismiss}
+            hitSlop={12}
+          >
             <Text style={styles.dismissText}>×</Text>
           </Pressable>
 
@@ -413,8 +439,8 @@ export const HolographicCoinScreen: React.FC<HolographicCoinScreenProps> = ({
             >
               <Animated.View style={animatedStyle}>
                 <HolographicCoin
-                  colorSrc={require('@/assets/images/coin-color.png')}
-                  normalSrc={require('@/assets/images/coin-normal.png')}
+                  colorSrc={require("@/assets/images/coin-color.png")}
+                  normalSrc={require("@/assets/images/coin-normal.png")}
                   width={COIN_SIZE}
                   height={COIN_SIZE}
                   lightDir={lightDir}
@@ -434,28 +460,28 @@ const styles = StyleSheet.create({
   },
   gradient: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   dismissButton: {
-    position: 'absolute',
+    position: "absolute",
     top: 56,
     right: 24,
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(255,255,255,0.12)",
+    justifyContent: "center",
+    alignItems: "center",
   },
   dismissText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 22,
     lineHeight: 26,
   },
   coinContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
 });
 ```
@@ -482,6 +508,7 @@ git commit -m "feat: add holographic coin screen modal"
 The screen needs a caller to test it. Add a temporary trigger button to the profile screen so it can be opened during verification, then remove it.
 
 **Files:**
+
 - Modify: `src/app/profile.tsx`
 
 - [ ] **Step 1: Read the current profile screen**
@@ -493,17 +520,20 @@ cat src/app/profile.tsx
 - [ ] **Step 2: Add a trigger button**
 
 At the top of the file add:
+
 ```tsx
-import { useState } from 'react';
-import { HolographicCoinScreen } from '@/components/holographic-coin/holographic-coin-screen';
+import { useState } from "react";
+import { HolographicCoinScreen } from "@/components/holographic-coin/holographic-coin-screen";
 ```
 
 Inside the component, before the return:
+
 ```tsx
 const [coinVisible, setCoinVisible] = useState(false);
 ```
 
 Somewhere visible in the JSX:
+
 ```tsx
 <HolographicCoinScreen visible={coinVisible} onDismiss={() => setCoinVisible(false)} />
 <Pressable onPress={() => setCoinVisible(true)} style={{ padding: 16 }}>
@@ -536,6 +566,7 @@ npx expo start
 Press the "Open Coin" button.
 
 **Expected behaviour:**
+
 - Dark gradient overlay fills the screen
 - The coin appears centred, rendered with rainbow foil shimmer
 - Dragging the coin tilts it in 3D; specular highlight moves with the tilt direction
@@ -546,6 +577,7 @@ Press the "Open Coin" button.
 - [ ] **Step 3: If the shader fails to compile (blank/null canvas)**
 
 Check the Metro console for a `RuntimeEffect.Make returned null` warning. This means the AGSL has a syntax error. Common fixes:
+
 - Ensure `uniform shader` declarations come before other uniforms
 - Check `half4 main(vec2 fragCoord)` is the entry point (not `vec4`)
 - Try simplifying the shader to just `return u_color_texture.eval(fragCoord);` to isolate the issue
@@ -559,10 +591,12 @@ In Skia v2, `<ImageShader>` as a `<Shader>` child binds in declaration order. Ve
 const colorShader = useDerivedValue(() =>
   colorImage
     ? colorImage.makeShaderOptions(
-        TileMode.Clamp, TileMode.Clamp,
-        FilterMode.Linear, MipmapMode.None
+        TileMode.Clamp,
+        TileMode.Clamp,
+        FilterMode.Linear,
+        MipmapMode.None,
       )
-    : null
+    : null,
 );
 // Then pass as uniform: u_color_texture: colorShader.value
 ```

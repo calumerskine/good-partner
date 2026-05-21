@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   Canvas,
   Fill,
@@ -6,8 +5,9 @@ import {
   Shader,
   Skia,
   useImage,
-} from '@shopify/react-native-skia';
-import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
+} from "@shopify/react-native-skia";
+import React from "react";
+import { useDerivedValue, type SharedValue } from "react-native-reanimated";
 
 const HOLOGRAPHIC_AGSL = `
   uniform shader u_color_texture;
@@ -44,7 +44,7 @@ const HOLOGRAPHIC_AGSL = `
     // surfaceNormal.xy displaces the hue bands so they follow raised/recessed features
     // rather than lying flat across the image.
     vec2 foilUV = fragCoord * 0.001 * u_rainbow_frequency;
-    foilUV += surfaceNormal.xy * 2.0;
+    foilUV += surfaceNormal.xy * 0.9;
     foilUV += u_light_dir * 0.5;
 
     float hue = fract(foilUV.x + foilUV.y);
@@ -52,7 +52,7 @@ const HOLOGRAPHIC_AGSL = `
 
     // Curvature: how far does this surface patch tilt from flat (0,0,1)?
     // Raised edges and relief features are sloped -> stronger foil there.
-    float curvature = 1.0 - surfaceNormal.z;
+    float curvature = 1 - surfaceNormal.z;
     float dynamicIntensity = u_foil_intensity * (0.5 + curvature * 2.0);
 
     vec3 foilOverlay = spectralColor * dynamicIntensity + vec3(specular * 0.8 + glint * 0.5);
