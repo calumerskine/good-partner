@@ -47,7 +47,7 @@ export default function TodayScreen() {
       {/* Week header */}
       <View className="gap-1">
         <ThemedText type="subtitle">
-          Week {progress.currentWeek}: {progress.weekTheme}
+          Week {progress.currentWeek}: {progress.weekTheme ?? 'Week theme'}
         </ThemedText>
         <ThemedText className="text-content-muted dark:text-content-muted-dark">
           {progress.programName}
