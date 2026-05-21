@@ -30,21 +30,32 @@ const HOLOGRAPHIC_AGSL = `
     vec4 normalSample = u_normal_texture.eval(fragCoord);
     vec3 surfaceNormal = normalize(normalSample.rgb * 2.0 - 1.0);
 
-    // 3D light direction from 2D tilt; z=1 keeps base highlight forward-facing
+    // 3D light direction from tilt; z=1 keeps highlight forward-facing at rest
     vec3 lightDir3 = normalize(vec3(u_light_dir.x, -u_light_dir.y, 1.0));
 
-    // Blinn-Phong specular driven by normal map surface topology
+    // Blinn-Phong diffuse specular
     float specular = pow(max(dot(surfaceNormal, lightDir3), 0.0), u_specular_hardness);
 
-    // Rainbow hue with parallax offset matching tilt direction
-    float hue = fract(
-      (fragCoord.x + fragCoord.y) * 0.001 * u_rainbow_frequency
-      - u_light_dir.x * 0.5
-    );
+    // Narrow glint from the reflection vector — moves as a sharp spark with tilt
+    vec3 reflectDir = reflect(-lightDir3, surfaceNormal);
+    float glint = pow(max(reflectDir.z, 0.0), u_specular_hardness * 4.0);
+
+    // Foil UV: start with screen position, then bend it by the surface normals.
+    // surfaceNormal.xy displaces the hue bands so they follow raised/recessed features
+    // rather than lying flat across the image.
+    vec2 foilUV = fragCoord * 0.001 * u_rainbow_frequency;
+    foilUV += surfaceNormal.xy * 2.0;
+    foilUV += u_light_dir * 0.5;
+
+    float hue = fract(foilUV.x + foilUV.y);
     vec3 spectralColor = hueToRgb(hue);
 
-    // Combine foil overlay
-    vec3 foilOverlay = (spectralColor * u_foil_intensity) + vec3(specular);
+    // Curvature: how far does this surface patch tilt from flat (0,0,1)?
+    // Raised edges and relief features are sloped -> stronger foil there.
+    float curvature = 1.0 - surfaceNormal.z;
+    float dynamicIntensity = u_foil_intensity * (0.5 + curvature * 2.0);
+
+    vec3 foilOverlay = spectralColor * dynamicIntensity + vec3(specular * 0.8 + glint * 0.5);
 
     // Screen blend: 1 - (1-base)*(1-blend)
     vec3 blendedRgb = 1.0 - (1.0 - baseColor.rgb) * (1.0 - foilOverlay);
