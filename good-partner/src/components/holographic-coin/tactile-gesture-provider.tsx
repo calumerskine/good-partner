@@ -1,6 +1,6 @@
 import React from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { withSpring, type SharedValue } from 'react-native-reanimated';
+import { useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 
 interface InteractionProps {
   translationX: SharedValue<number>;
@@ -20,19 +20,24 @@ export const TactileGestureProvider: React.FC<InteractionProps> = ({
   isActive,
   children,
 }) => {
+  // Track gesture start position — replaces the old PanGestureHandler context pattern,
+  // which doesn't exist in RNGH v2's new Gesture API.
+  const startX = useSharedValue(0);
+  const startY = useSharedValue(0);
+
   const panGesture = Gesture.Pan()
     .runOnJS(false)
     .hitSlop(HIT_SLOP)
     .onBegin(() => {
       isActive.value = true;
     })
-    .onStart(function (_event: any, context: any, ...args: any[]) {
-      context.startX = translationX.value;
-      context.startY = translationY.value;
-    } as any)
-    .onChange(function (event: any, context: any, ...args: any[]) {
-      const targetX = context.startX + event.translationX;
-      const targetY = context.startY + event.translationY;
+    .onStart(() => {
+      startX.value = translationX.value;
+      startY.value = translationY.value;
+    })
+    .onChange((event) => {
+      const targetX = startX.value + event.translationX;
+      const targetY = startY.value + event.translationY;
       const distance = Math.sqrt(targetX * targetX + targetY * targetY);
       if (distance > MAX_DRAG_BOUND) {
         const angle = Math.atan2(targetY, targetX);
@@ -42,8 +47,8 @@ export const TactileGestureProvider: React.FC<InteractionProps> = ({
         translationX.value = targetX;
         translationY.value = targetY;
       }
-    } as any)
-    .onFinalize(function (event: any) {
+    })
+    .onFinalize((event) => {
       isActive.value = false;
       const velocityMagnitude = Math.sqrt(
         event.velocityX * event.velocityX + event.velocityY * event.velocityY
