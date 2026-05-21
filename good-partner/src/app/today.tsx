@@ -8,7 +8,7 @@ import { Screen } from "@/components/screen";
 export default function TodayScreen() {
   const { data: progress, isLoading: progressLoading } = useUserProgress();
   const { data: action, isLoading: actionLoading } = useAction(
-    progress?.todayActionId,
+    progress?.todayActionId ?? undefined,
   );
   const isLoading = progressLoading || actionLoading;
 
