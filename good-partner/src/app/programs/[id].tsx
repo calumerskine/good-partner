@@ -13,11 +13,11 @@ const intensityStyles: Record<
 > = {
   easy: {
     badge: "bg-green-100 dark:bg-green-900",
-    label: "text-green-700 dark:text-green-300",
+    label: "text-green-600 dark:text-green-300",
   },
   moderate: {
-    badge: "bg-amber-100 dark:bg-amber-900",
-    label: "text-amber-700 dark:text-amber-300",
+    badge: "bg-orange-100 dark:bg-orange-900",
+    label: "text-orange-400 dark:text-orange-300",
   },
   vulnerable: {
     badge: "bg-rose-100 dark:bg-rose-900",
@@ -25,7 +25,11 @@ const intensityStyles: Record<
   },
 };
 
-function IntensityBadge({ intensity }: { intensity: NonNullable<ProgramWeek["intensityTarget"]> }) {
+function IntensityBadge({
+  intensity,
+}: {
+  intensity: NonNullable<ProgramWeek["intensityTarget"]>;
+}) {
   const styles = intensityStyles[intensity];
   return (
     <View className={cn("rounded-full px-2.5 py-0.5", styles.badge)}>
@@ -117,7 +121,7 @@ export default function ProgramDetailScreen() {
       </Pressable>
 
       {/* Header */}
-      <View className="gap-1">
+      <View className="gap-2">
         <View className="flex-row justify-between items-start">
           <ThemedText type="subtitle" className="flex-1">
             {program.name}
@@ -137,7 +141,10 @@ export default function ProgramDetailScreen() {
         {/* Dimension pills */}
         <View className="flex-row gap-2 flex-wrap mt-1">
           <View className="rounded-full px-3 py-1 bg-primary dark:bg-primary-dark">
-            <ThemedText type="small" className="text-canvas dark:text-canvas-dark">
+            <ThemedText
+              type="small"
+              className="text-canvas dark:text-canvas-dark"
+            >
               {program.primaryDimension}
             </ThemedText>
           </View>
@@ -168,7 +175,8 @@ export default function ProgramDetailScreen() {
       {(program.weeks ?? []).length > 0 ? (
         <View className="gap-3">
           <ThemedText type="smallBold">
-            {(program.weeks ?? []).length} week{(program.weeks ?? []).length !== 1 ? "s" : ""}
+            {(program.weeks ?? []).length} week
+            {(program.weeks ?? []).length !== 1 ? "s" : ""}
           </ThemedText>
           {(program.weeks ?? []).map((week) => (
             <WeekCard key={week.weekNumber} week={week} />

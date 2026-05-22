@@ -5,3 +5,12 @@ export const profilePageQuery = /* groq */ `
     subtitle,
   }
 `;
+
+export const todayPageQuery = /* groq */ `
+  *[_type == "todayPage"][0] {
+    _id,
+    title,
+    subtitle,
+    actionTitle,
+  }
+`;

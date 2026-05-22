@@ -1,8 +1,10 @@
 export type Action = {
   _id: string;
   actionId: string;
-  text: string;
+  title: string;
+  description: string;
   rationale: string;
+  sources: string;
   primaryDimensionTag: string;
   livingSituationTag: "cohabitants" | "separated" | "ldr" | "all";
   relationshipStateTag: "healthy" | "tension" | "crisis" | "all";

@@ -1,4 +1,10 @@
-import { ScrollView, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import {
+  ScrollView,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const ALL_EDGES: ("top" | "bottom" | "left" | "right")[] = [
@@ -67,16 +73,13 @@ export function Screen({
   };
 
   return (
-    <View
-      className="flex-1 bg-canvas dark:bg-canvas-dark"
-      style={style}
-    >
+    <View className="flex-1 bg-canvas dark:bg-canvas-dark" style={style}>
       {background ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           {background}
         </View>
       ) : null}
-      <View style={insetStyle} className="flex-1">
+      <View style={insetStyle} className="flex-1 bg-canvas dark:bg-canvas-dark">
         {scroll ? (
           <ScrollView
             className="flex-1"

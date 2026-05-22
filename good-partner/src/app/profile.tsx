@@ -56,9 +56,20 @@ export default function ProfileScreen() {
       padding={{ top: 32, x: 16 }}
       edges={["top", "left", "right", "bottom"]}
     >
-      {/* <HolographicCoinScreen visible={coinVisible} onDismiss={() => setCoinVisible(false)} />
-      <Pressable onPress={() => setCoinVisible(true)} style={{ padding: 16, backgroundColor: '#333', borderRadius: 8, margin: 16 }}>
-        <Text style={{ color: '#fff', textAlign: 'center' }}>Open Coin</Text>
+      {/* <HolographicCoinScreen
+        visible={coinVisible}
+        onDismiss={() => setCoinVisible(false)}
+      />
+      <Pressable
+        onPress={() => setCoinVisible(true)}
+        style={{
+          padding: 16,
+          backgroundColor: "#333",
+          borderRadius: 8,
+          margin: 16,
+        }}
+      >
+        <Text style={{ color: "#fff", textAlign: "center" }}>Open Coin</Text>
       </Pressable> */}
 
       <FadeIn>
@@ -82,8 +93,9 @@ export default function ProfileScreen() {
           variant="destructive"
           onPress={onNukeDatabase}
           disabled={isResetting}
+          size="small"
         >
-          {isResetting ? "Resetting…" : "Nuke local SQLite & restart"}
+          {isResetting ? "Resetting…" : "Clear DB"}
         </Button>
       </FadeIn>
     </Screen>

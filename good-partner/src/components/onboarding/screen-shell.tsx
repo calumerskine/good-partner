@@ -38,13 +38,13 @@ export function ScreenShell({
       <Button onPress={onNext} variant="primary">
         {nextLabel ?? (isLast ? "Get Started" : "Continue")}
       </Button>
-      {!isFirst && onBack ? (
+      {/* {!isFirst && onBack ? (
         <Button onPress={onBack} variant="text">
           Back
         </Button>
       ) : (
         <View />
-      )}
+      )} */}
     </>
   );
 

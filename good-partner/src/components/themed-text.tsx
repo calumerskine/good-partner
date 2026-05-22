@@ -1,4 +1,4 @@
-import clsx from "clsx";
+import { cn } from "@/utils/cn";
 import { Text, type TextProps } from "react-native";
 
 const baseClasses = "font-gabarito text-content dark:text-content-dark";
@@ -24,9 +24,6 @@ export function ThemedText({
   ...rest
 }: ThemedTextProps) {
   return (
-    <Text
-      className={clsx(baseClasses, typeClasses[type], className)}
-      {...rest}
-    />
+    <Text className={cn(baseClasses, typeClasses[type], className)} {...rest} />
   );
 }
