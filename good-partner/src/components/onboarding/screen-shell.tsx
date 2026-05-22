@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomTabInset } from "@/constants/theme";
 import { Button } from "../ui/button";
@@ -48,33 +48,42 @@ export function ScreenShell({
     </>
   );
 
+  const bottomSection = (
+    <View
+      className="flex flex-col justify-between gap-3"
+      style={{
+        paddingLeft: insets.left + 16,
+        paddingRight: insets.right + 16,
+        paddingBottom: bottomPad,
+      }}
+    >
+      {controls}
+    </View>
+  );
+
   return (
     <View className="flex-1">
+      {background && (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          {background}
+        </View>
+      )}
       <Screen
         scroll
-        background={background}
+        style={background ? { backgroundColor: "transparent" } : undefined}
         padding={{ top: 32, x: 16 }}
         contentContainerStyle={{ padding: 16, gap: 24 }}
         edges={["top", "left", "right"]}
       >
         {children}
       </Screen>
-      <View
-        className="flex flex-col justify-between gap-3"
-        style={{
-          paddingLeft: insets.left + 16,
-          paddingRight: insets.right + 16,
-          paddingBottom: bottomPad,
-        }}
-      >
-        {animateControls ? (
-          <FadeIn visible={showControls} slide={false}>
-            {controls}
-          </FadeIn>
-        ) : (
-          controls
-        )}
-      </View>
+      {animateControls ? (
+        <FadeIn visible={showControls} slide={false}>
+          {bottomSection}
+        </FadeIn>
+      ) : (
+        bottomSection
+      )}
     </View>
   );
 }
