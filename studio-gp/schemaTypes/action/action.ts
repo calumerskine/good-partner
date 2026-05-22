@@ -29,7 +29,7 @@ export const action = defineType({
       title: 'Primary Dimension',
       type: 'string',
       options: {
-        list: ['connection', 'communication', 'intimacy', 'trust', 'growth', 'fun'],
+        list: ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability'],
       },
     }),
     defineField({

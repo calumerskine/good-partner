@@ -7,6 +7,13 @@ export const programGenerationStep = defineType({
   fields: [
     defineField({name: 'title', title: 'Title', type: 'string'}),
     defineField({
+      name: 'loadingMessages',
+      title: 'Loading Messages',
+      description: 'Short strings shown progressively during program generation',
+      type: 'array',
+      of: [{type: 'string'}],
+    }),
+    defineField({
       name: 'testimonials',
       title: 'Testimonials',
       type: 'array',

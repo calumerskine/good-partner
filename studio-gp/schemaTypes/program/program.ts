@@ -1,12 +1,12 @@
 import {defineField, defineType} from 'sanity'
 
 const DIMENSIONS = [
-  'connection',
-  'communication',
-  'intimacy',
-  'trust',
-  'growth',
-  'fun',
+  'presence',
+  'expression',
+  'initiative',
+  'resilience',
+  'curiosity',
+  'reliability',
 ] as const
 
 export const program = defineType({
