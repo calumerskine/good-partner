@@ -12,7 +12,12 @@ export const onboardingFlowQuery = /* groq */ `
         key,
         title,
         type,
-        options[] { value, label }
+        dimension,
+        isBlindSpot,
+        isOpenText,
+        subtext,
+        placeholder,
+        options[] { value, label, score, mapsToDimension }
       },
       dimensions[] { key, label },
       loadingMessages,

@@ -1,11 +1,14 @@
 export type OnboardingQuestionInputType =
   | "select_one"
   | "select_many"
-  | "number";
+  | "number"
+  | "text";
 
 export type OnboardingQuestionOption = {
   value: string;
   label: string;
+  score?: number | null;
+  mapsToDimension?: string;
 };
 
 export type OnboardingQuestion = {
@@ -14,6 +17,11 @@ export type OnboardingQuestion = {
   title: string;
   type: OnboardingQuestionInputType;
   options?: OnboardingQuestionOption[];
+  dimension?: string;
+  isBlindSpot?: boolean;
+  isOpenText?: boolean;
+  subtext?: string;
+  placeholder?: string;
 };
 
 export type WelcomeStep = {
@@ -51,7 +59,7 @@ export type SpiderGraphStep = {
   _key: string;
   title: string;
   subtitle?: string;
-  dimensions: { key: string; label: string }[];
+  dimensions?: { key: string; label: string }[];
 };
 
 export type ProgramGenerationStep = {
