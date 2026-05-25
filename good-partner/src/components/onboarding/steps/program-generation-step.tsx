@@ -70,49 +70,62 @@ export function ProgramGenerationStepScreen({
     // Reveal controls and run matching after the full loader duration
     t.push(
       setTimeout(async () => {
-        setControlsVisible(true);
-
-        const dimensionScores = (answers.dimensionScores as DimensionScores) ?? {} as DimensionScores;
-        const blindspotDimension = (answers.blindspotDimension as string | null) ?? null;
-        const openText = (answers.openText as string | null) ?? null;
-        const relationshipState = (answers.relationshipState as string) ?? "";
-        const livingSituation = (answers.livingSituation as string | null) ?? null;
-
-        // Match program — cast to Record<string, number> for the matcher
-        const matchedResult = programs
-          ? matchProgram({ dimensionScores: dimensionScores as unknown as Record<string, number>, relationshipState, programs })
-          : null;
-
-        onAnswer("matchedProgram", matchedResult?.program ?? null);
-
-        // Save to SQLite
         try {
-          await saveSQLiteResults(db, {
-            dimensionScores,
-            blindspotDimension,
-            openText,
-            selectedProgramId: matchedResult?.program.programId ?? null,
+          setControlsVisible(true);
+
+          const dimensionScores = (answers.dimensionScores as DimensionScores) ?? {} as DimensionScores;
+          const blindspotDimension = (answers.blindspotDimension as string | null) ?? null;
+          const openText = (answers.openText as string | null) ?? null;
+          const relationshipState = (answers.relationshipState as string) ?? "";
+          const livingSituation = (answers.livingSituation as string | null) ?? null;
+
+          if (!programs || programs.length === 0) {
+            console.warn("Programs not loaded when matching — storing null");
+            onAnswer("matchedProgram", null);
+            return;
+          }
+
+          // Match program
+          const matchedResult = matchProgram({
+            dimensionScores: dimensionScores as Record<string, number>,
+            relationshipState,
+            programs,
           });
-        } catch (err) {
-          console.warn("Failed to save onboarding results to SQLite:", err);
-        }
 
-        // Save to Supabase if authenticated
-        try {
-          const { data: { user } } = await supabase.auth.getUser();
-          if (user) {
-            await saveSupabaseResults(user.id, {
+          onAnswer("matchedProgram", matchedResult?.program ?? null);
+
+          // Save to SQLite
+          try {
+            await saveSQLiteResults(db, {
               dimensionScores,
               blindspotDimension,
-              livingSituation,
-              relationshipState,
+              openText,
+              selectedProgramId: matchedResult?.program.programId ?? null,
             });
-            if (matchedResult?.program) {
-              await enrollInProgram(user.id, matchedResult.program);
+          } catch (err) {
+            console.warn("Failed to save onboarding results to SQLite:", err);
+          }
+
+          // Save to Supabase if authenticated
+          try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (user) {
+              await saveSupabaseResults(user.id, {
+                dimensionScores,
+                blindspotDimension,
+                livingSituation,
+                relationshipState,
+              });
+              if (matchedResult?.program) {
+                await enrollInProgram(user.id, matchedResult.program);
+              }
             }
+          } catch (err) {
+            console.warn("Failed to save onboarding results to Supabase:", err);
           }
         } catch (err) {
-          console.warn("Failed to save onboarding results to Supabase:", err);
+          console.warn("Program matching failed:", err);
+          onAnswer("matchedProgram", null);
         }
       }, LOADER_DURATION_MS),
     );
