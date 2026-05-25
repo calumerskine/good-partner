@@ -12,16 +12,28 @@ export const action = defineType({
       validation: (Rule) => Rule.required(),
     }),
     defineField({
-      name: 'text',
-      title: 'Text',
+      name: 'title',
+      title: 'Title',
       description: 'The explicit task instruction, e.g. "Six second kiss"',
       type: 'string',
       validation: (Rule) => Rule.required(),
     }),
     defineField({
+      name: 'description',
+      title: 'Description',
+      description: 'The description of the action, e.g. "A kiss that lasts for six seconds"',
+      type: 'text',
+    }),
+    defineField({
       name: 'rationale',
       title: 'Rationale / Framing',
       description: 'Context explaining why this action matters',
+      type: 'text',
+    }),
+    defineField({
+      name: 'sources',
+      title: 'Source',
+      description: 'The reference sources for the action',
       type: 'text',
     }),
     defineField({
@@ -58,7 +70,7 @@ export const action = defineType({
     }),
   ],
   preview: {
-    select: {title: 'text', subtitle: 'primaryDimensionTag'},
+    select: {title: 'title', subtitle: 'primaryDimensionTag'},
     prepare: ({title, subtitle}) => ({title, subtitle}),
   },
 })
