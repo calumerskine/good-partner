@@ -65,7 +65,7 @@ export function matchProgram(params: {
     secondWeakestDimension &&
     best.program.primaryDimension === secondWeakestDimension
   ) {
-    reason = `Matched on primary dimension: ${secondWeakestDimension}`;
+    reason = `Matched on second-weakest dimension: ${secondWeakestDimension}`;
   } else {
     reason = "Best available for your relationship state";
   }
