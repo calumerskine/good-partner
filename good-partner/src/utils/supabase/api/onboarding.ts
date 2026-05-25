@@ -22,6 +22,9 @@ function toRelationshipState(value: string | null): RelationshipState {
   return null;
 }
 
+type ProfileUpdate = Database["public"]["Tables"]["profiles"]["Update"];
+type UserProgramInsert = Database["public"]["Tables"]["user_programs"]["Insert"];
+
 export async function saveOnboardingResults(
   userId: string,
   results: {
@@ -31,16 +34,14 @@ export async function saveOnboardingResults(
     relationshipState: string | null;
   }
 ): Promise<void> {
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      dimension_scores: results.dimensionScores,
-      blindspot_dimension: results.blindspotDimension,
-      living_situation: toLivingSituation(results.livingSituation),
-      relationship_state: toRelationshipState(results.relationshipState),
-      onboarding_completed_at: new Date().toISOString(),
-    })
-    .eq("id", userId);
+  const update: ProfileUpdate = {
+    dimension_scores: results.dimensionScores,
+    blindspot_dimension: results.blindspotDimension,
+    living_situation: toLivingSituation(results.livingSituation),
+    relationship_state: toRelationshipState(results.relationshipState),
+    onboarding_completed_at: new Date().toISOString(),
+  };
+  const { error } = await supabase.from("profiles").update(update).eq("id", userId);
 
   if (error) throw error;
 }
@@ -49,14 +50,15 @@ export async function enrollInProgram(
   userId: string,
   program: Program
 ): Promise<void> {
-  const { error } = await supabase.from("user_programs").insert({
+  const insert: UserProgramInsert = {
     user_id: userId,
     program_id: program.programId,
     program_name: program.name,
     week_theme: program.weeks[0]?.theme ?? null,
     total_days: program.weeks.length * 7,
     status: "active",
-  });
+  };
+  const { error } = await supabase.from("user_programs").insert(insert);
 
   if (error) throw error;
 }

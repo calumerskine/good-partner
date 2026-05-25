@@ -46,6 +46,7 @@ export type Database = {
           subscription_status?: 'free' | 'trial' | 'paid' | 'cancelled'
           subscription_expires_at?: string | null
         }
+        Relationships: []
       }
       user_programs: {
         Row: {
@@ -78,6 +79,7 @@ export type Database = {
           status?: 'active' | 'completed' | 'abandoned'
           completed_at?: string | null
         }
+        Relationships: []
       }
       user_action_completions: {
         Row: {
@@ -96,8 +98,15 @@ export type Database = {
           action_id: string
           completed_at?: string
         }
-        Update: never
+        Update: {
+          id?: never
+        }
+        Relationships: []
       }
     }
+    Views: Record<string, never>
+    Functions: Record<string, never>
+    Enums: Record<string, never>
+    CompositeTypes: Record<string, never>
   }
 }
