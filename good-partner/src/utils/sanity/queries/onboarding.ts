@@ -19,7 +19,6 @@ export const onboardingFlowQuery = /* groq */ `
         placeholder,
         options[] { value, label, score, mapsToDimension }
       },
-      dimensions[] { key, label },
       loadingMessages,
       testimonials[] { quote, author },
       body,
