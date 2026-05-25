@@ -6,6 +6,7 @@ import { Motion } from "@/constants/motion";
 import { SelectOneInput } from "../inputs/select-one-input";
 import { SelectManyInput } from "../inputs/select-many-input";
 import { NumberInput } from "../inputs/number-input";
+import { TextInput } from "../inputs/text-input";
 import type { StepScreenProps } from "../step-types";
 import type { OnboardingQuestion } from "@/utils/sanity/types/onboarding";
 
@@ -33,6 +34,14 @@ function renderQuestion(
       );
     case "number":
       return <NumberInput value={value} onChange={onChange} />;
+    case "text":
+      return (
+        <TextInput
+          value={value}
+          onChange={onChange}
+          placeholder={question.placeholder}
+        />
+      );
   }
 }
 
@@ -73,7 +82,14 @@ export function QuizStepScreen({
           {question.title}
         </ThemedText>
       </FadeIn>
-      <FadeIn visible={visible} delay={Motion.stagger.base}>
+      {question.subtext ? (
+        <FadeIn visible={visible} delay={Motion.stagger.base}>
+          <ThemedText className="opacity-60 text-center">
+            {question.subtext}
+          </ThemedText>
+        </FadeIn>
+      ) : null}
+      <FadeIn visible={visible} delay={question.subtext ? Motion.stagger.base * 2 : Motion.stagger.base}>
         {renderQuestion(question, answers[question.key], (v) =>
           onAnswer(question.key, v),
         )}

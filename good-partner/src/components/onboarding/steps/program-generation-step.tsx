@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
+import { useSQLiteContext } from "expo-sqlite";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
 import { Motion } from "@/constants/motion";
+import { matchProgram } from "@/utils/scoring/match-program";
+import { saveOnboardingResults as saveSQLiteResults } from "@/utils/sqlite/onboarding";
+import {
+  saveOnboardingResults as saveSupabaseResults,
+  enrollInProgram,
+} from "@/utils/supabase/api/onboarding";
+import { supabase } from "@/utils/supabase/client";
+import type { DimensionScores } from "@/utils/supabase/types/database";
+import { usePrograms } from "@/hooks/use-programs";
 import type { StepScreenProps } from "../step-types";
 import { Canvas } from "@shopify/react-native-skia";
 import { NeuralNet } from "../neural-net";
@@ -13,6 +23,8 @@ const LOADER_DURATION_MS = 10_000;
 
 export function ProgramGenerationStepScreen({
   step,
+  answers,
+  onAnswer,
   onNext,
   onBack,
   isFirst,
@@ -20,6 +32,9 @@ export function ProgramGenerationStepScreen({
 }: StepScreenProps) {
   if (step._type !== "programGenerationStep") return null;
   const s = step;
+
+  const db = useSQLiteContext();
+  const { data: programs } = usePrograms();
 
   const messages = s.loadingMessages ?? [];
 
@@ -52,8 +67,59 @@ export function ProgramGenerationStepScreen({
       }
     }
 
-    // Reveal controls after the full loader duration
-    t.push(setTimeout(() => setControlsVisible(true), LOADER_DURATION_MS));
+    // Reveal controls and run matching after the full loader duration
+    t.push(
+      setTimeout(async () => {
+        setControlsVisible(true);
+
+        const dimensionScores = (answers.dimensionScores as DimensionScores) ?? {} as DimensionScores;
+        const blindspotDimension = (answers.blindspotDimension as string | null) ?? null;
+        const openText = (answers.openText as string | null) ?? null;
+        const relationshipState = (answers.relationshipState as string) ?? "";
+        const livingSituation = (answers.livingSituation as string | null) ?? null;
+
+        // Match program — cast to Record<string, number> for the matcher
+        const matchedResult = programs
+          ? matchProgram({ dimensionScores: dimensionScores as unknown as Record<string, number>, relationshipState, programs })
+          : null;
+
+        onAnswer("matchedProgram", matchedResult?.program ?? null);
+
+        // Save to SQLite
+        try {
+          await saveSQLiteResults(db, {
+            dimensionScores,
+            blindspotDimension,
+            openText,
+            selectedProgramId: matchedResult?.program.programId ?? null,
+          });
+        } catch (err) {
+          console.warn("Failed to save onboarding results to SQLite:", err);
+        }
+
+        // Save to Supabase if authenticated
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            await saveSupabaseResults(user.id, {
+              dimensionScores,
+              blindspotDimension,
+              livingSituation,
+              relationshipState,
+            });
+            if (matchedResult?.program) {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              await (enrollInProgram as any)(user.id, matchedResult.program, {
+                livingSituation,
+                relationshipState,
+              });
+            }
+          }
+        } catch (err) {
+          console.warn("Failed to save onboarding results to Supabase:", err);
+        }
+      }, LOADER_DURATION_MS),
+    );
 
     return () => {
       t.forEach(clearTimeout);

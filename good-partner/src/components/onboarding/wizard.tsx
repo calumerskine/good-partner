@@ -6,7 +6,7 @@ import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { useOnboardingState } from '@/hooks/use-onboarding-state'
 import { getStepComponent } from './step-registry'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
-import type { OnboardingStep } from '@/utils/sanity/types/onboarding'
+import type { OnboardingQuestion, OnboardingStep } from '@/utils/sanity/types/onboarding'
 import type { TransitionDirection } from './step-types'
 
 function flattenSteps(steps: OnboardingStep[]): OnboardingStep[] {
@@ -36,6 +36,13 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
   const { state: savedState, isLoading: stateLoading, saveState, error: sqliteError } = useOnboardingState()
 
   const steps = useMemo(() => flattenSteps(flow?.steps ?? []), [flow])
+
+  const allQuestions = useMemo<OnboardingQuestion[]>(() => {
+    if (!flow) return []
+    return flow.steps.flatMap((step) =>
+      step._type === 'quizStep' ? (step.questions ?? []) : []
+    )
+  }, [flow])
 
   const [currentStep, setCurrentStep] = useState(0)
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
@@ -103,6 +110,7 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
       key={getStepId(step)}
       step={step}
       dimensions={dimensions}
+      allQuestions={allQuestions}
       answers={answers}
       onAnswer={handleAnswer}
       onNext={handleNext}

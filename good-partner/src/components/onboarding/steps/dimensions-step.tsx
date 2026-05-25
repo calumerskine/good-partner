@@ -4,19 +4,9 @@ import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { Collapsible } from "@/components/ui/collapsible";
 import { ThemedText } from "@/components/themed-text";
 import { Motion } from "@/constants/motion";
+import { calculateScores } from "@/utils/scoring/calculate-scores";
 import type { StepScreenProps } from "../step-types";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
-
-function generateDimensionScores(
-  dimensions: AppDimension[],
-): Record<string, number> {
-  return Object.fromEntries(
-    dimensions.map((dimension) => [
-      dimension.id,
-      Math.floor(Math.random() * 100),
-    ]),
-  );
-}
 
 function formatDimensionLabel(
   dimension: AppDimension,
@@ -49,6 +39,7 @@ function DimensionResultRow({
 export function DimensionsStepScreen({
   step,
   dimensions,
+  allQuestions,
   answers,
   onAnswer,
   onNext,
@@ -59,15 +50,20 @@ export function DimensionsStepScreen({
   if (step._type !== "dimensionsStep") return null;
   const s = step;
 
-  const dimensionScores = answers.dimensions as
+  const dimensionScores = answers.dimensionScores as
     | Record<string, number>
     | undefined;
 
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    onAnswer("dimensions", generateDimensionScores(dimensions));
-  }, [dimensions]);
+    const { dimensionScores: scores, blindspotDimension } = calculateScores({
+      questions: allQuestions,
+      answers,
+    });
+    onAnswer("dimensionScores", scores);
+    onAnswer("blindspotDimension", blindspotDimension);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleNext = useCallback(() => {
     setVisible(false);

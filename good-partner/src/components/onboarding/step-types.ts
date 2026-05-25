@@ -1,12 +1,13 @@
 // src/components/onboarding/step-types.ts
 import type { AppDimension } from '@/utils/sanity/types/app-config'
-import type { OnboardingStep } from '@/utils/sanity/types/onboarding'
+import type { OnboardingQuestion, OnboardingStep } from '@/utils/sanity/types/onboarding'
 
 export type TransitionDirection = 'forward' | 'back'
 
 export type StepScreenProps = {
   step: OnboardingStep
   dimensions: AppDimension[]
+  allQuestions: OnboardingQuestion[]
   answers: Record<string, any>
   onAnswer: (key: string, value: any) => void
   onNext: () => void

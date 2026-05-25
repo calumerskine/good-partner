@@ -18,7 +18,7 @@ export function SpiderGraphStepScreen({
   if (step._type !== "spiderGraphStep") return null;
   const s = step;
 
-  const dimensionScores = answers.dimensions as
+  const dimensionScores = answers.dimensionScores as
     | Record<string, number>
     | undefined;
   const dimensionsWithAnswers = dimensions.map((dimension) => ({
