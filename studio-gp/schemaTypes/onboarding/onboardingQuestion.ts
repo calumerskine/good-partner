@@ -99,7 +99,7 @@ export const onboardingQuestion = defineType({
           ],
         },
       ],
-      hidden: ({parent}) => parent?.type === 'number',
+      hidden: ({parent}) => parent?.type === 'number' || parent?.type === 'text',
     }),
   ],
 })
