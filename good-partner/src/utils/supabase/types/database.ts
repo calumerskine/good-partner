@@ -18,7 +18,8 @@ export type Database = {
         Row: {
           id: string
           living_situation: 'cohabitants' | 'separated' | 'ldr' | null
-          relationship_state: 'healthy' | 'tension' | 'crisis' | null
+          relationship_state: 'thriving' | 'drifting' | 'strained' | null
+          blindspot_dimension: string | null
           dimension_scores: DimensionScores | null
           onboarding_completed_at: string | null
           subscription_status: 'free' | 'trial' | 'paid' | 'cancelled'
@@ -28,7 +29,8 @@ export type Database = {
         Insert: {
           id: string
           living_situation?: 'cohabitants' | 'separated' | 'ldr' | null
-          relationship_state?: 'healthy' | 'tension' | 'crisis' | null
+          relationship_state?: 'thriving' | 'drifting' | 'strained' | null
+          blindspot_dimension?: string | null
           dimension_scores?: DimensionScores | null
           onboarding_completed_at?: string | null
           subscription_status?: 'free' | 'trial' | 'paid' | 'cancelled'
@@ -37,7 +39,8 @@ export type Database = {
         }
         Update: {
           living_situation?: 'cohabitants' | 'separated' | 'ldr' | null
-          relationship_state?: 'healthy' | 'tension' | 'crisis' | null
+          relationship_state?: 'thriving' | 'drifting' | 'strained' | null
+          blindspot_dimension?: string | null
           dimension_scores?: DimensionScores | null
           onboarding_completed_at?: string | null
           subscription_status?: 'free' | 'trial' | 'paid' | 'cancelled'
