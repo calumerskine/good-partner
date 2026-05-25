@@ -19,5 +19,14 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
       completed_at TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS onboarding_results (
+      id TEXT PRIMARY KEY,
+      dimension_scores TEXT NOT NULL,
+      blindspot_dimension TEXT,
+      open_text TEXT,
+      selected_program_id INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `)
 }
