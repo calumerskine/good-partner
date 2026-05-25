@@ -35,6 +35,9 @@ export function ProgramGenerationStepScreen({
 
   const db = useSQLiteContext();
   const { data: programs } = usePrograms();
+  // Ref so the timer callback always sees the latest programs value, even if loaded after mount
+  const programsRef = useRef(programs);
+  programsRef.current = programs ?? programsRef.current;
 
   const messages = s.loadingMessages ?? [];
 
@@ -76,10 +79,12 @@ export function ProgramGenerationStepScreen({
           const dimensionScores = (answers.dimensionScores as DimensionScores) ?? {} as DimensionScores;
           const blindspotDimension = (answers.blindspotDimension as string | null) ?? null;
           const openText = (answers.openText as string | null) ?? null;
-          const relationshipState = (answers.relationshipState as string) ?? "";
-          const livingSituation = (answers.livingSituation as string | null) ?? null;
+          // Keys match Sanity question.key convention (snake_case)
+          const relationshipState = (answers.relationship_state as string) ?? "";
+          const livingSituation = (answers.living_situation as string | null) ?? null;
 
-          if (!programs || programs.length === 0) {
+          const currentPrograms = programsRef.current;
+          if (!currentPrograms || currentPrograms.length === 0) {
             console.warn("Programs not loaded when matching — storing null");
             onAnswer("matchedProgram", null);
             return;
@@ -89,7 +94,7 @@ export function ProgramGenerationStepScreen({
           const matchedResult = matchProgram({
             dimensionScores: dimensionScores as Record<string, number>,
             relationshipState,
-            programs,
+            programs: currentPrograms,
           });
 
           onAnswer("matchedProgram", matchedResult?.program ?? null);
