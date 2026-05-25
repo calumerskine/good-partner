@@ -57,12 +57,13 @@ export function DimensionsStepScreen({
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    const { dimensionScores: scores, blindspotDimension } = calculateScores({
+    const { dimensionScores: scores, blindspotDimension, openText } = calculateScores({
       questions: allQuestions,
       answers,
     });
     onAnswer("dimensionScores", scores);
     onAnswer("blindspotDimension", blindspotDimension);
+    onAnswer("openText", openText);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleNext = useCallback(() => {

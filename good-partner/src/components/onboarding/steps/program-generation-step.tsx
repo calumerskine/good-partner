@@ -108,11 +108,7 @@ export function ProgramGenerationStepScreen({
               relationshipState,
             });
             if (matchedResult?.program) {
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              await (enrollInProgram as any)(user.id, matchedResult.program, {
-                livingSituation,
-                relationshipState,
-              });
+              await enrollInProgram(user.id, matchedResult.program);
             }
           }
         } catch (err) {
