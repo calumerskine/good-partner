@@ -1,5 +1,14 @@
 import {defineField, defineType} from 'sanity'
 
+const dimensionList = [
+  {title: 'Presence', value: 'presence'},
+  {title: 'Expression', value: 'expression'},
+  {title: 'Initiative', value: 'initiative'},
+  {title: 'Resilience', value: 'resilience'},
+  {title: 'Curiosity', value: 'curiosity'},
+  {title: 'Reliability', value: 'reliability'},
+]
+
 export const onboardingQuestion = defineType({
   name: 'onboardingQuestion',
   title: 'Onboarding Question',
@@ -19,6 +28,12 @@ export const onboardingQuestion = defineType({
       description: 'The text displayed to the user (e.g., "What is your living situation?")',
     }),
     defineField({
+      name: 'subtext',
+      title: 'Subtext',
+      type: 'string',
+      description: 'Secondary text shown below the title',
+    }),
+    defineField({
       name: 'type',
       title: 'Input Type',
       type: 'string',
@@ -27,8 +42,40 @@ export const onboardingQuestion = defineType({
           {title: 'Multiple Choice (Select One)', value: 'select_one'},
           {title: 'Multiple Choice (Select Many)', value: 'select_many'},
           {title: 'Number Input', value: 'number'},
+          {title: 'Free Text Input', value: 'text'},
         ],
       },
+    }),
+    defineField({
+      name: 'placeholder',
+      title: 'Placeholder Text',
+      type: 'string',
+      description: 'Placeholder for text input',
+      hidden: ({parent}) => parent?.type !== 'text',
+    }),
+    defineField({
+      name: 'isOpenText',
+      title: 'Is Open Text',
+      type: 'boolean',
+      description: 'Q13-style narrative question',
+      hidden: ({parent}) => parent?.type !== 'text',
+    }),
+    defineField({
+      name: 'dimension',
+      title: 'Dimension',
+      type: 'string',
+      description: 'Which dimension this question scores',
+      options: {
+        list: dimensionList,
+      },
+      hidden: ({parent}) => parent?.type !== 'select_one',
+    }),
+    defineField({
+      name: 'isBlindSpot',
+      title: 'Is Blind Spot Question',
+      type: 'boolean',
+      description: 'Q12-style question where options map to dimensions for penalty',
+      hidden: ({parent}) => parent?.type !== 'select_one',
     }),
     defineField({
       name: 'options',
@@ -40,6 +87,15 @@ export const onboardingQuestion = defineType({
           fields: [
             {name: 'value', title: 'Value (Code)', type: 'string'},
             {name: 'label', title: 'Label (Display Text)', type: 'string'},
+            {name: 'score', title: 'Score (10/35/62/90)', type: 'number'},
+            {
+              name: 'mapsToDimension',
+              title: 'Maps To Dimension',
+              type: 'string',
+              options: {
+                list: dimensionList,
+              },
+            },
           ],
         },
       ],
