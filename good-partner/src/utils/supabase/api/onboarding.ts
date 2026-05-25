@@ -1,6 +1,26 @@
 import { supabase } from "@/utils/supabase/client";
-import type { DimensionScores } from "@/utils/supabase/types/database";
+import type { Database, DimensionScores } from "@/utils/supabase/types/database";
 import type { Program } from "@/utils/sanity/types/program";
+
+type LivingSituation = Database["public"]["Tables"]["profiles"]["Row"]["living_situation"];
+type RelationshipState = Database["public"]["Tables"]["profiles"]["Row"]["relationship_state"];
+
+const LIVING_SITUATIONS: ReadonlyArray<NonNullable<LivingSituation>> = ["cohabitants", "separated", "ldr"];
+const RELATIONSHIP_STATES: ReadonlyArray<NonNullable<RelationshipState>> = ["thriving", "drifting", "strained"];
+
+function toLivingSituation(value: string | null): LivingSituation {
+  if (value && LIVING_SITUATIONS.includes(value as NonNullable<LivingSituation>)) {
+    return value as NonNullable<LivingSituation>;
+  }
+  return null;
+}
+
+function toRelationshipState(value: string | null): RelationshipState {
+  if (value && RELATIONSHIP_STATES.includes(value as NonNullable<RelationshipState>)) {
+    return value as NonNullable<RelationshipState>;
+  }
+  return null;
+}
 
 export async function saveOnboardingResults(
   userId: string,
@@ -16,8 +36,8 @@ export async function saveOnboardingResults(
     .update({
       dimension_scores: results.dimensionScores,
       blindspot_dimension: results.blindspotDimension,
-      living_situation: results.livingSituation as any,
-      relationship_state: results.relationshipState as any,
+      living_situation: toLivingSituation(results.livingSituation),
+      relationship_state: toRelationshipState(results.relationshipState),
       onboarding_completed_at: new Date().toISOString(),
     })
     .eq("id", userId);
@@ -27,11 +47,7 @@ export async function saveOnboardingResults(
 
 export async function enrollInProgram(
   userId: string,
-  program: Program,
-  context: {
-    livingSituation: string | null;
-    relationshipState: string | null;
-  }
+  program: Program
 ): Promise<void> {
   const { error } = await supabase.from("user_programs").insert({
     user_id: userId,
