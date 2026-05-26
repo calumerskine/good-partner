@@ -20,30 +20,26 @@ import type { DimensionScores } from '@/utils/supabase/types/database'
 import type { Program } from '@/utils/sanity/types/program'
 import type { StepScreenProps } from '../step-types'
 
+// Saves quiz results to Supabase. No-op if no dimensionScores — callers check
+// hasQuizData before calling, but guarded here for safety.
 async function saveProfile(
   userId: string,
   answers: Record<string, unknown>
 ): Promise<void> {
   const dimensionScores = answers.dimensionScores as DimensionScores | undefined
+  if (!dimensionScores) return
+
   const blindspotDimension = (answers.blindspotDimension as string | null) ?? null
   const livingSituation = (answers.living_situation as string | null) ?? null
   const relationshipState = (answers.relationship_state as string | null) ?? null
   const matchedProgram = answers.matchedProgram as Program | null | undefined
 
-  if (dimensionScores) {
-    await saveOnboardingResults(userId, {
-      dimensionScores,
-      blindspotDimension,
-      livingSituation,
-      relationshipState,
-    })
-  } else {
-    const { error } = await supabase
-      .from('profiles')
-      .update({ onboarding_completed_at: new Date().toISOString() })
-      .eq('id', userId)
-    if (error) throw error
-  }
+  await saveOnboardingResults(userId, {
+    dimensionScores,
+    blindspotDimension,
+    livingSituation,
+    relationshipState,
+  })
 
   if (matchedProgram) {
     await enrollInProgram(userId, matchedProgram)
@@ -55,6 +51,7 @@ export function AccountCreationStepScreen({
   answers,
   onNext,
   onBack,
+  onGoToStart,
   isFirst,
   isLast,
 }: StepScreenProps) {
@@ -69,7 +66,8 @@ export function AccountCreationStepScreen({
   const [retryUserId, setRetryUserId] = useState<string | null>(null)
 
   // Already-signed-in path: runs once on mount.
-  // If a session exists, ensure onboarding is saved then advance.
+  // If a session exists and onboarding isn't complete, save quiz results
+  // (if present) and advance. If no quiz data yet, redirect to quiz start.
   useEffect(() => {
     if (hasRun.current) return
     hasRun.current = true
@@ -85,12 +83,20 @@ export function AccountCreationStepScreen({
           .eq('id', userId)
           .maybeSingle()
 
-        if (!profile?.onboarding_completed_at) {
+        const alreadyComplete = Boolean(profile?.onboarding_completed_at)
+        const hasQuizData = Boolean(answers.dimensionScores)
+
+        if (!alreadyComplete && hasQuizData) {
           await saveProfile(userId, answers)
         }
 
         await refreshProfile(userId)
-        onNext()
+
+        if (alreadyComplete || hasQuizData) {
+          onNext()
+        } else {
+          onGoToStart?.()
+        }
       } catch (e) {
         // Network failure on mount — surface a tappable retry rather than
         // leaving the user on a blank/loading screen with no way to proceed.
@@ -116,18 +122,26 @@ export function AccountCreationStepScreen({
         .eq('id', retryUserId)
         .maybeSingle()
 
-      if (!profile?.onboarding_completed_at) {
+      const alreadyComplete = Boolean(profile?.onboarding_completed_at)
+      const hasQuizData = Boolean(answers.dimensionScores)
+
+      if (!alreadyComplete && hasQuizData) {
         await saveProfile(retryUserId, answers)
       }
 
       await refreshProfile(retryUserId)
-      onNext()
+
+      if (alreadyComplete || hasQuizData) {
+        onNext()
+      } else {
+        onGoToStart?.()
+      }
     } catch (e) {
       setError("Couldn't save your progress. Tap to retry.")
     } finally {
       setLoading(false)
     }
-  }, [retryUserId, answers, refreshProfile, onNext])
+  }, [retryUserId, answers, refreshProfile, onNext, onGoToStart])
 
   const handleAuth = useCallback(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -159,11 +173,20 @@ export function AccountCreationStepScreen({
             .eq('id', userId)
             .maybeSingle()
 
-          if (!profile?.onboarding_completed_at) {
+          const alreadyComplete = Boolean(profile?.onboarding_completed_at)
+          const hasQuizData = Boolean(answers.dimensionScores)
+
+          if (!alreadyComplete && hasQuizData) {
             await saveProfile(userId, answers)
           }
 
           await refreshProfile(userId)
+
+          if (alreadyComplete || hasQuizData) {
+            onNext()
+          } else {
+            onGoToStart?.()
+          }
         } catch (e) {
           // Auth succeeded but profile write failed — allow retry without re-authing
           const { data: { session } } = await supabase.auth.getSession()
@@ -174,15 +197,13 @@ export function AccountCreationStepScreen({
           }
           throw e
         }
-
-        onNext()
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
       } finally {
         setLoading(false)
       }
     },
-    [answers, email, password, refreshProfile, onNext]
+    [answers, email, password, refreshProfile, onNext, onGoToStart]
   )
 
   if (step._type !== 'accountCreationStep') return null
