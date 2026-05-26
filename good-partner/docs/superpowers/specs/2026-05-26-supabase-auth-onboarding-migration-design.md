@@ -110,7 +110,78 @@ Post-sign-in routing (handled by `_layout.tsx` via `useAuth`):
 
 ---
 
-## 7. Files Changed
+## 7. Supabase Config Changes (`../supabase/config.toml`)
+
+### Apple
+
+The `[auth.external.apple]` section already exists but is disabled. Changes needed:
+
+```toml
+[auth.external.apple]
+enabled = true
+client_id = "com.goodpartner.app"   # app bundle ID for native signInWithIdToken
+secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
+redirect_uri = ""                    # not needed for native token exchange
+skip_nonce_check = false             # expo-apple-authentication provides a nonce
+```
+
+The `secret` value is the Apple private key (`.p8` file contents). This must be set in the local `.env` / Supabase secrets and in the production dashboard — **never committed**.
+
+Apple also requires the bundle ID to be registered in the Apple Developer portal with "Sign In with Apple" capability enabled for the App ID.
+
+### Google
+
+No `[auth.external.google]` section exists. Add it:
+
+```toml
+[auth.external.google]
+enabled = true
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"   # iOS OAuth 2.0 client ID from Google Cloud Console
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+skip_nonce_check = true   # required for native Google Sign-In locally
+```
+
+The `client_id` here is the **iOS OAuth 2.0 client ID** (not the web client ID) created in Google Cloud Console. `@react-native-google-signin` also needs this ID passed as `iosClientId` in `GoogleSignin.configure()`.
+
+### Redirect URLs
+
+Add the app's deep-link scheme to `additional_redirect_urls` for email confirmation links:
+
+```toml
+additional_redirect_urls = ["https://127.0.0.1:3000", "goodpartner://"]
+```
+
+### `app.json` — Bundle ID & Plugins
+
+Add the bundle identifier and required plugins for the native SDKs:
+
+```json
+"ios": {
+  "bundleIdentifier": "com.goodpartner.app",
+  "usesAppleSignIn": true
+},
+"android": {
+  "package": "com.goodpartner.app"
+},
+"plugins": [
+  ...existing plugins...,
+  "expo-apple-authentication",
+  "@react-native-google-signin/google-signin"
+]
+```
+
+### Environment Variables Required
+
+| Variable | Description |
+|---|---|
+| `SUPABASE_AUTH_EXTERNAL_APPLE_SECRET` | Apple `.p8` private key contents |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` | iOS OAuth 2.0 client ID from Google Cloud Console |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` | Google OAuth client secret (may be empty for PKCE flows) |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Same iOS client ID — passed to `GoogleSignin.configure()` in the app |
+
+---
+
+## 8. Files Changed
 
 | File | Change |
 |---|---|
@@ -121,3 +192,5 @@ Post-sign-in routing (handled by `_layout.tsx` via `useAuth`):
 | `src/components/onboarding/steps/welcome-step.tsx` | Add "Sign in" link, use `onSkipToSignIn` |
 | `src/components/onboarding/wizard.tsx` | Add `onSkipToSignIn` handler, pass to steps |
 | `src/components/onboarding/step-types.ts` | Add `onSkipToSignIn?: () => void` to `StepScreenProps` |
+| `../supabase/config.toml` | Enable Apple auth, add Google auth section, update redirect URLs |
+| `app.json` | Add bundle ID, `usesAppleSignIn`, plugin entries for native auth SDKs |
