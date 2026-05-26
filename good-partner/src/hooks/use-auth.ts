@@ -23,18 +23,23 @@ export function useAuth(): AuthState {
     let currentUserId: string | null = null
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, newSession) => {
+      async (_event, newSession) => {
         setSession(newSession)
 
         const nextUserId = newSession?.user?.id ?? null
 
-        // Only fetch profile when the user changes or on an explicit sign-in.
+        // Only fetch profile when the user changes.
         // Skipping TOKEN_REFRESHED prevents redundant profile fetches on every
-        // token rotation when the user is already loaded.
-        if (nextUserId && (nextUserId !== currentUserId || event === 'SIGNED_IN')) {
+        // token rotation when the user is already loaded. SIGNED_IN is also
+        // excluded because it can fire during background token refreshes.
+        if (nextUserId && nextUserId !== currentUserId) {
           currentUserId = nextUserId
-          const p = await fetchProfile(nextUserId)
-          setProfile(p)
+          try {
+            const p = await fetchProfile(nextUserId)
+            setProfile(p)
+          } catch {
+            // profile stays null; caller can use refreshProfile to retry
+          }
         } else if (!nextUserId) {
           currentUserId = null
           setProfile(null)
