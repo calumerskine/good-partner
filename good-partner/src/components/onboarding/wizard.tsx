@@ -61,10 +61,11 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
       const idx = steps.findIndex((s) => getStepId(s) === savedState.currentStep)
       if (idx >= 0) {
         setCurrentStep(Math.max(minStep, idx))
+        setAnswers(savedState.answers)
       } else if (session) {
         setCurrentStep(minStep)
       }
-      setAnswers(savedState.answers)
+      // else: guest with stale/unknown step ID — start fresh at 0
     } else if (session) {
       setCurrentStep(minStep)
     }
@@ -128,7 +129,8 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   }
 
   function handleBack() {
-    if (currentStep === 0) return
+    const minStep = session ? 1 : 0
+    if (currentStep <= minStep) return
     const prev = currentStep - 1
     setDirection('back')
     setCurrentStep(prev)
@@ -147,7 +149,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
       onBack={handleBack}
       onComplete={onComplete}
       onSkipToSignIn={handleSkipToSignIn}
-      isFirst={currentStep === 0}
+      isFirst={currentStep <= (session ? 1 : 0)}
       isLast={currentStep === steps.length - 1}
       transitionDirection={direction}
     />
