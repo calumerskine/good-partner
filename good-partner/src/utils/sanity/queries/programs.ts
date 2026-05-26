@@ -12,7 +12,8 @@ export const programsQuery = /* groq */ `
       theme,
       primaryFocus,
       supportingFocus,
-      intensityTarget
+      intensityTarget,
+      actions
     }
   }
 `

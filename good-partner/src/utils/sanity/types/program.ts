@@ -4,6 +4,7 @@ export type ProgramWeek = {
   primaryFocus: string;
   supportingFocus?: string;
   intensityTarget?: "easy" | "moderate" | "vulnerable";
+  actions?: string[];
 };
 
 export type Program = {
