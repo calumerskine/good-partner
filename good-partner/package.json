@@ -5,11 +5,13 @@
   "dependencies": {
     "@expo/ui": "~56.0.13",
     "@portabletext/react": "^6.2.0",
+    "@react-native-google-signin/google-signin": "^16.1.2",
     "@sanity/client": "^7.22.0",
     "@shopify/react-native-skia": "^2.6.2",
     "@supabase/supabase-js": "^2.106.1",
     "clsx": "^2.1.1",
     "expo": "~56.0.4",
+    "expo-apple-authentication": "^56.0.4",
     "expo-constants": "~56.0.15",
     "expo-device": "~56.0.4",
     "expo-font": "~56.0.5",
