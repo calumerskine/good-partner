@@ -1,23 +1,23 @@
+import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
+import { Screen } from "@/components/screen";
+import { ThemedText } from "@/components/themed-text";
+import { Button } from "@/components/ui/button";
+import { Collapsible } from "@/components/ui/collapsible";
+import { useAction } from "@/hooks/use-action";
+import { useCompletedActions } from "@/hooks/use-completions";
+import { useTodayPage } from "@/hooks/use-pages";
+import { usePrograms } from "@/hooks/use-programs";
+import { useUserProgress } from "@/hooks/use-user-progress";
+import { computeCurrentDayInfo } from "@/utils/program/compute-day";
+import { completedActionsQueryKey } from "@/utils/supabase/api/completions";
+import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
+import { userProgressQueryKey } from "@/utils/supabase/api/user-progress";
+import { supabase } from "@/utils/supabase/client";
+import type { UserProgress } from "@/utils/supabase/types/user-progress";
+import { CheckCircle, SunIcon } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useMutation, useQueryClient } from "react-query";
-import { SunIcon, CheckCircle } from "lucide-react-native";
-import { ThemedText } from "@/components/themed-text";
-import { usePrograms } from "@/hooks/use-programs";
-import { useAction } from "@/hooks/use-action";
-import { useUserProgress } from "@/hooks/use-user-progress";
-import { useCompletedActions } from "@/hooks/use-completions";
-import { computeCurrentDayInfo } from "@/utils/program/compute-day";
-import { Button } from "@/components/ui/button";
-import { Screen } from "@/components/screen";
-import { Collapsible } from "@/components/ui/collapsible";
-import { useTodayPage } from "@/hooks/use-pages";
-import { supabase } from "@/utils/supabase/client";
-import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
-import { userProgressQueryKey } from "@/utils/supabase/api/user-progress";
-import { completedActionsQueryKey } from "@/utils/supabase/api/completions";
-import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
-import type { UserProgress } from "@/utils/supabase/types/user-progress";
 
 function isTodaysActionDone(lastCompletedAt: string | null): boolean {
   if (!lastCompletedAt) return false;
@@ -38,14 +38,21 @@ export default function TodayScreen() {
     return programs.find((p) => p.programId === progress.programId) ?? null;
   }, [programs, progress]);
 
+  const doneToday = progress
+    ? isTodaysActionDone(progress.lastCompletedAt)
   const currentDayInfo = useMemo(() => {
     if (!program || !progress) return null;
-    return computeCurrentDayInfo(progress.currentDay, program);
-  }, [program, progress]);
+    // When today's action is done, currentDay has been bumped to the next day.
+    // Use completedActions to show the day just finished instead.
+    const dayToShow = doneToday ? progress.completedActions : progress.currentDay;
+    return computeCurrentDayInfo(dayToShow, program);
+  }, [program, progress, doneToday]);
 
   const { data: action, isLoading: actionLoading } = useAction(
     currentDayInfo?.actionId ?? undefined,
   );
+
+  console.log({ action });
 
   const { data: completedActions, isLoading: completionsLoading } =
     useCompletedActions(progress?.programId);
@@ -53,41 +60,11 @@ export default function TodayScreen() {
   const [showEvents, setShowEvents] = useState(false);
   const queryClient = useQueryClient();
 
-  const isLoading = progressLoading || programsLoading || actionLoading || completionsLoading;
-
-  if (page.isLoading || isLoading) {
-    return (
-      <View className="flex-1 items-center justify-center">
-        <ThemedText
-          type="small"
-          className="text-content-muted dark:text-content-muted-dark"
-        >
-          Loading…
-        </ThemedText>
-      </View>
-    );
-  }
-
-  if (!progress) {
-    return (
-      <View className="flex-1 items-center justify-center">
-        <ThemedText type="small">No active program — complete onboarding to get started</ThemedText>
-      </View>
-    );
-  }
-
-  const isProgramComplete = progress.completedActions >= progress.totalActions;
-  const doneToday = isTodaysActionDone(progress.lastCompletedAt);
-  const progressPercent =
-    progress.totalActions > 0 ? progress.completedActions / progress.totalActions : 0;
-  const nextDay = progress.currentDay;
-
   const completeAction = useMutation({
     mutationFn: async () => {
       if (!progress) return;
       const { error } = await supabase.from("user_action_completions").insert({
-        user_id:
-          (await supabase.auth.getSession()).data.session?.user.id ?? "",
+        user_id: (await supabase.auth.getSession()).data.session?.user.id ?? "",
         program_id: progress.programId,
         day_number: progress.completedActions + 1,
         action_id: currentDayInfo?.actionId ?? "",
@@ -107,13 +84,48 @@ export default function TodayScreen() {
         };
       });
       queryClient.invalidateQueries(eventQueueQueryKey);
-      queryClient.invalidateQueries(completedActionsQueryKey(progress!.programId));
+      queryClient.invalidateQueries(
+        completedActionsQueryKey(progress!.programId),
+      );
       setShowEvents(true);
     },
     onError: () => {
       queryClient.invalidateQueries(userProgressQueryKey);
     },
   });
+
+  const isLoading =
+    progressLoading || programsLoading || actionLoading || completionsLoading;
+
+  if (page.isLoading || isLoading) {
+    return (
+      <View className="flex-1 items-center justify-center">
+        <ThemedText
+          type="small"
+          className="text-content-muted dark:text-content-muted-dark"
+        >
+          Loading…
+        </ThemedText>
+      </View>
+    );
+  }
+
+  if (!progress) {
+    return (
+          No active program — complete onboarding to get started
+        </ThemedText>
+      </View>
+    );
+  }
+
+  const isProgramComplete = progress.completedActions >= progress.totalActions;
+  const progressPercent =
+    progress.totalActions > 0
+      ? progress.completedActions / progress.totalActions
+      : 0;
+  const nextDay = progress.currentDay;
+
+  console.log({ currentDayInfo });
 
   return (
     <View className="flex-1">
@@ -127,13 +139,19 @@ export default function TodayScreen() {
             {program && (
               <View className="flex-row gap-2 flex-wrap">
                 <View className="rounded-full px-3 py-1 bg-primary/20 dark:bg-primary-dark/20">
-                  <ThemedText type="small" className="text-primary dark:text-primary-dark">
+                  <ThemedText
+                    type="small"
+                    className="text-primary dark:text-primary-dark"
+                  >
                     {program.primaryDimension}
                   </ThemedText>
                 </View>
                 {program.supportingDimension && (
                   <View className="rounded-full px-3 py-1 border border-primary/30 dark:border-primary-dark/30">
-                    <ThemedText type="small" className="text-primary dark:text-primary-dark">
+                    <ThemedText
+                      type="small"
+                      className="text-primary dark:text-primary-dark"
+                    >
                       {program.supportingDimension}
                     </ThemedText>
                   </View>
@@ -145,10 +163,16 @@ export default function TodayScreen() {
           {/* Progress row */}
           {currentDayInfo && (
             <View className="gap-1">
-              <ThemedText type="small" className="text-content-muted dark:text-content-muted-dark">
+              <ThemedText
+                type="small"
+                className="text-content-muted dark:text-content-muted-dark"
+              >
                 Week {currentDayInfo.weekNumber} · {currentDayInfo.weekTheme}
               </ThemedText>
-              <ThemedText type="small" className="text-content-muted dark:text-content-muted-dark">
+              <ThemedText
+                type="small"
+                className="text-content-muted dark:text-content-muted-dark"
+              >
                 Day {currentDayInfo.dayInWeek} of {progress.totalActions}
               </ThemedText>
             </View>
@@ -180,7 +204,8 @@ export default function TodayScreen() {
                 Program Complete!
               </ThemedText>
               <ThemedText className="text-content-muted dark:text-content-muted-dark text-center">
-                You've finished {progress.programName}. Reflect on how far you've come.
+                You've finished {progress.programName}. Reflect on how far
+                you've come.
               </ThemedText>
             </View>
           ) : action ? (
@@ -248,10 +273,17 @@ export default function TodayScreen() {
                     className="flex-row items-center justify-between py-2 px-3 rounded-xl bg-canvas-subtle/50 dark:bg-canvas-subtle-dark/50"
                   >
                     <View className="flex-row items-center gap-2 flex-1">
-                      <ThemedText type="small" className="text-content-muted dark:text-content-muted-dark">
+                      <ThemedText
+                        type="small"
+                        className="text-content-muted dark:text-content-muted-dark"
+                      >
                         Day {ca.dayNumber}:
                       </ThemedText>
-                      <ThemedText type="small" numberOfLines={1} className="flex-1">
+                      <ThemedText
+                        type="small"
+                        numberOfLines={1}
+                        className="flex-1"
+                      >
                         {ca.actionId}
                       </ThemedText>
                     </View>

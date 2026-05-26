@@ -21,6 +21,6 @@ export function computeCurrentDayInfo(
     weekNumber: weekIndex + 1,
     weekTheme: week?.theme ?? "",
     dayInWeek,
-    actionId: week?.actions?.[dayInWeek - 1] ?? null,
+    actionId: (week?.actions?.[dayInWeek - 1] ?? null)?.replace(/^action-/, '') ?? null,
   };
 }

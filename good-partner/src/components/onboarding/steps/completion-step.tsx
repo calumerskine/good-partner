@@ -8,6 +8,7 @@ import type { StepScreenProps } from "../step-types";
 export function CompletionStepScreen({
   step,
   onComplete,
+  onNext,
   onBack,
   isFirst,
   isLast,
@@ -18,10 +19,10 @@ export function CompletionStepScreen({
   const [visible, setVisible] = useState(true);
 
   const handleComplete = useCallback(() => {
-    if (!onComplete) return;
     setVisible(false);
-    setTimeout(onComplete, Motion.duration.base);
-  }, [onComplete]);
+    // If this is the last step, finish onboarding. Otherwise advance to the next step.
+    setTimeout(() => (isLast ? onComplete?.() : onNext()), Motion.duration.base);
+  }, [isLast, onComplete, onNext]);
 
   const handleBack = useCallback(() => {
     if (!onBack) return;
