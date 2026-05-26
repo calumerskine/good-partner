@@ -8,7 +8,7 @@ The account creation step was responsible for too many things: authenticating th
 ## Goal
 
 - Remove the nuke/reload mechanism entirely.
-- Account creation step handles auth only.
+- Account creation step handles auth only (plus minimal post-auth save).
 - A single source of truth (`profile.onboarding_completed_at`) determines whether onboarding is complete.
 - After authentication: incomplete onboarding → wizard at step 1; complete onboarding → main app.
 - SQLite state is left untouched.
@@ -31,6 +31,8 @@ The account creation step was responsible for too many things: authenticating th
 
 `accountCreationStep` is the final step. Calling `onNext()` here sets `currentStep = steps.length`.
 
+---
+
 ## Design
 
 ### Single source of truth
@@ -39,24 +41,38 @@ The account creation step was responsible for too many things: authenticating th
 
 ### Routing — `_layout.tsx`
 
-Unchanged logic, but `session` is now passed to `Wizard`:
+`session` is passed to `Wizard`. Routing logic:
 
 ```
 session && profile.onboarding_completed_at  →  AppTabs
+authLoading                                 →  null (splash covers this)
 otherwise                                   →  Wizard
 ```
 
-`handleComplete` (the `onComplete` callback passed to Wizard) no longer calls `nukeLocalDatabase`. The completion step in the current CMS flow calls `onNext()` (not `onComplete`) since it is not the last step — so `handleComplete` is effectively unused in the current flow. Remove the nuke call; leave the callback as a no-op or remove it.
+`handleComplete` no longer calls `nukeLocalDatabase`. The completion step in the current CMS flow calls `onNext()` (not `onComplete`) since it is not the last step — so `handleComplete` is effectively unused. Remove the nuke call.
 
 Remove `nukeLocalDatabase` and the `sqlite/client` import from `_layout.tsx`.
 
-### Wizard — `wizard.tsx`
+### `useAuth` — add `refreshProfile`
 
-Two changes:
+**Do not rely on `refreshSession()` to re-fetch profile data.** `supabase.auth.refreshSession()` refreshes the JWT but does not guarantee `onAuthStateChange` will re-query the `profiles` table. If it doesn't trigger, the profile state in `useAuth` stays stale and the user is stuck on the spinner indefinitely.
+
+Instead, `useAuth` exposes an explicit `refreshProfile(userId: string): Promise<void>` function:
+
+```ts
+const refreshProfile = useCallback(async (userId: string) => {
+  const p = await fetchProfile(userId)
+  setProfile(p)
+}, [])
+```
+
+This is called imperatively from `account-creation-step.tsx` after the Supabase profile row is written, giving a guaranteed, synchronous profile state update before `onNext()` is called.
+
+### Wizard — `wizard.tsx`
 
 **1. Accept `session` prop**
 
-`_layout.tsx` passes `session` down. Used only in hydration.
+`_layout.tsx` passes `session` down. Used only in hydration and loading state.
 
 **2. Hydration: skip welcome for authenticated users**
 
@@ -67,50 +83,61 @@ no session + SQLite saved state          →  start at saved step
 no session + no SQLite saved state       →  start at step 0
 ```
 
-Welcome (step 0) is only shown to unauthenticated users who haven't started onboarding.
+Welcome (step 0) is only shown to unauthenticated users who haven't started. This prevents the welcome screen from flashing for authenticated users.
 
 **3. Loading state when past last step**
 
-When `currentStep >= steps.length`, return a centered `ActivityIndicator` instead of `null`. This prevents the white screen during the async gap between `onNext()` and the profile refresh resolving.
+When `currentStep >= steps.length`, return a centered `ActivityIndicator` instead of `null`. This covers the async gap between `onNext()` and the profile state updating in `useAuth`.
+
+**4. Auth loading guard**
+
+If `authLoading` is true during hydration, do not render the Wizard at all (return `null`). `_layout.tsx` already returns `null` for this case — the splash overlay covers it. This prevents the welcome screen flash on cold boot while Supabase reads the session from async storage.
 
 ### Account creation step — `account-creation-step.tsx`
 
-Reduced to two responsibilities: authenticate the user and call `onNext()`. All migration logic moves here but without any nuke/reload.
+Handles: auth + post-auth profile write + imperative profile refresh. No nuke, no reload.
 
-**`handleAuth` (button press path)**
+**Resilient sequence for `handleAuth` (button press path)**
 
 ```
-1. Call auth function → get data.session.user.id (fresh, no closure)
-2. Fetch profile to check onboarding_completed_at
-3. If not complete:
-   a. If dimensionScores present → saveOnboardingResults (sets onboarding_completed_at)
-   b. If no dimensionScores → direct supabase .update({ onboarding_completed_at })
-4. supabase.auth.refreshSession()
-   → triggers onAuthStateChange → fetchProfile → profile updated in useAuth
-5. onNext()
+1. setLoading(true), clear error state
+2. Call auth function → data.session.user.id  (fresh userId, no closure)
+   CATCH "User already registered" → fallback to signIn with same credentials
+3. Fetch profile to check onboarding_completed_at
+4. If not complete:
+   a. dimensionScores present → saveOnboardingResults(userId, ...) — sets onboarding_completed_at
+   b. no dimensionScores      → supabase.update({ onboarding_completed_at })
+5. useAuth.refreshProfile(userId)  ← imperative, guaranteed update
+6. onNext()
    → currentStep = steps.length → Wizard shows spinner
-   → profile update arrives → onboardingComplete = true → AppTabs
-If already complete (step 2): skip step 3, go straight to refreshSession + onNext
+   → profile state is already updated → onboardingComplete = true → AppTabs
+
+CATCH (any step 3-5 failure):
+  - User is authenticated but profile write failed
+  - Check: does session exist? If yes, show retry message:
+    "Account created, but we couldn't save your progress. Tap to retry."
+  - Allow retry from step 3 (don't re-auth)
+  - setLoading(false)
 ```
 
-All operations use `userId` from the fresh API response — no React closure, no stale `session`.
+All network calls use `userId` from the fresh API response — no React closure, no stale `session`.
 
 **`useEffect([], [])` (already-signed-in path)**
 
-Fires on mount. If a session already exists (user returns to this step after doing the quiz in the skip flow):
+Fires once on mount. If a session already exists (user returns to this step after doing the quiz in the skip flow):
 
 ```
 1. getSession() → userId
-2. Same save logic as handleAuth (check profile, save if needed)
-3. refreshSession()
-4. onNext()
+2. Fetch profile
+3. If onboarding_completed_at already set → refreshProfile(userId) → onNext()
+4. If not set → same save logic as handleAuth steps 4-6
 ```
 
-This ensures quiz data is saved when the wizard auto-advances through account creation.
+Guard: track a `hasRun` ref to ensure this effect never executes twice (e.g., if the component briefly unmounts/remounts).
 
 **Remove**
 - `nukeLocalDatabase` import and all calls
-- `runMigration` function (logic absorbed into `handleAuth` and the `useEffect`)
+- `runMigration` function (logic absorbed into `handleAuth` and `useEffect`)
 - `onComplete` / `isLast` props (no longer used)
 
 ### `saveOnboardingResults` — `utils/supabase/api/onboarding.ts`
@@ -121,6 +148,8 @@ Restore `onboarding_completed_at: new Date().toISOString()` to the update payloa
 
 Already fixed: calls `onNext()` when `isLast = false` (current CMS position), `onComplete()` only when last. No further changes needed.
 
+---
+
 ## Data flows
 
 ### Path A — Normal flow (quiz → account creation)
@@ -129,11 +158,10 @@ Already fixed: calls `onNext()` when `isLast = false` (current CMS position), `o
 welcome → quiz → ... → completionStep (onNext) → accountCreationStep
 user taps "Create account"
   → signUpWithEmail → userId (fresh)
-  → profile check: not complete
-  → saveOnboardingResults (sets onboarding_completed_at)
-  → refreshSession → onAuthStateChange → fetchProfile → profile updated
-  → onNext → currentStep = 11 → spinner
-  → profile arrives: onboarding_completed_at set → AppTabs
+  → profile: not complete, dimensionScores present
+  → saveOnboardingResults → onboarding_completed_at written to Supabase
+  → refreshProfile(userId) → profile state updated immediately
+  → onNext → spinner (brief) → onboardingComplete = true → AppTabs
 ```
 
 ### Path B — Skip to sign up (welcome → account creation directly)
@@ -142,45 +170,65 @@ user taps "Create account"
 welcome → tap "sign in" → accountCreationStep (last step)
 user taps "Create account"
   → signUpWithEmail → userId (fresh)
-  → profile check: not complete
-  → no dimensionScores → direct .update(onboarding_completed_at)
-  → refreshSession → profile updated
-  → onNext → spinner → AppTabs
+  → profile: not complete, no dimensionScores
+  → .update({ onboarding_completed_at })
+  → refreshProfile(userId) → profile state updated
+  → onNext → spinner (brief) → AppTabs
 ```
 
-_Note: this user hasn't done the quiz. They are in the app. This is intentional — they signed up deliberately. Quiz data can be gathered in-app if needed._
+_This user hasn't done the quiz. They enter the app directly. Intentional — they signed up deliberately._
 
-### Path C — Skip to sign up, then do quiz (if Path B is blocked by incomplete check)
-
-Only relevant if the product later gates app access on quiz completion. Not in current scope.
-
-### Path D — Existing user, onboarding complete
+### Path C — Existing user, onboarding complete
 
 ```
 welcome → tap "sign in" → accountCreationStep
 user taps "Sign in"
   → signInWithEmail → userId (fresh)
-  → profile check: onboarding_completed_at already set
-  → refreshSession → onAuthStateChange → profile fetched (already complete)
-  → onNext → spinner briefly → onboardingComplete = true → AppTabs
+  → profile: onboarding_completed_at already set
+  → refreshProfile(userId) → profile confirmed complete
+  → onNext → spinner (brief) → AppTabs
 ```
 
-### Path E — Existing user, onboarding incomplete
+### Path D — Existing user, onboarding incomplete
 
 ```
-Same as Path B but with sign-in instead of sign-up.
-Profile has no onboarding_completed_at.
-→ direct .update(onboarding_completed_at)
-→ refreshSession → AppTabs
+Same as Path B but signIn instead of signUp.
+  → profile: not complete
+  → .update({ onboarding_completed_at })
+  → refreshProfile(userId) → AppTabs
 ```
+
+### Path E — Auth succeeds, profile write fails
+
+```
+  → signUpWithEmail → OK
+  → saveOnboardingResults → NETWORK ERROR
+  → catch: session exists, profile write failed
+  → show error: "Account created, couldn't save progress. Tap to retry."
+  → retry from step 3 (no re-auth)
+```
+
+---
+
+## Error states
+
+| Scenario | UI behaviour |
+|----------|-------------|
+| Auth fails (wrong password, server error) | Existing error state — show message, stay on step |
+| Auth succeeds, profile write fails | Show retry message; retry skips re-auth |
+| Profile already exists on sign-up attempt | Fallback to sign-in with same credentials |
+| `refreshProfile` fails | Log error, still call `onNext()` — worst case user lands on spinner then eventually resolves |
+
+---
 
 ## Files changed
 
 | File | Change |
 |------|--------|
-| `src/app/_layout.tsx` | Pass `session` to Wizard; remove nuke from `handleComplete`; remove sqlite import |
-| `src/components/onboarding/wizard.tsx` | Add `session` prop; update hydration logic; loading spinner for `currentStep >= steps.length` |
-| `src/components/onboarding/steps/account-creation-step.tsx` | Auth + save only; no nuke; `useEffect([])` also runs save logic |
+| `src/hooks/use-auth.ts` | Add `refreshProfile(userId)` |
+| `src/app/_layout.tsx` | Pass `session` to Wizard; remove nuke; remove sqlite import |
+| `src/components/onboarding/wizard.tsx` | Add `session` prop; update hydration; loading spinner for `currentStep >= steps.length` |
+| `src/components/onboarding/steps/account-creation-step.tsx` | Auth + save + `refreshProfile`; no nuke; `useEffect([])` also runs save logic with `hasRun` guard |
 | `src/utils/supabase/api/onboarding.ts` | Restore `onboarding_completed_at` to `saveOnboardingResults` |
 | `src/components/onboarding/steps/completion-step.tsx` | No further changes (already fixed) |
 
@@ -188,4 +236,4 @@ Profile has no onboarding_completed_at.
 
 - Clearing SQLite after onboarding (deferred by user request)
 - In-app quiz flow for users who skipped the pre-auth quiz
-- Token refresh rate / `refreshSession()` latency optimisation
+- Token refresh rate optimisation
