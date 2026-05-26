@@ -8,6 +8,7 @@ import { AnimatedSplashOverlay } from '@/components/animated-icon'
 import AppTabs from '@/components/app-tabs'
 import { ThemedText } from '@/components/themed-text'
 import { Wizard } from '@/components/onboarding/wizard'
+import { AuthProvider } from '@/contexts/auth-context'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useAuth } from '@/hooks/use-auth'
 import { queryClient } from '@/utils/query-client'
@@ -62,8 +63,10 @@ export default function TabLayout() {
   return (
     <SQLiteProvider databaseName={DB_NAME} onInit={migrateDbIfNeeded}>
       <QueryClientProvider client={queryClient}>
-        <AnimatedSplashOverlay />
-        <AppShell />
+        <AuthProvider>
+          <AnimatedSplashOverlay />
+          <AppShell />
+        </AuthProvider>
       </QueryClientProvider>
     </SQLiteProvider>
   )
