@@ -50,6 +50,15 @@ export async function enrollInProgram(
   userId: string,
   program: Program
 ): Promise<void> {
+  const { data: existing } = await supabase
+    .from("user_programs")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (existing) return;
+
   const insert: UserProgramInsert = {
     user_id: userId,
     program_id: program.programId,
