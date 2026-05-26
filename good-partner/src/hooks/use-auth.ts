@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '@/utils/supabase/client'
 
@@ -11,6 +11,7 @@ type AuthState = {
   session: Session | null
   profile: AuthProfile | null
   isLoading: boolean
+  refreshProfile: (userId: string) => Promise<void>
 }
 
 export function useAuth(): AuthState {
@@ -19,38 +20,38 @@ export function useAuth(): AuthState {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    // Bootstrap: prime state immediately from persisted session
-    supabase.auth.getSession()
-      .then(({ data: { session: s } }) => {
-        setSession(s)
-        if (s?.user) {
-          return fetchProfile(s.user.id).then((p) => {
-            setProfile(p)
-            setIsLoading(false)
-          })
-        } else {
-          setIsLoading(false)
-        }
-      })
-      .catch(() => setIsLoading(false))
+    let currentUserId: string | null = null
 
-    // Subscribe for subsequent auth changes (sign in, sign out, token refresh)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, newSession) => {
+      async (event, newSession) => {
         setSession(newSession)
-        if (newSession?.user) {
-          const p = await fetchProfile(newSession.user.id)
+
+        const nextUserId = newSession?.user?.id ?? null
+
+        // Only fetch profile when the user changes or on an explicit sign-in.
+        // Skipping TOKEN_REFRESHED prevents redundant profile fetches on every
+        // token rotation when the user is already loaded.
+        if (nextUserId && (nextUserId !== currentUserId || event === 'SIGNED_IN')) {
+          currentUserId = nextUserId
+          const p = await fetchProfile(nextUserId)
           setProfile(p)
-        } else {
+        } else if (!nextUserId) {
+          currentUserId = null
           setProfile(null)
         }
+
         setIsLoading(false)
       }
     )
     return () => subscription.unsubscribe()
   }, [])
 
-  return { session, profile, isLoading }
+  const refreshProfile = useCallback(async (userId: string) => {
+    const p = await fetchProfile(userId)
+    setProfile(p)
+  }, [])
+
+  return { session, profile, isLoading, refreshProfile }
 }
 
 async function fetchProfile(userId: string): Promise<AuthProfile | null> {
