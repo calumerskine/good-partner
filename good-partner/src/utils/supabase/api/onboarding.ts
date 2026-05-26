@@ -64,7 +64,7 @@ export async function enrollInProgram(
     program_id: program.programId,
     program_name: program.name,
     week_theme: program.weeks[0]?.theme ?? null,
-    total_days: program.weeks.length * 7,
+    total_days: program.weeks.length * 5,
     status: "active",
   };
   const { error } = await supabase.from("user_programs").insert(insert);

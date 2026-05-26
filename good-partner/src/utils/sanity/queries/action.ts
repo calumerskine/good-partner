@@ -1,5 +1,5 @@
 export const actionQuery = /* groq */ `
-  *[_type == "action" && _id == $id][0] {
+  *[_type == "action" && actionId == $actionId][0] {
     _id,
     actionId,
     title,

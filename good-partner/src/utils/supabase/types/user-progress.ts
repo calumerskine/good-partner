@@ -1,9 +1,8 @@
 export type UserProgress = {
   programId: number
   programName: string
-  currentWeek: number
-  weekTheme: string | null
-  completedActions: number
+  currentDay: number
   totalActions: number
-  todayActionId: string | null
+  completedActions: number
+  lastCompletedAt: string | null
 }

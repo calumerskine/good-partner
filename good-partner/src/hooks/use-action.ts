@@ -1,10 +1,10 @@
 import { useQuery } from 'react-query'
 import { actionQueryKey, fetchAction } from '@/utils/sanity/api/action'
 
-export function useAction(id: string | undefined) {
+export function useAction(actionId: string | undefined) {
   return useQuery(
-    actionQueryKey(id ?? ''),
-    () => fetchAction(id!),
-    { enabled: !!id }
+    actionQueryKey(actionId ?? ''),
+    () => fetchAction(actionId!),
+    { enabled: !!actionId }
   )
 }
