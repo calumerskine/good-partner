@@ -71,6 +71,13 @@ export const program = defineType({
               type: 'string',
               options: {list: ['easy', 'moderate', 'vulnerable']},
             }),
+            defineField({
+              name: 'actions',
+              title: 'Actions',
+              description: 'Ordered list of action IDs for this week',
+              type: 'array',
+              of: [{type: 'string'}],
+            }),
           ],
         },
       ],
