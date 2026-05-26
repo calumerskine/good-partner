@@ -29,9 +29,6 @@ export function AccountCreationStepScreen({
   isFirst,
   isLast,
 }: StepScreenProps) {
-  if (step._type !== 'accountCreationStep') return null
-  const s = step
-
   const db = useSQLiteContext()
   const [isSignIn, setIsSignIn] = useState(false)
   const [emailExpanded, setEmailExpanded] = useState(false)
@@ -99,11 +96,15 @@ export function AccountCreationStepScreen({
         await runMigration(userId)
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
+      } finally {
         setLoading(false)
       }
     },
     [runMigration]
   )
+
+  if (step._type !== 'accountCreationStep') return null
+  const s = step
 
   return (
     <ScreenShell
