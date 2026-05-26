@@ -83,9 +83,11 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
   const StepComponent = getStepComponent(step._type)
 
   function handleAnswer(key: string, value: unknown) {
-    const updated = { ...answers, [key]: value }
-    setAnswers(updated)
-    saveState(getStepId(steps[currentStep]), updated)
+    setAnswers(prev => {
+      const updated = { ...prev, [key]: value }
+      saveState(getStepId(steps[currentStep]), updated)
+      return updated
+    })
   }
 
   function handleNext() {
