@@ -63,11 +63,11 @@ export function ScreenShell({
 
   return (
     <View className="flex-1">
-      {background && (
+      {background ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           {background}
         </View>
-      )}
+      ) : null}
       <Screen
         scroll
         style={background ? { backgroundColor: "transparent" } : undefined}

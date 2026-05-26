@@ -72,17 +72,30 @@ export function Screen({
     paddingRight: (edges.includes("right") ? insets.right : 0) + pad.right,
   };
 
+  const flatStyle = StyleSheet.flatten(style);
+  const showCanvasBg =
+    !background && flatStyle?.backgroundColor !== "transparent";
+
   return (
-    <View className="flex-1 bg-canvas dark:bg-canvas-dark" style={style}>
+    <View
+      className={showCanvasBg ? "flex-1 bg-canvas dark:bg-canvas-dark" : "flex-1"}
+      style={style}
+    >
       {background ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           {background}
         </View>
       ) : null}
-      <View style={insetStyle} className="flex-1 bg-canvas dark:bg-canvas-dark">
+      <View
+        style={insetStyle}
+        className={
+          showCanvasBg ? "flex-1 bg-canvas dark:bg-canvas-dark" : "flex-1"
+        }
+      >
         {scroll ? (
           <ScrollView
             className="flex-1"
+            style={showCanvasBg ? undefined : { backgroundColor: "transparent" }}
             contentContainerStyle={contentContainerStyle}
           >
             {children}
