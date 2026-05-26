@@ -14,6 +14,7 @@ export type StepScreenProps = {
   onBack?: () => void
   onComplete: () => void
   onSkipToSignIn?: () => void
+  onGoToStart?: () => void
   isFirst: boolean
   isLast: boolean
   transitionDirection: TransitionDirection

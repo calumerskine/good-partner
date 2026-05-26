@@ -81,6 +81,14 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     setAnswers((prev) => ({ ...prev, _signInMode: true }))
   }, [steps])
 
+  // Navigate to the first quiz step after sign-up without quiz data.
+  // Called by account-creation-step when a user creates an account before
+  // completing the quiz — sends them to step 1 to start onboarding.
+  const handleGoToStart = useCallback(() => {
+    setDirection('forward')
+    setCurrentStep(session ? 1 : 0)
+  }, [session])
+
   if (flowLoading || stateLoading || !hydrated) {
     return (
       <View className="flex-1 items-center justify-center p-6">
@@ -149,6 +157,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
       onBack={handleBack}
       onComplete={onComplete}
       onSkipToSignIn={handleSkipToSignIn}
+      onGoToStart={handleGoToStart}
       isFirst={currentStep <= (session ? 1 : 0)}
       isLast={currentStep === steps.length - 1}
       transitionDirection={direction}
