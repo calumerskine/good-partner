@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { View } from "react-native";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
@@ -9,6 +10,27 @@ import { NumberInput } from "../inputs/number-input";
 import { TextInput } from "../inputs/text-input";
 import type { StepScreenProps } from "../step-types";
 import type { OnboardingQuestion } from "@/utils/sanity/types/onboarding";
+
+function validateAnswer(question: OnboardingQuestion, value: any): string | null {
+  switch (question.type) {
+    case "select_one":
+      return typeof value === "string" && value.length > 0 ? null : "Please select an option.";
+    case "select_many":
+      return Array.isArray(value) && value.length > 0
+        ? null
+        : "Please select at least one option.";
+    case "number":
+      return typeof value === "number" && isFinite(value)
+        ? null
+        : "Please enter a number.";
+    case "text":
+      return typeof value === "string" && value.trim().length > 0
+        ? null
+        : "Please enter a response.";
+    default:
+      return null;
+  }
+}
 
 function renderQuestion(
   question: OnboardingQuestion,
@@ -56,13 +78,28 @@ export function QuizStepScreen({
 }: StepScreenProps) {
   if (step._type !== "quizStep") return null;
   const question = step.questions[0];
+  if (!question) return null;
 
   const [visible, setVisible] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleAnswer = useCallback(
+    (v: any) => {
+      onAnswer(question.key, v);
+      setError(null);
+    },
+    [onAnswer, question.key],
+  );
 
   const handleNext = useCallback(() => {
+    const validationError = validateAnswer(question, answers[question.key]);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setVisible(false);
     setTimeout(onNext, Motion.duration.base);
-  }, [onNext]);
+  }, [question, answers, onNext]);
 
   const handleBack = useCallback(() => {
     if (!onBack) return;
@@ -89,10 +126,20 @@ export function QuizStepScreen({
           </ThemedText>
         </FadeIn>
       ) : null}
-      <FadeIn visible={visible} delay={question.subtext ? Motion.stagger.base * 2 : Motion.stagger.base}>
-        {renderQuestion(question, answers[question.key], (v) =>
-          onAnswer(question.key, v),
-        )}
+      <FadeIn
+        visible={visible}
+        delay={
+          question.subtext ? Motion.stagger.base * 2 : Motion.stagger.base
+        }
+      >
+        <View style={{ gap: 8 }}>
+          {renderQuestion(question, answers[question.key], handleAnswer)}
+          {error ? (
+            <ThemedText type="small" className="text-red-500 dark:text-red-400">
+              {error}
+            </ThemedText>
+          ) : null}
+        </View>
       </FadeIn>
     </ScreenShell>
   );

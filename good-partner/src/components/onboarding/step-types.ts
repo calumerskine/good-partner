@@ -11,7 +11,7 @@ export type StepScreenProps = {
   answers: Record<string, any>
   onAnswer: (key: string, value: any) => void
   onNext: () => void
-  onBack: () => void
+  onBack?: () => void
   onComplete: () => void
   isFirst: boolean
   isLast: boolean
