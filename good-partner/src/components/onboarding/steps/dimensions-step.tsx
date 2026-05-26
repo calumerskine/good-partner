@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSQLiteContext } from "expo-sqlite";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { Collapsible } from "@/components/ui/collapsible";
 import { ThemedText } from "@/components/themed-text";
 import { Motion } from "@/constants/motion";
 import { calculateScores } from "@/utils/scoring/calculate-scores";
+import { saveOnboardingResults } from "@/utils/sqlite/onboarding";
 import type { StepScreenProps } from "../step-types";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 
@@ -50,6 +52,8 @@ export function DimensionsStepScreen({
   if (step._type !== "dimensionsStep") return null;
   const s = step;
 
+  const db = useSQLiteContext();
+
   const dimensionScores = answers.dimensionScores as
     | Record<string, number>
     | undefined;
@@ -64,6 +68,13 @@ export function DimensionsStepScreen({
     onAnswer("dimensionScores", scores);
     onAnswer("blindspotDimension", blindspotDimension);
     onAnswer("openText", openText);
+
+    saveOnboardingResults(db, {
+      dimensionScores: scores,
+      blindspotDimension,
+      openText,
+      selectedProgramId: null,
+    }).catch((err) => console.warn("Failed to persist dimension scores:", err));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleNext = useCallback(() => {
