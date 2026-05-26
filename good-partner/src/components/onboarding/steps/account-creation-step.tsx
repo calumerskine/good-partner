@@ -170,7 +170,6 @@ export function AccountCreationStepScreen({
           if (session) {
             setRetryUserId(session.user.id)
             setError("Account created, but we couldn't save your progress. Tap to retry.")
-            setLoading(false)
             return
           }
           throw e
@@ -310,8 +309,13 @@ export function AccountCreationStepScreen({
           ) : null}
 
           {error ? (
-            <Pressable onPress={retryUserId ? handleRetry : undefined}>
-              <ThemedText className="text-center text-red-500 text-xs">
+            <Pressable
+              onPress={retryUserId ? handleRetry : undefined}
+              style={({ pressed }) => ({
+                opacity: pressed && retryUserId ? 0.6 : 1,
+              })}
+            >
+              <ThemedText className={`text-center text-red-500 text-xs${retryUserId ? ' underline' : ''}`}>
                 {error}
               </ThemedText>
             </Pressable>
