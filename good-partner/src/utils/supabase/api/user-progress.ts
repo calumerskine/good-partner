@@ -49,7 +49,7 @@ export async function fetchUserProgress(): Promise<UserProgress | null> {
   return {
     programId: program_id,
     programName: program_name,
-    currentWeek: Math.max(1, Math.ceil(current_day / 7)),
+    currentWeek: Math.max(1, Math.ceil(current_day / 5)),
     weekTheme: week_theme,
     completedActions: count ?? 0,
     totalActions: total_days,

@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { View } from "react-native";
+import { useMutation, useQueryClient } from "react-query";
 import { SunIcon } from "lucide-react-native";
 import { ThemedText } from "@/components/themed-text";
 import { useAction } from "@/hooks/use-action";
@@ -6,6 +8,10 @@ import { useUserProgress } from "@/hooks/use-user-progress";
 import { Button } from "@/components/ui/button";
 import { Screen } from "@/components/screen";
 import { useTodayPage } from "@/hooks/use-pages";
+import { supabase } from "@/utils/supabase/client";
+import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
+import { userProgressQueryKey } from "@/utils/supabase/api/user-progress";
+import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
 
 export default function TodayScreen() {
   const page = useTodayPage();
@@ -41,8 +47,36 @@ export default function TodayScreen() {
       ? progress.completedActions / progress.totalActions
       : 0;
 
+  const [showEvents, setShowEvents] = useState(false);
+  const queryClient = useQueryClient();
+
+  const completeAction = useMutation({
+    mutationFn: async () => {
+      if (!progress) return;
+      const { error } = await supabase.from("user_action_completions").insert({
+        user_id:
+          (await supabase.auth.getSession()).data.session?.user.id ?? "",
+        program_id: progress.programId,
+        day_number: progress.completedActions + 1,
+        action_id: progress.todayActionId ?? "",
+      });
+      if (error) throw error;
+    },
+    retry: 2,
+    onSuccess: () => {
+      queryClient.invalidateQueries(userProgressQueryKey);
+      queryClient.invalidateQueries(eventQueueQueryKey);
+      setShowEvents(true);
+    },
+    onError: () => {
+      // Mutation auto-retries up to 2 times on transient failures.
+      // If all fail, the button re-enables so the user can tap again.
+    },
+  });
+
   return (
-    <Screen padding={{ top: 32, x: 24 }}>
+    <View className="flex-1">
+      <Screen padding={{ top: 32, x: 24 }}>
       {/* Week header */}
       <View className="gap-6">
         <View>
@@ -85,7 +119,12 @@ export default function TodayScreen() {
             <ThemedText type="subtitle">{action.title}</ThemedText>
             <ThemedText>{action.description}</ThemedText>
             <View className="mt-4">
-              <Button onPress={() => {}}>Mark as complete</Button>
+              <Button
+                onPress={() => completeAction.mutate()}
+                loading={completeAction.isLoading}
+              >
+                Mark as complete
+              </Button>
             </View>
           </View>
         ) : (
@@ -101,5 +140,11 @@ export default function TodayScreen() {
         )}
       </View>
     </Screen>
+      {showEvents && (
+        <View className="absolute inset-0 bg-canvas dark:bg-canvas-dark">
+          <EventQueueConsumer onComplete={() => setShowEvents(false)} />
+        </View>
+      )}
+    </View>
   );
 }

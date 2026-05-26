@@ -103,6 +103,33 @@ export type Database = {
         }
         Relationships: []
       }
+      user_event_queue: {
+        Row: {
+          id: string
+          user_id: string
+          event_type: 'action_complete' | 'week_complete' | 'program_complete'
+          payload: Json
+          created_at: string
+          processed_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          event_type: 'action_complete' | 'week_complete' | 'program_complete'
+          payload?: Json
+          created_at?: string
+          processed_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          event_type?: 'action_complete' | 'week_complete' | 'program_complete'
+          payload?: Json
+          created_at?: string
+          processed_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: Record<string, never>
     Functions: Record<string, never>
