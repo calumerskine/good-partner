@@ -46,7 +46,9 @@ export default function TodayScreen() {
     if (!program || !progress) return null;
     // When today's action is done, currentDay has been bumped to the next day.
     // Use completedActions to show the day just finished instead.
-    const dayToShow = doneToday ? progress.completedActions : progress.currentDay;
+    const dayToShow = doneToday
+      ? progress.completedActions
+      : progress.currentDay;
     return computeCurrentDayInfo(dayToShow, program);
   }, [program, progress, doneToday]);
 
