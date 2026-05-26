@@ -40,6 +40,8 @@ export default function TodayScreen() {
 
   const doneToday = progress
     ? isTodaysActionDone(progress.lastCompletedAt)
+    : false;
+
   const currentDayInfo = useMemo(() => {
     if (!program || !progress) return null;
     // When today's action is done, currentDay has been bumped to the next day.
@@ -112,6 +114,8 @@ export default function TodayScreen() {
 
   if (!progress) {
     return (
+      <View className="flex-1 items-center justify-center">
+        <ThemedText type="small">
           No active program — complete onboarding to get started
         </ThemedText>
       </View>
