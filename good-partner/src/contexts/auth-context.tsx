@@ -8,7 +8,7 @@ type AuthProfile = {
   onboarding_completed_at: string | null
 }
 
-type AuthContextValue = {
+export type AuthContextValue = {
   session: Session | null
   profile: AuthProfile | null
   isLoading: boolean
