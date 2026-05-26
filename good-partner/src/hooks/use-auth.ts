@@ -20,17 +20,19 @@ export function useAuth(): AuthState {
 
   useEffect(() => {
     // Bootstrap: prime state immediately from persisted session
-    supabase.auth.getSession().then(({ data: { session: s } }) => {
-      setSession(s)
-      if (s?.user) {
-        fetchProfile(s.user.id).then((p) => {
-          setProfile(p)
+    supabase.auth.getSession()
+      .then(({ data: { session: s } }) => {
+        setSession(s)
+        if (s?.user) {
+          return fetchProfile(s.user.id).then((p) => {
+            setProfile(p)
+            setIsLoading(false)
+          })
+        } else {
           setIsLoading(false)
-        })
-      } else {
-        setIsLoading(false)
-      }
-    })
+        }
+      })
+      .catch(() => setIsLoading(false))
 
     // Subscribe for subsequent auth changes (sign in, sign out, token refresh)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
