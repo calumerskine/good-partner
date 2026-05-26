@@ -57,6 +57,10 @@ export function AccountCreationStepScreen({
 }: StepScreenProps) {
   const { refreshProfile } = useAuth()
   const hasRun = useRef(false)
+  // Ref so the run-once mount effect always calls the current callback even if
+  // the parent re-renders between effect registration and the async resolution.
+  const onGoToStartRef = useRef(onGoToStart)
+  onGoToStartRef.current = onGoToStart
   const [isSignIn, setIsSignIn] = useState(false)
   const [emailExpanded, setEmailExpanded] = useState(false)
   const [email, setEmail] = useState('')
@@ -95,7 +99,7 @@ export function AccountCreationStepScreen({
         if (alreadyComplete || hasQuizData) {
           onNext()
         } else {
-          onGoToStart?.()
+          onGoToStartRef.current?.()
         }
       } catch (e) {
         // Network failure on mount — surface a tappable retry rather than
