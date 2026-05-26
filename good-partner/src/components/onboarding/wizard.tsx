@@ -1,5 +1,5 @@
 // src/components/onboarding/wizard.tsx
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
@@ -58,6 +58,14 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
     }
     setHydrated(true)
   }, [hydrated, flowLoading, stateLoading, savedState, steps])
+
+  const handleSkipToSignIn = useCallback(() => {
+    const idx = steps.findIndex((s) => s._type === 'accountCreationStep')
+    if (idx < 0) return
+    setDirection('forward')
+    setCurrentStep(idx)
+    setAnswers((prev) => ({ ...prev, _signInMode: true }))
+  }, [steps])
 
   if (flowLoading || stateLoading || !hydrated) {
     return (
@@ -118,6 +126,7 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
       onNext={handleNext}
       onBack={handleBack}
       onComplete={onComplete}
+      onSkipToSignIn={handleSkipToSignIn}
       isFirst={currentStep === 0}
       isLast={currentStep === steps.length - 1}
       transitionDirection={direction}
