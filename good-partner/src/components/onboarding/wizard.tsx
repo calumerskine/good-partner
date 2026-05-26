@@ -1,10 +1,11 @@
 // src/components/onboarding/wizard.tsx
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { View } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { useOnboardingState } from '@/hooks/use-onboarding-state'
 import { getStepComponent } from './step-registry'
+import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
 import type { OnboardingQuestion, OnboardingStep } from '@/utils/sanity/types/onboarding'
 import type { TransitionDirection } from './step-types'
@@ -29,9 +30,10 @@ function getStepId(step: OnboardingStep): string {
 type WizardProps = {
   dimensions: AppDimension[]
   onComplete: () => void
+  session: Session | null
 }
 
-export function Wizard({ dimensions, onComplete }: WizardProps) {
+export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   const { data: flow, isLoading: flowLoading, isError, error } = useOnboardingFlow()
   const { state: savedState, isLoading: stateLoading, saveState, error: sqliteError } = useOnboardingState()
 
@@ -51,13 +53,24 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
 
   useEffect(() => {
     if (hydrated || flowLoading || stateLoading) return
+
+    // Authenticated users always skip welcome (step 0)
+    const minStep = session ? 1 : 0
+
     if (savedState && steps.length > 0) {
       const idx = steps.findIndex((s) => getStepId(s) === savedState.currentStep)
-      if (idx >= 0) setCurrentStep(idx)
+      if (idx >= 0) {
+        setCurrentStep(Math.max(minStep, idx))
+      } else if (session) {
+        setCurrentStep(minStep)
+      }
       setAnswers(savedState.answers)
+    } else if (session) {
+      setCurrentStep(minStep)
     }
+
     setHydrated(true)
-  }, [hydrated, flowLoading, stateLoading, savedState, steps])
+  }, [hydrated, flowLoading, stateLoading, savedState, steps, session])
 
   const handleSkipToSignIn = useCallback(() => {
     const idx = steps.findIndex((s) => s._type === 'accountCreationStep')
@@ -85,7 +98,14 @@ export function Wizard({ dimensions, onComplete }: WizardProps) {
     )
   }
 
-  if (currentStep >= steps.length) return null
+  // Async gap: onNext() fired but profile state hasn't updated yet
+  if (currentStep >= steps.length) {
+    return (
+      <View className="flex-1 items-center justify-center">
+        <ActivityIndicator />
+      </View>
+    )
+  }
 
   const step = steps[currentStep]
   const StepComponent = getStepComponent(step._type)
