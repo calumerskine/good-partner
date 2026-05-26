@@ -1,6 +1,5 @@
-import { useCallback } from 'react'
 import { View } from 'react-native'
-import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite'
+import { SQLiteProvider } from 'expo-sqlite'
 import { QueryClientProvider } from 'react-query'
 import { useFonts } from 'expo-font'
 import { GoogleSignin } from '@react-native-google-signin/google-signin'
@@ -12,7 +11,7 @@ import { Wizard } from '@/components/onboarding/wizard'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useAuth } from '@/hooks/use-auth'
 import { queryClient } from '@/utils/query-client'
-import { DB_NAME, migrateDbIfNeeded, nukeLocalDatabase } from '@/utils/sqlite/client'
+import { DB_NAME, migrateDbIfNeeded } from '@/utils/sqlite/client'
 import '@/global.css'
 
 GoogleSignin.configure({
@@ -22,11 +21,6 @@ GoogleSignin.configure({
 function AppShell() {
   const { session, profile, isLoading: authLoading } = useAuth()
   const { data: config, isLoading: configLoading, isError: configError } = useAppConfig()
-  const db = useSQLiteContext()
-
-  const handleComplete = useCallback(async () => {
-    await nukeLocalDatabase(db)
-  }, [db])
 
   if (authLoading || configLoading) {
     return null
@@ -47,7 +41,7 @@ function AppShell() {
       {onboardingComplete ? (
         <AppTabs />
       ) : (
-        <Wizard dimensions={config.dimensions} onComplete={handleComplete} />
+        <Wizard dimensions={config.dimensions} session={session} onComplete={() => {}} />
       )}
     </View>
   )
