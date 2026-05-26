@@ -19,16 +19,26 @@ export function useAuth(): AuthState {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
+    // Bootstrap: prime state immediately from persisted session
+    supabase.auth.getSession().then(({ data: { session: s } }) => {
+      setSession(s)
+      if (s?.user) {
+        fetchProfile(s.user.id).then((p) => {
+          setProfile(p)
+          setIsLoading(false)
+        })
+      } else {
+        setIsLoading(false)
+      }
+    })
+
+    // Subscribe for subsequent auth changes (sign in, sign out, token refresh)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, newSession) => {
         setSession(newSession)
         if (newSession?.user) {
-          const { data } = await supabase
-            .from('profiles')
-            .select('id, onboarding_completed_at')
-            .eq('id', newSession.user.id)
-            .maybeSingle()
-          setProfile(data ?? null)
+          const p = await fetchProfile(newSession.user.id)
+          setProfile(p)
         } else {
           setProfile(null)
         }
@@ -39,4 +49,13 @@ export function useAuth(): AuthState {
   }, [])
 
   return { session, profile, isLoading }
+}
+
+async function fetchProfile(userId: string): Promise<AuthProfile | null> {
+  const { data } = await supabase
+    .from('profiles')
+    .select('id, onboarding_completed_at')
+    .eq('id', userId)
+    .maybeSingle()
+  return data ?? null
 }
