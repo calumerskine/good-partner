@@ -83,11 +83,12 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
 
   // Navigate to the first quiz step after sign-up without quiz data.
   // Called by account-creation-step when a user creates an account before
-  // completing the quiz — sends them to step 1 to start onboarding.
+  // completing the quiz — always sends to step 1 because this path only
+  // runs post-sign-up (session is guaranteed to exist).
   const handleGoToStart = useCallback(() => {
     setDirection('forward')
-    setCurrentStep(session ? 1 : 0)
-  }, [session])
+    setCurrentStep(1)
+  }, [])
 
   if (flowLoading || stateLoading || !hydrated) {
     return (
