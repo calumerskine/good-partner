@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native'
-import { useSQLiteContext } from 'expo-sqlite'
 import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { ThemedText } from '@/components/themed-text'
 import { Motion } from '@/constants/motion'
-import { nukeLocalDatabase } from '@/utils/sqlite/client'
+import { useAuth } from '@/hooks/use-auth'
 import { supabase } from '@/utils/supabase/client'
 import {
   saveOnboardingResults,
@@ -21,6 +20,36 @@ import type { DimensionScores } from '@/utils/supabase/types/database'
 import type { Program } from '@/utils/sanity/types/program'
 import type { StepScreenProps } from '../step-types'
 
+async function saveProfile(
+  userId: string,
+  answers: Record<string, unknown>
+): Promise<void> {
+  const dimensionScores = answers.dimensionScores as DimensionScores | undefined
+  const blindspotDimension = (answers.blindspotDimension as string | null) ?? null
+  const livingSituation = (answers.living_situation as string | null) ?? null
+  const relationshipState = (answers.relationship_state as string | null) ?? null
+  const matchedProgram = answers.matchedProgram as Program | null | undefined
+
+  if (dimensionScores) {
+    await saveOnboardingResults(userId, {
+      dimensionScores,
+      blindspotDimension,
+      livingSituation,
+      relationshipState,
+    })
+  } else {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ onboarding_completed_at: new Date().toISOString() })
+      .eq('id', userId)
+    if (error) throw error
+  }
+
+  if (matchedProgram) {
+    await enrollInProgram(userId, matchedProgram)
+  }
+}
+
 export function AccountCreationStepScreen({
   step,
   answers,
@@ -29,78 +58,132 @@ export function AccountCreationStepScreen({
   isFirst,
   isLast,
 }: StepScreenProps) {
-  const db = useSQLiteContext()
+  const { refreshProfile } = useAuth()
+  const hasRun = useRef(false)
   const [isSignIn, setIsSignIn] = useState(false)
   const [emailExpanded, setEmailExpanded] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [retryUserId, setRetryUserId] = useState<string | null>(null)
 
+  // Already-signed-in path: runs once on mount.
+  // If a session exists, ensure onboarding is saved then advance.
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) onNext()
+    if (hasRun.current) return
+    hasRun.current = true
+
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session) return
+      const userId = session.user.id
+
+      try {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('onboarding_completed_at')
+          .eq('id', userId)
+          .maybeSingle()
+
+        if (!profile?.onboarding_completed_at) {
+          await saveProfile(userId, answers)
+        }
+
+        await refreshProfile(userId)
+        onNext()
+      } catch (e) {
+        // Network failure on mount — surface a tappable retry rather than
+        // leaving the user on a blank/loading screen with no way to proceed.
+        setRetryUserId(userId)
+        setError("We found your account but couldn't sync your progress. Tap to retry.")
+      }
     })
-  }, [onNext])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (answers._signInMode) setIsSignIn(true)
   }, [answers._signInMode])
 
-  const runMigration = useCallback(
-    async (userId: string) => {
+  const handleRetry = useCallback(async () => {
+    if (!retryUserId) return
+    setLoading(true)
+    setError(null)
+    try {
       const { data: profile } = await supabase
         .from('profiles')
         .select('onboarding_completed_at')
-        .eq('id', userId)
+        .eq('id', retryUserId)
         .maybeSingle()
 
-      if (profile?.onboarding_completed_at) {
-        await nukeLocalDatabase(db)
-        return
+      if (!profile?.onboarding_completed_at) {
+        await saveProfile(retryUserId, answers)
       }
 
-      const dimensionScores = answers.dimensionScores as DimensionScores | undefined
-      const blindspotDimension = (answers.blindspotDimension as string | null) ?? null
-      const livingSituation = (answers.living_situation as string | null) ?? null
-      const relationshipState = (answers.relationship_state as string | null) ?? null
-      const matchedProgram = answers.matchedProgram as Program | null | undefined
-
-      if (dimensionScores) {
-        await saveOnboardingResults(userId, {
-          dimensionScores,
-          blindspotDimension,
-          livingSituation,
-          relationshipState,
-        })
-      }
-
-      if (matchedProgram) {
-        await enrollInProgram(userId, matchedProgram)
-      }
-
-      await nukeLocalDatabase(db)
-    },
-    [answers, db]
-  )
+      await refreshProfile(retryUserId)
+      onNext()
+    } catch (e) {
+      setError("Couldn't save your progress. Tap to retry.")
+    } finally {
+      setLoading(false)
+    }
+  }, [retryUserId, answers, refreshProfile, onNext])
 
   const handleAuth = useCallback(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async (authFn: () => Promise<any>) => {
       setLoading(true)
       setError(null)
+      setRetryUserId(null)
       try {
-        const data = await authFn()
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let data: any
+        try {
+          data = await authFn()
+        } catch (e) {
+          // Email sign-up: fall back to sign-in if account already exists
+          if (e instanceof Error && e.message.includes('User already registered') && email && password) {
+            data = await signInWithEmail(email, password)
+          } else {
+            throw e
+          }
+        }
+
         const userId = data?.session?.user?.id
         if (!userId) throw new Error('Sign-in succeeded but no user session returned.')
-        await runMigration(userId)
+
+        try {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('onboarding_completed_at')
+            .eq('id', userId)
+            .maybeSingle()
+
+          if (!profile?.onboarding_completed_at) {
+            await saveProfile(userId, answers)
+          }
+
+          await refreshProfile(userId)
+        } catch (e) {
+          // Auth succeeded but profile write failed — allow retry without re-authing
+          const { data: { session } } = await supabase.auth.getSession()
+          if (session) {
+            setRetryUserId(session.user.id)
+            setError("Account created, but we couldn't save your progress. Tap to retry.")
+            setLoading(false)
+            return
+          }
+          throw e
+        }
+
+        onNext()
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
       } finally {
         setLoading(false)
       }
     },
-    [runMigration]
+    [answers, email, password, refreshProfile, onNext]
   )
 
   if (step._type !== 'accountCreationStep') return null
@@ -227,9 +310,11 @@ export function AccountCreationStepScreen({
           ) : null}
 
           {error ? (
-            <ThemedText className="text-center text-red-500 text-xs">
-              {error}
-            </ThemedText>
+            <Pressable onPress={retryUserId ? handleRetry : undefined}>
+              <ThemedText className="text-center text-red-500 text-xs">
+                {error}
+              </ThemedText>
+            </Pressable>
           ) : null}
         </View>
       </FadeIn>
