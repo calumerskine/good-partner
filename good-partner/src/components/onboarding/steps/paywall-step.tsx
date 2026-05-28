@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
+import { Link } from '@/components/ui/link'
 import { ThemedText } from '@/components/themed-text'
 import { Motion } from '@/constants/motion'
 import type { StepScreenProps } from '../step-types'
@@ -46,11 +47,9 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
         </View>
       </FadeIn>
       <FadeIn visible={visible} delay={Motion.stagger.base * 3}>
-        <Pressable onPress={handleNext} className="items-center pt-2">
-          <ThemedText type="small" className="opacity-40 underline">
-            Skip for now
-          </ThemedText>
-        </Pressable>
+        <Link onPress={handleNext} className="pt-2">
+          Skip for now
+        </Link>
       </FadeIn>
     </ScreenShell>
   )

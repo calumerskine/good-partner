@@ -1,4 +1,4 @@
-import { Pressable } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { cn } from "@/utils/cn";
 import { ThemedText } from "../themed-text";
 
@@ -6,49 +6,159 @@ type ButtonProps = {
   children: React.ReactNode;
   onPress: () => void;
   className?: string;
-  variant?: "primary" | "outline" | "text" | "destructive";
-  size?: "small" | "medium" | "large";
+  variant?: "filled" | "outline" | "text";
+  intent?: "primary" | "destructive" | "neutral";
+  logo?: "apple" | "google";
   disabled?: boolean;
   loading?: boolean;
   icon?: React.ReactNode;
   iconPosition?: "left" | "right";
-  iconSize?: number;
 };
 
-const buttonVariants = {
-  primary: "bg-primary dark:bg-primary-dark text-canvas dark:text-canvas-dark",
-  outline:
-    "bg-transparent border border-primary dark:border-primary-dark text-primary dark:text-primary-dark",
-  text: "bg-transparent text-primary dark:text-primary-dark",
-  destructive: "bg-transparent border border-red-500/45",
+const baseButtonClasses =
+  "w-full min-h-[48px] rounded-2xl flex-row items-center justify-center gap-2 disabled:opacity-50";
+
+const variantStructural: Record<string, string> = {
+  filled: "",
+  outline: "bg-transparent border",
+  text: "bg-transparent",
 };
 
-const baseButtonClasses = "w-full py-5 rounded-2xl";
+const containerStyles: Record<string, Record<string, string>> = {
+  primary: {
+    filled:
+      "bg-button-primary-fill dark:bg-button-primary-fill-dark active:opacity-80",
+    outline:
+      "border-button-primary-fill dark:border-button-primary-fill-dark active:bg-button-primary-fill/10",
+    text: "active:opacity-60",
+  },
+  destructive: {
+    filled: "bg-button-destructive-fill active:opacity-80",
+    outline:
+      "border-button-destructive-outline dark:border-button-destructive-outline-dark active:bg-button-destructive-fill/10",
+    text: "active:opacity-60",
+  },
+  neutral: {
+    filled:
+      "bg-button-neutral-fill dark:bg-button-neutral-fill-dark active:opacity-80",
+    outline:
+      "border-button-neutral-outline dark:border-button-neutral-outline-dark active:bg-button-neutral-fill/50",
+    text: "active:opacity-60",
+  },
+};
 
-const textColors = {
-  primary: "text-content-dark dark:text-content-dark",
-  outline: "text-primary dark:text-primary-dark",
-  text: "text-primary dark:text-primary-dark",
-  destructive: "text-red-500",
+const logoContainerStyles: Record<string, Record<string, string>> = {
+  apple: {
+    filled: "bg-black dark:bg-white active:opacity-80",
+  },
+  google: {
+    outline:
+      "bg-transparent border border-stone-300 dark:border-stone-600 active:bg-stone-100 dark:active:bg-stone-800",
+  },
+};
+
+const textStyles: Record<string, Record<string, string>> = {
+  primary: {
+    filled: "text-button-primary-text",
+    outline:
+      "text-button-primary-fill dark:text-button-primary-fill-dark",
+    text: "text-button-primary-fill dark:text-button-primary-fill-dark",
+  },
+  destructive: {
+    filled: "text-button-destructive-text",
+    outline: "text-button-destructive-outline",
+    text: "text-button-destructive-outline",
+  },
+  neutral: {
+    filled:
+      "text-button-neutral-text dark:text-button-neutral-text-dark",
+    outline:
+      "text-button-neutral-text dark:text-button-neutral-text-dark",
+    text: "text-button-neutral-text dark:text-button-neutral-text-dark",
+  },
+};
+
+const logoTextStyles: Record<string, Record<string, string>> = {
+  apple: {
+    filled: "text-white dark:text-black",
+  },
+  google: {
+    outline: "text-content dark:text-content-dark",
+  },
+};
+
+const loaderColors: Record<string, Record<string, string>> = {
+  primary: { filled: "#FFFFFF", outline: "#8E8E93", text: "#8E8E93" },
+  destructive: { filled: "#FFFFFF", outline: "#EF4444", text: "#EF4444" },
+  neutral: { filled: "#1C1C1E", outline: "#8E8E93", text: "#8E8E93" },
 };
 
 export function Button({
   children,
   onPress,
   className,
-  variant = "primary",
+  variant = "filled",
+  intent = "primary",
+  logo,
+  disabled = false,
+  loading = false,
+  icon,
+  iconPosition = "left",
 }: ButtonProps) {
+  const isDisabled = disabled || loading;
+  const hasLogo = !!logo;
+
+  const containerClasses = hasLogo
+    ? logoContainerStyles[logo]?.[variant] ?? ""
+    : containerStyles[intent][variant];
+
+  const textColorClass = hasLogo
+    ? logoTextStyles[logo]?.[variant] ??
+      "text-content dark:text-content-dark"
+    : textStyles[intent][variant];
+
+  const loaderColor = hasLogo
+    ? "#FFFFFF"
+    : loaderColors[intent][variant];
+
   return (
     <Pressable
       onPress={onPress}
-      className={cn(baseButtonClasses, buttonVariants[variant], className)}
+      disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled }}
+      className={cn(
+        baseButtonClasses,
+        variantStructural[variant],
+        containerClasses,
+        className,
+      )}
     >
-      <ThemedText
-        type="button"
-        className={cn("text-center", textColors[variant])}
+      <View
+        className={cn(
+          "flex-row items-center justify-center gap-2",
+          loading && "opacity-0",
+        )}
+        accessibilityElementsHidden={loading}
       >
-        {children}
-      </ThemedText>
+        {icon && iconPosition === "left" && icon}
+        <ThemedText
+          type="button"
+          className={cn("text-center", textColorClass)}
+        >
+          {children}
+        </ThemedText>
+        {icon && iconPosition === "right" && icon}
+      </View>
+      {loading && (
+        <View
+          className="absolute inset-0 items-center justify-center"
+          accessibilityLiveRegion="polite"
+          accessibilityLabel="Loading"
+        >
+          <ActivityIndicator color={loaderColor} />
+        </View>
+      )}
     </Pressable>
   );
 }

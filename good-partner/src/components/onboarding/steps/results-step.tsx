@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { SpiderGraph } from "@/components/onboarding/spider-graph";
@@ -8,8 +8,8 @@ import { Motion } from "@/constants/motion";
 import { usePrograms } from "@/hooks/use-programs";
 import { rankPrograms } from "@/utils/scoring/match-program";
 import type { StepScreenProps } from "../step-types";
-import type { AppDimension } from "@/utils/sanity/types/app-config";
 import type { Program } from "@/utils/sanity/types/program";
+import { Button } from "@/components/ui/button";
 
 function LoadingSkeleton() {
   return (
@@ -20,17 +20,27 @@ function LoadingSkeleton() {
   );
 }
 
-function ScoreBar({ label, score, maxScore = 100 }: { label: string; score: number; maxScore?: number }) {
+function ScoreBar({
+  label,
+  score,
+  maxScore = 100,
+}: {
+  label: string;
+  score: number;
+  maxScore?: number;
+}) {
   const pct = Math.min(score / maxScore, 1);
   return (
     <View className="gap-1">
       <View className="flex-row justify-between">
         <ThemedText type="small">{label}</ThemedText>
-        <ThemedText type="small" className="opacity-60">{score}</ThemedText>
+        <ThemedText type="small" className="opacity-60">
+          {score}
+        </ThemedText>
       </View>
       <View className="w-full h-2 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
         <View
-          className="h-full bg-blue-500 rounded-full"
+          className="h-full bg-primary dark:bg-primary-dark rounded-full"
           style={{ width: `${pct * 100}%` }}
         />
       </View>
@@ -50,7 +60,9 @@ export function ResultsStepScreen({
 }: StepScreenProps) {
   if (step._type !== "resultsStep") return null;
 
-  const dimensionScores = answers.dimensionScores as Record<string, number> | undefined;
+  const dimensionScores = answers.dimensionScores as
+    | Record<string, number>
+    | undefined;
   const [visible, setVisible] = useState(true);
   const { data: programs, isLoading: programsLoading } = usePrograms();
 
@@ -118,12 +130,18 @@ export function ResultsStepScreen({
         </FadeIn>
       ) : null}
 
-      <FadeIn visible={visible} delay={Motion.stagger.base * (step.subtitle ? 2 : 1)}>
+      <FadeIn
+        visible={visible}
+        delay={Motion.stagger.base * (step.subtitle ? 2 : 1)}
+      >
         <SpiderGraph dimensions={dimensionsWithAnswers} />
       </FadeIn>
 
-      <FadeIn visible={visible} delay={Motion.stagger.base * (step.subtitle ? 3 : 2)}>
-        <View className="gap-3">
+      <FadeIn
+        visible={visible}
+        delay={Motion.stagger.base * (step.subtitle ? 3 : 2)}
+      >
+        <View className="gap-4">
           {dimensions.map((d) => (
             <ScoreBar
               key={d.id}
@@ -139,21 +157,21 @@ export function ResultsStepScreen({
           <ActivityIndicator />
         </FadeIn>
       ) : (
-        <FadeIn visible={visible} delay={Motion.stagger.base * (step.subtitle ? 4 : 3)}>
-          <View className="gap-3">
+        <FadeIn
+          visible={visible}
+          delay={Motion.stagger.base * (step.subtitle ? 4 : 3)}
+        >
+          <View className="gap-4">
             {topPrograms.map(({ program, score, eligible }, index) => {
               const programCard = step.programCards?.[index];
               const isBestMatch = index === 0 && eligible;
               return (
-                <Pressable
+                <View
                   key={program._id}
-                  onPress={() => handleSelectProgram(program)}
                   className="bg-canvas dark:bg-canvas-dark rounded-xl p-4 border border-stone-200 dark:border-stone-700"
                 >
                   <View className="flex-row justify-between items-center mb-1">
-                    <ThemedText className="font-semibold text-base flex-1 mr-2">
-                      {program.name}
-                    </ThemedText>
+                    <ThemedText type="default">{program.name}</ThemedText>
                     {isBestMatch ? (
                       <ThemedText type="small" className="opacity-60">
                         Best match
@@ -168,14 +186,17 @@ export function ResultsStepScreen({
                     {program.primaryDimension} · {program.supportingDimension}
                   </ThemedText>
                   <ThemedText type="small" className="opacity-40 mb-2">
-                    {program.weeks.length} {program.weeks.length === 1 ? "week" : "weeks"}
+                    {program.weeks.length}{" "}
+                    {program.weeks.length === 1 ? "week" : "weeks"}
                   </ThemedText>
-                  <View className="bg-blue-500 rounded-lg py-2 px-4 items-center">
-                    <ThemedText className="text-white font-medium text-sm">
-                      {programCard?.ctaLabel ?? "Start this program"}
-                    </ThemedText>
-                  </View>
-                </Pressable>
+                  <Button
+                    variant="text"
+                    intent="neutral"
+                    onPress={() => handleSelectProgram(program)}
+                  >
+                    {programCard?.ctaLabel ?? "Start this program"}
+                  </Button>
+                </View>
               );
             })}
           </View>

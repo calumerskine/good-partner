@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { useOnboardingState } from '@/hooks/use-onboarding-state'
+import { useAuth } from '@/hooks/use-auth'
 import { getStepComponent } from './step-registry'
 import { calculateScores } from '@/utils/scoring/calculate-scores'
+import { completeOnboarding } from '@/utils/supabase/api/onboarding'
 import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
 import type { OnboardingQuestion, OnboardingStep } from '@/utils/sanity/types/onboarding'
@@ -89,10 +91,23 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     setAnswers((prev) => ({ ...prev, _signInMode: true }))
   }, [steps])
 
-  const handleComplete = useCallback(() => {
-    clearState()
-    onComplete()
-  }, [clearState, onComplete])
+  const completingRef = useRef(false)
+  const { refreshProfile } = useAuth()
+
+  const handleComplete = useCallback(async () => {
+    if (completingRef.current) return
+    completingRef.current = true
+    try {
+      if (session?.user?.id) {
+        await completeOnboarding(session.user.id)
+        await refreshProfile(session.user.id)
+      }
+      clearState()
+      onComplete()
+    } finally {
+      completingRef.current = false
+    }
+  }, [session, clearState, onComplete, refreshProfile])
 
   const handleGoToStart = useCallback(() => {
     setDirection('forward')
@@ -157,11 +172,14 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
       }
     }
 
+    if (next >= steps.length) {
+      handleComplete()
+      return
+    }
+
     setDirection('forward')
     setCurrentStep(next)
-    if (next < steps.length) {
-      saveState(getStepId(steps[next]), answers)
-    }
+    saveState(getStepId(steps[next]), answers)
   }
 
   function handleBack() {

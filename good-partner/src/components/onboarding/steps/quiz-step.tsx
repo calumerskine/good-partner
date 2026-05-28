@@ -11,10 +11,15 @@ import { TextInput } from "../inputs/text-input";
 import type { StepScreenProps } from "../step-types";
 import type { OnboardingQuestion } from "@/utils/sanity/types/onboarding";
 
-function validateAnswer(question: OnboardingQuestion, value: any): string | null {
+function validateAnswer(
+  question: OnboardingQuestion,
+  value: any,
+): string | null {
   switch (question.type) {
     case "select_one":
-      return typeof value === "string" && value.length > 0 ? null : "Please select an option.";
+      return typeof value === "string" && value.length > 0
+        ? null
+        : "Please select an option.";
     case "select_many":
       return Array.isArray(value) && value.length > 0
         ? null
@@ -72,7 +77,7 @@ function ProgressBar({ current, total }: { current: number; total: number }) {
   return (
     <View className="w-full h-1 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
       <View
-        className="h-full bg-blue-500 rounded-full"
+        className="h-full bg-primary dark:bg-primary-dark rounded-full"
         style={{ width: `${progress * 100}%` }}
       />
     </View>
@@ -192,9 +197,7 @@ export function QuizStepScreen({
       ) : null}
       <FadeIn
         visible={visible}
-        delay={
-          question.subtext ? Motion.stagger.base * 2 : Motion.stagger.base
-        }
+        delay={question.subtext ? Motion.stagger.base * 2 : Motion.stagger.base}
       >
         <View style={{ gap: 8 }}>
           {renderQuestion(question, answers[question.key], handleAnswer)}

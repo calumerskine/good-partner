@@ -45,7 +45,7 @@ export function ScreenShell({
       ) : (
         <View />
       )}
-      <Button onPress={onNext} variant="primary">
+      <Button onPress={onNext} variant="filled" intent="primary">
         {ctaLabel}
       </Button>
     </>
@@ -53,7 +53,7 @@ export function ScreenShell({
 
   const bottomSection = (
     <View
-      className="flex flex-col justify-between gap-3"
+      className={`flex flex-col justify-between gap-3${background ? "" : " bg-canvas dark:bg-canvas-dark"}`}
       style={{
         paddingLeft: insets.left + 16,
         paddingRight: insets.right + 16,
@@ -65,7 +65,7 @@ export function ScreenShell({
   );
 
   return (
-    <View className="flex-1">
+    <View className={background ? "flex-1" : "flex-1 bg-canvas dark:bg-canvas-dark"}>
       {background ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           {background}

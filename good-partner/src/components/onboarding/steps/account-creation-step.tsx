@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native'
+import { TextInput, View } from 'react-native'
 import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { ThemedText } from '@/components/themed-text'
+import { Button } from '@/components/ui/button'
+import { Link } from '@/components/ui/link'
+import { AppleButton } from '@/components/ui/apple-button'
+import { GoogleButton } from '@/components/ui/google-button'
 import { Motion } from '@/constants/motion'
 import { useAuth } from '@/hooks/use-auth'
 import { supabase } from '@/utils/supabase/client'
@@ -20,8 +24,6 @@ import type { DimensionScores } from '@/utils/supabase/types/database'
 import type { Program } from '@/utils/sanity/types/program'
 import type { StepScreenProps } from '../step-types'
 
-// Saves quiz results to Supabase. No-op if no dimensionScores — callers check
-// hasQuizData before calling, but guarded here for safety.
 async function saveProfile(
   userId: string,
   answers: Record<string, unknown>
@@ -58,8 +60,6 @@ export function AccountCreationStepScreen({
 }: StepScreenProps) {
   const { refreshProfile } = useAuth()
   const hasRun = useRef(false)
-  // Ref so the run-once mount effect always calls the current callback even if
-  // the parent re-renders between effect registration and the async resolution.
   const onGoToStartRef = useRef(onGoToStart)
   onGoToStartRef.current = onGoToStart
   const [isSignIn, setIsSignIn] = useState(false)
@@ -70,9 +70,6 @@ export function AccountCreationStepScreen({
   const [error, setError] = useState<string | null>(null)
   const [retryUserId, setRetryUserId] = useState<string | null>(null)
 
-  // Already-signed-in path: runs once on mount.
-  // If a session exists and onboarding isn't complete, save quiz results
-  // (if present) and advance. If no quiz data yet, redirect to quiz start.
   useEffect(() => {
     if (hasRun.current) return
     hasRun.current = true
@@ -107,8 +104,6 @@ export function AccountCreationStepScreen({
           onGoToStartRef.current?.()
         }
       } catch (e) {
-        // Network failure on mount — surface a tappable retry rather than
-        // leaving the user on a blank/loading screen with no way to proceed.
         setRetryUserId(userId)
         setError("We found your account but couldn't sync your progress. Tap to retry.")
       }
@@ -168,7 +163,6 @@ export function AccountCreationStepScreen({
         try {
           data = await authFn()
         } catch (e) {
-          // Email sign-up: fall back to sign-in if account already exists
           if (e instanceof Error && e.message.includes('User already registered') && email && password) {
             data = await signInWithEmail(email, password)
           } else {
@@ -205,7 +199,6 @@ export function AccountCreationStepScreen({
             onGoToStart?.()
           }
         } catch (e) {
-          // Auth succeeded but profile write failed — allow retry without re-authing
           const { data: { session } } = await supabase.auth.getSession()
           if (session) {
             setRetryUserId(session.user.id)
@@ -250,42 +243,25 @@ export function AccountCreationStepScreen({
 
       <FadeIn delay={Motion.stagger.base * (s.subtitle ? 2 : 1)}>
         <View className="gap-3">
-          {/* Apple Sign In */}
-          <Pressable
+          <AppleButton
             onPress={() => handleAuth(signInWithApple)}
-            disabled={loading}
-            className="flex-row items-center justify-center gap-2 rounded-xl bg-black dark:bg-white px-4 py-3.5"
-          >
-            <ThemedText className="text-white dark:text-black font-medium text-base">
-              Sign in with Apple
-            </ThemedText>
-          </Pressable>
+            loading={loading}
+          />
 
-          {/* Google Sign In */}
-          <Pressable
+          <GoogleButton
             onPress={() => handleAuth(signInWithGoogle)}
-            disabled={loading}
-            className="flex-row items-center justify-center gap-2 rounded-xl border border-stone-300 dark:border-stone-600 px-4 py-3.5"
-          >
-            <ThemedText className="font-medium text-base">
-              Sign in with Google
-            </ThemedText>
-          </Pressable>
+            loading={loading}
+          />
 
-          {/* Email divider */}
-          <Pressable
-            onPress={() => setEmailExpanded((v) => !v)}
-            className="flex-row items-center gap-3 py-1"
-          >
-            <View className="flex-1 h-px bg-stone-300 dark:bg-stone-600 opacity-50" />
-            <ThemedText className="opacity-60 text-xs">
-              or continue with email
-            </ThemedText>
-            <View className="flex-1 h-px bg-stone-300 dark:bg-stone-600 opacity-50" />
-          </Pressable>
-
-          {/* Collapsible email form */}
-          {emailExpanded ? (
+          {!emailExpanded ? (
+            <Button
+              variant="outline"
+              intent="neutral"
+              onPress={() => setEmailExpanded(true)}
+            >
+              Email and password
+            </Button>
+          ) : (
             <View className="gap-3">
               <TextInput
                 value={email}
@@ -306,7 +282,10 @@ export function AccountCreationStepScreen({
                 className="rounded-xl border border-stone-300 dark:border-stone-600 px-4 py-3.5 text-stone-900 dark:text-stone-100"
                 placeholderTextColor="#9ca3af"
               />
-              <Pressable
+              <Button
+                variant="filled"
+                intent="primary"
+                loading={loading}
                 onPress={() =>
                   handleAuth(() =>
                     isSignIn
@@ -314,49 +293,26 @@ export function AccountCreationStepScreen({
                       : signUpWithEmail(email, password)
                   )
                 }
-                disabled={loading || !email || !password}
-                className="items-center rounded-xl bg-blue-500 px-4 py-3.5"
               >
-                {loading ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <ThemedText className="font-medium text-base text-white">
-                    {isSignIn ? 'Sign in' : 'Create account'}
-                  </ThemedText>
-                )}
-              </Pressable>
+                {isSignIn ? 'Sign in' : 'Create account'}
+              </Button>
 
-              <Pressable
-                onPress={() => setIsSignIn((v) => !v)}
-                className="items-center py-1"
-              >
-                <ThemedText className="opacity-60 text-xs">
-                  {isSignIn
-                    ? "Don't have an account? Sign up"
-                    : 'Already have an account? Sign in'}
-                </ThemedText>
-              </Pressable>
+              <Link onPress={() => setIsSignIn((v) => !v)}>
+                {isSignIn
+                  ? "Don't have an account? Sign up"
+                  : 'Already have an account? Sign in'}
+              </Link>
             </View>
-          ) : null}
-
-          {/* Loading indicator for social auth */}
-          {loading && !emailExpanded ? (
-            <View className="items-center py-2">
-              <ActivityIndicator />
-            </View>
-          ) : null}
+          )}
 
           {error ? (
-            <Pressable
-              onPress={retryUserId ? handleRetry : undefined}
-              style={({ pressed }) => ({
-                opacity: pressed && retryUserId ? 0.6 : 1,
-              })}
+            <Button
+              variant="text"
+              intent="destructive"
+              onPress={retryUserId ? handleRetry : () => {}}
             >
-              <ThemedText className={`text-center text-red-500 text-xs${retryUserId ? ' underline' : ''}`}>
-                {error}
-              </ThemedText>
-            </Pressable>
+              {error}
+            </Button>
           ) : null}
         </View>
       </FadeIn>

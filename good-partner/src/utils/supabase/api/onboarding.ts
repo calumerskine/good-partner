@@ -39,9 +39,17 @@ export async function saveOnboardingResults(
     blindspot_dimension: results.blindspotDimension,
     living_situation: toLivingSituation(results.livingSituation),
     relationship_state: toRelationshipState(results.relationshipState),
-    onboarding_completed_at: new Date().toISOString(),
   };
   const { error } = await supabase.from("profiles").update(update).eq("id", userId);
+
+  if (error) throw error;
+}
+
+export async function completeOnboarding(userId: string): Promise<void> {
+  const { error } = await supabase
+    .from("profiles")
+    .update({ onboarding_completed_at: new Date().toISOString() })
+    .eq("id", userId);
 
   if (error) throw error;
 }

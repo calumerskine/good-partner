@@ -24,6 +24,22 @@
   --color-content-dark:       #F5F5F7; 
   --color-content-muted-dark: #A1A1AA; 
   --color-primary-dark:       oklch(55.4% 0.046 257.417);
+
+  --color-button-primary-fill:    var(--color-primary);
+  --color-button-primary-fill-dark: var(--color-primary-dark);
+  --color-button-primary-text:    var(--color-content-dark);
+
+  --color-button-destructive-fill: #EF4444;
+  --color-button-destructive-text: #FFFFFF;
+  --color-button-destructive-outline: #EF4444;
+  --color-button-destructive-outline-dark: #DC2626;
+
+  --color-button-neutral-fill:       #E7E5E4;
+  --color-button-neutral-fill-dark:  #44403C;
+  --color-button-neutral-text:       var(--color-content);
+  --color-button-neutral-text-dark:  var(--color-content-dark);
+  --color-button-neutral-outline:    #D6D3D1;
+  --color-button-neutral-outline-dark: #57534E;
 }
 
 :root {

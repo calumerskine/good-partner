@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
-import { Pressable } from 'react-native'
 import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
+import { Link } from '@/components/ui/link'
 import { ThemedText } from '@/components/themed-text'
 import { Motion } from '@/constants/motion'
 import type { StepScreenProps } from '../step-types'
@@ -39,11 +39,9 @@ export function WelcomeStepScreen({ step, onNext, onBack, isFirst, isLast, onSki
       ) : null}
       {onSkipToSignIn ? (
         <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
-          <Pressable onPress={onSkipToSignIn} className="items-center pt-4">
-            <ThemedText type="small" className="opacity-60 underline">
-              Already have an account? Sign in
-            </ThemedText>
-          </Pressable>
+          <Link onPress={onSkipToSignIn} className="pt-4">
+            Already have an account? Sign in
+          </Link>
         </FadeIn>
       ) : null}
     </ScreenShell>
