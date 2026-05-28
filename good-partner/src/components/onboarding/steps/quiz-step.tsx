@@ -67,8 +67,21 @@ function renderQuestion(
   }
 }
 
+function ProgressBar({ current, total }: { current: number; total: number }) {
+  const progress = total > 0 ? current / total : 0;
+  return (
+    <View className="w-full h-1 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
+      <View
+        className="h-full bg-blue-500 rounded-full"
+        style={{ width: `${progress * 100}%` }}
+      />
+    </View>
+  );
+}
+
 export function QuizStepScreen({
   step,
+  allQuestions,
   answers,
   onAnswer,
   onNext,
@@ -77,21 +90,31 @@ export function QuizStepScreen({
   isLast,
 }: StepScreenProps) {
   if (step._type !== "quizStep") return null;
-  const question = step.questions[0];
-  if (!question) return null;
 
+  const [showPreamble, setShowPreamble] = useState(!!step.preamble);
   const [visible, setVisible] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const question = step.questions[0];
+  const questionIndex = allQuestions.findIndex((q) => q.key === question?.key);
+  const totalQuestions = allQuestions.length;
+
   const handleAnswer = useCallback(
     (v: any) => {
+      if (!question) return;
       onAnswer(question.key, v);
       setError(null);
     },
-    [onAnswer, question.key],
+    [onAnswer, question],
   );
 
+  const handleStartQuiz = useCallback(() => {
+    setShowPreamble(false);
+    setVisible(true);
+  }, []);
+
   const handleNext = useCallback(() => {
+    if (!question) return;
     const validationError = validateAnswer(question, answers[question.key]);
     if (validationError) {
       setError(validationError);
@@ -107,13 +130,54 @@ export function QuizStepScreen({
     setTimeout(onBack, Motion.duration.base);
   }, [onBack]);
 
+  // Preamble sub-screen
+  if (showPreamble && step.preamble) {
+    return (
+      <ScreenShell
+        onNext={handleStartQuiz}
+        onBack={handleBack}
+        isFirst={isFirst}
+        isLast={isLast}
+        nextLabel={step.preamble.ctaText}
+        controlsConfig={step.controlsConfig}
+      >
+        <FadeIn visible={visible}>
+          <ThemedText type="subtitle" className="text-center">
+            {step.preamble.title}
+          </ThemedText>
+        </FadeIn>
+        {step.preamble.subtitle ? (
+          <FadeIn visible={visible} delay={Motion.stagger.base}>
+            <ThemedText className="opacity-60 text-center">
+              {step.preamble.subtitle}
+            </ThemedText>
+          </FadeIn>
+        ) : null}
+        {step.preamble.estimatedTime ? (
+          <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
+            <ThemedText type="small" className="opacity-40 text-center">
+              {step.preamble.estimatedTime}
+            </ThemedText>
+          </FadeIn>
+        ) : null}
+      </ScreenShell>
+    );
+  }
+
+  // Question screen
+  if (!question) return null;
+
   return (
     <ScreenShell
       onNext={handleNext}
       onBack={handleBack}
       isFirst={isFirst}
       isLast={isLast}
+      controlsConfig={step.controlsConfig}
     >
+      {step.showProgressBar ? (
+        <ProgressBar current={questionIndex + 1} total={totalQuestions} />
+      ) : null}
       <FadeIn visible={visible}>
         <ThemedText type="subtitle" className="text-center">
           {question.title}

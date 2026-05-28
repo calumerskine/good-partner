@@ -24,21 +24,20 @@ export type OnboardingQuestion = {
   placeholder?: string;
 };
 
+export type ControlsConfig = {
+  showControls?: boolean;
+  showBack?: boolean;
+  backLabel?: string;
+  ctaLabel?: string;
+};
+
 export type WelcomeStep = {
   _type: "welcomeStep";
   _key: string;
   title: string;
-  subtitle: string;
-  ctaText: string;
-};
-
-export type QuizPreambleStep = {
-  _type: "quizPreambleStep";
-  _key: string;
-  title: string;
   subtitle?: string;
-  estimatedTime?: string;
   ctaText: string;
+  controlsConfig?: ControlsConfig;
 };
 
 export type QuizStep = {
@@ -46,14 +45,40 @@ export type QuizStep = {
   _key: string;
   title: string;
   subtitle?: string;
+  preamble?: {
+    title: string;
+    subtitle?: string;
+    estimatedTime?: string;
+    ctaText: string;
+  };
+  showPreamble?: boolean;
+  showProgressBar?: boolean;
   questions: OnboardingQuestion[];
+  controlsConfig?: ControlsConfig;
 };
 
-export type DimensionsStep = {
-  _type: "dimensionsStep";
+export type ResultsStep = {
+  _type: "resultsStep";
   _key: string;
   title: string;
   subtitle?: string;
+  aiAnalysisEnabled?: boolean;
+  programCards: {
+    _key: string;
+    ctaLabel: string;
+  }[];
+  controlsConfig?: ControlsConfig;
+};
+
+export type ProgramOverviewStep = {
+  _type: "programOverviewStep";
+  _key: string;
+  title: string;
+  tagline?: string;
+  freeWeekCta: string;
+  backCtaLabel?: string;
+  firstActionPreview?: string;
+  controlsConfig?: ControlsConfig;
 };
 
 export type AccountCreationStep = {
@@ -61,37 +86,7 @@ export type AccountCreationStep = {
   _key: string;
   title: string;
   subtitle?: string;
-};
-
-export type SpiderGraphStep = {
-  _type: "spiderGraphStep";
-  _key: string;
-  title: string;
-  subtitle?: string;
-  dimensions?: { key: string; label: string }[];
-};
-
-export type ProgramGenerationStep = {
-  _type: "programGenerationStep";
-  _key: string;
-  title: string;
-  loadingMessages?: string[];
-  testimonials: { quote: string; author: string }[];
-};
-
-export type ProgramDisplayStep = {
-  _type: "programDisplayStep";
-  _key: string;
-  title: string;
-  subtitle?: string;
-};
-
-export type CommitmentContractStep = {
-  _type: "commitmentContractStep";
-  _key: string;
-  title: string;
-  body: string;
-  ctaLabel: string;
+  controlsConfig?: ControlsConfig;
 };
 
 export type PaywallStep = {
@@ -101,28 +96,16 @@ export type PaywallStep = {
   subtitle?: string;
   features: string[];
   ctaLabel: string;
-};
-
-export type CompletionStep = {
-  _type: "completionStep";
-  _key: string;
-  title: string;
-  subtitle?: string;
-  ctaLabel: string;
+  controlsConfig?: ControlsConfig;
 };
 
 export type OnboardingStep =
   | WelcomeStep
-  | QuizPreambleStep
   | QuizStep
-  | DimensionsStep
+  | ResultsStep
+  | ProgramOverviewStep
   | AccountCreationStep
-  | SpiderGraphStep
-  | ProgramGenerationStep
-  | ProgramDisplayStep
-  | CommitmentContractStep
-  | PaywallStep
-  | CompletionStep;
+  | PaywallStep;
 
 export type OnboardingFlow = {
   _id: string;

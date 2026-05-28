@@ -32,7 +32,7 @@ async function saveProfile(
   const blindspotDimension = (answers.blindspotDimension as string | null) ?? null
   const livingSituation = (answers.living_situation as string | null) ?? null
   const relationshipState = (answers.relationship_state as string | null) ?? null
-  const matchedProgram = answers.matchedProgram as Program | null | undefined
+  const selectedProgram = answers.selectedProgram as Program | null | undefined
 
   await saveOnboardingResults(userId, {
     dimensionScores,
@@ -41,8 +41,8 @@ async function saveProfile(
     relationshipState,
   })
 
-  if (matchedProgram) {
-    await enrollInProgram(userId, matchedProgram)
+  if (selectedProgram) {
+    await enrollInProgram(userId, selectedProgram)
   }
 }
 
@@ -51,6 +51,7 @@ export function AccountCreationStepScreen({
   answers,
   onNext,
   onBack,
+  onComplete,
   onGoToStart,
   isFirst,
   isLast,
@@ -97,7 +98,11 @@ export function AccountCreationStepScreen({
         await refreshProfile(userId)
 
         if (alreadyComplete || hasQuizData) {
-          onNext()
+          if (isLast) {
+            onComplete()
+          } else {
+            onNext()
+          }
         } else {
           onGoToStartRef.current?.()
         }
@@ -136,7 +141,11 @@ export function AccountCreationStepScreen({
       await refreshProfile(retryUserId)
 
       if (alreadyComplete || hasQuizData) {
-        onNext()
+        if (isLast) {
+          onComplete()
+        } else {
+          onNext()
+        }
       } else {
         onGoToStart?.()
       }
@@ -145,7 +154,7 @@ export function AccountCreationStepScreen({
     } finally {
       setLoading(false)
     }
-  }, [retryUserId, answers, refreshProfile, onNext, onGoToStart])
+  }, [retryUserId, answers, refreshProfile, onNext, onComplete, isLast, onGoToStart])
 
   const handleAuth = useCallback(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -187,7 +196,11 @@ export function AccountCreationStepScreen({
           await refreshProfile(userId)
 
           if (alreadyComplete || hasQuizData) {
-            onNext()
+            if (isLast) {
+              onComplete()
+            } else {
+              onNext()
+            }
           } else {
             onGoToStart?.()
           }
@@ -207,7 +220,7 @@ export function AccountCreationStepScreen({
         setLoading(false)
       }
     },
-    [answers, email, password, refreshProfile, onNext, onGoToStart]
+    [answers, email, password, refreshProfile, onNext, onComplete, isLast, onGoToStart]
   )
 
   if (step._type !== 'accountCreationStep') return null
@@ -219,7 +232,7 @@ export function AccountCreationStepScreen({
       onBack={onBack}
       isFirst={isFirst}
       isLast={isLast}
-      showControls={false}
+      controlsConfig={s.controlsConfig}
     >
       <FadeIn>
         <ThemedText type="subtitle" className="text-center">

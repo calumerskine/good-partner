@@ -1,3 +1,5 @@
+import { useCallback, useState } from 'react'
+import { Pressable, View } from 'react-native'
 import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { ThemedText } from '@/components/themed-text'
@@ -7,18 +9,48 @@ import type { StepScreenProps } from '../step-types'
 export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
   if (step._type !== 'paywallStep') return null
   const s = step
+
+  const [visible, setVisible] = useState(true)
+
+  const handleNext = useCallback(() => {
+    setVisible(false)
+    setTimeout(onNext, Motion.duration.base)
+  }, [onNext])
+
+  const handleBack = useCallback(() => {
+    if (!onBack) return
+    setVisible(false)
+    setTimeout(onBack, Motion.duration.base)
+  }, [onBack])
+
   return (
-    <ScreenShell onNext={onNext} onBack={onBack} isFirst={isFirst} isLast={isLast} nextLabel={s.ctaLabel}>
-      <FadeIn>
-        <ThemedText type="subtitle">{s.title}</ThemedText>
+    <ScreenShell onNext={handleNext} onBack={handleBack} isFirst={isFirst} isLast={isLast} nextLabel={s.ctaLabel} controlsConfig={s.controlsConfig}>
+      <FadeIn visible={visible}>
+        <ThemedText type="subtitle" className="text-center">
+          {s.title}
+        </ThemedText>
       </FadeIn>
       {s.subtitle ? (
-        <FadeIn delay={Motion.stagger.base}>
-          <ThemedText themeColor="textSecondary">{s.subtitle}</ThemedText>
+        <FadeIn visible={visible} delay={Motion.stagger.base}>
+          <ThemedText className="opacity-60 text-center">{s.subtitle}</ThemedText>
         </FadeIn>
       ) : null}
-      <FadeIn delay={Motion.stagger.base * 2}>
-        <ThemedText themeColor="textSecondary">[Step type: paywallStep]</ThemedText>
+      <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
+        <View className="gap-3">
+          {(s.features ?? []).map((feature, index) => (
+            <View key={index} className="flex-row items-center gap-2">
+              <ThemedText className="text-green-500">✓</ThemedText>
+              <ThemedText className="opacity-80">{feature}</ThemedText>
+            </View>
+          ))}
+        </View>
+      </FadeIn>
+      <FadeIn visible={visible} delay={Motion.stagger.base * 3}>
+        <Pressable onPress={handleNext} className="items-center pt-2">
+          <ThemedText type="small" className="opacity-40 underline">
+            Skip for now
+          </ThemedText>
+        </Pressable>
       </FadeIn>
     </ScreenShell>
   )

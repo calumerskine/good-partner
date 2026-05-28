@@ -4,22 +4,17 @@ import { ThemedText } from '@/components/themed-text'
 import type { StepScreenProps } from './step-types'
 import type { OnboardingStep } from '@/utils/sanity/types/onboarding'
 import { WelcomeStepScreen } from './steps/welcome-step'
-import { QuizPreambleStepScreen } from './steps/quiz-preamble-step'
 import { QuizStepScreen } from './steps/quiz-step'
-import { DimensionsStepScreen } from './steps/dimensions-step'
+import { ResultsStepScreen } from './steps/results-step'
+import { ProgramOverviewStepScreen } from './steps/program-overview-step'
 import { AccountCreationStepScreen } from './steps/account-creation-step'
-import { SpiderGraphStepScreen } from './steps/spider-graph-step'
-import { ProgramGenerationStepScreen } from './steps/program-generation-step'
-import { ProgramDisplayStepScreen } from './steps/program-display-step'
-import { CommitmentContractStepScreen } from './steps/commitment-contract-step'
 import { PaywallStepScreen } from './steps/paywall-step'
-import { CompletionStepScreen } from './steps/completion-step'
 
 function PlaceholderStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
   return (
     <ScreenShell onNext={onNext} onBack={onBack} isFirst={isFirst} isLast={isLast}>
       <ThemedText type="subtitle">Unknown Step</ThemedText>
-      <ThemedText themeColor="textSecondary">
+      <ThemedText type="small">
         [Unknown step type: {(step as any)._type}]
       </ThemedText>
     </ScreenShell>
@@ -28,16 +23,11 @@ function PlaceholderStepScreen({ step, onNext, onBack, isFirst, isLast }: StepSc
 
 const STEP_REGISTRY: Record<OnboardingStep['_type'], ComponentType<StepScreenProps>> = {
   welcomeStep: WelcomeStepScreen,
-  quizPreambleStep: QuizPreambleStepScreen,
   quizStep: QuizStepScreen,
-  dimensionsStep: DimensionsStepScreen,
+  resultsStep: ResultsStepScreen,
+  programOverviewStep: ProgramOverviewStepScreen,
   accountCreationStep: AccountCreationStepScreen,
-  spiderGraphStep: SpiderGraphStepScreen,
-  programGenerationStep: ProgramGenerationStepScreen,
-  programDisplayStep: ProgramDisplayStepScreen,
-  commitmentContractStep: CommitmentContractStepScreen,
   paywallStep: PaywallStepScreen,
-  completionStep: CompletionStepScreen,
 }
 
 export function getStepComponent(type: string): ComponentType<StepScreenProps> {

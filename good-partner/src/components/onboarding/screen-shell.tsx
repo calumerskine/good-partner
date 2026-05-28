@@ -1,10 +1,9 @@
-import { useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomTabInset } from "@/constants/theme";
 import { Button } from "../ui/button";
-import { FadeIn } from "@/components/animation";
 import { Screen } from "@/components/screen";
+import type { ControlsConfig } from "@/utils/sanity/types/onboarding";
 
 type ScreenShellProps = {
   children: React.ReactNode;
@@ -13,8 +12,9 @@ type ScreenShellProps = {
   isFirst?: boolean;
   isLast?: boolean;
   nextLabel?: string;
+  backLabel?: string;
   background?: React.ReactNode;
-  showControls?: boolean;
+  controlsConfig?: ControlsConfig;
 };
 
 export function ScreenShell({
@@ -24,29 +24,32 @@ export function ScreenShell({
   isFirst = false,
   isLast = false,
   nextLabel,
+  backLabel,
   background,
-  showControls = true,
+  controlsConfig,
 }: ScreenShellProps) {
   const insets = useSafeAreaInsets();
   const bottomPad = insets.bottom + BottomTabInset;
-  // Only animate controls if they started hidden — avoids flash-in on screens
-  // where controls are always visible.
-  const animateControls = useRef(!showControls).current;
 
-  const controls = (
+  const showControls = controlsConfig?.showControls ?? true;
+  const showBackBtn = controlsConfig?.showBack === true ? !!onBack : false;
+  const ctaLabel = controlsConfig?.ctaLabel ?? nextLabel ?? (isLast ? "Get Started" : "Continue");
+  const backBtnLabel = controlsConfig?.backLabel ?? backLabel ?? "Back";
+
+  const controls = showControls ? (
     <>
-      <Button onPress={onNext} variant="primary">
-        {nextLabel ?? (isLast ? "Get Started" : "Continue")}
-      </Button>
-      {/* {!isFirst && onBack ? (
-        <Button onPress={onBack} variant="text">
-          Back
+      {showBackBtn ? (
+        <Button onPress={onBack!} variant="text">
+          {backBtnLabel}
         </Button>
       ) : (
         <View />
-      )} */}
+      )}
+      <Button onPress={onNext} variant="primary">
+        {ctaLabel}
+      </Button>
     </>
-  );
+  ) : null;
 
   const bottomSection = (
     <View
@@ -77,13 +80,7 @@ export function ScreenShell({
       >
         {children}
       </Screen>
-      {animateControls ? (
-        <FadeIn visible={showControls} slide={false}>
-          {bottomSection}
-        </FadeIn>
-      ) : (
-        bottomSection
-      )}
+      {bottomSection}
     </View>
   );
 }

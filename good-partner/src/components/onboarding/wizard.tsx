@@ -1,22 +1,32 @@
-// src/components/onboarding/wizard.tsx
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { useOnboardingState } from '@/hooks/use-onboarding-state'
 import { getStepComponent } from './step-registry'
+import { calculateScores } from '@/utils/scoring/calculate-scores'
 import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
 import type { OnboardingQuestion, OnboardingStep } from '@/utils/sanity/types/onboarding'
 import type { TransitionDirection } from './step-types'
 
-function flattenSteps(steps: OnboardingStep[]): OnboardingStep[] {
+function flattenSteps(steps: OnboardingStep[], skipPreamble: boolean): OnboardingStep[] {
   return steps.flatMap((step): OnboardingStep[] => {
     if (step._type !== 'quizStep') return [step]
-    return (step.questions ?? []).map((question) => ({
+    const questions = step.questions ?? []
+    if (questions.length === 0) return []
+    const showPreamble = step.showPreamble !== false
+    const first = {
       ...step,
-      questions: [question],
+      questions: [questions[0]],
+      preamble: showPreamble && !skipPreamble ? step.preamble : undefined,
+    }
+    const rest = questions.slice(1).map((q) => ({
+      ...step,
+      questions: [q],
+      preamble: undefined,
     }))
+    return [first, ...rest]
   })
 }
 
@@ -35,9 +45,9 @@ type WizardProps = {
 
 export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   const { data: flow, isLoading: flowLoading, isError, error } = useOnboardingFlow()
-  const { state: savedState, isLoading: stateLoading, saveState, error: sqliteError } = useOnboardingState()
+  const { state: savedState, isLoading: stateLoading, saveState, clearState, error: sqliteError } = useOnboardingState()
 
-  const steps = useMemo(() => flattenSteps(flow?.steps ?? []), [flow])
+  const steps = useMemo(() => flattenSteps(flow?.steps ?? [], !!session), [flow, session])
 
   const allQuestions = useMemo<OnboardingQuestion[]>(() => {
     if (!flow) return []
@@ -54,7 +64,6 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   useEffect(() => {
     if (hydrated || flowLoading || stateLoading) return
 
-    // Authenticated users always skip welcome (step 0)
     const minStep = session ? 1 : 0
 
     if (savedState && steps.length > 0) {
@@ -65,7 +74,6 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
       } else if (session) {
         setCurrentStep(minStep)
       }
-      // else: guest with stale/unknown step ID — start fresh at 0
     } else if (session) {
       setCurrentStep(minStep)
     }
@@ -81,10 +89,11 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     setAnswers((prev) => ({ ...prev, _signInMode: true }))
   }, [steps])
 
-  // Navigate to the first quiz step after sign-up without quiz data.
-  // Called by account-creation-step when a user creates an account before
-  // completing the quiz — always sends to step 1 because this path only
-  // runs post-sign-up (session is guaranteed to exist).
+  const handleComplete = useCallback(() => {
+    clearState()
+    onComplete()
+  }, [clearState, onComplete])
+
   const handleGoToStart = useCallback(() => {
     setDirection('forward')
     setCurrentStep(1)
@@ -130,6 +139,24 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
 
   function handleNext() {
     const next = currentStep + 1
+    const current = steps[currentStep]
+
+    // If leaving the last quiz question, pre-calculate dimension scores
+    if (current._type === 'quizStep') {
+      const quizSteps = steps.filter(s => s._type === 'quizStep')
+      const isLastQuiz = quizSteps.indexOf(current as any) === quizSteps.length - 1
+      if (isLastQuiz) {
+        const { dimensionScores, blindspotDimension, openText } =
+          calculateScores({ questions: allQuestions, answers })
+        setAnswers(prev => ({
+          ...prev,
+          dimensionScores,
+          blindspotDimension,
+          openText,
+        }))
+      }
+    }
+
     setDirection('forward')
     setCurrentStep(next)
     if (next < steps.length) {
@@ -156,7 +183,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
       onAnswer={handleAnswer}
       onNext={handleNext}
       onBack={handleBack}
-      onComplete={onComplete}
+      onComplete={handleComplete}
       onSkipToSignIn={handleSkipToSignIn}
       onGoToStart={handleGoToStart}
       isFirst={currentStep <= (session ? 1 : 0)}
