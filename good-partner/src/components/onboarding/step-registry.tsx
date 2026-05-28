@@ -4,6 +4,7 @@ import { ThemedText } from '@/components/themed-text'
 import type { StepScreenProps } from './step-types'
 import type { OnboardingStep } from '@/utils/sanity/types/onboarding'
 import { WelcomeStepScreen } from './steps/welcome-step'
+import { QuizPreambleStepScreen } from './steps/quiz-preamble-step'
 import { QuizStepScreen } from './steps/quiz-step'
 import { DimensionsStepScreen } from './steps/dimensions-step'
 import { AccountCreationStepScreen } from './steps/account-creation-step'
@@ -27,6 +28,7 @@ function PlaceholderStepScreen({ step, onNext, onBack, isFirst, isLast }: StepSc
 
 const STEP_REGISTRY: Record<OnboardingStep['_type'], ComponentType<StepScreenProps>> = {
   welcomeStep: WelcomeStepScreen,
+  quizPreambleStep: QuizPreambleStepScreen,
   quizStep: QuizStepScreen,
   dimensionsStep: DimensionsStepScreen,
   accountCreationStep: AccountCreationStepScreen,

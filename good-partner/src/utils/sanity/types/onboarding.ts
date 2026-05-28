@@ -32,6 +32,15 @@ export type WelcomeStep = {
   ctaText: string;
 };
 
+export type QuizPreambleStep = {
+  _type: "quizPreambleStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+  estimatedTime?: string;
+  ctaText: string;
+};
+
 export type QuizStep = {
   _type: "quizStep";
   _key: string;
@@ -104,6 +113,7 @@ export type CompletionStep = {
 
 export type OnboardingStep =
   | WelcomeStep
+  | QuizPreambleStep
   | QuizStep
   | DimensionsStep
   | AccountCreationStep
