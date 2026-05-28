@@ -7,6 +7,11 @@ export const accountCreationStep = defineType({
   fields: [
     defineField({name: 'title', title: 'Title', type: 'string'}),
     defineField({name: 'subtitle', title: 'Subtitle', type: 'string'}),
+    defineField({
+      name: 'controlsConfig',
+      title: 'Controls',
+      type: 'controlsConfig',
+    }),
   ],
   preview: {
     select: {title: 'title'},

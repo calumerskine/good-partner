@@ -14,6 +14,11 @@ export const paywallStep = defineType({
       of: [{type: 'string'}],
     }),
     defineField({name: 'ctaLabel', title: 'CTA Label', type: 'string'}),
+    defineField({
+      name: 'controlsConfig',
+      title: 'Controls',
+      type: 'controlsConfig',
+    }),
   ],
   preview: {
     select: {title: 'title'},
