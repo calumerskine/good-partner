@@ -2,11 +2,7 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 
 export default function AppTabs() {
   return (
-    <NativeTabs
-    // backgroundColor={colors.background}
-    // indicatorColor={colors.backgroundElement}
-    // labelStyle={{ selected: { color: colors.text } }}
-    >
+    <NativeTabs>
       <NativeTabs.Trigger name="today">
         <NativeTabs.Trigger.Icon
           src={require("@/assets/calendar.png")}
@@ -21,14 +17,6 @@ export default function AppTabs() {
           renderingMode="template"
         />
         <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="programs">
-        <NativeTabs.Trigger.Icon
-          src={require("@/assets/book-open.png")}
-          renderingMode="template"
-        />
-        <NativeTabs.Trigger.Label>Programs</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
