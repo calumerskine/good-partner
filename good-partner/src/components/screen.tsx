@@ -78,7 +78,9 @@ export function Screen({
 
   return (
     <View
-      className={showCanvasBg ? "flex-1 bg-canvas dark:bg-canvas-dark" : "flex-1"}
+      className={
+        showCanvasBg ? "flex-1 bg-canvas dark:bg-canvas-dark" : "flex-1"
+      }
       style={style}
     >
       {background ? (
@@ -95,8 +97,11 @@ export function Screen({
         {scroll ? (
           <ScrollView
             className="flex-1"
-            style={showCanvasBg ? undefined : { backgroundColor: "transparent" }}
+            style={
+              showCanvasBg ? undefined : { backgroundColor: "transparent" }
+            }
             contentContainerStyle={contentContainerStyle}
+            showsVerticalScrollIndicator={false}
           >
             {children}
           </ScrollView>

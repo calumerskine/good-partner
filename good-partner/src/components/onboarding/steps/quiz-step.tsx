@@ -1,9 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
 import { Motion } from "@/constants/motion";
+import { useProgressWidth } from "../quiz-progress-context";
 import { SelectOneInput } from "../inputs/select-one-input";
 import { SelectManyInput } from "../inputs/select-many-input";
 import { NumberInput } from "../inputs/number-input";
@@ -73,12 +75,25 @@ function renderQuestion(
 }
 
 function ProgressBar({ current, total }: { current: number; total: number }) {
-  const progress = total > 0 ? current / total : 0;
+  const target = total > 0 ? (current / total) * 100 : 0;
+  const progressWidth = useProgressWidth();
+
+  useEffect(() => {
+    progressWidth.value = withTiming(target, {
+      duration: Motion.duration.base,
+      easing: Motion.easing.standard,
+    });
+  }, [target, progressWidth]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    width: `${progressWidth.value}%`,
+  }));
+
   return (
     <View className="w-full h-1 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
-      <View
+      <Animated.View
         className="h-full bg-primary dark:bg-primary-dark rounded-full"
-        style={{ width: `${progress * 100}%` }}
+        style={animatedStyle}
       />
     </View>
   );

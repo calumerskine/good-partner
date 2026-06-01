@@ -9,6 +9,7 @@ import { usePrograms } from "@/hooks/use-programs";
 import { rankPrograms } from "@/utils/scoring/match-program";
 import type { StepScreenProps } from "../step-types";
 import type { Program } from "@/utils/sanity/types/program";
+import type { ScoreBand } from "@/utils/sanity/types/app-config";
 import { Button } from "@/components/ui/button";
 
 function LoadingSkeleton() {
@@ -20,14 +21,20 @@ function LoadingSkeleton() {
   );
 }
 
+function getScoreCopy(score: number, bands?: ScoreBand[]): string | undefined {
+  return bands?.find((b) => score >= b.min && score <= b.max)?.copy;
+}
+
 function ScoreBar({
   label,
   score,
   maxScore = 100,
+  copy,
 }: {
   label: string;
   score: number;
   maxScore?: number;
+  copy?: string;
 }) {
   const pct = Math.min(score / maxScore, 1);
   return (
@@ -44,6 +51,11 @@ function ScoreBar({
           style={{ width: `${pct * 100}%` }}
         />
       </View>
+      {copy ? (
+        <ThemedText type="small" className="opacity-60">
+          {copy}
+        </ThemedText>
+      ) : null}
     </View>
   );
 }
@@ -142,13 +154,17 @@ export function ResultsStepScreen({
         delay={Motion.stagger.base * (step.subtitle ? 3 : 2)}
       >
         <View className="gap-4">
-          {dimensions.map((d) => (
-            <ScoreBar
-              key={d.id}
-              label={d.name}
-              score={dimensionScores[d.id] ?? 0}
-            />
-          ))}
+          {dimensions.map((d) => {
+            const score = dimensionScores[d.id] ?? 0;
+            return (
+              <ScoreBar
+                key={d.id}
+                label={d.name}
+                score={score}
+                copy={getScoreCopy(score, d.scoreBands)}
+              />
+            );
+          })}
         </View>
       </FadeIn>
 

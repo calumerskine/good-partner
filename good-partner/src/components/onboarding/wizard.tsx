@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
+import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { ThemedText } from '@/components/themed-text'
+import { Motion } from '@/constants/motion'
 import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { useOnboardingState } from '@/hooks/use-onboarding-state'
 import { useAuth } from '@/hooks/use-auth'
 import { getStepComponent } from './step-registry'
+import { ProgressCtx } from './quiz-progress-context'
 import { calculateScores } from '@/utils/scoring/calculate-scores'
 import { completeOnboarding } from '@/utils/supabase/api/onboarding'
 import type { Session } from '@supabase/supabase-js'
@@ -62,6 +65,21 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const [hydrated, setHydrated] = useState(false)
   const [direction, setDirection] = useState<TransitionDirection>('forward')
+
+  const quizCount = useMemo(
+    () => steps.slice(0, currentStep + 1).filter(s => s._type === 'quizStep').length,
+    [steps, currentStep],
+  )
+
+  const progressWidth = useSharedValue(0)
+
+  useEffect(() => {
+    const target = allQuestions.length > 0 ? (quizCount / allQuestions.length) * 100 : 0
+    progressWidth.value = withTiming(target, {
+      duration: Motion.duration.base,
+      easing: Motion.easing.standard,
+    })
+  }, [quizCount, allQuestions.length, progressWidth])
 
   useEffect(() => {
     if (hydrated || flowLoading || stateLoading) return
@@ -192,21 +210,23 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   }
 
   return (
-    <StepComponent
-      key={getStepId(step)}
-      step={step}
-      dimensions={dimensions}
-      allQuestions={allQuestions}
-      answers={answers}
-      onAnswer={handleAnswer}
-      onNext={handleNext}
-      onBack={handleBack}
-      onComplete={handleComplete}
-      onSkipToSignIn={handleSkipToSignIn}
-      onGoToStart={handleGoToStart}
-      isFirst={currentStep <= (session ? 1 : 0)}
-      isLast={currentStep === steps.length - 1}
-      transitionDirection={direction}
-    />
+    <ProgressCtx.Provider value={progressWidth}>
+      <StepComponent
+        key={getStepId(step)}
+        step={step}
+        dimensions={dimensions}
+        allQuestions={allQuestions}
+        answers={answers}
+        onAnswer={handleAnswer}
+        onNext={handleNext}
+        onBack={handleBack}
+        onComplete={handleComplete}
+        onSkipToSignIn={handleSkipToSignIn}
+        onGoToStart={handleGoToStart}
+        isFirst={currentStep <= (session ? 1 : 0)}
+        isLast={currentStep === steps.length - 1}
+        transitionDirection={direction}
+      />
+    </ProgressCtx.Provider>
   )
 }
