@@ -9,13 +9,14 @@ import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
 import { useUserProgress } from "@/hooks/use-user-progress";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
+import { programsQueryKey } from "@/utils/sanity/api/programs";
 import { completedActionsQueryKey } from "@/utils/supabase/api/completions";
 import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
 import { userProgressQueryKey } from "@/utils/supabase/api/user-progress";
 import { supabase } from "@/utils/supabase/client";
 import type { UserProgress } from "@/utils/supabase/types/user-progress";
 import { CheckCircle, SunIcon } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useMutation, useQueryClient } from "react-query";
 
@@ -30,8 +31,16 @@ function isTodaysActionDone(lastCompletedAt: string | null): boolean {
 
 export default function TodayScreen() {
   const page = useTodayPage();
-  const { data: progress, isLoading: progressLoading } = useUserProgress();
-  const { data: programs, isLoading: programsLoading } = usePrograms();
+  const {
+    data: progress,
+    isLoading: progressLoading,
+    isError: progressError,
+  } = useUserProgress();
+  const {
+    data: programs,
+    isLoading: programsLoading,
+    isError: programsError,
+  } = usePrograms();
 
   const program = useMemo(() => {
     if (!programs || !progress) return null;
@@ -56,12 +65,11 @@ export default function TodayScreen() {
     currentDayInfo?.actionId ?? undefined,
   );
 
-  console.log({ action });
-
   const { data: completedActions, isLoading: completionsLoading } =
     useCompletedActions(progress?.programId);
 
   const [showEvents, setShowEvents] = useState(false);
+  const hideEvents = useCallback(() => setShowEvents(false), []);
   const queryClient = useQueryClient();
 
   const completeAction = useMutation({
@@ -114,6 +122,26 @@ export default function TodayScreen() {
     );
   }
 
+  // Distinguish "the fetch failed" from "you have no program" — the same blank
+  // screen for both used to send users back through onboarding for a network blip.
+  if (progressError || programsError) {
+    return (
+      <View className="flex-1 items-center justify-center gap-3 p-8">
+        <ThemedText type="small" className="text-center">
+          Couldn&apos;t load today&apos;s action.
+        </ThemedText>
+        <Button
+          onPress={() => {
+            queryClient.invalidateQueries(userProgressQueryKey);
+            queryClient.invalidateQueries(programsQueryKey);
+          }}
+        >
+          Try again
+        </Button>
+      </View>
+    );
+  }
+
   if (!progress) {
     return (
       <View className="flex-1 items-center justify-center">
@@ -130,8 +158,6 @@ export default function TodayScreen() {
       ? progress.completedActions / progress.totalActions
       : 0;
   const nextDay = progress.currentDay;
-
-  console.log({ currentDayInfo });
 
   return (
     <View className="flex-1">
@@ -179,7 +205,7 @@ export default function TodayScreen() {
                 type="small"
                 className="text-content-muted dark:text-content-muted-dark"
               >
-                Day {currentDayInfo.dayInWeek} of {progress.totalActions}
+                Day {currentDayInfo.dayNumber} of {progress.totalActions}
               </ThemedText>
             </View>
           )}
@@ -234,7 +260,7 @@ export default function TodayScreen() {
                     <View className="flex-row items-center gap-2">
                       <CheckCircle size={20} color="#22c55e" />
                       <ThemedText className="text-green-600 dark:text-green-400">
-                        Day {currentDayInfo?.dayInWeek} complete!
+                        Day {currentDayInfo?.dayNumber} complete!
                       </ThemedText>
                     </View>
                     <ThemedText
@@ -304,7 +330,7 @@ export default function TodayScreen() {
 
       {showEvents && (
         <View className="absolute inset-0 bg-canvas dark:bg-canvas-dark">
-          <EventQueueConsumer onComplete={() => setShowEvents(false)} />
+          <EventQueueConsumer onComplete={hideEvents} />
         </View>
       )}
     </View>

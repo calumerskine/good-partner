@@ -23,21 +23,36 @@ async function fetchProfileScores(
 
 export default function ProfileScreen() {
   const page = useProfilePage();
-  const { data: config } = useAppConfig();
+  const { data: config, isLoading: configLoading } = useAppConfig();
   const { session } = useAuth();
 
-  const { data: dimensionScores } = useQuery(
+  const { data: dimensionScores, isLoading: scoresLoading } = useQuery(
     ["profile-scores", session?.user?.id],
     () => fetchProfileScores(session!.user!.id),
     { enabled: !!session?.user?.id },
   );
 
-  if (page.isLoading) {
-    return <ThemedText>Loading…</ThemedText>;
+  // Bare text here had no safe-area inset and rendered under the status bar.
+  if (page.isLoading || configLoading || scoresLoading) {
+    return (
+      <Screen>
+        <View className="flex-1 items-center justify-center">
+          <ThemedText type="small">Loading…</ThemedText>
+        </View>
+      </Screen>
+    );
   }
 
   if (page.isError || !page.data) {
-    return <ThemedText>Failed to load profile page</ThemedText>;
+    return (
+      <Screen>
+        <View className="flex-1 items-center justify-center p-8">
+          <ThemedText type="small" className="text-center">
+            Couldn&apos;t load your profile.
+          </ThemedText>
+        </View>
+      </Screen>
+    );
   }
 
   const dimensionsWithAnswers =
@@ -65,7 +80,19 @@ export default function ProfileScreen() {
         </View>
       </FadeIn>
 
-      <SpiderGraph dimensions={dimensionsWithAnswers} />
+      {dimensionScores ? (
+        <SpiderGraph dimensions={dimensionsWithAnswers} />
+      ) : (
+        // Without this the graph collapses to a dot and reads as a rendering bug.
+        <View className="flex-1 items-center justify-center p-8">
+          <ThemedText
+            type="small"
+            className="text-center text-content-muted dark:text-content-muted-dark"
+          >
+            Your scores appear here once you finish the quiz.
+          </ThemedText>
+        </View>
+      )}
     </Screen>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { useEventQueue, useAcknowledgeEvent } from '@/hooks/use-event-queue'
@@ -9,10 +9,21 @@ type EventQueueConsumerProps = {
 }
 
 export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
-  const { data: serverEvents, isLoading } = useEventQueue()
-  const [currentIndex, setCurrentIndex] = useState(0)
+  const { data: serverEvents, isLoading, isError } = useEventQueue()
   const [acknowledgedIds, setAcknowledgedIds] = useState<Set<string>>(new Set())
   const acknowledge = useAcknowledgeEvent()
+
+  // Dismissing removes the event from `events`, so the next one is always the
+  // head of the list — there is no cursor to advance. Keeping one would skip an
+  // event per dismissal and strand the user on a blank overlay.
+  const events = serverEvents?.filter(e => !acknowledgedIds.has(e.id)) ?? []
+  const done = !isLoading && events.length === 0
+
+  // The caller renders this over the whole screen, so an empty queue must hand
+  // control back rather than render nothing.
+  useEffect(() => {
+    if (done) onComplete()
+  }, [done, onComplete])
 
   if (isLoading) {
     return (
@@ -22,33 +33,33 @@ export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
     )
   }
 
-  const events = serverEvents?.filter(e => !acknowledgedIds.has(e.id)) ?? []
-
-  if (events.length === 0 || currentIndex >= events.length) {
-    return null
+  if (isError) {
+    return (
+      <View className="flex-1 items-center justify-center gap-2 p-8">
+        <ThemedText>Couldn&apos;t load your celebrations.</ThemedText>
+        <ThemedText
+          type="small"
+          onPress={onComplete}
+          className="text-primary dark:text-primary-dark"
+        >
+          Back to Today
+        </ThemedText>
+      </View>
+    )
   }
 
-  const event = events[currentIndex]
-  const isLast = currentIndex + 1 >= events.length
+  if (events.length === 0) return null
+
+  const event = events[0]
+  const isLast = events.length === 1
 
   return (
     <EventScreen
       event={event}
       onDismiss={() => {
-        setAcknowledgedIds(prev => {
-          const next = new Set(prev)
-          next.add(event.id)
-          return next
-        })
+        setAcknowledgedIds(prev => new Set(prev).add(event.id))
 
         acknowledge.mutate(event.id, {
-          onSuccess: () => {
-            if (isLast) {
-              onComplete()
-            } else {
-              setCurrentIndex(currentIndex + 1)
-            }
-          },
           onError: () => {
             setAcknowledgedIds(prev => {
               const next = new Set(prev)
