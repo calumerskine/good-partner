@@ -34,6 +34,26 @@ export const configSchemaTypes = [
                 type: 'string',
                 description: 'Hex code for the dimension color',
               },
+              {
+                name: 'scoreBands',
+                title: 'Score Bands',
+                type: 'array',
+                description: 'Copy shown under the score bar based on the user\'s score',
+                of: [
+                  {
+                    type: 'object',
+                    fields: [
+                      {name: 'min', title: 'Min Score', type: 'number'},
+                      {name: 'max', title: 'Max Score', type: 'number'},
+                      {name: 'label', title: 'Label', type: 'string', description: 'e.g. "< 40", "40–60", "> 60"'},
+                      {name: 'copy', title: 'Copy', type: 'text'},
+                    ],
+                    preview: {
+                      select: {title: 'label', subtitle: 'copy'},
+                    },
+                  },
+                ],
+              },
             ],
           },
         ],
