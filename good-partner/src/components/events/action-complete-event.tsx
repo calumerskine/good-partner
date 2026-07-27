@@ -10,7 +10,7 @@ export function ActionCompleteEvent({ event, onDismiss, isLast }: EventScreenPro
       <CheckCircle size={64} color="#22c55e" />
       <ThemedText type="subtitle">Action Complete!</ThemedText>
       <ThemedText className="text-content-muted dark:text-content-muted-dark text-center">
-        You've marked today's action as done.
+        You&apos;ve marked today&apos;s action as done.
       </ThemedText>
       <Button onPress={onDismiss}>
         {isLast ? 'Back to Today' : 'Continue'}

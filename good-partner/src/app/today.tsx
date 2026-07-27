@@ -210,8 +210,8 @@ export default function TodayScreen() {
                 Program Complete!
               </ThemedText>
               <ThemedText className="text-content-muted dark:text-content-muted-dark text-center">
-                You've finished {progress.programName}. Reflect on how far
-                you've come.
+                You&apos;ve finished {progress.programName}. Reflect on how far
+                you&apos;ve come.
               </ThemedText>
             </View>
           ) : action ? (

@@ -7,7 +7,8 @@ export type Action = {
   sources: string;
   primaryDimensionTag: string;
   livingSituationTag: "cohabitants" | "separated" | "ldr" | "all";
-  relationshipStateTag: "healthy" | "tension" | "crisis" | "all";
+  /** Mirrors Supabase `profiles.relationship_state`, plus "all" for untargeted actions. */
+  relationshipStateTag: "thriving" | "drifting" | "strained" | "all";
   momentTag: "solo" | "presence" | "conversation" | "all";
   intensityLevel: "easy" | "moderate" | "vulnerable";
 };

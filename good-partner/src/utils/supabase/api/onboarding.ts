@@ -5,8 +5,8 @@ import type { Program } from "@/utils/sanity/types/program";
 type LivingSituation = Database["public"]["Tables"]["profiles"]["Row"]["living_situation"];
 type RelationshipState = Database["public"]["Tables"]["profiles"]["Row"]["relationship_state"];
 
-const LIVING_SITUATIONS: ReadonlyArray<NonNullable<LivingSituation>> = ["cohabitants", "separated", "ldr"];
-const RELATIONSHIP_STATES: ReadonlyArray<NonNullable<RelationshipState>> = ["thriving", "drifting", "strained"];
+const LIVING_SITUATIONS: readonly NonNullable<LivingSituation>[] = ["cohabitants", "separated", "ldr"];
+const RELATIONSHIP_STATES: readonly NonNullable<RelationshipState>[] = ["thriving", "drifting", "strained"];
 
 function toLivingSituation(value: string | null): LivingSituation {
   if (value && LIVING_SITUATIONS.includes(value as NonNullable<LivingSituation>)) {

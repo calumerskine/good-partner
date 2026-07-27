@@ -1,4 +1,13 @@
 // good-partner/src/utils/supabase/types/database.ts
+//
+// Hand-maintained on purpose. `supabase gen types typescript --local` widens
+// every check-constrained column to `string` and `dimension_scores` to `Json`;
+// the narrowed unions below are what the app actually relies on.
+//
+// Verified column-for-column against the generated output and
+// supabase/migrations/20260521000001_initial_schema.sql on 2026-07-27.
+// When the schema changes, re-diff against the generated file rather than
+// overwriting this one.
 
 export type Json = string | number | boolean | null | { [key: string]: Json } | Json[]
 
@@ -79,7 +88,15 @@ export type Database = {
           status?: 'active' | 'completed' | 'abandoned'
           completed_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'user_programs_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
       }
       user_action_completions: {
         Row: {
@@ -101,7 +118,15 @@ export type Database = {
         Update: {
           id?: never
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'user_action_completions_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
       }
       user_event_queue: {
         Row: {
@@ -128,7 +153,15 @@ export type Database = {
           created_at?: string
           processed_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'user_event_queue_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
       }
     }
     Views: Record<string, never>

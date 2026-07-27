@@ -8,9 +8,6 @@ import { Motion } from '@/constants/motion'
 import type { StepScreenProps } from '../step-types'
 
 export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
-  if (step._type !== 'paywallStep') return null
-  const s = step
-
   const [visible, setVisible] = useState(true)
 
   const handleNext = useCallback(() => {
@@ -23,6 +20,11 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
     setVisible(false)
     setTimeout(onBack, Motion.duration.base)
   }, [onBack])
+
+  // Hooks must run before any early return, or the hook order changes
+  // between renders when the step type does.
+  if (step._type !== 'paywallStep') return null
+  const s = step
 
   return (
     <ScreenShell onNext={handleNext} onBack={handleBack} isFirst={isFirst} isLast={isLast} nextLabel={s.ctaLabel} controlsConfig={s.controlsConfig}>

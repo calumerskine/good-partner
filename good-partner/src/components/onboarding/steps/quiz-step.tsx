@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { View } from "react-native";
-import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
@@ -74,16 +74,12 @@ function renderQuestion(
   }
 }
 
-function ProgressBar({ current, total }: { current: number; total: number }) {
-  const target = total > 0 ? (current / total) * 100 : 0;
+/**
+ * Read-only view of the wizard's progress. The Wizard owns the shared value and
+ * animates it as the step changes; a second writer here would fight that animation.
+ */
+function ProgressBar() {
   const progressWidth = useProgressWidth();
-
-  useEffect(() => {
-    progressWidth.value = withTiming(target, {
-      duration: Motion.duration.base,
-      easing: Motion.easing.standard,
-    });
-  }, [target, progressWidth]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     width: `${progressWidth.value}%`,
@@ -101,7 +97,6 @@ function ProgressBar({ current, total }: { current: number; total: number }) {
 
 export function QuizStepScreen({
   step,
-  allQuestions,
   answers,
   onAnswer,
   onNext,
@@ -109,15 +104,17 @@ export function QuizStepScreen({
   isFirst,
   isLast,
 }: StepScreenProps) {
-  if (step._type !== "quizStep") return null;
+  // Aliased so TypeScript still narrows `step` while every hook below stays
+  // unconditional — an early return here would change hook order between renders.
+  const isQuizStep = step._type === "quizStep";
 
-  const [showPreamble, setShowPreamble] = useState(!!step.preamble);
+  const [showPreamble, setShowPreamble] = useState(
+    isQuizStep && !!step.preamble,
+  );
   const [visible, setVisible] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const question = step.questions[0];
-  const questionIndex = allQuestions.findIndex((q) => q.key === question?.key);
-  const totalQuestions = allQuestions.length;
+  const question = isQuizStep ? step.questions[0] : undefined;
 
   const handleAnswer = useCallback(
     (v: any) => {
@@ -149,6 +146,8 @@ export function QuizStepScreen({
     setVisible(false);
     setTimeout(onBack, Motion.duration.base);
   }, [onBack]);
+
+  if (!isQuizStep) return null;
 
   // Preamble sub-screen
   if (showPreamble && step.preamble) {
@@ -195,9 +194,7 @@ export function QuizStepScreen({
       isLast={isLast}
       controlsConfig={step.controlsConfig}
     >
-      {step.showProgressBar ? (
-        <ProgressBar current={questionIndex + 1} total={totalQuestions} />
-      ) : null}
+      {step.showProgressBar ? <ProgressBar /> : null}
       <FadeIn visible={visible}>
         <ThemedText type="subtitle" className="text-center">
           {question.title}

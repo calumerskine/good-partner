@@ -1,13 +1,22 @@
 import { createClient } from "@sanity/client";
 
+const projectId = process.env.EXPO_PUBLIC_SANITY_PROJECT_ID!;
+const dataset = process.env.EXPO_PUBLIC_SANITY_DATASET ?? "production";
+const apiVersion = process.env.EXPO_PUBLIC_SANITY_API_VERSION ?? "2026-05-15";
+
+/**
+ * Read-only content client. The app never writes to Sanity, so no write (`sk…`)
+ * token may be bundled here. If the dataset is private, supply a *read-only*
+ * token via EXPO_PUBLIC_SANITY_TOKEN; for a public dataset leave it unset.
+ */
+const token = process.env.EXPO_PUBLIC_SANITY_TOKEN;
+
 export const client = createClient({
-  projectId: "vc59pevj",
-  dataset: "production",
-  apiVersion: "2026-05-15",
-  token:
-    "skzf5H7cNo2GbsZLEvDMGSuDKt5CbsGKjNJiSw01EXVVd8fmhMniiX9fYXa01Gez9mHppvwf2CyxNepSPJlurWpU5BOHfVJj978sEKTDvmOhoeH1B9H9RDSPHdKPmSFcrl1RqJt5KbX45ZUdQnXa4TnHiI91tGuRr7TXFhtR1Luxw9KvNaON",
-  useCdn: false,
-  // use for tunnelling
-  //
-  // apiHost: "https://721f-2a0c-5a87-e0c-d100-b87c-a58f-627e-18e0.ngrok-free.app",
+  projectId,
+  dataset,
+  apiVersion,
+  ...(token ? { token } : {}),
+  // CDN is safe for read-only content and avoids needing credentials.
+  useCdn: !token,
+  perspective: "published",
 });

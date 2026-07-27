@@ -6,7 +6,7 @@ import { Motion } from '@/constants/motion'
 import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { useOnboardingState } from '@/hooks/use-onboarding-state'
 import { useAuth } from '@/hooks/use-auth'
-import { getStepComponent } from './step-registry'
+import { StepScreen } from './step-registry'
 import { ProgressCtx } from './quiz-progress-context'
 import { calculateScores } from '@/utils/scoring/calculate-scores'
 import { completeOnboarding } from '@/utils/supabase/api/onboarding'
@@ -81,26 +81,6 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     })
   }, [quizCount, allQuestions.length, progressWidth])
 
-  useEffect(() => {
-    if (hydrated || flowLoading || stateLoading) return
-
-    const minStep = session ? 1 : 0
-
-    if (savedState && steps.length > 0) {
-      const idx = steps.findIndex((s) => getStepId(s) === savedState.currentStep)
-      if (idx >= 0) {
-        setCurrentStep(Math.max(minStep, idx))
-        setAnswers(savedState.answers)
-      } else if (session) {
-        setCurrentStep(minStep)
-      }
-    } else if (session) {
-      setCurrentStep(minStep)
-    }
-
-    setHydrated(true)
-  }, [hydrated, flowLoading, stateLoading, savedState, steps, session])
-
   const handleSkipToSignIn = useCallback(() => {
     const idx = steps.findIndex((s) => s._type === 'accountCreationStep')
     if (idx < 0) return
@@ -132,6 +112,27 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     setCurrentStep(1)
   }, [])
 
+  // One-shot hydration from the async flow + SQLite state. Adjusting state
+  // during render (rather than in an effect) lets React re-render immediately
+  // with the restored step, avoiding a flash of step 0.
+  if (!hydrated && !flowLoading && !stateLoading) {
+    const minStep = session ? 1 : 0
+
+    if (savedState && steps.length > 0) {
+      const idx = steps.findIndex((s) => getStepId(s) === savedState.currentStep)
+      if (idx >= 0) {
+        setCurrentStep(Math.max(minStep, idx))
+        setAnswers(savedState.answers)
+      } else if (session) {
+        setCurrentStep(minStep)
+      }
+    } else if (session) {
+      setCurrentStep(minStep)
+    }
+
+    setHydrated(true)
+  }
+
   if (flowLoading || stateLoading || !hydrated) {
     return (
       <View className="flex-1 items-center justify-center p-6">
@@ -160,7 +161,6 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   }
 
   const step = steps[currentStep]
-  const StepComponent = getStepComponent(step._type)
 
   function handleAnswer(key: string, value: unknown) {
     setAnswers(prev => {
@@ -211,7 +211,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
 
   return (
     <ProgressCtx.Provider value={progressWidth}>
-      <StepComponent
+      <StepScreen
         key={getStepId(step)}
         step={step}
         dimensions={dimensions}

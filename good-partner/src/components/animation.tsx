@@ -37,7 +37,7 @@ export function FadeIn({
     } else {
       progress.value = withTiming(0, { duration, easing: Motion.easing.exit })
     }
-  }, [visible, delay, duration, easing])
+  }, [visible, delay, duration, easing, progress])
 
   const style = useAnimatedStyle(() => ({
     opacity: progress.value,
@@ -66,7 +66,7 @@ export function SlideUp({
     } else {
       progress.value = withTiming(0, { duration, easing: Motion.easing.exit })
     }
-  }, [visible, delay, duration, easing])
+  }, [visible, delay, duration, easing, progress])
 
   const style = useAnimatedStyle(() => ({
     opacity: progress.value,
