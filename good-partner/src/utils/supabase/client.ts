@@ -1,6 +1,7 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import Constants from "expo-constants";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import type { Database } from "./types/database";
 
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
@@ -9,7 +10,6 @@ const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
 function resolveSupabaseUrl(rawUrl: string): string {
   // 1. If it's already an ngrok or production URL, leave it alone
   if (rawUrl.includes("ngrok") || !__DEV__) {
-    console.log("Using ngrok URL", rawUrl);
     return rawUrl;
   }
 
@@ -38,4 +38,29 @@ function resolveSupabaseUrl(rawUrl: string): string {
 
 const supabaseUrl = resolveSupabaseUrl(process.env.EXPO_PUBLIC_SUPABASE_URL!);
 
-export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey);
+const isWeb = Platform.OS === "web";
+
+export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    // On native there is no localStorage, so the session must be persisted
+    // explicitly or it is lost on app restart. On web, supabase-js already
+    // defaults to localStorage.
+    ...(isWeb ? {} : { storage: AsyncStorage }),
+    persistSession: true,
+    autoRefreshToken: true,
+    // Only web receives the OAuth callback in the URL fragment.
+    detectSessionInUrl: isWeb,
+  },
+});
+
+if (!isWeb) {
+  // supabase-js cannot observe app backgrounding on its own; without this the
+  // refresh timer keeps firing while suspended and the session can go stale.
+  AppState.addEventListener("change", (state) => {
+    if (state === "active") {
+      supabase.auth.startAutoRefresh();
+    } else {
+      supabase.auth.stopAutoRefresh();
+    }
+  });
+}
