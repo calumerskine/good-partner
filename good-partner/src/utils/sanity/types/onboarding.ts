@@ -1,0 +1,114 @@
+export type OnboardingQuestionInputType =
+  | "select_one"
+  | "select_many"
+  | "number"
+  | "text";
+
+export type OnboardingQuestionOption = {
+  value: string;
+  label: string;
+  score?: number | null;
+  mapsToDimension?: string;
+};
+
+export type OnboardingQuestion = {
+  _key?: string;
+  key: string;
+  title: string;
+  type: OnboardingQuestionInputType;
+  options?: OnboardingQuestionOption[];
+  dimension?: string;
+  isBlindSpot?: boolean;
+  isOpenText?: boolean;
+  subtext?: string;
+  placeholder?: string;
+};
+
+export type ControlsConfig = {
+  showControls?: boolean;
+  showBack?: boolean;
+  backLabel?: string;
+  ctaLabel?: string;
+};
+
+export type WelcomeStep = {
+  _type: "welcomeStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+  ctaText: string;
+  controlsConfig?: ControlsConfig;
+};
+
+export type QuizStep = {
+  _type: "quizStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+  preamble?: {
+    title: string;
+    subtitle?: string;
+    estimatedTime?: string;
+    ctaText: string;
+  };
+  showPreamble?: boolean;
+  showProgressBar?: boolean;
+  questions: OnboardingQuestion[];
+  controlsConfig?: ControlsConfig;
+};
+
+export type ResultsStep = {
+  _type: "resultsStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+  aiAnalysisEnabled?: boolean;
+  programCards: {
+    _key: string;
+    ctaLabel: string;
+  }[];
+  controlsConfig?: ControlsConfig;
+};
+
+export type ProgramOverviewStep = {
+  _type: "programOverviewStep";
+  _key: string;
+  title: string;
+  tagline?: string;
+  freeWeekCta: string;
+  backCtaLabel?: string;
+  firstActionPreview?: string;
+  controlsConfig?: ControlsConfig;
+};
+
+export type AccountCreationStep = {
+  _type: "accountCreationStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+  controlsConfig?: ControlsConfig;
+};
+
+export type PaywallStep = {
+  _type: "paywallStep";
+  _key: string;
+  title: string;
+  subtitle?: string;
+  features: string[];
+  ctaLabel: string;
+  controlsConfig?: ControlsConfig;
+};
+
+export type OnboardingStep =
+  | WelcomeStep
+  | QuizStep
+  | ResultsStep
+  | ProgramOverviewStep
+  | AccountCreationStep
+  | PaywallStep;
+
+export type OnboardingFlow = {
+  _id: string;
+  title: string;
+  steps: OnboardingStep[];
+};

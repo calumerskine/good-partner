@@ -1,0 +1,81 @@
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from '@/utils/supabase/client'
+
+type AuthProfile = {
+  id: string
+  onboarding_completed_at: string | null
+}
+
+export type AuthContextValue = {
+  session: Session | null
+  profile: AuthProfile | null
+  isLoading: boolean
+  refreshProfile: (userId: string) => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null)
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null)
+  const [profile, setProfile] = useState<AuthProfile | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    let currentUserId: string | null = null
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (_event, newSession) => {
+        setSession(newSession)
+
+        const nextUserId = newSession?.user?.id ?? null
+
+        // Only fetch profile when the user actually changes.
+        // Skipping TOKEN_REFRESHED and ambient SIGNED_IN re-fires prevents
+        // redundant fetches when the user is already loaded.
+        if (nextUserId && nextUserId !== currentUserId) {
+          currentUserId = nextUserId
+          try {
+            const p = await fetchProfile(nextUserId)
+            setProfile(p)
+          } catch {
+            // profile stays null; caller can use refreshProfile to retry
+          }
+        } else if (!nextUserId) {
+          currentUserId = null
+          setProfile(null)
+        }
+
+        setIsLoading(false)
+      }
+    )
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const refreshProfile = useCallback(async (userId: string) => {
+    const p = await fetchProfile(userId)
+    setProfile(p)
+  }, [])
+
+  return (
+    <AuthContext.Provider value={{ session, profile, isLoading, refreshProfile }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
+  return ctx
+}
+
+async function fetchProfile(userId: string): Promise<AuthProfile | null> {
+  const { data } = await supabase
+    .from('profiles')
+    .select('id, onboarding_completed_at')
+    .eq('id', userId)
+    .maybeSingle()
+  return data ?? null
+}

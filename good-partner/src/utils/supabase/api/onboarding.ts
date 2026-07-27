@@ -1,0 +1,81 @@
+import { supabase } from "@/utils/supabase/client";
+import type { Database, DimensionScores } from "@/utils/supabase/types/database";
+import type { Program } from "@/utils/sanity/types/program";
+
+type LivingSituation = Database["public"]["Tables"]["profiles"]["Row"]["living_situation"];
+type RelationshipState = Database["public"]["Tables"]["profiles"]["Row"]["relationship_state"];
+
+const LIVING_SITUATIONS: readonly NonNullable<LivingSituation>[] = ["cohabitants", "separated", "ldr"];
+const RELATIONSHIP_STATES: readonly NonNullable<RelationshipState>[] = ["thriving", "drifting", "strained"];
+
+function toLivingSituation(value: string | null): LivingSituation {
+  if (value && LIVING_SITUATIONS.includes(value as NonNullable<LivingSituation>)) {
+    return value as NonNullable<LivingSituation>;
+  }
+  return null;
+}
+
+function toRelationshipState(value: string | null): RelationshipState {
+  if (value && RELATIONSHIP_STATES.includes(value as NonNullable<RelationshipState>)) {
+    return value as NonNullable<RelationshipState>;
+  }
+  return null;
+}
+
+type ProfileUpdate = Database["public"]["Tables"]["profiles"]["Update"];
+type UserProgramInsert = Database["public"]["Tables"]["user_programs"]["Insert"];
+
+export async function saveOnboardingResults(
+  userId: string,
+  results: {
+    dimensionScores: DimensionScores;
+    blindspotDimension: string | null;
+    livingSituation: string | null;
+    relationshipState: string | null;
+  }
+): Promise<void> {
+  const update: ProfileUpdate = {
+    dimension_scores: results.dimensionScores,
+    blindspot_dimension: results.blindspotDimension,
+    living_situation: toLivingSituation(results.livingSituation),
+    relationship_state: toRelationshipState(results.relationshipState),
+  };
+  const { error } = await supabase.from("profiles").update(update).eq("id", userId);
+
+  if (error) throw error;
+}
+
+export async function completeOnboarding(userId: string): Promise<void> {
+  const { error } = await supabase
+    .from("profiles")
+    .update({ onboarding_completed_at: new Date().toISOString() })
+    .eq("id", userId);
+
+  if (error) throw error;
+}
+
+export async function enrollInProgram(
+  userId: string,
+  program: Program
+): Promise<void> {
+  const { data: existing } = await supabase
+    .from("user_programs")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (existing) return;
+
+  const insert: UserProgramInsert = {
+    user_id: userId,
+    program_id: program.programId,
+    program_name: program.name,
+    week_theme: program.weeks[0]?.theme ?? null,
+    total_days: program.weeks.length * 5,
+    status: "active",
+  };
+  const { error } = await supabase.from("user_programs").insert(insert);
+
+  if (error) throw error;
+}
