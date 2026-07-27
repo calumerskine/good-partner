@@ -54,7 +54,9 @@ export const action = defineType({
       name: 'relationshipStateTag',
       title: 'Relationship State',
       type: 'string',
-      options: {list: ['healthy', 'tension', 'crisis', 'all']},
+      // Must stay in sync with Supabase `profiles.relationship_state`
+      // and `program.eligibilityCriteria`.
+      options: {list: ['thriving', 'drifting', 'strained', 'all']},
     }),
     defineField({
       name: 'momentTag',
