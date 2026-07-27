@@ -24,6 +24,9 @@ import type { DimensionScores } from '@/utils/supabase/types/database'
 import type { Program } from '@/utils/sanity/types/program'
 import type { StepScreenProps } from '../step-types'
 
+/** Minimal shape shared by the supabase auth helpers used below. */
+type AuthResult = { session?: { user?: { id?: string } } | null } | null | undefined
+
 async function saveProfile(
   userId: string,
   answers: Record<string, unknown>
@@ -61,8 +64,14 @@ export function AccountCreationStepScreen({
   const { refreshProfile } = useAuth()
   const hasRun = useRef(false)
   const onGoToStartRef = useRef(onGoToStart)
-  onGoToStartRef.current = onGoToStart
-  const [isSignIn, setIsSignIn] = useState(false)
+  // Writing a ref during render is not allowed; sync it in an effect instead.
+  useEffect(() => {
+    onGoToStartRef.current = onGoToStart
+  }, [onGoToStart])
+  // Derived from the incoming answer until the user explicitly toggles it,
+  // so no effect is needed to mirror `_signInMode` into state.
+  const [isSignInOverride, setIsSignInOverride] = useState<boolean | null>(null)
+  const isSignIn = isSignInOverride ?? Boolean(answers._signInMode)
   const [emailExpanded, setEmailExpanded] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -103,17 +112,13 @@ export function AccountCreationStepScreen({
         } else {
           onGoToStartRef.current?.()
         }
-      } catch (e) {
+      } catch {
         setRetryUserId(userId)
         setError("We found your account but couldn't sync your progress. Tap to retry.")
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  useEffect(() => {
-    if (answers._signInMode) setIsSignIn(true)
-  }, [answers._signInMode])
 
   const handleRetry = useCallback(async () => {
     if (!retryUserId) return
@@ -144,7 +149,7 @@ export function AccountCreationStepScreen({
       } else {
         onGoToStart?.()
       }
-    } catch (e) {
+    } catch {
       setError("Couldn't save your progress. Tap to retry.")
     } finally {
       setLoading(false)
@@ -152,14 +157,12 @@ export function AccountCreationStepScreen({
   }, [retryUserId, answers, refreshProfile, onNext, onComplete, isLast, onGoToStart])
 
   const handleAuth = useCallback(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    async (authFn: () => Promise<any>) => {
+    async (authFn: () => Promise<AuthResult>) => {
       setLoading(true)
       setError(null)
       setRetryUserId(null)
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        let data: any
+        let data: AuthResult
         try {
           data = await authFn()
         } catch (e) {
@@ -297,7 +300,7 @@ export function AccountCreationStepScreen({
                 {isSignIn ? 'Sign in' : 'Create account'}
               </Button>
 
-              <Link onPress={() => setIsSignIn((v) => !v)}>
+              <Link onPress={() => setIsSignInOverride(!isSignIn)}>
                 {isSignIn
                   ? "Don't have an account? Sign up"
                   : 'Already have an account? Sign in'}

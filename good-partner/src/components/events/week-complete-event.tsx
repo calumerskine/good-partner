@@ -14,7 +14,7 @@ export function WeekCompleteEvent({ event, onDismiss, isLast }: EventScreenProps
       <Trophy size={64} color="#f59e0b" />
       <ThemedText type="subtitle">Week {weekNumber} Complete!</ThemedText>
       <ThemedText className="text-content-muted dark:text-content-muted-dark text-center">
-        You've finished week {weekNumber} of {programName}. Great work staying consistent!
+        You&apos;ve finished week {weekNumber} of {programName}. Great work staying consistent!
       </ThemedText>
       <Button onPress={onDismiss}>
         {isLast ? 'Back to Today' : 'Continue'}

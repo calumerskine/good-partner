@@ -18,6 +18,12 @@ const EVENT_REGISTRY: Record<EventType, ComponentType<EventScreenProps>> = {
   program_complete: ProgramCompleteEvent,
 }
 
-export function getEventComponent(type: string): ComponentType<EventScreenProps> {
-  return EVENT_REGISTRY[type as EventType] ?? PlaceholderEvent
+/**
+ * Renders the screen for an event type. Callers must not resolve the component
+ * themselves — holding a component in a render-scoped variable makes React
+ * treat it as a freshly declared component and reset its state each render.
+ */
+export function EventScreen(props: EventScreenProps) {
+  const Screen = EVENT_REGISTRY[props.event.event_type as EventType] ?? PlaceholderEvent
+  return <Screen {...props} />
 }

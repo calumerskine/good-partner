@@ -15,9 +15,6 @@ export function ProgramOverviewStepScreen({
   isFirst,
   isLast,
 }: StepScreenProps) {
-  if (step._type !== "programOverviewStep") return null;
-  const s = step;
-
   const selectedProgram = answers.selectedProgram as Program | null | undefined;
   const [visible, setVisible] = useState(true);
 
@@ -31,6 +28,11 @@ export function ProgramOverviewStepScreen({
     setVisible(false);
     setTimeout(onBack, Motion.duration.base);
   }, [onBack]);
+
+  // Hooks must run before any early return, or the hook order changes
+  // between renders when the step type does.
+  if (step._type !== "programOverviewStep") return null;
+  const s = step;
 
   return (
     <ScreenShell

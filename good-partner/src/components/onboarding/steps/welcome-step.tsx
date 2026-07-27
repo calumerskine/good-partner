@@ -7,9 +7,6 @@ import { Motion } from '@/constants/motion'
 import type { StepScreenProps } from '../step-types'
 
 export function WelcomeStepScreen({ step, onNext, onBack, isFirst, isLast, onSkipToSignIn }: StepScreenProps) {
-  if (step._type !== 'welcomeStep') return null
-  const s = step
-
   const [visible, setVisible] = useState(true)
 
   const handleNext = useCallback(() => {
@@ -17,11 +14,10 @@ export function WelcomeStepScreen({ step, onNext, onBack, isFirst, isLast, onSki
     setTimeout(onNext, Motion.duration.base)
   }, [onNext])
 
-  const handleBack = useCallback(() => {
-    if (!onBack) return
-    setVisible(false)
-    setTimeout(onBack, Motion.duration.base)
-  }, [onBack])
+  // Hooks must run before any early return, or the hook order changes
+  // between renders when the step type does.
+  if (step._type !== 'welcomeStep') return null
+  const s = step
 
   return (
     <ScreenShell onNext={handleNext} onBack={onBack} isFirst={isFirst} isLast={isLast} nextLabel={s.ctaText} controlsConfig={s.controlsConfig}>

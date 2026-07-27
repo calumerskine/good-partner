@@ -30,6 +30,13 @@ const STEP_REGISTRY: Record<OnboardingStep['_type'], ComponentType<StepScreenPro
   paywallStep: PaywallStepScreen,
 }
 
-export function getStepComponent(type: string): ComponentType<StepScreenProps> {
-  return STEP_REGISTRY[type as OnboardingStep['_type']] ?? PlaceholderStepScreen
+/**
+ * Renders the screen for a step type. Callers must not resolve the component
+ * themselves — holding a component in a render-scoped variable makes React
+ * treat it as a freshly declared component and reset its state each render.
+ */
+export function StepScreen(props: StepScreenProps) {
+  const Screen =
+    STEP_REGISTRY[props.step._type as OnboardingStep['_type']] ?? PlaceholderStepScreen
+  return <Screen {...props} />
 }

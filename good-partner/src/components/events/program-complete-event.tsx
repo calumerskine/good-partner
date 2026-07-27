@@ -14,7 +14,7 @@ export function ProgramCompleteEvent({ event, onDismiss }: EventScreenProps) {
       <Award size={80} color="#8b5cf6" />
       <ThemedText type="subtitle">Program Complete!</ThemedText>
       <ThemedText className="text-content-muted dark:text-content-muted-dark text-center">
-        Congratulations! You've completed {programName}. Reflect on how far you've come.
+        Congratulations! You&apos;ve completed {programName}. Reflect on how far you&apos;ve come.
       </ThemedText>
       <Button onPress={onDismiss}>Back to Today</Button>
     </View>

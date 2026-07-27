@@ -70,36 +70,33 @@ export function ResultsStepScreen({
   isFirst,
   isLast,
 }: StepScreenProps) {
-  if (step._type !== "resultsStep") return null;
-
   const dimensionScores = answers.dimensionScores as
     | Record<string, number>
     | undefined;
   const [visible, setVisible] = useState(true);
   const { data: programs, isLoading: programsLoading } = usePrograms();
 
-  if (!dimensionScores) return <LoadingSkeleton />;
-
+  // Every hook below must stay unconditional: `dimensionScores` arrives
+  // asynchronously, so returning early before these would change the hook
+  // count between renders and crash React.
   const dimensionsWithAnswers = useMemo(
     () =>
       dimensions.map((d) => ({
         ...d,
-        answer: dimensionScores[d.id],
+        answer: dimensionScores?.[d.id],
       })),
     [dimensions, dimensionScores],
   );
 
   const relationshipState = (answers.relationship_state as string) ?? "";
   const rankedPrograms = useMemo(() => {
-    if (!programs || programs.length === 0) return [];
+    if (!dimensionScores || !programs || programs.length === 0) return [];
     return rankPrograms({
       dimensionScores,
       relationshipState,
       programs,
     });
   }, [dimensionScores, relationshipState, programs]);
-
-  const topPrograms = rankedPrograms.slice(0, 3);
 
   const handleSelectProgram = useCallback(
     (program: Program) => {
@@ -120,6 +117,11 @@ export function ResultsStepScreen({
     setVisible(false);
     setTimeout(onBack, Motion.duration.base);
   }, [onBack]);
+
+  if (step._type !== "resultsStep") return null;
+  if (!dimensionScores) return <LoadingSkeleton />;
+
+  const topPrograms = rankedPrograms.slice(0, 3);
 
   return (
     <ScreenShell

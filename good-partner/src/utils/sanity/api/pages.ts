@@ -1,6 +1,5 @@
 import { client } from "@/utils/sanity/client";
-import { todayPageQuery } from "@/utils/sanity/queries/pages";
-import { profilePageQuery } from "@/utils/sanity/queries/pages";
+import { profilePageQuery, todayPageQuery } from "@/utils/sanity/queries/pages";
 import type { ProfilePage, TodayPage } from "@/utils/sanity/types/pages";
 
 export const todayPageQueryKey = ["todayPage"] as const;

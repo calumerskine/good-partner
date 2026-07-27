@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
 import { useEventQueue, useAcknowledgeEvent } from '@/hooks/use-event-queue'
-import { getEventComponent } from './event-registry'
+import { EventScreen } from './event-registry'
 
 type EventQueueConsumerProps = {
   onComplete: () => void
@@ -29,11 +29,10 @@ export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
   }
 
   const event = events[currentIndex]
-  const EventComponent = getEventComponent(event.event_type)
   const isLast = currentIndex + 1 >= events.length
 
   return (
-    <EventComponent
+    <EventScreen
       event={event}
       onDismiss={() => {
         setAcknowledgedIds(prev => {
