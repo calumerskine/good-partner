@@ -15,7 +15,7 @@ export function matchProgram(params: {
     if (!program.eligibilityCriteria || program.eligibilityCriteria.length === 0) {
       return true;
     }
-    return program.eligibilityCriteria.includes(relationshipState);
+    return program.eligibilityCriteria.some((c) => c === relationshipState);
   });
 
   if (eligible.length === 0) {
@@ -96,7 +96,7 @@ export function rankPrograms(params: {
   const scored: RankedProgram[] = programs.map((program) => {
     const eligible =
       !program.eligibilityCriteria?.length ||
-      program.eligibilityCriteria.includes(relationshipState);
+      program.eligibilityCriteria.some((c) => c === relationshipState);
 
     let score = eligible ? 0 : -10;
 

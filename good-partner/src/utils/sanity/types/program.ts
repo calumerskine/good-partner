@@ -7,13 +7,15 @@ export type ProgramWeek = {
   actions?: string[];
 };
 
+export type RelationshipState = "thriving" | "drifting" | "strained";
+
 export type Program = {
   _id: string;
   programId: number;
   name: string;
   primaryDimension: string;
   supportingDimension: string;
-  eligibilityCriteria?: string[];
+  eligibilityCriteria?: RelationshipState[];
   unlockCondition?: string;
   weeks: ProgramWeek[];
 };

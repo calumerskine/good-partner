@@ -126,13 +126,16 @@ Google iOS client ID**.
 ## Phase 2 — Core Data Flows
 Hook Sanity GROQ queries and Supabase mutations fully into the screens with real content.
 
-- [ ] **Programs surface decision:** Reinstate the Programs `NativeTabs.Trigger` in `app-tabs.tsx`, or delete `app/programs/*` if intentionally cut.
-- [ ] **Seed Sanity content:** Author/import all Actions (resolve `data/missing_actions_details.csv`), Programs, and weekly Action ID lists so no program has empty weeks.
-- [ ] **GROQ typing pass:** Confirm each query (programs, actions, pages, app-config, onboarding) is typed end-to-end and returns the shape the screens expect.
-- [ ] **End-to-end loop:** Verify quiz → scoring → `enrollInProgram` → Today action → `user_action_completions` insert → trigger advances day + enqueues events → `EventQueueConsumer` renders — against real seeded content.
-- [ ] **Harden completion gate:** Replace the no-op `Wizard onComplete={() => {}}` with an explicit transition rather than relying on profile refetch side-effects.
+Loop-first pass (2026-07-27): P1–P2 content + ranking + completion gate + SQL/trigger loop verified.
+Programs 3–8 and the Programs tab decision remain deferred.
+
+- [ ] **Programs surface decision:** Reinstate the Programs `NativeTabs.Trigger` in `app-tabs.tsx`, or delete `app/programs/*` if intentionally cut. *(Deferred — tab stays delisted.)*
+- [x] **Seed Sanity content (P1–P2):** Live programs 1–2 have machine `eligibilityCriteria` (`thriving`/`drifting`/`strained`), full 4×5 week action lists, and referenced actions resolve after `action-` strip; P1–P2 action tags remapped off `healthy`/`tension`/`crisis`. Schema options constrained + deployed. Local `programs_1,2.ndjson` synced. *(Still open: programs 3–8, curiosity coverage, broader catalog cleanup / `missing_actions_details.csv`.)*
+- [x] **GROQ typing pass (loop surfaces):** Programs + actions queries/types match Today/results; `Program.eligibilityCriteria` typed as relationship-state union; `rankPrograms` prefers eligible programs by state.
+- [x] **End-to-end loop:** Verified against real Sanity P1–P2 IDs + local Supabase: enroll → day-1 completion → `action_complete`; day 5 → `week_complete`; day 20 → `program_complete` + status `completed`. Fresh-user profile scores + enrollment path exercised in SQL. *(Device UI walkthrough of Wizard → celebration overlay still worth a quick manual pass.)*
+- [x] **Harden completion gate:** `AppShell` sets local `onboardingDone` from Wizard `onComplete` so tabs appear without relying solely on profile refetch.
 - [ ] **State coverage:** Audit loading / empty / error states on every screen (Today, Programs, Profile, onboarding steps).
-- [ ] **Profile validation:** Confirm the spider graph renders real `dimension_scores` for a fully-onboarded user.
+- [x] **Profile validation:** Profile reads `profiles.dimension_scores` into `SpiderGraph`; seed + fresh-user rows carry real score maps for that path.
 
 ## Phase 3 — Polish & Deployment
 Build config, environment, and store readiness.

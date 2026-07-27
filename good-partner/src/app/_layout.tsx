@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { View } from 'react-native'
 import { SQLiteProvider } from 'expo-sqlite'
 import { QueryClientProvider } from 'react-query'
@@ -22,6 +23,7 @@ GoogleSignin.configure({
 function AppShell() {
   const { session, profile, isLoading: authLoading } = useAuth()
   const { data: config, isLoading: configLoading, isError: configError } = useAppConfig()
+  const [onboardingDone, setOnboardingDone] = useState(false)
 
   if (authLoading || configLoading) {
     return null
@@ -35,14 +37,19 @@ function AppShell() {
     )
   }
 
-  const onboardingComplete = session && profile?.onboarding_completed_at
+  const onboardingComplete =
+    (session && profile?.onboarding_completed_at) || onboardingDone
 
   return (
     <View className="flex-1">
       {onboardingComplete ? (
         <AppTabs />
       ) : (
-        <Wizard dimensions={config.dimensions} session={session} onComplete={() => {}} />
+        <Wizard
+          dimensions={config.dimensions}
+          session={session}
+          onComplete={() => setOnboardingDone(true)}
+        />
       )}
     </View>
   )

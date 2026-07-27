@@ -9,6 +9,12 @@ const DIMENSIONS = [
   'reliability',
 ] as const
 
+const RELATIONSHIP_STATES = [
+  {title: 'Thriving', value: 'thriving'},
+  {title: 'Drifting', value: 'drifting'},
+  {title: 'Strained', value: 'strained'},
+] as const
+
 export const program = defineType({
   name: 'program',
   title: 'Program',
@@ -45,7 +51,13 @@ export const program = defineType({
       title: 'Eligibility Criteria',
       description: 'Relationship states required to access this program',
       type: 'array',
-      of: [{type: 'string'}],
+      of: [
+        {
+          type: 'string',
+          options: {list: [...RELATIONSHIP_STATES]},
+        },
+      ],
+      options: {list: [...RELATIONSHIP_STATES]},
     }),
     defineField({
       name: 'unlockCondition',
