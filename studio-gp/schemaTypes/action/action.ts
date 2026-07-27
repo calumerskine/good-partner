@@ -1,0 +1,78 @@
+import {defineField, defineType} from 'sanity'
+
+export const action = defineType({
+  name: 'action',
+  title: 'Action',
+  type: 'document',
+  fields: [
+    defineField({
+      name: 'actionId',
+      title: 'Action ID',
+      type: 'string',
+      validation: (Rule) => Rule.required(),
+    }),
+    defineField({
+      name: 'title',
+      title: 'Title',
+      description: 'The explicit task instruction, e.g. "Six second kiss"',
+      type: 'string',
+      validation: (Rule) => Rule.required(),
+    }),
+    defineField({
+      name: 'description',
+      title: 'Description',
+      description: 'The description of the action, e.g. "A kiss that lasts for six seconds"',
+      type: 'text',
+    }),
+    defineField({
+      name: 'rationale',
+      title: 'Rationale / Framing',
+      description: 'Context explaining why this action matters',
+      type: 'text',
+    }),
+    defineField({
+      name: 'sources',
+      title: 'Source',
+      description: 'The reference sources for the action',
+      type: 'text',
+    }),
+    defineField({
+      name: 'primaryDimensionTag',
+      title: 'Primary Dimension',
+      type: 'string',
+      options: {
+        list: ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability'],
+      },
+    }),
+    defineField({
+      name: 'livingSituationTag',
+      title: 'Living Situation',
+      type: 'string',
+      options: {list: ['cohabitants', 'separated', 'ldr', 'all']},
+    }),
+    defineField({
+      name: 'relationshipStateTag',
+      title: 'Relationship State',
+      type: 'string',
+      // Must stay in sync with Supabase `profiles.relationship_state`
+      // and `program.eligibilityCriteria`.
+      options: {list: ['thriving', 'drifting', 'strained', 'all']},
+    }),
+    defineField({
+      name: 'momentTag',
+      title: 'Moment',
+      type: 'string',
+      options: {list: ['solo', 'presence', 'conversation', 'all']},
+    }),
+    defineField({
+      name: 'intensityLevel',
+      title: 'Intensity Level',
+      type: 'string',
+      options: {list: ['easy', 'moderate', 'vulnerable']},
+    }),
+  ],
+  preview: {
+    select: {title: 'title', subtitle: 'primaryDimensionTag'},
+    prepare: ({title, subtitle}) => ({title, subtitle}),
+  },
+})

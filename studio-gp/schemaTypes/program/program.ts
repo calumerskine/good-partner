@@ -1,0 +1,90 @@
+import {defineField, defineType} from 'sanity'
+
+const DIMENSIONS = [
+  'presence',
+  'expression',
+  'initiative',
+  'resilience',
+  'curiosity',
+  'reliability',
+] as const
+
+export const program = defineType({
+  name: 'program',
+  title: 'Program',
+  type: 'document',
+  fields: [
+    defineField({
+      name: 'programId',
+      title: 'Program ID',
+      type: 'number',
+      validation: (Rule) => Rule.required().integer().min(1).max(8),
+    }),
+    defineField({
+      name: 'name',
+      title: 'Name',
+      type: 'string',
+      validation: (Rule) => Rule.required(),
+    }),
+    defineField({
+      name: 'primaryDimension',
+      title: 'Primary Dimension',
+      type: 'string',
+      options: {list: DIMENSIONS.map((d) => ({title: d, value: d}))},
+      validation: (Rule) => Rule.required(),
+    }),
+    defineField({
+      name: 'supportingDimension',
+      title: 'Supporting Dimension',
+      type: 'string',
+      options: {list: DIMENSIONS.map((d) => ({title: d, value: d}))},
+      validation: (Rule) => Rule.required(),
+    }),
+    defineField({
+      name: 'eligibilityCriteria',
+      title: 'Eligibility Criteria',
+      description: 'Relationship states required to access this program',
+      type: 'array',
+      of: [{type: 'string'}],
+    }),
+    defineField({
+      name: 'unlockCondition',
+      title: 'Unlock Condition',
+      description: 'e.g. "Available from start" or "Requires 2 completed programs"',
+      type: 'string',
+    }),
+    defineField({
+      name: 'weeks',
+      title: 'Weeks',
+      type: 'array',
+      of: [
+        {
+          type: 'object',
+          fields: [
+            defineField({name: 'weekNumber', title: 'Week Number', type: 'number'}),
+            defineField({name: 'theme', title: 'Theme', type: 'string'}),
+            defineField({name: 'primaryFocus', title: 'Primary Focus', type: 'string'}),
+            defineField({name: 'supportingFocus', title: 'Supporting Focus', type: 'string'}),
+            defineField({
+              name: 'intensityTarget',
+              title: 'Intensity Target',
+              type: 'string',
+              options: {list: ['easy', 'moderate', 'vulnerable']},
+            }),
+            defineField({
+              name: 'actions',
+              title: 'Actions',
+              description: 'Ordered list of action IDs for this week',
+              type: 'array',
+              of: [{type: 'string'}],
+            }),
+          ],
+        },
+      ],
+    }),
+  ],
+  preview: {
+    select: {title: 'name', subtitle: 'programId'},
+    prepare: ({title, subtitle}) => ({title, subtitle: `Program ${subtitle}`}),
+  },
+})
