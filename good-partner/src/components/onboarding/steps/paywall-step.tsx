@@ -83,15 +83,15 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
       </FadeIn>
       {s.subtitle ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
-          <ThemedText className="opacity-60 text-center">{s.subtitle}</ThemedText>
+          <ThemedText className="text-center text-content-muted dark:text-content-muted-dark">{s.subtitle}</ThemedText>
         </FadeIn>
       ) : null}
       <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
         <View className="gap-3">
           {(s.features ?? []).map((feature, index) => (
             <View key={index} className="flex-row items-center gap-2">
-              <ThemedText className="text-green-500">✓</ThemedText>
-              <ThemedText className="opacity-80">{feature}</ThemedText>
+              <ThemedText className="text-success dark:text-success-dark">✓</ThemedText>
+              <ThemedText className="text-content-muted dark:text-content-muted-dark">{feature}</ThemedText>
             </View>
           ))}
         </View>
@@ -99,7 +99,7 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
       <FadeIn visible={visible} delay={Motion.stagger.base * 3}>
         <View className="gap-3">
           {isLoading ? (
-            <ThemedText className="opacity-60 text-center">Loading plans…</ThemedText>
+            <ThemedText className="text-center text-content-muted dark:text-content-muted-dark">Loading plans…</ThemedText>
           ) : (
             packages.map((pkg: PurchasesPackage) => (
               <Pressable
@@ -108,10 +108,10 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
                 accessibilityRole="radio"
                 accessibilityState={{ selected: pkg.identifier === selected?.identifier }}
                 className={cn(
-                  'flex-row items-center justify-between rounded-2xl border p-4',
+                  'flex-row items-center justify-between rounded-2xl border p-4 bg-canvas-subtle dark:bg-canvas-subtle-dark',
                   pkg.identifier === selected?.identifier
-                    ? 'border-button-primary-fill dark:border-button-primary-fill-dark'
-                    : 'border-stone-300 dark:border-stone-600',
+                    ? 'border-primary dark:border-primary-dark'
+                    : 'border-border dark:border-border-dark',
                 )}
               >
                 <ThemedText>{pkg.product.title}</ThemedText>

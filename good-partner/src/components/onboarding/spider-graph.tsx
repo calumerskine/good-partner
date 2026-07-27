@@ -18,11 +18,11 @@ import { useEffect, useMemo, useState } from "react";
 const CHART_PADDING = 48;
 const LABEL_GAP = 16;
 const MIN_CHART_RADIUS = 24;
-const CHART_HEIGHT = 360;
+const CHART_HEIGHT = 300;
 /** Matches `global.css` canvas tokens (Skia cannot use Tailwind `dark:` vars). */
 const CHART_COLORS = {
-  light: { stroke: "#121212", label: "#121212" },
-  dark: { stroke: "#F5F5F7", label: "#F5F5F7" },
+  light: { stroke: "#1C1917", label: "#1C1917" },
+  dark: { stroke: "#F5F3F0", label: "#F5F3F0" },
 } as const;
 
 const AXES_DELAY = 120;

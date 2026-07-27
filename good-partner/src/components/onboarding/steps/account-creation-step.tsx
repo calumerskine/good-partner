@@ -8,7 +8,9 @@ import { Link } from '@/components/ui/link'
 import { AppleButton } from '@/components/ui/apple-button'
 import { GoogleButton } from '@/components/ui/google-button'
 import { Motion } from '@/constants/motion'
+import { TokenHex } from '@/constants/theme'
 import { useAuth } from '@/hooks/use-auth'
+import { useColorScheme } from '@/hooks/use-color-scheme'
 import { supabase } from '@/utils/supabase/client'
 import {
   saveOnboardingResults,
@@ -62,6 +64,9 @@ export function AccountCreationStepScreen({
   isLast,
 }: StepScreenProps) {
   const { refreshProfile } = useAuth()
+  const scheme = useColorScheme()
+  const placeholderColor =
+    scheme === 'dark' ? TokenHex.dark.contentMuted : TokenHex.light.contentMuted
   const hasRun = useRef(false)
   const onGoToStartRef = useRef(onGoToStart)
   // Writing a ref during render is not allowed; sync it in an effect instead.
@@ -238,7 +243,7 @@ export function AccountCreationStepScreen({
 
       {s.subtitle ? (
         <FadeIn delay={Motion.stagger.base}>
-          <ThemedText className="opacity-60 text-center">
+          <ThemedText className="text-center text-content-muted dark:text-content-muted-dark">
             {s.subtitle}
           </ThemedText>
         </FadeIn>
@@ -273,8 +278,8 @@ export function AccountCreationStepScreen({
                 autoCapitalize="none"
                 keyboardType="email-address"
                 autoComplete="email"
-                className="rounded-xl border border-stone-300 dark:border-stone-600 px-4 py-3.5 text-stone-900 dark:text-stone-100"
-                placeholderTextColor="#9ca3af"
+                className="rounded-xl border border-border dark:border-border-dark px-4 py-3.5 text-content dark:text-content-dark"
+                placeholderTextColor={placeholderColor}
               />
               <TextInput
                 value={password}
@@ -282,8 +287,8 @@ export function AccountCreationStepScreen({
                 placeholder="Password"
                 secureTextEntry
                 autoComplete={isSignIn ? 'current-password' : 'new-password'}
-                className="rounded-xl border border-stone-300 dark:border-stone-600 px-4 py-3.5 text-stone-900 dark:text-stone-100"
-                placeholderTextColor="#9ca3af"
+                className="rounded-xl border border-border dark:border-border-dark px-4 py-3.5 text-content dark:text-content-dark"
+                placeholderTextColor={placeholderColor}
               />
               <Button
                 variant="filled"

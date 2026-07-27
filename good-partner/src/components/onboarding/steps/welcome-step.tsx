@@ -28,7 +28,7 @@ export function WelcomeStepScreen({ step, onNext, onBack, isFirst, isLast, onSki
       </FadeIn>
       {s.subtitle ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
-          <ThemedText className="opacity-60 text-center">
+          <ThemedText className="text-center text-content-muted dark:text-content-muted-dark">
             {s.subtitle}
           </ThemedText>
         </FadeIn>

@@ -86,7 +86,7 @@ function ProgressBar() {
   }));
 
   return (
-    <View className="w-full h-1 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
+    <View className="w-full h-1.5 bg-border dark:bg-border-dark rounded-full overflow-hidden">
       <Animated.View
         className="h-full bg-primary dark:bg-primary-dark rounded-full"
         style={animatedStyle}
@@ -167,14 +167,17 @@ export function QuizStepScreen({
         </FadeIn>
         {step.preamble.subtitle ? (
           <FadeIn visible={visible} delay={Motion.stagger.base}>
-            <ThemedText className="opacity-60 text-center">
+            <ThemedText className="text-center text-content-muted dark:text-content-muted-dark">
               {step.preamble.subtitle}
             </ThemedText>
           </FadeIn>
         ) : null}
         {step.preamble.estimatedTime ? (
           <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
-            <ThemedText type="small" className="opacity-40 text-center">
+            <ThemedText
+              type="small"
+              className="text-center text-content-muted dark:text-content-muted-dark"
+            >
               {step.preamble.estimatedTime}
             </ThemedText>
           </FadeIn>
@@ -202,7 +205,7 @@ export function QuizStepScreen({
       </FadeIn>
       {question.subtext ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
-          <ThemedText className="opacity-60 text-center">
+          <ThemedText className="text-center text-content-muted dark:text-content-muted-dark">
             {question.subtext}
           </ThemedText>
         </FadeIn>

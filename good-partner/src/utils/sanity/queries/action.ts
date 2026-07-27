@@ -4,6 +4,7 @@ export const actionQuery = /* groq */ `
     actionId,
     title,
     description,
+    estimatedMinutes,
     rationale,
     sources,
     primaryDimensionTag,

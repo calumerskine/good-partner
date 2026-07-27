@@ -16,7 +16,10 @@ export function Link({ onPress, children, className }: LinkProps) {
       hitSlop={{ top: 10, bottom: 10, left: 20, right: 20 }}
       className={cn("items-center", className)}
     >
-      <ThemedText type="small" className="opacity-60 underline">
+      <ThemedText
+        type="small"
+        className="underline text-content-muted dark:text-content-muted-dark"
+      >
         {children}
       </ThemedText>
     </Pressable>

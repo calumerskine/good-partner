@@ -25,6 +25,14 @@ export const action = defineType({
       type: 'text',
     }),
     defineField({
+      name: 'estimatedMinutes',
+      title: 'Estimated Minutes',
+      description: 'Roughly how long this takes. Shown on the Today card as a time tag.',
+      type: 'number',
+      initialValue: 10,
+      validation: (Rule) => Rule.min(1).max(120).integer(),
+    }),
+    defineField({
       name: 'rationale',
       title: 'Rationale / Framing',
       description: 'Context explaining why this action matters',

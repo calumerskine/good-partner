@@ -11,6 +11,9 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json } | Json[]
 
+/** Mirrors the `reflection` check constraint on user_action_completions. */
+export type Reflection = 'easy' | 'insightful' | 'challenging'
+
 export type DimensionScores = {
   presence: number
   expression: number
@@ -106,6 +109,7 @@ export type Database = {
           day_number: number
           action_id: string
           completed_at: string
+          reflection: Reflection | null
         }
         Insert: {
           id?: string
@@ -114,9 +118,12 @@ export type Database = {
           day_number: number
           action_id: string
           completed_at?: string
+          reflection?: Reflection | null
         }
+        // Only `reflection` is updatable — a BEFORE UPDATE trigger rejects any
+        // change to the other columns.
         Update: {
-          id?: never
+          reflection?: Reflection | null
         }
         Relationships: [
           {

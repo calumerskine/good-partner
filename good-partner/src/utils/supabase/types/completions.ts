@@ -1,3 +1,5 @@
+import type { Reflection } from "./database";
+
 export type CompletedAction = {
   id: string;
   userId: string;
@@ -5,4 +7,5 @@ export type CompletedAction = {
   dayNumber: number;
   actionId: string;
   completedAt: string;
+  reflection: Reflection | null;
 };

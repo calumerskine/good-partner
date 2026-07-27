@@ -2,27 +2,34 @@ import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
-import { SpiderGraph } from "@/components/onboarding/spider-graph";
 import { ThemedText } from "@/components/themed-text";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
 import { Motion } from "@/constants/motion";
 import { usePrograms } from "@/hooks/use-programs";
 import { rankPrograms } from "@/utils/scoring/match-program";
 import type { StepScreenProps } from "../step-types";
 import type { Program } from "@/utils/sanity/types/program";
-import type { ScoreBand } from "@/utils/sanity/types/app-config";
-import { Button } from "@/components/ui/button";
+import type { AppDimension, ScoreBand } from "@/utils/sanity/types/app-config";
 
 function LoadingSkeleton() {
   return (
     <View className="flex-1 items-center justify-center p-6">
       <ActivityIndicator size="large" />
-      <ThemedText className="mt-4 opacity-60">Loading your results…</ThemedText>
+      <ThemedText className="mt-4 text-content-muted dark:text-content-muted-dark">
+        Loading your results…
+      </ThemedText>
     </View>
   );
 }
 
 function getScoreCopy(score: number, bands?: ScoreBand[]): string | undefined {
   return bands?.find((b) => score >= b.min && score <= b.max)?.copy;
+}
+
+/** Score bands read as sentence fragments ("suggests you're often…"). */
+function scoreSentence(name: string, copy: string) {
+  return `Your ${name.toLowerCase()} score ${copy}`;
 }
 
 function ScoreBar({
@@ -38,26 +45,65 @@ function ScoreBar({
 }) {
   const pct = Math.min(score / maxScore, 1);
   return (
-    <View className="gap-1">
-      <View className="flex-row justify-between">
-        <ThemedText type="small">{label}</ThemedText>
-        <ThemedText type="small" className="opacity-60">
+    <View
+      className="gap-2"
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={`${label}: ${score} out of ${maxScore}. ${copy ?? ""}`}
+    >
+      <View className="flex-row items-baseline justify-between">
+        <ThemedText className="font-gabarito-semi-bold text-base">
+          {label}
+        </ThemedText>
+        <ThemedText className="font-gabarito-bold text-base">
           {score}
+          <ThemedText className="text-sm text-content-muted dark:text-content-muted-dark">
+            {" "}
+            / {maxScore}
+          </ThemedText>
         </ThemedText>
       </View>
-      <View className="w-full h-2 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
+      <View className="w-full h-2.5 bg-track dark:bg-track-dark rounded-full overflow-hidden">
         <View
           className="h-full bg-primary dark:bg-primary-dark rounded-full"
           style={{ width: `${pct * 100}%` }}
         />
       </View>
       {copy ? (
-        <ThemedText type="small" className="opacity-60">
-          {copy}
+        <ThemedText
+          type="small"
+          className="text-content-muted dark:text-content-muted-dark"
+        >
+          {scoreSentence(label, copy)}
         </ThemedText>
       ) : null}
     </View>
   );
+}
+
+const nameOf = (dimensions: AppDimension[], id: string) =>
+  dimensions.find((d) => d.id === id)?.name ?? id;
+
+/** The two dimensions the user scored lowest on, weakest first. */
+function weakestTwo(scores: Record<string, number>, dimensions: AppDimension[]) {
+  return dimensions
+    .map((d) => ({ id: d.id, name: d.name, score: scores[d.id] ?? 0 }))
+    .sort((a, b) => a.score - b.score)
+    .slice(0, 2);
+}
+
+/** "Recommended because …" line under the best-match program name. */
+function matchReason(
+  program: Program,
+  dimensions: AppDimension[],
+  weakest: { id: string }[],
+) {
+  const primary = nameOf(dimensions, program.primaryDimension);
+  const supporting = nameOf(dimensions, program.supportingDimension);
+  const hitsWeakest = weakest.some((w) => w.id === program.primaryDimension);
+  return hitsWeakest
+    ? `Recommended because ${primary} is where you scored lowest — this program works it with ${supporting}.`
+    : `Built around ${primary}, supported by ${supporting}.`;
 }
 
 export function ResultsStepScreen({
@@ -79,15 +125,6 @@ export function ResultsStepScreen({
   // Every hook below must stay unconditional: `dimensionScores` arrives
   // asynchronously, so returning early before these would change the hook
   // count between renders and crash React.
-  const dimensionsWithAnswers = useMemo(
-    () =>
-      dimensions.map((d) => ({
-        ...d,
-        answer: dimensionScores?.[d.id],
-      })),
-    [dimensions, dimensionScores],
-  );
-
   const relationshipState = (answers.relationship_state as string) ?? "";
   const rankedPrograms = useMemo(() => {
     if (!dimensionScores || !programs || programs.length === 0) return [];
@@ -97,6 +134,11 @@ export function ResultsStepScreen({
       programs,
     });
   }, [dimensionScores, relationshipState, programs]);
+
+  const weakest = useMemo(
+    () => (dimensionScores ? weakestTwo(dimensionScores, dimensions) : []),
+    [dimensionScores, dimensions],
+  );
 
   const handleSelectProgram = useCallback(
     (program: Program) => {
@@ -122,6 +164,7 @@ export function ResultsStepScreen({
   if (!dimensionScores) return <LoadingSkeleton />;
 
   const topPrograms = rankedPrograms.slice(0, 3);
+  const recommended = topPrograms[0]?.program;
 
   return (
     <ScreenShell
@@ -138,7 +181,7 @@ export function ResultsStepScreen({
       </FadeIn>
       {step.subtitle ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
-          <ThemedText className="opacity-60 text-center">
+          <ThemedText className="text-content-muted dark:text-content-muted-dark text-center">
             {step.subtitle}
           </ThemedText>
         </FadeIn>
@@ -148,14 +191,7 @@ export function ResultsStepScreen({
         visible={visible}
         delay={Motion.stagger.base * (step.subtitle ? 2 : 1)}
       >
-        <SpiderGraph dimensions={dimensionsWithAnswers} />
-      </FadeIn>
-
-      <FadeIn
-        visible={visible}
-        delay={Motion.stagger.base * (step.subtitle ? 3 : 2)}
-      >
-        <View className="gap-4">
+        <View className="gap-5">
           {dimensions.map((d) => {
             const score = dimensionScores[d.id] ?? 0;
             return (
@@ -170,6 +206,30 @@ export function ResultsStepScreen({
         </View>
       </FadeIn>
 
+      {weakest.length === 2 && recommended ? (
+        <FadeIn
+          visible={visible}
+          delay={Motion.stagger.base * (step.subtitle ? 3 : 2)}
+        >
+          <Surface>
+            <ThemedText
+              type="eyebrow"
+              className="mb-2 text-content-muted dark:text-content-muted-dark"
+            >
+              Where to start
+            </ThemedText>
+            <ThemedText className="text-base">
+              {weakest[0].name} ({weakest[0].score}) and {weakest[1].name} (
+              {weakest[1].score}) are your lowest scores.{" "}
+              <ThemedText className="font-gabarito-semi-bold text-base">
+                {recommended.name}
+              </ThemedText>{" "}
+              is the program built around them.
+            </ThemedText>
+          </Surface>
+        </FadeIn>
+      ) : null}
+
       {programsLoading ? (
         <FadeIn visible={visible}>
           <ActivityIndicator />
@@ -180,41 +240,51 @@ export function ResultsStepScreen({
           delay={Motion.stagger.base * (step.subtitle ? 4 : 3)}
         >
           <View className="gap-4">
-            {topPrograms.map(({ program, score, eligible }, index) => {
+            {topPrograms.map(({ program, eligible }, index) => {
               const programCard = step.programCards?.[index];
               const isBestMatch = index === 0 && eligible;
               return (
-                <View
-                  key={program._id}
-                  className="bg-canvas dark:bg-canvas-dark rounded-xl p-4 border border-stone-200 dark:border-stone-700"
-                >
-                  <View className="flex-row justify-between items-center mb-1">
-                    <ThemedText type="default">{program.name}</ThemedText>
-                    {isBestMatch ? (
-                      <ThemedText type="small" className="opacity-60">
-                        Best match
-                      </ThemedText>
-                    ) : !eligible ? (
-                      <ThemedText type="small" className="opacity-40">
-                        Alternative
-                      </ThemedText>
-                    ) : null}
-                  </View>
-                  <ThemedText type="small" className="opacity-60">
-                    {program.primaryDimension} · {program.supportingDimension}
+                <Surface key={program._id} emphasized={isBestMatch}>
+                  <ThemedText
+                    type="eyebrow"
+                    className={
+                      isBestMatch
+                        ? "mb-2 text-primary dark:text-primary-dark"
+                        : "mb-2 text-content-muted dark:text-content-muted-dark"
+                    }
+                  >
+                    {isBestMatch ? "Best match" : "Alternative"}
                   </ThemedText>
-                  <ThemedText type="small" className="opacity-40 mb-2">
+                  <ThemedText className="text-xl font-gabarito-bold leading-7">
+                    {program.name}
+                  </ThemedText>
+                  <ThemedText
+                    type="small"
+                    className="mt-1 text-content-muted dark:text-content-muted-dark"
+                  >
+                    {matchReason(program, dimensions, weakest)}
+                  </ThemedText>
+                  <ThemedText
+                    type="small"
+                    className="mt-3 mb-4 text-content-muted dark:text-content-muted-dark"
+                  >
                     {program.weeks.length}{" "}
-                    {program.weeks.length === 1 ? "week" : "weeks"}
+                    {program.weeks.length === 1 ? "week" : "weeks"} ·{" "}
+                    {program.weeks.reduce(
+                      (n, w) => n + (w.actions?.length ?? 0),
+                      0,
+                    )}{" "}
+                    daily actions
                   </ThemedText>
                   <Button
-                    variant="text"
-                    intent="neutral"
+                    variant={isBestMatch ? "filled" : "outline"}
+                    intent={isBestMatch ? "primary" : "neutral"}
                     onPress={() => handleSelectProgram(program)}
                   >
-                    {programCard?.ctaLabel ?? "Start this program"}
+                    {programCard?.ctaLabel ??
+                      (isBestMatch ? "Choose this program" : "Preview")}
                   </Button>
-                </View>
+                </Surface>
               );
             })}
           </View>

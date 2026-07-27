@@ -1,4 +1,6 @@
-import { TextInput, useColorScheme } from "react-native";
+import { TextInput } from "react-native";
+import { TokenHex } from "@/constants/theme";
+import { useColorScheme } from "@/hooks/use-color-scheme";
 
 type Props = {
   value: number | undefined;
@@ -7,11 +9,12 @@ type Props = {
 
 export function NumberInput({ value, onChange }: Props) {
   const scheme = useColorScheme();
-  const placeholderColor = scheme === "dark" ? "#A1A1AA" : "#8E8E93";
+  const placeholderColor =
+    scheme === "dark" ? TokenHex.dark.contentMuted : TokenHex.light.contentMuted;
 
   return (
     <TextInput
-      className="bg-canvas dark:bg-canvas-dark text-content dark:text-content-dark border border-canvas-subtle dark:border-canvas-subtle-dark rounded-lg px-4 py-6"
+      className="bg-canvas dark:bg-canvas-dark text-content dark:text-content-dark border border-border dark:border-border-dark rounded-lg px-4 py-6"
       keyboardType="numeric"
       value={value !== undefined ? String(value) : ""}
       onChangeText={(text) => {

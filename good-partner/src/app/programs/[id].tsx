@@ -55,16 +55,8 @@ function WeekCard({ week }: { week: ProgramWeek }) {
         type="small"
         className="text-content-muted dark:text-content-muted-dark"
       >
-        {week.primaryFocus}
+        {week.outcome ?? week.primaryFocus}
       </ThemedText>
-      {week.supportingFocus && (
-        <ThemedText
-          type="small"
-          className="text-content-muted dark:text-content-muted-dark"
-        >
-          {week.supportingFocus}
-        </ThemedText>
-      )}
     </View>
   );
 }

@@ -131,8 +131,54 @@ begin
   get diagnostics n = row_count;
   assert n = 0, format('RLS: u2 updated %s of u1 events', n);
 
+  -- reflection: u2 cannot write onto u1's completions
+  update public.user_action_completions set reflection = 'easy';
+  get diagnostics n = row_count;
+  assert n = 0, format('RLS: u2 set reflection on %s of u1 rows', n);
+
   reset role;
   raise notice 'RLS assertions passed';
+end $$;
+
+-- 8. Reflection: owner may set it, and only it
+do $$
+declare
+  u1 uuid := (select p.id from public.profiles p join auth.users a on a.id = p.id where a.email = 'smoke1@test.local');
+  n  int;
+  v  text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+
+  update public.user_action_completions
+    set reflection = 'insightful'
+    where program_id = 1 and day_number = 3;
+  get diagnostics n = row_count;
+  assert n = 1, format('reflection: owner updated %s rows, expected 1', n);
+
+  select reflection into v from public.user_action_completions
+    where program_id = 1 and day_number = 3;
+  assert v = 'insightful', format('reflection: stored %s', v);
+
+  -- the check constraint rejects anything outside the three values
+  begin
+    update public.user_action_completions set reflection = 'brilliant'
+      where program_id = 1 and day_number = 3;
+    assert false, 'reflection: check constraint accepted an invalid value';
+  exception when check_violation then null;
+  end;
+
+  -- the freeze trigger keeps the completion itself immutable, so the
+  -- day-advance/event trigger can never be replayed by an update
+  begin
+    update public.user_action_completions set day_number = 99
+      where program_id = 1 and day_number = 3;
+    assert false, 'reflection: day_number was mutable';
+  exception when raise_exception then null;
+  end;
+
+  reset role;
+  raise notice 'reflection assertions passed';
 end $$;
 
 rollback;

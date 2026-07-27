@@ -73,10 +73,43 @@ export const program = defineType({
         {
           type: 'object',
           fields: [
-            defineField({name: 'weekNumber', title: 'Week Number', type: 'number'}),
-            defineField({name: 'theme', title: 'Theme', type: 'string'}),
-            defineField({name: 'primaryFocus', title: 'Primary Focus', type: 'string'}),
-            defineField({name: 'supportingFocus', title: 'Supporting Focus', type: 'string'}),
+            defineField({
+              name: 'weekNumber',
+              title: 'Week Number',
+              type: 'number',
+            }),
+            defineField({
+              name: 'theme',
+              title: 'Theme',
+              description: 'Short module title shown on the week card, e.g. "Taking the lead"',
+              type: 'string',
+            }),
+            defineField({
+              name: 'outcome',
+              title: 'Outcome',
+              description:
+                'One user-facing sentence under the title: what they will actually do this week',
+              type: 'text',
+              rows: 2,
+            }),
+            defineField({
+              name: 'focusDimension',
+              title: 'Focus Dimension',
+              description: 'Drives the icon on the week card',
+              type: 'string',
+              options: {list: DIMENSIONS.map((d) => ({title: d, value: d}))},
+            }),
+            defineField({
+              name: 'primaryFocus',
+              title: 'Primary Focus (internal)',
+              description: 'Editorial shorthand for picking actions — not shown in the app',
+              type: 'string',
+            }),
+            defineField({
+              name: 'supportingFocus',
+              title: 'Supporting Focus (internal)',
+              type: 'string',
+            }),
             defineField({
               name: 'intensityTarget',
               title: 'Intensity Target',

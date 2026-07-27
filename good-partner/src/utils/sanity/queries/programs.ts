@@ -10,6 +10,8 @@ export const programsQuery = /* groq */ `
     weeks[] {
       weekNumber,
       theme,
+      outcome,
+      focusDimension,
       primaryFocus,
       supportingFocus,
       intensityTarget,

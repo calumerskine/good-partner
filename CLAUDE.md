@@ -50,12 +50,16 @@ gp/                 # ← the git repo (branch: main)
 ## Not done / partial
 - [ ] **Rotate/revoke the leaked Sanity write token** in Sanity project settings (removed from source, but still live and still in local git history)
 - [ ] **Verify the Google iOS client ID** in `good-partner/app.json` — `iosUrlScheme` is `com.pearprogramming.wingmanapp`, which is a bundle-id shape rather than the `com.googleusercontent.apps.<id>` reversed client ID the plugin expects. iOS Google sign-in will fail on a scheme mismatch until corrected.
-- [ ] **Runtime-verify auth persistence** — sign in → kill the app → confirm still authed. The code is in place but this has not been exercised on a device.
+- [ ] **Remove `ensureDevSession()`** in `good-partner/src/utils/supabase/api/user-progress.ts` — it signs in as `test@goodpartner.local` / `password123` whenever there is no session. `__DEV__`-guarded so it never ships, but it makes the auth flow untestable in dev: you always land signed in. **Delete it before attempting the auth-persistence check below**, or that check is meaningless.
+- [ ] **Runtime-verify auth persistence** — sign in → kill the app → confirm still authed. The code is in place but this has not been exercised on a device. Blocked on the `ensureDevSession()` removal above.
 - [ ] Paywall / subscriptions — UI-only, no IAP; `subscription_status` never written
-- [ ] Complete Sanity content seed (actions incomplete — see `good-partner/data/missing_actions_details.csv`)
-- [ ] Programs tab/routes — screens exist but delisted from tabs; reinstate or remove
+- [ ] Complete Sanity content seed (actions incomplete — see `good-partner/data/missing_actions_details.csv`). **Only programs 1–2 are published**; `rankPrograms` therefore always picks from two. Programs 3–8 do not exist as Sanity docs.
+- [ ] Programs tab/routes — screens exist but delisted from tabs; reinstate or remove. ~290 lines in `app/programs/*` with full loading / error / not-found coverage that nothing can currently reach.
+- [ ] **Dead code:** `matchProgram` in `good-partner/src/utils/scoring/match-program.ts` (~75 lines) has zero callers — `rankPrograms` in the same file replaced it. Delete or reinstate.
 - [ ] Push notifications setup
 - [ ] EAS Build / release config
+
+**Known asymmetry (by design, flagged not fixed):** the `process_action_completion_events` trigger emits *only* `program_complete` on the final day — no `action_complete` for the last action, and no 4th `week_complete`. Every other day emits `action_complete` (plus `week_complete` on multiples of 5). If the last day should also celebrate the action, change the `if new.day_number >= v_total_days` branch in the migration.
 
 ---
 
@@ -71,6 +75,11 @@ gp/                 # ← the git repo (branch: main)
 - Typecheck: `npm run typecheck`  (or `npx tsc --noEmit`)
 
 Both are currently at **zero errors and zero warnings** — keep them there.
+
+**Checks** — there is no test framework and adding one is a deliberate non-goal. Two
+standalone checks cover the logic that has actually broken:
+- Day mapping (`compute-day`): `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/utils/program/compute-day.check.mjs` (from `good-partner/`)
+- DB loop + RLS: `psql "$(supabase status -o env | grep DB_URL | cut -d= -f2- | tr -d '"')" -v ON_ERROR_STOP=1 -f supabase/loop_smoke_test.sql` (from the repo root, local stack running). Wraps everything in a transaction and rolls back — it leaves no rows behind.
 
 **Supabase (from the repo root — local stack)**
 - Start / stop local: `supabase start` / `supabase stop`
@@ -129,12 +138,20 @@ Hook Sanity GROQ queries and Supabase mutations fully into the screens with real
 Loop-first pass (2026-07-27): P1–P2 content + ranking + completion gate + SQL/trigger loop verified.
 Programs 3–8 and the Programs tab decision remain deferred.
 
+Audit + smoke test (2026-07-27) — both halves of the loop verified end to end:
+- **DB** (`supabase/loop_smoke_test.sql`): signup trigger → enroll → 20 completions. Asserts profile auto-create, the one-active-program index, duplicate-day rejection, `current_day` advance, 19 `action_complete` + 3 `week_complete` + 1 `program_complete`, status flip to `completed`, and the post-completion no-op. RLS: a second user sees 0 rows on all four tables, cannot forge a completion, cannot acknowledge someone else's events.
+- **Content** (live Sanity): P1/P2 are both 4 weeks × 5 days = 20, every week-referenced action id resolves to a real doc after the `action-` strip, day-1 actions have title + description, and no `relationshipStateTag` still carries a legacy `healthy`/`tension`/`crisis` value. 140 action docs; `config`, `todayPage`, `profilePage`, `onboardingFlow` all published.
+
 - [ ] **Programs surface decision:** Reinstate the Programs `NativeTabs.Trigger` in `app-tabs.tsx`, or delete `app/programs/*` if intentionally cut. *(Deferred — tab stays delisted.)*
 - [x] **Seed Sanity content (P1–P2):** Live programs 1–2 have machine `eligibilityCriteria` (`thriving`/`drifting`/`strained`), full 4×5 week action lists, and referenced actions resolve after `action-` strip; P1–P2 action tags remapped off `healthy`/`tension`/`crisis`. Schema options constrained + deployed. Local `programs_1,2.ndjson` synced. *(Still open: programs 3–8, curiosity coverage, broader catalog cleanup / `missing_actions_details.csv`.)*
 - [x] **GROQ typing pass (loop surfaces):** Programs + actions queries/types match Today/results; `Program.eligibilityCriteria` typed as relationship-state union; `rankPrograms` prefers eligible programs by state.
 - [x] **End-to-end loop:** Verified against real Sanity P1–P2 IDs + local Supabase: enroll → day-1 completion → `action_complete`; day 5 → `week_complete`; day 20 → `program_complete` + status `completed`. Fresh-user profile scores + enrollment path exercised in SQL. *(Device UI walkthrough of Wizard → celebration overlay still worth a quick manual pass.)*
 - [x] **Harden completion gate:** `AppShell` sets local `onboardingDone` from Wizard `onComplete` so tabs appear without relying solely on profile refetch.
-- [ ] **State coverage:** Audit loading / empty / error states on every screen (Today, Programs, Profile, onboarding steps).
+- [x] **State coverage:** Audited Today, Profile, Programs, onboarding steps and the event overlay (2026-07-27). Fixed:
+      - **`event-queue-consumer.tsx` — the loop was broken on every 5th day.** It kept a `currentIndex` *and* filtered acknowledged events out of the list, so dismissing advanced both: with 2 events (days 5/10/15 enqueue `action_complete` + `week_complete`) the index went 0→1 while the list shrank 2→1, hit `currentIndex >= events.length`, and rendered `null` inside Today's opaque `absolute inset-0` overlay — blank screen, no exit, `onComplete` never fired. The cursor is gone; the head of the filtered list is always next. An empty queue now calls `onComplete` instead of rendering nothing into that overlay, and a fetch error gets a way out.
+      - **Today:** removed two stray `console.log`s; `Day {dayInWeek} of {totalActions}` printed "Day 1 of 20" on day 6 (added `dayNumber` to `CurrentDayInfo`); a failed progress/programs fetch showed "No active program — complete onboarding", pushing users back through the wizard on a network blip — now a distinct error + retry.
+      - **Profile:** the error path was a bare `<ThemedText>` with no `Screen` wrapper (rendered under the status bar); no loading state for config/scores; null `dimension_scores` collapsed the spider graph to a dot with no explanation.
+      Left alone: onboarding steps already cover loading/error via `ScreenShell`; the paywall's silent-empty-on-RevenueCat-failure is the documented degraded path.
 - [x] **Profile validation:** Profile reads `profiles.dimension_scores` into `SpiderGraph`; seed + fresh-user rows carry real score maps for that path.
 
 ## Phase 3 — Polish & Deployment

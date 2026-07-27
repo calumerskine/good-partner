@@ -4,12 +4,17 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/themed-text";
+import { TokenHex } from "@/constants/theme";
+import { useColorScheme } from "@/hooks/use-color-scheme";
 
 export function Collapsible({
   children,
   title,
 }: PropsWithChildren & { title: string }) {
   const [isOpen, setIsOpen] = useState(false);
+  const scheme = useColorScheme();
+  const chevronColor =
+    scheme === "dark" ? TokenHex.dark.contentMuted : TokenHex.light.contentMuted;
 
   return (
     <View>
@@ -21,7 +26,7 @@ export function Collapsible({
         onPress={() => setIsOpen((value) => !value)}
       >
         <View
-          className="bg-canvas-subtle dark:bg-canvas-subtle-dark rounded-lg p-4"
+          className="bg-canvas-subtle dark:bg-canvas-subtle-dark border border-border dark:border-border-dark rounded-lg"
           style={styles.button}
         >
           <SymbolView
@@ -32,17 +37,19 @@ export function Collapsible({
             }}
             size={14}
             weight="bold"
-            tintColor="var(--color-content-dark)"
+            tintColor={chevronColor}
             style={{ transform: [{ rotate: isOpen ? "-90deg" : "90deg" }] }}
           />
         </View>
 
-        <ThemedText>{title}</ThemedText>
+        <ThemedText className="text-content-muted dark:text-content-muted-dark">
+          {title}
+        </ThemedText>
       </Pressable>
       {isOpen && (
         <Animated.View entering={FadeIn.duration(200)}>
           <View
-            className="bg-canvas-subtle dark:bg-canvas-subtle-dark rounded-lg p-4"
+            className="bg-canvas-subtle dark:bg-canvas-subtle-dark border border-border dark:border-border-dark rounded-2xl"
             style={styles.content}
           >
             {children}

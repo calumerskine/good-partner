@@ -3,6 +3,9 @@ export const profilePageQuery = /* groq */ `
     _id,
     title,
     subtitle,
+    chartTitle,
+    strengthLabel,
+    focusLabel,
   }
 `;
 
@@ -12,5 +15,8 @@ export const todayPageQuery = /* groq */ `
     title,
     subtitle,
     actionTitle,
+    completeCta,
+    reflectionPrompt,
+    reflectionOptions[] { value, label },
   }
 `;

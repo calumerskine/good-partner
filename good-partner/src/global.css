@@ -13,21 +13,39 @@
   --font-gabarito-black:      "Gabarito-Black";
   --font-space-mono:          "SpaceMono-Regular";
 
-  --color-canvas:        #FFFFFF;
-  --color-canvas-subtle: #F6F6F6;
-  --color-content:       #1C1C1E;
-  --color-content-muted: #8E8E93;
-  --color-primary:       oklch(27.9% 0.041 260.031);
+  /* Clean warm editorial: off-white page, pure white cards above it.
+     Everything neutral is stone — one warm family, no cool greys mixed in. */
+  --color-canvas:        #FBFBF9;
+  --color-canvas-subtle: #F5F5F4; /* stone-100 */
+  --color-surface:       #FFFFFF;
+  --color-content:       #1C1917; /* stone-900 */
+  /* stone-600 — 7.0:1 on canvas, WCAG AAA for body text. */
+  --color-content-muted: #57534E;
+  /* Neutral, not navy. A cool primary on a warm canvas is the clash. */
+  --color-primary:       #1C1917;
+  --color-border:        #E7E5E4; /* stone-200 */
+  --color-track:         #E7E5E4;
+  /* The single accent. Badges and checkmarks only — never a card fill. */
+  --color-success:       #047857; /* emerald-700 */
+  --color-success-soft:  #ECFDF5; /* emerald-50 */
 
-  --color-canvas-dark:        #121212; 
-  --color-canvas-subtle-dark: #1E1E1E; 
-  --color-content-dark:       #F5F5F7; 
-  --color-content-muted-dark: #A1A1AA; 
-  --color-primary-dark:       oklch(55.4% 0.046 257.417);
+  --color-canvas-dark:        #161514;
+  --color-canvas-subtle-dark: #211F1D;
+  --color-surface-dark:       #1C1A18;
+  --color-content-dark:       #F5F3F0;
+  --color-content-muted-dark: #A8A29E;
+  /* Inverted in dark: a light button reads as the primary action. */
+  --color-primary-dark:       #E7E5E4;
+  --color-border-dark:        #332F2B;
+  --color-track-dark:         #332F2B;
+  --color-success-dark:       #34D399; /* emerald-400 */
+  --color-success-soft-dark:  #0C2A20;
 
   --color-button-primary-fill:    var(--color-primary);
   --color-button-primary-fill-dark: var(--color-primary-dark);
-  --color-button-primary-text:    var(--color-content-dark);
+  /* Tracks the fill: dark button/light label, then light button/dark label. */
+  --color-button-primary-text:      var(--color-content-dark);
+  --color-button-primary-text-dark: var(--color-content);
 
   --color-button-destructive-fill: #EF4444;
   --color-button-destructive-text: #FFFFFF;

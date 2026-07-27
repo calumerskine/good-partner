@@ -3,6 +3,8 @@ export type Action = {
   actionId: string;
   title: string;
   description: string;
+  /** Absent on older action docs — the Today card hides the time tag then. */
+  estimatedMinutes?: number;
   rationale: string;
   sources: string;
   primaryDimensionTag: string;

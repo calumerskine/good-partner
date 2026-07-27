@@ -1,5 +1,7 @@
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { cn } from "@/utils/cn";
+import { TokenHex } from "@/constants/theme";
+import { useColorScheme } from "@/hooks/use-color-scheme";
 import { ThemedText } from "../themed-text";
 
 type ButtonProps = {
@@ -53,13 +55,13 @@ const logoContainerStyles: Record<string, Record<string, string>> = {
   },
   google: {
     outline:
-      "bg-transparent border border-stone-300 dark:border-stone-600 active:bg-stone-100 dark:active:bg-stone-800",
+      "bg-transparent border border-border dark:border-border-dark active:bg-canvas-subtle dark:active:bg-canvas-subtle-dark",
   },
 };
 
 const textStyles: Record<string, Record<string, string>> = {
   primary: {
-    filled: "text-button-primary-text",
+    filled: "text-button-primary-text dark:text-button-primary-text-dark",
     outline:
       "text-button-primary-fill dark:text-button-primary-fill-dark",
     text: "text-button-primary-fill dark:text-button-primary-fill-dark",
@@ -88,9 +90,9 @@ const logoTextStyles: Record<string, Record<string, string>> = {
 };
 
 const loaderColors: Record<string, Record<string, string>> = {
-  primary: { filled: "#FFFFFF", outline: "#8E8E93", text: "#8E8E93" },
+  primary: { filled: "", outline: "#57534E", text: "#57534E" },
   destructive: { filled: "#FFFFFF", outline: "#EF4444", text: "#EF4444" },
-  neutral: { filled: "#1C1C1E", outline: "#8E8E93", text: "#8E8E93" },
+  neutral: { filled: "#1C1917", outline: "#57534E", text: "#57534E" },
 };
 
 export function Button({
@@ -105,6 +107,7 @@ export function Button({
   icon,
   iconPosition = "left",
 }: ButtonProps) {
+  const scheme = useColorScheme();
   const isDisabled = disabled || loading;
   const hasLogo = !!logo;
 
@@ -117,9 +120,14 @@ export function Button({
       "text-content dark:text-content-dark"
     : textStyles[intent][variant];
 
+  // The primary fill inverts between schemes, so its spinner has to follow —
+  // a white spinner on the light dark-mode button is invisible.
   const loaderColor = hasLogo
     ? "#FFFFFF"
-    : loaderColors[intent][variant];
+    : loaderColors[intent][variant] ||
+      (scheme === "dark"
+        ? TokenHex.dark.buttonPrimaryText
+        : TokenHex.light.buttonPrimaryText);
 
   return (
     <Pressable

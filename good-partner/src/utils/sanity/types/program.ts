@@ -1,13 +1,26 @@
+export type RelationshipState = "thriving" | "drifting" | "strained";
+
+export type Dimension =
+  | "presence"
+  | "expression"
+  | "initiative"
+  | "resilience"
+  | "curiosity"
+  | "reliability";
+
 export type ProgramWeek = {
   weekNumber: number;
+  /** Short module title, e.g. "Taking the lead". */
   theme: string;
+  /** One user-facing sentence: what they actually do this week. */
+  outcome?: string;
+  /** Drives the week card icon; falls back to the program's primary dimension. */
+  focusDimension?: Dimension;
   primaryFocus: string;
   supportingFocus?: string;
   intensityTarget?: "easy" | "moderate" | "vulnerable";
   actions?: string[];
 };
-
-export type RelationshipState = "thriving" | "drifting" | "strained";
 
 export type Program = {
   _id: string;

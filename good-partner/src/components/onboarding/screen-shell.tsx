@@ -57,8 +57,8 @@ export function ScreenShell({
     <View
       className={`flex flex-col justify-between gap-3${background ? "" : " bg-canvas dark:bg-canvas-dark"}`}
       style={{
-        paddingLeft: insets.left + 16,
-        paddingRight: insets.right + 16,
+        paddingLeft: insets.left + 24,
+        paddingRight: insets.right + 24,
         paddingBottom: bottomPad,
       }}
     >
@@ -76,8 +76,8 @@ export function ScreenShell({
       <Screen
         scroll
         style={background ? { backgroundColor: "transparent" } : undefined}
-        padding={{ top: 32, x: 16 }}
-        contentContainerStyle={{ padding: 16, gap: 24 }}
+        padding={{ top: 32, x: 24 }}
+        contentContainerStyle={{ gap: 24 }}
         edges={["top", "left", "right"]}
       >
         {children}
