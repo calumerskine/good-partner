@@ -9,15 +9,24 @@ Completions drive a Postgres-backed event queue that triggers celebration screen
 - **Database/Auth:** Supabase (Postgres + RLS + triggers) — `supabase/`
 - **CMS:** Sanity Studio v5 — `studio-gp/`
 
-**Workspace layout** (the `gp/` root is *not* a git repo; `good-partner/` and `studio-gp/`
-are each their own repo):
+**Workspace layout** — a **single git repo rooted at `gp/`** (branch `main`). Consolidated on
+2026-07-27 from two separate repos (`good-partner`, `studio-gp`) plus previously unversioned
+root content (`supabase/`, `docs/`, this file). Each package's full history was rewritten
+under its subdirectory, so `git log`/`git blame` work across the whole timeline rather than
+stopping at the merge. There is no workspace tooling: each package keeps its own
+`package.json` and is installed and run independently.
 
 ```
-gp/
-├── good-partner/   # Expo client (own git)
-├── studio-gp/      # Sanity Studio (own git)
-└── supabase/       # Local Supabase config + migrations + seed
+gp/                 # ← the git repo (branch: main)
+├── good-partner/   # Expo client        (own package.json, own .gitignore)
+├── studio-gp/      # Sanity Studio      (own package.json, own .gitignore)
+├── supabase/       # Local Supabase config + migrations + seed
+└── docs/           # Workspace-level plans & specs
 ```
+
+> Consolidation rewrote every commit SHA, so any SHA noted before 2026-07-27 is stale.
+> Pre-merge archives of both original `.git` directories live in `.backup-pre-monorepo/`
+> (gitignored) — safe to delete once you're happy with the result.
 
 **Data-layer split:**
 - **Sanity** = content (programs, actions, onboarding flow, app config, pages) — read-only from the app.
@@ -40,6 +49,8 @@ gp/
 
 ## Not done / partial
 - [ ] **Rotate/revoke the leaked Sanity write token** in Sanity project settings (removed from source, but still live and still in local git history)
+- [ ] **Verify the Google iOS client ID** in `good-partner/app.json` — `iosUrlScheme` is `com.pearprogramming.wingmanapp`, which is a bundle-id shape rather than the `com.googleusercontent.apps.<id>` reversed client ID the plugin expects. iOS Google sign-in will fail on a scheme mismatch until corrected.
+- [ ] **Runtime-verify auth persistence** — sign in → kill the app → confirm still authed. The code is in place but this has not been exercised on a device.
 - [ ] Paywall / subscriptions — UI-only, no IAP; `subscription_status` never written
 - [ ] Complete Sanity content seed (actions incomplete — see `good-partner/data/missing_actions_details.csv`)
 - [ ] Programs tab/routes — screens exist but delisted from tabs; reinstate or remove
@@ -50,19 +61,22 @@ gp/
 
 # Commands
 
-> Run app commands from `good-partner/`, Studio commands from `studio-gp/`, DB commands from repo root.
+> One repo, but **no workspace tooling** — `cd` into the package first. App commands from
+> `good-partner/`, Studio commands from `studio-gp/`, Supabase commands from the repo root.
 
 **App (`good-partner/`)**
 - Dev server: `npx expo start`  (or `bun start`)
 - iOS / Android native run: `npx expo run:ios` / `npx expo run:android`
-- Lint: `npx expo lint`
-- Typecheck: `npx tsc --noEmit`  *(no `typecheck` npm script yet — add one)*
+- Lint: `npm run lint`  (or `npx expo lint`)
+- Typecheck: `npm run typecheck`  (or `npx tsc --noEmit`)
 
-**Supabase (from `supabase/` parent — local stack)**
+Both are currently at **zero errors and zero warnings** — keep them there.
+
+**Supabase (from the repo root — local stack)**
 - Start / stop local: `supabase start` / `supabase stop`
 - Apply migrations to a clean local DB: `supabase db reset`
-- Regenerate DB types (currently **hand-maintained** — see Code Style):
-  `npx supabase gen types typescript --local > good-partner/src/utils/supabase/types/database.ts`
+- Generate DB types for comparison (do **not** pipe straight over `database.ts` — see Code Style):
+  `npx supabase gen types typescript --local > /tmp/database.generated.ts`
 
 **Sanity Studio (`studio-gp/`)**
 - Dev: `bun dev`  (or `npx sanity dev`)
@@ -77,10 +91,12 @@ gp/
 - **Path aliases:** `@/*` → `good-partner/src/*`, `@/assets/*` → `good-partner/assets/*`. Use them; no deep relative imports.
 - **File naming:** kebab-case (`use-user-progress.ts`, `account-creation-step.tsx`).
 - **Styling:** NativeWind (Tailwind classes via `className`). Use the existing semantic theme tokens with dark variants — e.g. `bg-canvas dark:bg-canvas-dark`, `text-content-muted dark:text-content-muted-dark`. Reach for raw `StyleSheet`/inline styles only where NativeWind can't (Skia, Reanimated worklets).
-- **Data fetching:** through **react-query v3** hooks in `good-partner/src/hooks/` — do not call clients directly from screens.
+- **Data fetching:** through **react-query v3** hooks in `good-partner/src/hooks/` — do not call clients directly from screens. *(Migration to `@tanstack/react-query` is decided and queued — see `good-partner/docs/decisions/0001-react-query-v3-vs-tanstack.md`.)*
+- **React rules are enforced by lint** (React Compiler is on). Two patterns to respect: call every hook **before** any early return — several onboarding steps previously crashed because of this — and never resolve a component into a render-scoped variable; render through `StepScreen`/`EventScreen` instead.
 - **Sanity access:** import the client from `@/utils/sanity/client.ts`. GROQ queries live in `@/utils/sanity/queries/*`, fetch wrappers in `@/utils/sanity/api/*`, and types in `@/utils/sanity/types/*`. Never ship a Sanity *write* (`sk…`) token in the client — read-only/public token only.
-- **Supabase access:** import from `@/utils/supabase/client.ts`. The `Database` type in `@/utils/supabase/types/database.ts` is currently **hand-written**; when the schema changes, update it (ideally regenerate via the command above) so it stays in sync with `supabase/migrations/`.
-- **No committed secrets.** Keys come from `EXPO_PUBLIC_*` env vars / EAS secrets, not source.
+- **Supabase access:** import from `@/utils/supabase/client.ts`. The `Database` type in `@/utils/supabase/types/database.ts` is **hand-written on purpose** — generation widens check-constrained columns to `string` and `dimension_scores` to `Json`, losing unions the app depends on. When the schema changes, generate to a temp file and **diff**, then hand-apply.
+- **Relationship-state vocabulary is `thriving` / `drifting` / `strained`** everywhere — Supabase check constraint, Sanity `action.relationshipStateTag` (plus `all`), and `program.eligibilityCriteria`. Do not reintroduce `healthy/tension/crisis`.
+- **No committed secrets.** Keys come from `EXPO_PUBLIC_*` env vars / EAS secrets, not source. The app expects `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_SANITY_PROJECT_ID`, `EXPO_PUBLIC_SANITY_DATASET`, `EXPO_PUBLIC_SANITY_API_VERSION`, and optionally `EXPO_PUBLIC_SANITY_TOKEN` (read-only; omit for a public dataset).
 
 ---
 
@@ -88,16 +104,20 @@ gp/
 
 Sequential milestones to get to a shippable build. Check items off as completed.
 
-## Phase 1 — Foundation Fixes
-Broken dependencies, security, outdated config, type errors. **Nothing else should proceed until this phase is green.**
+## Phase 1 — Foundation Fixes ✅ complete (2026-07-27)
+Broken dependencies, security, outdated config, type errors.
+
+Typecheck and lint both exit 0. Two items carry over into "Not done / partial" above because
+they need action outside the codebase: **rotating the Sanity token** and **verifying the
+Google iOS client ID**.
 
 - [x] **SECURITY:** Token removed from `good-partner/src/utils/sanity/client.ts`; client now reads `EXPO_PUBLIC_SANITY_*` env vars and uses `useCdn` with `perspective: 'published'`.
-      **⚠️ STILL REQUIRED: rotate/revoke the old `sk…` token in Sanity project settings.** It remains in local git history (commit `fa62dfa`); history scrub was consciously declined — the repo has no remotes, so revoking makes the copy inert.
+      **⚠️ STILL REQUIRED: rotate/revoke the old `sk…` token in Sanity project settings.** It remains in local git history (introduced in `bee46bd`, removed in `49e0e84`); a history scrub was consciously declined — the repo has no remote, so revoking makes the copy inert.
 - [x] **Auth persistence:** Supabase client configured with AsyncStorage (`persistSession`, `autoRefreshToken`, `detectSessionInUrl` web-only) plus an `AppState` listener driving `startAutoRefresh`/`stopAutoRefresh`. *Not yet runtime-verified (sign-in → kill app → still authed).*
 - [x] **Typecheck clean:** `"typecheck": "tsc --noEmit"` added; `npx tsc --noEmit` exits 0.
 - [x] **Lint clean:** `npx expo lint` exits 0 (was 63 problems). Dev-only `console.log`s removed.
 - [x] **Config placeholders:** `iosUrlScheme` set in `good-partner/app.json`. **⚠️ Verify the value** — it is currently `com.pearprogramming.wingmanapp`, which is a bundle-id shape, not the `com.googleusercontent.apps.<id>` reversed client ID this plugin expects.
-- [x] **Studio schema:** `scoreBands` committed (branch `chore/score-bands-schema`) and deployed via `npx sanity schema deploy`.
+- [x] **Studio schema:** `scoreBands` added to `appConfig` dimensions and deployed via `npx sanity schema deploy`.
 - [x] **Taxonomy fix:** Standardised on Supabase's `thriving/drifting/strained`. Sanity `action.relationshipStateTag` options and the app's `Action` type updated; all 104 existing actions are tagged `all`, so no content migration was needed.
 - [x] **DB types sync:** Verified against `supabase gen types typescript --local` (run against the live local stack) and the migration — all 4 tables, columns, nullability and optionality match. `database.ts` stays hand-written deliberately: generation widens check-constrained columns to `string` and `dimension_scores` to `Json`, losing the unions the app relies on. Added the FK `Relationships` metadata that was missing.
 - [x] **Orphan cleanup:** All listed experiments and `data/programs_full(old).ndjson` deleted; nothing referenced them.
