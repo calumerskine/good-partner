@@ -1,0 +1,26 @@
+# Workspace-level ignores. Each package keeps its own .gitignore for
+# package-specific artefacts (node_modules, native folders, build output).
+
+# Pre-monorepo safety archive of the original per-package .git directories
+.backup-pre-monorepo/
+
+# macOS
+.DS_Store
+
+# Editors
+*.swp
+
+# Logs
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# Local env files (never commit secrets)
+.env
+.env.*.local
+.env.local
+
+# Supabase local runtime
+supabase/.branches/
+supabase/.temp/

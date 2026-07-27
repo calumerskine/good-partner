@@ -1,0 +1,127 @@
+# Project Overview
+
+**good-partner** — a relationship self-improvement app. Users take an onboarding quiz, get
+scored across 6 dimensions (presence, expression, initiative, resilience, curiosity,
+reliability), are matched to a multi-week **Program**, and each day complete one **Action**.
+Completions drive a Postgres-backed event queue that triggers celebration screens.
+
+- **App:** React Native (Expo SDK ~56, RN 0.85, React 19) — `good-partner/`
+- **Database/Auth:** Supabase (Postgres + RLS + triggers) — `supabase/`
+- **CMS:** Sanity Studio v5 — `studio-gp/`
+
+**Workspace layout** (the `gp/` root is *not* a git repo; `good-partner/` and `studio-gp/`
+are each their own repo):
+
+```
+gp/
+├── good-partner/   # Expo client (own git)
+├── studio-gp/      # Sanity Studio (own git)
+└── supabase/       # Local Supabase config + migrations + seed
+```
+
+**Data-layer split:**
+- **Sanity** = content (programs, actions, onboarding flow, app config, pages) — read-only from the app.
+- **Supabase** = user state (`profiles`, `user_programs`, `user_action_completions`, `user_event_queue`) with RLS on every table + triggers that auto-advance the day and enqueue events.
+- **SQLite** (`expo-sqlite`) = local persistence of in-progress onboarding answers (resume support).
+
+---
+
+# Current Status & Progress
+
+## Implemented
+- [x] Expo Router file-based navigation + provider stack (SQLite / react-query / Auth)
+- [x] Supabase Auth (Apple / Google / Email) + `handle_new_user` profile auto-create trigger
+- [x] Onboarding wizard — Sanity-driven polymorphic steps, SQLite resume, scoring, spider graph
+- [x] Program matching / ranking from quiz dimension scores
+- [x] Today screen daily-action loop with optimistic "mark complete" mutation
+- [x] Supabase schema: profiles, user_programs, completions, event_queue + RLS + day-advance/event triggers
+- [x] Event queue consumer + per-event celebration screens
+- [x] Profile screen (dimension spider graph)
+
+## Not done / partial
+- [ ] **Rotate/revoke the leaked Sanity write token** in Sanity project settings (removed from source, but still live and still in local git history)
+- [ ] Paywall / subscriptions — UI-only, no IAP; `subscription_status` never written
+- [ ] Complete Sanity content seed (actions incomplete — see `good-partner/data/missing_actions_details.csv`)
+- [ ] Programs tab/routes — screens exist but delisted from tabs; reinstate or remove
+- [ ] Push notifications setup
+- [ ] EAS Build / release config
+
+---
+
+# Commands
+
+> Run app commands from `good-partner/`, Studio commands from `studio-gp/`, DB commands from repo root.
+
+**App (`good-partner/`)**
+- Dev server: `npx expo start`  (or `bun start`)
+- iOS / Android native run: `npx expo run:ios` / `npx expo run:android`
+- Lint: `npx expo lint`
+- Typecheck: `npx tsc --noEmit`  *(no `typecheck` npm script yet — add one)*
+
+**Supabase (from `supabase/` parent — local stack)**
+- Start / stop local: `supabase start` / `supabase stop`
+- Apply migrations to a clean local DB: `supabase db reset`
+- Regenerate DB types (currently **hand-maintained** — see Code Style):
+  `npx supabase gen types typescript --local > good-partner/src/utils/supabase/types/database.ts`
+
+**Sanity Studio (`studio-gp/`)**
+- Dev: `bun dev`  (or `npx sanity dev`)
+- Deploy schema: `npx sanity schema deploy`
+- Deploy studio: `npx sanity deploy`
+
+---
+
+# Code Style Guidelines
+
+- **TypeScript strict mode** (already enabled in `good-partner/tsconfig.json`). Keep it green.
+- **Path aliases:** `@/*` → `good-partner/src/*`, `@/assets/*` → `good-partner/assets/*`. Use them; no deep relative imports.
+- **File naming:** kebab-case (`use-user-progress.ts`, `account-creation-step.tsx`).
+- **Styling:** NativeWind (Tailwind classes via `className`). Use the existing semantic theme tokens with dark variants — e.g. `bg-canvas dark:bg-canvas-dark`, `text-content-muted dark:text-content-muted-dark`. Reach for raw `StyleSheet`/inline styles only where NativeWind can't (Skia, Reanimated worklets).
+- **Data fetching:** through **react-query v3** hooks in `good-partner/src/hooks/` — do not call clients directly from screens.
+- **Sanity access:** import the client from `@/utils/sanity/client.ts`. GROQ queries live in `@/utils/sanity/queries/*`, fetch wrappers in `@/utils/sanity/api/*`, and types in `@/utils/sanity/types/*`. Never ship a Sanity *write* (`sk…`) token in the client — read-only/public token only.
+- **Supabase access:** import from `@/utils/supabase/client.ts`. The `Database` type in `@/utils/supabase/types/database.ts` is currently **hand-written**; when the schema changes, update it (ideally regenerate via the command above) so it stays in sync with `supabase/migrations/`.
+- **No committed secrets.** Keys come from `EXPO_PUBLIC_*` env vars / EAS secrets, not source.
+
+---
+
+# Finish Line Plan
+
+Sequential milestones to get to a shippable build. Check items off as completed.
+
+## Phase 1 — Foundation Fixes
+Broken dependencies, security, outdated config, type errors. **Nothing else should proceed until this phase is green.**
+
+- [x] **SECURITY:** Token removed from `good-partner/src/utils/sanity/client.ts`; client now reads `EXPO_PUBLIC_SANITY_*` env vars and uses `useCdn` with `perspective: 'published'`.
+      **⚠️ STILL REQUIRED: rotate/revoke the old `sk…` token in Sanity project settings.** It remains in local git history (commit `fa62dfa`); history scrub was consciously declined — the repo has no remotes, so revoking makes the copy inert.
+- [x] **Auth persistence:** Supabase client configured with AsyncStorage (`persistSession`, `autoRefreshToken`, `detectSessionInUrl` web-only) plus an `AppState` listener driving `startAutoRefresh`/`stopAutoRefresh`. *Not yet runtime-verified (sign-in → kill app → still authed).*
+- [x] **Typecheck clean:** `"typecheck": "tsc --noEmit"` added; `npx tsc --noEmit` exits 0.
+- [x] **Lint clean:** `npx expo lint` exits 0 (was 63 problems). Dev-only `console.log`s removed.
+- [x] **Config placeholders:** `iosUrlScheme` set in `good-partner/app.json`. **⚠️ Verify the value** — it is currently `com.pearprogramming.wingmanapp`, which is a bundle-id shape, not the `com.googleusercontent.apps.<id>` reversed client ID this plugin expects.
+- [x] **Studio schema:** `scoreBands` committed (branch `chore/score-bands-schema`) and deployed via `npx sanity schema deploy`.
+- [x] **Taxonomy fix:** Standardised on Supabase's `thriving/drifting/strained`. Sanity `action.relationshipStateTag` options and the app's `Action` type updated; all 104 existing actions are tagged `all`, so no content migration was needed.
+- [x] **DB types sync:** Verified against `supabase gen types typescript --local` (run against the live local stack) and the migration — all 4 tables, columns, nullability and optionality match. `database.ts` stays hand-written deliberately: generation widens check-constrained columns to `string` and `dimension_scores` to `Json`, losing the unions the app relies on. Added the FK `Relationships` metadata that was missing.
+- [x] **Orphan cleanup:** All listed experiments and `data/programs_full(old).ndjson` deleted; nothing referenced them.
+- [x] **Tech-debt note:** Decided — migrate to `@tanstack/react-query` right after Phase 1. Rationale + migration checklist in `good-partner/docs/decisions/0001-react-query-v3-vs-tanstack.md`.
+
+## Phase 2 — Core Data Flows
+Hook Sanity GROQ queries and Supabase mutations fully into the screens with real content.
+
+- [ ] **Programs surface decision:** Reinstate the Programs `NativeTabs.Trigger` in `app-tabs.tsx`, or delete `app/programs/*` if intentionally cut.
+- [ ] **Seed Sanity content:** Author/import all Actions (resolve `data/missing_actions_details.csv`), Programs, and weekly Action ID lists so no program has empty weeks.
+- [ ] **GROQ typing pass:** Confirm each query (programs, actions, pages, app-config, onboarding) is typed end-to-end and returns the shape the screens expect.
+- [ ] **End-to-end loop:** Verify quiz → scoring → `enrollInProgram` → Today action → `user_action_completions` insert → trigger advances day + enqueues events → `EventQueueConsumer` renders — against real seeded content.
+- [ ] **Harden completion gate:** Replace the no-op `Wizard onComplete={() => {}}` with an explicit transition rather than relying on profile refetch side-effects.
+- [ ] **State coverage:** Audit loading / empty / error states on every screen (Today, Programs, Profile, onboarding steps).
+- [ ] **Profile validation:** Confirm the spider graph renders real `dimension_scores` for a fully-onboarded user.
+
+## Phase 3 — Polish & Deployment
+Build config, environment, and store readiness.
+
+- [ ] **Env management:** Move all keys to EAS secrets / `expo-constants`; confirm no secret is bundled. Document required `EXPO_PUBLIC_*` vars.
+- [ ] **Paywall:** Integrate IAP (RevenueCat or `expo-in-app-purchases`) and wire purchase → `profiles.subscription_status` / `subscription_expires_at`. Gate premium programs.
+- [ ] **Push notifications:** Add `expo-notifications`, request permissions, store device tokens, and trigger daily-action reminders.
+- [ ] **EAS Build:** Create `eas.json` with `development` / `preview` / `production` profiles; produce a first internal build.
+- [ ] **Assets/identity:** Finalize app icon, splash, adaptive icons, bundle IDs (`com.goodpartner.app`).
+- [ ] **Supabase prod:** Create the production project, push migrations, re-review RLS, seed content-independent config.
+- [ ] **Sanity prod:** Confirm production dataset, CORS origins, and deploy the Studio.
+- [ ] **Store submission:** TestFlight + Play internal testing; store metadata, privacy labels, screenshots.
