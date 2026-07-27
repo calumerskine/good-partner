@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import Purchases from 'react-native-purchases'
 import { supabase } from '@/utils/supabase/client'
 
 type AuthProfile = {
@@ -36,6 +37,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // redundant fetches when the user is already loaded.
         if (nextUserId && nextUserId !== currentUserId) {
           currentUserId = nextUserId
+          // Keep RevenueCat's app user ID aligned with Supabase's, so entitlements
+          // follow the account rather than the device. No-ops when unconfigured.
+          Purchases.logIn(nextUserId).catch(() => {})
           try {
             const p = await fetchProfile(nextUserId)
             setProfile(p)
@@ -45,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else if (!nextUserId) {
           currentUserId = null
           setProfile(null)
+          Purchases.logOut().catch(() => {})
         }
 
         setIsLoading(false)

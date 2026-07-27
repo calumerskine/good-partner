@@ -1,16 +1,29 @@
 import { useCallback, useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import type { PurchasesPackage } from 'react-native-purchases'
 import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { Link } from '@/components/ui/link'
 import { ThemedText } from '@/components/themed-text'
 import { Motion } from '@/constants/motion'
+import { useOfferings, usePurchase, useRestorePurchases } from '@/hooks/use-subscription'
+import { cn } from '@/utils/cn'
 import type { StepScreenProps } from '../step-types'
 
 export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
   const [visible, setVisible] = useState(true)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
-  const handleNext = useCallback(() => {
+  const { data: packages = [], isLoading } = useOfferings()
+  const purchase = usePurchase()
+  const restore = useRestorePurchases()
+
+  // Defaults to the first package until the user picks one.
+  const selected: PurchasesPackage | undefined =
+    packages.find((p: PurchasesPackage) => p.identifier === selectedId) ?? packages[0]
+
+  const advance = useCallback(() => {
     setVisible(false)
     setTimeout(onNext, Motion.duration.base)
   }, [onNext])
@@ -21,13 +34,48 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
     setTimeout(onBack, Motion.duration.base)
   }, [onBack])
 
+  const handlePurchase = useCallback(() => {
+    // No offerings (or RevenueCat unconfigured) — don't trap the user in onboarding.
+    if (!selected) {
+      advance()
+      return
+    }
+    setError(null)
+    purchase.mutate(selected, {
+      onSuccess: advance,
+      onError: (e: any) => {
+        if (e?.userCancelled) return
+        setError(e?.message ?? 'Purchase failed. Please try again.')
+      },
+    })
+  }, [selected, purchase, advance])
+
+  const handleRestore = useCallback(() => {
+    setError(null)
+    restore.mutate(undefined, {
+      onSuccess: (wasPremium) => {
+        if (wasPremium) advance()
+        else setError('No previous purchase found.')
+      },
+      onError: (e: any) => setError(e?.message ?? 'Restore failed. Please try again.'),
+    })
+  }, [restore, advance])
+
   // Hooks must run before any early return, or the hook order changes
   // between renders when the step type does.
   if (step._type !== 'paywallStep') return null
   const s = step
 
   return (
-    <ScreenShell onNext={handleNext} onBack={handleBack} isFirst={isFirst} isLast={isLast} nextLabel={s.ctaLabel} controlsConfig={s.controlsConfig}>
+    <ScreenShell
+      onNext={handlePurchase}
+      onBack={handleBack}
+      isFirst={isFirst}
+      isLast={isLast}
+      nextLabel={s.ctaLabel}
+      nextLoading={purchase.isLoading || restore.isLoading}
+      controlsConfig={s.controlsConfig}
+    >
       <FadeIn visible={visible}>
         <ThemedText type="subtitle" className="text-center">
           {s.title}
@@ -49,9 +97,40 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
         </View>
       </FadeIn>
       <FadeIn visible={visible} delay={Motion.stagger.base * 3}>
-        <Link onPress={handleNext} className="pt-2">
-          Skip for now
-        </Link>
+        <View className="gap-3">
+          {isLoading ? (
+            <ThemedText className="opacity-60 text-center">Loading plans…</ThemedText>
+          ) : (
+            packages.map((pkg: PurchasesPackage) => (
+              <Pressable
+                key={pkg.identifier}
+                onPress={() => setSelectedId(pkg.identifier)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: pkg.identifier === selected?.identifier }}
+                className={cn(
+                  'flex-row items-center justify-between rounded-2xl border p-4',
+                  pkg.identifier === selected?.identifier
+                    ? 'border-button-primary-fill dark:border-button-primary-fill-dark'
+                    : 'border-stone-300 dark:border-stone-600',
+                )}
+              >
+                <ThemedText>{pkg.product.title}</ThemedText>
+                <ThemedText type="button">{pkg.product.priceString}</ThemedText>
+              </Pressable>
+            ))
+          )}
+          {error ? (
+            <ThemedText type="small" className="text-red-500 text-center">
+              {error}
+            </ThemedText>
+          ) : null}
+        </View>
+      </FadeIn>
+      <FadeIn visible={visible} delay={Motion.stagger.base * 4}>
+        <View className="gap-2">
+          {packages.length > 0 ? <Link onPress={handleRestore}>Restore purchase</Link> : null}
+          <Link onPress={advance}>Skip for now</Link>
+        </View>
       </FadeIn>
     </ScreenShell>
   )

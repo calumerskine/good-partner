@@ -12,6 +12,7 @@ type ScreenShellProps = {
   isFirst?: boolean;
   isLast?: boolean;
   nextLabel?: string;
+  nextLoading?: boolean;
   backLabel?: string;
   background?: React.ReactNode;
   controlsConfig?: ControlsConfig;
@@ -24,6 +25,7 @@ export function ScreenShell({
   isFirst = false,
   isLast = false,
   nextLabel,
+  nextLoading = false,
   backLabel,
   background,
   controlsConfig,
@@ -45,7 +47,7 @@ export function ScreenShell({
       ) : (
         <View />
       )}
-      <Button onPress={onNext} variant="filled" intent="primary">
+      <Button onPress={onNext} variant="filled" intent="primary" loading={nextLoading}>
         {ctaLabel}
       </Button>
     </>

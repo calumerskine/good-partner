@@ -96,7 +96,7 @@ Both are currently at **zero errors and zero warnings** — keep them there.
 - **Sanity access:** import the client from `@/utils/sanity/client.ts`. GROQ queries live in `@/utils/sanity/queries/*`, fetch wrappers in `@/utils/sanity/api/*`, and types in `@/utils/sanity/types/*`. Never ship a Sanity *write* (`sk…`) token in the client — read-only/public token only.
 - **Supabase access:** import from `@/utils/supabase/client.ts`. The `Database` type in `@/utils/supabase/types/database.ts` is **hand-written on purpose** — generation widens check-constrained columns to `string` and `dimension_scores` to `Json`, losing unions the app depends on. When the schema changes, generate to a temp file and **diff**, then hand-apply.
 - **Relationship-state vocabulary is `thriving` / `drifting` / `strained`** everywhere — Supabase check constraint, Sanity `action.relationshipStateTag` (plus `all`), and `program.eligibilityCriteria`. Do not reintroduce `healthy/tension/crisis`.
-- **No committed secrets.** Keys come from `EXPO_PUBLIC_*` env vars / EAS secrets, not source. The app expects `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_SANITY_PROJECT_ID`, `EXPO_PUBLIC_SANITY_DATASET`, `EXPO_PUBLIC_SANITY_API_VERSION`, and optionally `EXPO_PUBLIC_SANITY_TOKEN` (read-only; omit for a public dataset).
+- **No committed secrets.** Keys come from `EXPO_PUBLIC_*` env vars / EAS secrets, not source. The app expects `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_SANITY_PROJECT_ID`, `EXPO_PUBLIC_SANITY_DATASET`, `EXPO_PUBLIC_SANITY_API_VERSION`, and optionally `EXPO_PUBLIC_SANITY_TOKEN` (read-only; omit for a public dataset). Paywall adds `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` and optionally `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID` (defaults to `premium`); with no key the SDK stays unconfigured and the paywall degrades to a skippable screen.
 
 ---
 
@@ -141,7 +141,7 @@ Programs 3–8 and the Programs tab decision remain deferred.
 Build config, environment, and store readiness.
 
 - [ ] **Env management:** Move all keys to EAS secrets / `expo-constants`; confirm no secret is bundled. Document required `EXPO_PUBLIC_*` vars.
-- [ ] **Paywall:** Integrate IAP (RevenueCat or `expo-in-app-purchases`) and wire purchase → `profiles.subscription_status` / `subscription_expires_at`. Gate premium programs.
+- [~] **Paywall:** RevenueCat (`react-native-purchases` 10.4.4) wired in — SDK configured in `app/_layout.tsx`, RC app user ID tied to the Supabase user in `auth-context.tsx`, offerings/purchase/restore via `hooks/use-subscription.ts`, and `utils/supabase/api/subscription.ts` writes `subscription_status` / `subscription_expires_at`. `components/onboarding/steps/paywall-step.tsx` renders the packages. **Still open:** RevenueCat dashboard setup (products, `premium` entitlement, offering) + API keys; native rebuild; a RevenueCat webhook so the status write isn't client-trusted; gating premium programs.
 - [ ] **Push notifications:** Add `expo-notifications`, request permissions, store device tokens, and trigger daily-action reminders.
 - [ ] **EAS Build:** Create `eas.json` with `development` / `preview` / `production` profiles; produce a first internal build.
 - [ ] **Assets/identity:** Finalize app icon, splash, adaptive icons, bundle IDs (`com.goodpartner.app`).
