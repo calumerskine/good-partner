@@ -49,10 +49,8 @@ const containerStyles: Record<string, Record<string, string>> = {
   },
 };
 
+// Apple's button is Apple's own native component (see ui/apple-button.tsx).
 const logoContainerStyles: Record<string, Record<string, string>> = {
-  apple: {
-    filled: "bg-black dark:bg-white active:opacity-80",
-  },
   google: {
     outline:
       "bg-transparent border border-border dark:border-border-dark active:bg-canvas-subtle dark:active:bg-canvas-subtle-dark",
@@ -80,12 +78,11 @@ const textStyles: Record<string, Record<string, string>> = {
   },
 };
 
+// Google's branding guidelines want the label in title case, not the app's
+// uppercase button style.
 const logoTextStyles: Record<string, Record<string, string>> = {
-  apple: {
-    filled: "text-white dark:text-black",
-  },
   google: {
-    outline: "text-content dark:text-content-dark",
+    outline: "text-content dark:text-content-dark normal-case",
   },
 };
 
@@ -123,7 +120,9 @@ export function Button({
   // The primary fill inverts between schemes, so its spinner has to follow —
   // a white spinner on the light dark-mode button is invisible.
   const loaderColor = hasLogo
-    ? "#FFFFFF"
+    ? scheme === "dark"
+      ? TokenHex.dark.content
+      : TokenHex.light.content
     : loaderColors[intent][variant] ||
       (scheme === "dark"
         ? TokenHex.dark.buttonPrimaryText

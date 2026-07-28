@@ -20,6 +20,9 @@ import '@/global.css'
 
 GoogleSignin.configure({
   iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '',
+  // Android has no client ID of its own — it authenticates against the *web*
+  // client and the app's SHA-1. Without this, signIn() fails DEVELOPER_ERROR.
+  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
 })
 
 configureRevenueCat()

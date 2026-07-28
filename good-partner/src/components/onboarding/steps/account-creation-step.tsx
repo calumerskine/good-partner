@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { TextInput, View } from 'react-native'
+import { Platform, TextInput, View } from 'react-native'
 import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { ThemedText } from '@/components/themed-text'
@@ -29,6 +29,12 @@ import type { StepScreenProps } from '../step-types'
 /** Minimal shape shared by the supabase auth helpers used below. */
 type AuthResult = { session?: { user?: { id?: string } } | null } | null | undefined
 
+/** Which button is mid-request — one flag per action so only that one spins. */
+type Pending = 'apple' | 'google' | 'email' | 'retry' | null
+
+const EMAIL_RE = /^\S+@\S+\.\S+$/
+const MIN_PASSWORD = 6
+
 async function saveProfile(
   userId: string,
   answers: Record<string, unknown>
@@ -51,6 +57,18 @@ async function saveProfile(
   if (selectedProgram) {
     await enrollInProgram(userId, selectedProgram)
   }
+}
+
+function Divider() {
+  return (
+    <View className="flex-row items-center gap-3 py-1">
+      <View className="h-px flex-1 bg-border dark:bg-border-dark" />
+      <ThemedText type="small" className="text-content-muted dark:text-content-muted-dark">
+        or
+      </ThemedText>
+      <View className="h-px flex-1 bg-border dark:bg-border-dark" />
+    </View>
+  )
 }
 
 export function AccountCreationStepScreen({
@@ -80,70 +98,33 @@ export function AccountCreationStepScreen({
   const [emailExpanded, setEmailExpanded] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [pending, setPending] = useState<Pending>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [retryUserId, setRetryUserId] = useState<string | null>(null)
+  const passwordRef = useRef<TextInput>(null)
 
-  useEffect(() => {
-    if (hasRun.current) return
-    hasRun.current = true
-
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session) return
-      const userId = session.user.id
-
-      try {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('onboarding_completed_at')
-          .eq('id', userId)
-          .maybeSingle()
-
-        const alreadyComplete = Boolean(profile?.onboarding_completed_at)
-        const hasQuizData = Boolean(answers.dimensionScores)
-
-        if (!alreadyComplete && hasQuizData) {
-          await saveProfile(userId, answers)
-        }
-
-        await refreshProfile(userId)
-
-        if (alreadyComplete || hasQuizData) {
-          if (isLast) {
-            onComplete()
-          } else {
-            onNext()
-          }
-        } else {
-          onGoToStartRef.current?.()
-        }
-      } catch {
-        setRetryUserId(userId)
-        setError("We found your account but couldn't sync your progress. Tap to retry.")
-      }
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  const handleRetry = useCallback(async () => {
-    if (!retryUserId) return
-    setLoading(true)
-    setError(null)
-    try {
+  /**
+   * Everything that has to happen once we know who the user is: persist the
+   * quiz, refresh the profile, then move on. Throws so each caller can decide
+   * how to surface a failure.
+   */
+  const syncAndAdvance = useCallback(
+    async (userId: string) => {
       const { data: profile } = await supabase
         .from('profiles')
         .select('onboarding_completed_at')
-        .eq('id', retryUserId)
+        .eq('id', userId)
         .maybeSingle()
 
       const alreadyComplete = Boolean(profile?.onboarding_completed_at)
       const hasQuizData = Boolean(answers.dimensionScores)
 
       if (!alreadyComplete && hasQuizData) {
-        await saveProfile(retryUserId, answers)
+        await saveProfile(userId, answers)
       }
 
-      await refreshProfile(retryUserId)
+      await refreshProfile(userId)
 
       if (alreadyComplete || hasQuizData) {
         if (isLast) {
@@ -152,19 +133,51 @@ export function AccountCreationStepScreen({
           onNext()
         }
       } else {
-        onGoToStart?.()
+        onGoToStartRef.current?.()
       }
+    },
+    [answers, refreshProfile, isLast, onComplete, onNext]
+  )
+
+  const syncRef = useRef(syncAndAdvance)
+  useEffect(() => {
+    syncRef.current = syncAndAdvance
+  }, [syncAndAdvance])
+
+  // Already signed in (returning user, or a resumed session) — skip the form.
+  useEffect(() => {
+    if (hasRun.current) return
+    hasRun.current = true
+
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session) return
+      try {
+        await syncRef.current(session.user.id)
+      } catch {
+        setRetryUserId(session.user.id)
+        setError("We found your account but couldn't sync your progress.")
+      }
+    })
+  }, [])
+
+  const handleRetry = useCallback(async () => {
+    if (!retryUserId) return
+    setPending('retry')
+    setError(null)
+    try {
+      await syncAndAdvance(retryUserId)
     } catch {
-      setError("Couldn't save your progress. Tap to retry.")
+      setError("Couldn't save your progress. Try again.")
     } finally {
-      setLoading(false)
+      setPending(null)
     }
-  }, [retryUserId, answers, refreshProfile, onNext, onComplete, isLast, onGoToStart])
+  }, [retryUserId, syncAndAdvance])
 
   const handleAuth = useCallback(
-    async (authFn: () => Promise<AuthResult>) => {
-      setLoading(true)
+    async (kind: Pending, authFn: () => Promise<AuthResult>) => {
+      setPending(kind)
       setError(null)
+      setNotice(null)
       setRetryUserId(null)
       try {
         let data: AuthResult
@@ -172,60 +185,57 @@ export function AccountCreationStepScreen({
           data = await authFn()
         } catch (e) {
           if (e instanceof Error && e.message.includes('User already registered') && email && password) {
-            data = await signInWithEmail(email, password)
+            data = await signInWithEmail(email.trim(), password)
           } else {
             throw e
           }
         }
 
+        // Cancelled — the user backed out, which is not a failure.
+        if (data === null) return
+
         const userId = data?.session?.user?.id
-        if (!userId) throw new Error('Sign-in succeeded but no user session returned.')
+        if (!userId) {
+          // Sign-up succeeded but Supabase is configured to require email
+          // confirmation, so there is no session to continue with yet.
+          setNotice('Check your email to confirm your account, then sign in.')
+          setIsSignInOverride(true)
+          return
+        }
 
         try {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('onboarding_completed_at')
-            .eq('id', userId)
-            .maybeSingle()
-
-          const alreadyComplete = Boolean(profile?.onboarding_completed_at)
-          const hasQuizData = Boolean(answers.dimensionScores)
-
-          if (!alreadyComplete && hasQuizData) {
-            await saveProfile(userId, answers)
-          }
-
-          await refreshProfile(userId)
-
-          if (alreadyComplete || hasQuizData) {
-            if (isLast) {
-              onComplete()
-            } else {
-              onNext()
-            }
-          } else {
-            onGoToStart?.()
-          }
-        } catch (e) {
-          const { data: { session } } = await supabase.auth.getSession()
-          if (session) {
-            setRetryUserId(session.user.id)
-            setError("Account created, but we couldn't save your progress. Tap to retry.")
-            return
-          }
-          throw e
+          await syncAndAdvance(userId)
+        } catch {
+          setRetryUserId(userId)
+          setError("You're signed in, but we couldn't save your progress.")
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
       } finally {
-        setLoading(false)
+        setPending(null)
       }
     },
-    [answers, email, password, refreshProfile, onNext, onComplete, isLast, onGoToStart]
+    [email, password, syncAndAdvance]
   )
+
+  const trimmedEmail = email.trim()
+  const canSubmitEmail =
+    EMAIL_RE.test(trimmedEmail) && password.length >= MIN_PASSWORD && !pending
+
+  const submitEmail = useCallback(() => {
+    if (!canSubmitEmail) return
+    handleAuth('email', () =>
+      isSignIn
+        ? signInWithEmail(trimmedEmail, password)
+        : signUpWithEmail(trimmedEmail, password)
+    )
+  }, [canSubmitEmail, handleAuth, isSignIn, trimmedEmail, password])
 
   if (step._type !== 'accountCreationStep') return null
   const s = step
+
+  const inputClasses =
+    'rounded-xl border border-border dark:border-border-dark px-4 py-3.5 text-content dark:text-content-dark'
 
   return (
     <ScreenShell
@@ -234,6 +244,7 @@ export function AccountCreationStepScreen({
       isFirst={isFirst}
       isLast={isLast}
       controlsConfig={s.controlsConfig}
+      showCta={false}
     >
       <FadeIn>
         <ThemedText type="subtitle" className="text-center">
@@ -251,15 +262,19 @@ export function AccountCreationStepScreen({
 
       <FadeIn delay={Motion.stagger.base * (s.subtitle ? 2 : 1)}>
         <View className="gap-3">
-          <AppleButton
-            onPress={() => handleAuth(signInWithApple)}
-            loading={loading}
-          />
+          {Platform.OS === 'ios' ? (
+            <AppleButton
+              onPress={() => handleAuth('apple', signInWithApple)}
+              loading={pending === 'apple'}
+            />
+          ) : null}
 
           <GoogleButton
-            onPress={() => handleAuth(signInWithGoogle)}
-            loading={loading}
+            onPress={() => handleAuth('google', signInWithGoogle)}
+            loading={pending === 'google'}
           />
+
+          <Divider />
 
           {!emailExpanded ? (
             <Button
@@ -267,7 +282,7 @@ export function AccountCreationStepScreen({
               intent="neutral"
               onPress={() => setEmailExpanded(true)}
             >
-              Email and password
+              {isSignIn ? 'Sign in with email' : 'Sign up with email'}
             </Button>
           ) : (
             <View className="gap-3">
@@ -276,31 +291,35 @@ export function AccountCreationStepScreen({
                 onChangeText={setEmail}
                 placeholder="Email"
                 autoCapitalize="none"
+                autoCorrect={false}
                 keyboardType="email-address"
                 autoComplete="email"
-                className="rounded-xl border border-border dark:border-border-dark px-4 py-3.5 text-content dark:text-content-dark"
+                textContentType="emailAddress"
+                returnKeyType="next"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+                submitBehavior="submit"
+                className={inputClasses}
                 placeholderTextColor={placeholderColor}
               />
               <TextInput
+                ref={passwordRef}
                 value={password}
                 onChangeText={setPassword}
-                placeholder="Password"
+                placeholder={`Password (${MIN_PASSWORD}+ characters)`}
                 secureTextEntry
                 autoComplete={isSignIn ? 'current-password' : 'new-password'}
-                className="rounded-xl border border-border dark:border-border-dark px-4 py-3.5 text-content dark:text-content-dark"
+                textContentType={isSignIn ? 'password' : 'newPassword'}
+                returnKeyType="go"
+                onSubmitEditing={submitEmail}
+                className={inputClasses}
                 placeholderTextColor={placeholderColor}
               />
               <Button
                 variant="filled"
                 intent="primary"
-                loading={loading}
-                onPress={() =>
-                  handleAuth(() =>
-                    isSignIn
-                      ? signInWithEmail(email, password)
-                      : signUpWithEmail(email, password)
-                  )
-                }
+                disabled={!canSubmitEmail}
+                loading={pending === 'email'}
+                onPress={submitEmail}
               >
                 {isSignIn ? 'Sign in' : 'Create account'}
               </Button>
@@ -313,14 +332,36 @@ export function AccountCreationStepScreen({
             </View>
           )}
 
-          {error ? (
-            <Button
-              variant="text"
-              intent="destructive"
-              onPress={retryUserId ? handleRetry : () => {}}
+          {notice ? (
+            <ThemedText
+              type="small"
+              role="alert"
+              className="text-center text-content-muted dark:text-content-muted-dark"
             >
-              {error}
-            </Button>
+              {notice}
+            </ThemedText>
+          ) : null}
+
+          {error ? (
+            <View className="gap-1">
+              <ThemedText
+                type="small"
+                role="alert"
+                className="text-center text-button-destructive-outline"
+              >
+                {error}
+              </ThemedText>
+              {retryUserId ? (
+                <Button
+                  variant="text"
+                  intent="destructive"
+                  loading={pending === 'retry'}
+                  onPress={handleRetry}
+                >
+                  Try again
+                </Button>
+              ) : null}
+            </View>
           ) : null}
         </View>
       </FadeIn>

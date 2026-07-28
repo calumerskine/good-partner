@@ -16,6 +16,11 @@ type ScreenShellProps = {
   backLabel?: string;
   background?: React.ReactNode;
   controlsConfig?: ControlsConfig;
+  /**
+   * Screens whose only way forward is an action inside the screen (signing in)
+   * opt out of the CTA — otherwise it advances past them.
+   */
+  showCta?: boolean;
 };
 
 export function ScreenShell({
@@ -29,6 +34,7 @@ export function ScreenShell({
   backLabel,
   background,
   controlsConfig,
+  showCta = true,
 }: ScreenShellProps) {
   const insets = useSafeAreaInsets();
   const bottomPad = insets.bottom + BottomTabInset;
@@ -47,9 +53,11 @@ export function ScreenShell({
       ) : (
         <View />
       )}
-      <Button onPress={onNext} variant="filled" intent="primary" loading={nextLoading}>
-        {ctaLabel}
-      </Button>
+      {showCta ? (
+        <Button onPress={onNext} variant="filled" intent="primary" loading={nextLoading}>
+          {ctaLabel}
+        </Button>
+      ) : null}
     </>
   ) : null;
 

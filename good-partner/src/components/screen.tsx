@@ -102,6 +102,8 @@ export function Screen({
             }
             contentContainerStyle={contentContainerStyle}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
           >
             {children}
           </ScrollView>
