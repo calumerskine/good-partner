@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { useMutation } from "react-query";
+import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react-native";
 import { Screen } from "@/components/screen";
 import { ThemedText } from "@/components/themed-text";
@@ -27,7 +27,7 @@ export function ActionCompleteEvent({
   const payload = event.payload as ActionCompletePayload;
 
   const [selected, setSelected] = useState<ReflectionValue | null>(null);
-  const reflect = useMutation(saveReflection);
+  const reflect = useMutation({ mutationFn: saveReflection });
 
   const c = page.data;
   const state = c?.actionCompleteState;

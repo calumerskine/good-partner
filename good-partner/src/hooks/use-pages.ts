@@ -1,4 +1,4 @@
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   fetchProfilePage,
   fetchTodayPage,
@@ -7,9 +7,9 @@ import {
 } from "@/utils/sanity/api/pages";
 
 export function useTodayPage() {
-  return useQuery(todayPageQueryKey, fetchTodayPage);
+  return useQuery({ queryKey: todayPageQueryKey, queryFn: fetchTodayPage });
 }
 
 export function useProfilePage() {
-  return useQuery(profilePageQueryKey, fetchProfilePage);
+  return useQuery({ queryKey: profilePageQueryKey, queryFn: fetchProfilePage });
 }

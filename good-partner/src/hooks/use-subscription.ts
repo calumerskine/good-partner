@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from 'react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Purchases from 'react-native-purchases'
 import type { PurchasesPackage } from 'react-native-purchases'
 import { isRevenueCatConfigured } from '@/utils/revenuecat'
@@ -13,19 +13,21 @@ export const customerInfoQueryKey = ['revenuecat-customer-info'] as const
  * Disabled — so `null`, and never loading — when there is no API key.
  */
 export function useOffering(offeringId?: string) {
-  return useQuery(
-    [...offeringQueryKey, offeringId ?? 'current'],
-    async () => {
+  return useQuery({
+    queryKey: [...offeringQueryKey, offeringId ?? 'current'],
+    queryFn: async () => {
       const offerings = await Purchases.getOfferings()
       return (offeringId ? offerings.all[offeringId] : offerings.current) ?? null
     },
-    { enabled: isRevenueCatConfigured },
-  )
+    enabled: isRevenueCatConfigured,
+  })
 }
 
 /** Cached customer info. Kept fresh by the update listener in `configureRevenueCat`. */
 export function useCustomerInfo() {
-  return useQuery(customerInfoQueryKey, () => Purchases.getCustomerInfo(), {
+  return useQuery({
+    queryKey: customerInfoQueryKey,
+    queryFn: () => Purchases.getCustomerInfo(),
     enabled: isRevenueCatConfigured,
   })
 }
@@ -38,24 +40,28 @@ export function useIsPremium(): boolean {
 
 export function usePurchase() {
   const queryClient = useQueryClient()
-  return useMutation(
-    async (pkg: PurchasesPackage) => {
+  return useMutation({
+    mutationFn: async (pkg: PurchasesPackage) => {
       const { customerInfo } = await Purchases.purchasePackage(pkg)
       await syncSubscription(customerInfo)
       return isPremium(customerInfo)
     },
-    { onSuccess: () => queryClient.invalidateQueries(customerInfoQueryKey) },
-  )
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: customerInfoQueryKey })
+    },
+  })
 }
 
 export function useRestorePurchases() {
   const queryClient = useQueryClient()
-  return useMutation(
-    async () => {
+  return useMutation({
+    mutationFn: async () => {
       const customerInfo = await Purchases.restorePurchases()
       await syncSubscription(customerInfo)
       return isPremium(customerInfo)
     },
-    { onSuccess: () => queryClient.invalidateQueries(customerInfoQueryKey) },
-  )
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: customerInfoQueryKey })
+    },
+  })
 }

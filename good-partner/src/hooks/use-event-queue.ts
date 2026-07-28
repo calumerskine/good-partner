@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from 'react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { eventQueueQueryKey, fetchEventQueue, acknowledgeEvent } from '@/utils/supabase/api/event-queue'
 import { userProgressQueryKey } from '@/utils/supabase/api/user-progress'
 
@@ -15,8 +15,8 @@ export function useAcknowledgeEvent() {
   return useMutation({
     mutationFn: acknowledgeEvent,
     onSuccess: () => {
-      queryClient.invalidateQueries(eventQueueQueryKey)
-      queryClient.invalidateQueries(userProgressQueryKey)
+      queryClient.invalidateQueries({ queryKey: eventQueueQueryKey })
+      queryClient.invalidateQueries({ queryKey: userProgressQueryKey })
     },
   })
 }

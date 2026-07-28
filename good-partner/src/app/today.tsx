@@ -26,7 +26,7 @@ import type { UserProgress } from "@/utils/supabase/types/user-progress";
 import { CheckCircle2, Clock, Flame, Trophy } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
-import { useMutation, useQueryClient } from "react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 function isTodaysActionDone(lastCompletedAt: string | null): boolean {
   if (!lastCompletedAt) return false;
@@ -125,14 +125,14 @@ export default function TodayScreen() {
           currentDay: prev.currentDay + 1,
         };
       });
-      queryClient.invalidateQueries(eventQueueQueryKey);
-      queryClient.invalidateQueries(
-        completedActionsQueryKey(progress!.programId),
-      );
+      queryClient.invalidateQueries({ queryKey: eventQueueQueryKey });
+      queryClient.invalidateQueries({
+        queryKey: completedActionsQueryKey(progress!.programId),
+      });
       setShowEvents(true);
     },
     onError: () => {
-      queryClient.invalidateQueries(userProgressQueryKey);
+      queryClient.invalidateQueries({ queryKey: userProgressQueryKey });
     },
   });
 
@@ -162,8 +162,8 @@ export default function TodayScreen() {
         state={c?.errorState}
         fallback={Copy.today.errorState}
         onPress={() => {
-          queryClient.invalidateQueries(userProgressQueryKey);
-          queryClient.invalidateQueries(programsQueryKey);
+          queryClient.invalidateQueries({ queryKey: userProgressQueryKey });
+          queryClient.invalidateQueries({ queryKey: programsQueryKey });
         }}
       />
     );
@@ -354,7 +354,7 @@ export default function TodayScreen() {
 
             <Button
               onPress={() => completeAction.mutate()}
-              loading={completeAction.isLoading}
+              loading={completeAction.isPending}
             >
               {c?.completeCta ?? Copy.today.completeCta}
             </Button>

@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import RevenueCatUI from "react-native-purchases-ui";
 import { Flame, Home, Sparkles, Target } from "lucide-react-native";
 import { ThemedText } from "@/components/themed-text";
@@ -116,11 +116,11 @@ export default function ProfileScreen() {
   const scheme = useColorScheme();
   const tokens = scheme === "dark" ? TokenHex.dark : TokenHex.light;
 
-  const { data: profileRow, isLoading: profileLoading } = useQuery(
-    ["profile-row", session?.user?.id],
-    () => fetchProfileRow(session!.user!.id),
-    { enabled: !!session?.user?.id },
-  );
+  const { data: profileRow, isLoading: profileLoading } = useQuery({
+    queryKey: ["profile-row", session?.user?.id],
+    queryFn: () => fetchProfileRow(session!.user!.id),
+    enabled: !!session?.user?.id,
+  });
 
   const { data: progress } = useUserProgress();
   const { data: completedActions } = useCompletedActions(progress?.programId);

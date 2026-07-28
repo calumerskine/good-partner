@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import type { CustomerInfo, PurchasesPackage } from 'react-native-purchases'
 import RevenueCatUI from 'react-native-purchases-ui'
-import { useQueryClient } from 'react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { Link } from '@/components/ui/link'
@@ -79,7 +79,7 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
     ({ customerInfo }: { customerInfo: CustomerInfo }) => {
       syncSubscription(customerInfo)
         .catch(() => {})
-        .finally(() => queryClient.invalidateQueries(customerInfoQueryKey))
+        .finally(() => queryClient.invalidateQueries({ queryKey: customerInfoQueryKey }))
     },
     [queryClient],
   )
@@ -112,7 +112,7 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
       isFirst={isFirst}
       isLast={isLast}
       nextLabel={s.ctaLabel}
-      nextLoading={purchase.isLoading || restore.isLoading}
+      nextLoading={purchase.isPending || restore.isPending}
       controlsConfig={s.controlsConfig}
     >
       <FadeIn visible={visible}>
