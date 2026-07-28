@@ -16,7 +16,9 @@ export const client = createClient({
   dataset,
   apiVersion,
   ...(token ? { token } : {}),
-  // CDN is safe for read-only content and avoids needing credentials.
-  useCdn: !token,
+  // CDN can serve stale published docs for a few seconds after a Studio
+  // publish. In __DEV__ we hit the API so the 2s sync poll shows edits.
+  // Production keeps the CDN unless a private-dataset token forces API.
+  useCdn: __DEV__ ? false : !token,
   perspective: "published",
 });
