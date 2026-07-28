@@ -1,13 +1,22 @@
 import { useCallback, useState } from 'react'
 import { Pressable, View } from 'react-native'
-import type { PurchasesPackage } from 'react-native-purchases'
+import type { CustomerInfo, PurchasesPackage } from 'react-native-purchases'
+import RevenueCatUI from 'react-native-purchases-ui'
+import { useQueryClient } from 'react-query'
 import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { Link } from '@/components/ui/link'
 import { ThemedText } from '@/components/themed-text'
 import { Motion } from '@/constants/motion'
-import { useOfferings, usePurchase, useRestorePurchases } from '@/hooks/use-subscription'
+import {
+  customerInfoQueryKey,
+  useOffering,
+  usePurchase,
+  useRestorePurchases,
+} from '@/hooks/use-subscription'
 import { cn } from '@/utils/cn'
+import { isRevenueCatConfigured } from '@/utils/revenuecat'
+import { syncSubscription } from '@/utils/supabase/api/subscription'
 import type { StepScreenProps } from '../step-types'
 
 export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
@@ -15,9 +24,12 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const { data: packages = [], isLoading } = useOfferings()
+  const offeringId = step._type === 'paywallStep' ? step.offeringId : undefined
+  const { data: offering, isLoading } = useOffering(offeringId)
+  const packages: PurchasesPackage[] = offering?.availablePackages ?? []
   const purchase = usePurchase()
   const restore = useRestorePurchases()
+  const queryClient = useQueryClient()
 
   // Defaults to the first package until the user picks one.
   const selected: PurchasesPackage | undefined =
@@ -61,10 +73,37 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
     })
   }, [restore, advance])
 
+  // The RevenueCat-hosted paywall reports the transaction; advancing is left to
+  // `onDismiss`, which also fires on a successful purchase (so we don't advance twice).
+  const handleEntitled = useCallback(
+    ({ customerInfo }: { customerInfo: CustomerInfo }) => {
+      syncSubscription(customerInfo)
+        .catch(() => {})
+        .finally(() => queryClient.invalidateQueries(customerInfoQueryKey))
+    },
+    [queryClient],
+  )
+
   // Hooks must run before any early return, or the hook order changes
   // between renders when the step type does.
   if (step._type !== 'paywallStep') return null
   const s = step
+
+  if (s.useRevenueCatPaywall && isRevenueCatConfigured) {
+    // A named offering must resolve before rendering, or the paywall flashes the
+    // current one first. No id means "current", which the component resolves itself.
+    if (offeringId && isLoading) return null
+    return (
+      <View className="flex-1">
+        <RevenueCatUI.Paywall
+          options={offering ? { offering } : undefined}
+          onPurchaseCompleted={handleEntitled}
+          onRestoreCompleted={handleEntitled}
+          onDismiss={onNext}
+        />
+      </View>
+    )
+  }
 
   return (
     <ScreenShell

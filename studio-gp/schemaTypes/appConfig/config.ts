@@ -59,6 +59,36 @@ export const configSchemaTypes = [
         ],
         validation: (Rule) => Rule.max(6).min(6),
       }),
+      defineField({
+        name: 'chrome',
+        title: 'Navigation & Global Copy',
+        type: 'object',
+        description:
+          'Loaded at app start, so these are free of an extra fetch. Tab icons are bundled ' +
+          'assets resolved at build time and are not editable here.',
+        options: {collapsible: true, collapsed: true},
+        fields: [
+          defineField({
+            name: 'todayTabLabel',
+            title: 'Today Tab',
+            type: 'string',
+            initialValue: 'Today',
+          }),
+          defineField({
+            name: 'profileTabLabel',
+            title: 'Profile Tab',
+            type: 'string',
+            initialValue: 'Profile',
+          }),
+          defineField({
+            name: 'retryCta',
+            title: 'Retry Button',
+            description: 'Used by any error state that has no button label of its own.',
+            type: 'string',
+            initialValue: 'Try again',
+          }),
+        ],
+      }),
     ],
   }),
 ]

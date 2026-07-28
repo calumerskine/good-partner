@@ -6,22 +6,15 @@ import { Screen } from "@/components/screen";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
+import { Copy } from "@/constants/copy";
 import { TokenHex } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useTodayPage } from "@/hooks/use-pages";
+import { fill } from "@/utils/fill";
 import { saveReflection } from "@/utils/supabase/api/completions";
 import type { ActionCompletePayload } from "@/utils/supabase/types/event-queue";
-import type {
-  ReflectionOption,
-  ReflectionValue,
-} from "@/utils/sanity/types/pages";
+import type { ReflectionValue } from "@/utils/sanity/types/pages";
 import type { EventScreenProps } from "./event-screen-props";
-
-const FALLBACK_OPTIONS: ReflectionOption[] = [
-  { value: "easy", label: "Easy" },
-  { value: "insightful", label: "Insightful" },
-  { value: "challenging", label: "Challenging" },
-];
 
 export function ActionCompleteEvent({
   event,
@@ -36,9 +29,13 @@ export function ActionCompleteEvent({
   const [selected, setSelected] = useState<ReflectionValue | null>(null);
   const reflect = useMutation(saveReflection);
 
-  const options = page.data?.reflectionOptions?.length
-    ? page.data.reflectionOptions
-    : FALLBACK_OPTIONS;
+  const c = page.data;
+  const state = c?.actionCompleteState;
+  const vars = { day: payload.day_number };
+
+  const options = c?.reflectionOptions?.length
+    ? c.reflectionOptions
+    : Copy.celebration.reflectionOptions;
 
   // Optimistic on purpose: the reflection is a nicety, and blocking the
   // celebration on a write — or bouncing the choice back out — would cost more
@@ -60,10 +57,13 @@ export function ActionCompleteEvent({
             <CheckCircle2 size={48} color={tokens.success} />
           </View>
           <ThemedText type="cardTitle" className="text-center">
-            Day {payload.day_number} done
+            {fill(
+              state?.heading ?? Copy.celebration.actionComplete.heading,
+              vars,
+            )}
           </ThemedText>
           <ThemedText className="text-content-muted dark:text-content-muted-dark text-center">
-            That&apos;s one more day of showing up for them.
+            {fill(state?.body ?? Copy.celebration.actionComplete.body, vars)}
           </ThemedText>
         </View>
 
@@ -72,7 +72,7 @@ export function ActionCompleteEvent({
             type="smallBold"
             className="text-content-muted dark:text-content-muted-dark text-center"
           >
-            {page.data?.reflectionPrompt ?? "How did that feel?"}
+            {c?.reflectionPrompt ?? Copy.celebration.reflectionPrompt}
           </ThemedText>
           <View className="flex-row flex-wrap items-center justify-center gap-2">
             {options.map((option) => (
@@ -88,7 +88,11 @@ export function ActionCompleteEvent({
         </View>
       </View>
 
-      <Button onPress={onDismiss}>{isLast ? "Done" : "Continue"}</Button>
+      <Button onPress={onDismiss}>
+        {isLast
+          ? (c?.celebrationFinalCta ?? Copy.celebration.finalCta)
+          : (c?.celebrationContinueCta ?? Copy.celebration.continueCta)}
+      </Button>
     </Screen>
   );
 }

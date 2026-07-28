@@ -92,6 +92,10 @@ export type AccountCreationStep = {
 export type PaywallStep = {
   _type: "paywallStep";
   _key: string;
+  /** Present the RevenueCat dashboard paywall; the fields below are the fallback. */
+  useRevenueCatPaywall?: boolean;
+  /** Specific RevenueCat offering; unset means the current one. */
+  offeringId?: string;
   title: string;
   subtitle?: string;
   features: string[];

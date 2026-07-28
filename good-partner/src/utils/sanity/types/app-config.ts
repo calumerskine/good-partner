@@ -13,8 +13,16 @@ export type AppDimension = {
   scoreBands?: ScoreBand[]
 }
 
+/** Global copy that rides the boot query — no extra fetch, no loading flash. */
+export type AppChrome = {
+  todayTabLabel?: string
+  profileTabLabel?: string
+  retryCta?: string
+}
+
 export type AppConfig = {
   _id: string
   title?: string
   dimensions: AppDimension[]
+  chrome?: AppChrome
 }

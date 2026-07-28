@@ -1,5 +1,5 @@
 /**
- * One-off, idempotent content backfill for the Today/Profile refactor.
+ * Idempotent content backfill — Today/Profile refactor, plus the RevenueCat paywall.
  *
  *   npx sanity exec scripts/backfill-content.ts --with-user-token
  *
@@ -45,6 +45,35 @@ async function backfillPage(type: string, fields: Record<string, unknown>) {
   console.log(`${type}: filled missing copy on ${doc._id}`)
 }
 
+/**
+ * Point the onboarding paywall step at the RevenueCat dashboard paywall, and fill
+ * the fallback copy that renders when the app has no RevenueCat key.
+ */
+async function backfillPaywallStep() {
+  const flow: {_id: string; steps?: {_key: string; _type: string}[]} | null = await client.fetch(
+    `*[_type == "onboardingFlow"][0]{_id, steps[]{_key, _type}}`,
+  )
+  const paywall = flow?.steps?.find((s) => s._type === 'paywallStep')
+  if (!flow || !paywall) {
+    console.log('onboardingFlow: no paywallStep found, skipped')
+    return
+  }
+
+  await client
+    .patch(flow._id)
+    .setIfMissing({
+      [`steps[_key=="${paywall._key}"].useRevenueCatPaywall`]: true,
+      [`steps[_key=="${paywall._key}"].features`]: [
+        'A new action every day, matched to your quiz',
+        'Your full six-dimension profile, tracked over time',
+        'Every program in the library',
+      ],
+      [`steps[_key=="${paywall._key}"].ctaLabel`]: 'Start The Good Partner Pro',
+    })
+    .commit()
+  console.log(`onboardingFlow: paywall step ${paywall._key} set to the RevenueCat paywall`)
+}
+
 async function main() {
   await backfillActionMinutes()
 
@@ -64,7 +93,10 @@ async function main() {
     chartTitle: 'Your six dimensions',
     strengthLabel: 'Strongest',
     focusLabel: 'Where to grow',
+    manageSubscriptionLabel: 'Manage subscription',
   })
+
+  await backfillPaywallStep()
 }
 
 main().catch((error) => {

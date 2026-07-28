@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { Platform, View } from 'react-native'
-import Purchases from 'react-native-purchases'
+import { View } from 'react-native'
 import { SQLiteProvider } from 'expo-sqlite'
 import { QueryClientProvider } from 'react-query'
 import { useFonts } from 'expo-font'
@@ -14,6 +13,7 @@ import { AuthProvider } from '@/contexts/auth-context'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useAuth } from '@/hooks/use-auth'
 import { queryClient } from '@/utils/query-client'
+import { configureRevenueCat } from '@/utils/revenuecat'
 import { DB_NAME, migrateDbIfNeeded } from '@/utils/sqlite/client'
 import '@/global.css'
 
@@ -21,13 +21,7 @@ GoogleSignin.configure({
   iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '',
 })
 
-// No key (web, or an env without RevenueCat set up) — leave the SDK unconfigured;
-// the paywall falls back to a skippable screen.
-const revenueCatKey = Platform.select({
-  ios: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY,
-  android: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY,
-})
-if (revenueCatKey) Purchases.configure({ apiKey: revenueCatKey })
+configureRevenueCat()
 
 function AppShell() {
   const { session, profile, isLoading: authLoading } = useAuth()

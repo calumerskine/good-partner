@@ -13,6 +13,7 @@ export const appConfigQuery = /* groq */ `
         label,
         copy
       }
-    }
+    },
+    chrome { todayTabLabel, profileTabLabel, retryCta }
   }
 `

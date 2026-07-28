@@ -1,10 +1,12 @@
 import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
 import { Screen } from "@/components/screen";
+import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Collapsible } from "@/components/ui/collapsible";
 import { Pill } from "@/components/ui/pill";
 import { Surface } from "@/components/ui/surface";
+import { Copy } from "@/constants/copy";
 import { BottomTabInset, TokenHex } from "@/constants/theme";
 import { useAction } from "@/hooks/use-action";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -12,6 +14,7 @@ import { useCompletedActions } from "@/hooks/use-completions";
 import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
 import { useUserProgress } from "@/hooks/use-user-progress";
+import { fill } from "@/utils/fill";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import { computeStreak } from "@/utils/program/streak";
 import { programsQueryKey } from "@/utils/sanity/api/programs";
@@ -50,6 +53,7 @@ function ProgressTrack({ percent }: { percent: number }) {
 
 export default function TodayScreen() {
   const page = useTodayPage();
+  const c = page.data;
   const scheme = useColorScheme();
   const tokens = scheme === "dark" ? TokenHex.dark : TokenHex.light;
   const {
@@ -143,7 +147,7 @@ export default function TodayScreen() {
             type="small"
             className="text-content-muted dark:text-content-muted-dark"
           >
-            Loading…
+            {Copy.chrome.loading}
           </ThemedText>
         </View>
       </Screen>
@@ -154,36 +158,20 @@ export default function TodayScreen() {
   // screen for both used to send users back through onboarding for a network blip.
   if (progressError || programsError) {
     return (
-      <Screen padding={{ top: 32, x: 24 }}>
-        <View className="flex-1 items-center justify-center gap-3">
-          <ThemedText type="small" className="text-center">
-            Couldn&apos;t load today&apos;s action.
-          </ThemedText>
-          <Button
-            onPress={() => {
-              queryClient.invalidateQueries(userProgressQueryKey);
-              queryClient.invalidateQueries(programsQueryKey);
-            }}
-          >
-            Try again
-          </Button>
-        </View>
-      </Screen>
+      <StateView
+        state={c?.errorState}
+        fallback={Copy.today.errorState}
+        onPress={() => {
+          queryClient.invalidateQueries(userProgressQueryKey);
+          queryClient.invalidateQueries(programsQueryKey);
+        }}
+      />
     );
   }
 
   if (!progress) {
     return (
-      <Screen padding={{ top: 32, x: 24 }}>
-        <View className="flex-1 items-center justify-center">
-          <ThemedText
-            type="small"
-            className="text-content-muted dark:text-content-muted-dark text-center"
-          >
-            No active program — complete onboarding to get started
-          </ThemedText>
-        </View>
-      </Screen>
+      <StateView state={c?.noProgramState} fallback={Copy.today.noProgramState} />
     );
   }
 
@@ -211,12 +199,12 @@ export default function TodayScreen() {
             surface, so the eye lands on the thing you actually have to do. */}
         <View className="gap-3.5">
           <View className="gap-1.5">
-            {page.data?.title ? (
+            {c?.title ? (
               <ThemedText
                 type="eyebrow"
                 className="text-content-muted dark:text-content-muted-dark"
               >
-                {page.data.title}
+                {c.title}
               </ThemedText>
             ) : null}
             <ThemedText type="cardTitle">
@@ -240,7 +228,9 @@ export default function TodayScreen() {
                 className="border-transparent bg-success-soft dark:bg-success-soft-dark px-2.5 py-1"
                 textClassName="text-success dark:text-success-dark"
               >
-                {streak} day streak
+                {fill(c?.streakLabel ?? Copy.today.streakLabel, {
+                  days: streak,
+                })}
               </Pill>
             ) : null}
           </View>
@@ -251,8 +241,10 @@ export default function TodayScreen() {
                 type="smallBold"
                 className="text-content-muted dark:text-content-muted-dark"
               >
-                Day {currentDayInfo?.dayNumber ?? progress.completedActions} of{" "}
-                {progress.totalActions}
+                {fill(c?.dayCounterLabel ?? Copy.today.dayCounterLabel, {
+                  day: currentDayInfo?.dayNumber ?? progress.completedActions,
+                  total: progress.totalActions,
+                })}
               </ThemedText>
               {currentDayInfo?.weekTheme ? (
                 <ThemedText
@@ -276,12 +268,18 @@ export default function TodayScreen() {
               <Trophy size={40} color={tokens.success} />
             </View>
             <ThemedText type="cardTitle" className="text-center">
-              Program complete
+              {c?.programCompleteState?.heading ??
+                Copy.today.programCompleteState.heading}
             </ThemedText>
             <ThemedText className="text-content-muted dark:text-content-muted-dark text-center">
-              You finished all {progress.totalActions} days of{" "}
-              {progress.programName}. That&apos;s {progress.totalActions} days
-              of showing up.
+              {fill(
+                c?.programCompleteState?.body ??
+                  Copy.today.programCompleteState.body,
+                {
+                  total: progress.totalActions,
+                  program: progress.programName,
+                },
+              )}
             </ThemedText>
           </Surface>
         ) : doneToday ? (
@@ -293,13 +291,17 @@ export default function TodayScreen() {
             </View>
             <View className="flex-1">
               <ThemedText type="smallBold">
-                Day {currentDayInfo?.dayNumber} complete
+                {fill(c?.doneTodayHeading ?? Copy.today.doneTodayHeading, {
+                  day: currentDayInfo?.dayNumber ?? progress.completedActions,
+                })}
               </ThemedText>
               <ThemedText
                 type="small"
                 className="text-content-muted dark:text-content-muted-dark"
               >
-                Day {nextDay} unlocks tomorrow
+                {fill(c?.doneTodayBody ?? Copy.today.doneTodayBody, {
+                  day: nextDay,
+                })}
               </ThemedText>
             </View>
           </Surface>
@@ -310,14 +312,16 @@ export default function TodayScreen() {
                 type="eyebrow"
                 className="text-content-muted dark:text-content-muted-dark"
               >
-                {page.data?.actionTitle ?? "Today's action"}
+                {c?.actionTitle ?? Copy.today.actionTitle}
               </ThemedText>
               {action.estimatedMinutes ? (
                 <Pill
                   icon={<Clock size={13} color={tokens.contentMuted} />}
                   className="border-transparent bg-canvas-subtle dark:bg-canvas-subtle-dark px-2.5 py-1"
                 >
-                  {action.estimatedMinutes} mins
+                  {fill(c?.durationLabel ?? Copy.today.durationLabel, {
+                    minutes: action.estimatedMinutes,
+                  })}
                 </Pill>
               ) : null}
             </View>
@@ -337,7 +341,7 @@ export default function TodayScreen() {
                   type="eyebrow"
                   className="text-content-muted dark:text-content-muted-dark"
                 >
-                  Why this matters
+                  {c?.rationaleLabel ?? Copy.today.rationaleLabel}
                 </ThemedText>
                 <ThemedText
                   type="small"
@@ -352,18 +356,18 @@ export default function TodayScreen() {
               onPress={() => completeAction.mutate()}
               loading={completeAction.isLoading}
             >
-              {page.data?.completeCta ?? "Mark as done"}
+              {c?.completeCta ?? Copy.today.completeCta}
             </Button>
           </Surface>
         ) : (
+          // Both branches used to differ only for our benefit; one of them told
+          // the user to "check Sanity". Same user-facing copy either way now.
           <Surface className="gap-3">
             <ThemedText
               type="small"
               className="text-content-muted dark:text-content-muted-dark"
             >
-              {currentDayInfo?.actionId
-                ? "Action not available — check Sanity"
-                : "No action for today"}
+              {c?.noActionState?.heading ?? Copy.today.noActionState.heading}
             </ThemedText>
           </Surface>
         )}
@@ -371,7 +375,11 @@ export default function TodayScreen() {
         {/* Previous days. One entry is not a history worth collapsing — the
             banner above already says you did today's. */}
         {completedActions && completedActions.length > 1 && (
-          <Collapsible title={`Completed (${completedActions.length})`}>
+          <Collapsible
+            title={fill(c?.historyLabel ?? Copy.today.historyLabel, {
+              count: completedActions.length,
+            })}
+          >
             <View className="gap-1">
               {completedActions.map((ca) => (
                 <View
@@ -380,7 +388,9 @@ export default function TodayScreen() {
                 >
                   <CheckCircle2 size={16} color={tokens.success} />
                   <ThemedText type="smallBold" className="flex-1">
-                    Day {ca.dayNumber}
+                    {fill(c?.historyRowLabel ?? Copy.today.historyRowLabel, {
+                      day: ca.dayNumber,
+                    })}
                   </ThemedText>
                   {ca.reflection ? (
                     <ThemedText

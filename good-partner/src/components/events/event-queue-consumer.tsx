@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { ThemedText } from '@/components/themed-text'
+import { Copy } from '@/constants/copy'
 import { useEventQueue, useAcknowledgeEvent } from '@/hooks/use-event-queue'
+import { useTodayPage } from '@/hooks/use-pages'
 import { EventScreen } from './event-registry'
 
 type EventQueueConsumerProps = {
@@ -12,6 +14,7 @@ export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
   const { data: serverEvents, isLoading, isError } = useEventQueue()
   const [acknowledgedIds, setAcknowledgedIds] = useState<Set<string>>(new Set())
   const acknowledge = useAcknowledgeEvent()
+  const { data: page } = useTodayPage()
 
   // Dismissing removes the event from `events`, so the next one is always the
   // head of the list — there is no cursor to advance. Keeping one would skip an
@@ -28,21 +31,26 @@ export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center">
-        <ThemedText>Loading events…</ThemedText>
+        {/* Not CMS-driven: this renders while the CMS fetch is itself in flight. */}
+        <ThemedText>{Copy.chrome.loading}</ThemedText>
       </View>
     )
   }
 
   if (isError) {
+    const state = page?.celebrationErrorState
     return (
       <View className="flex-1 items-center justify-center gap-2 p-8">
-        <ThemedText>Couldn&apos;t load your celebrations.</ThemedText>
+        <ThemedText className="text-center">
+          {state?.heading ?? Copy.celebration.errorState.heading}
+        </ThemedText>
+        {/* The only way out of the overlay — always rendered, CMS copy or not. */}
         <ThemedText
           type="small"
           onPress={onComplete}
           className="text-primary dark:text-primary-dark"
         >
-          Back to Today
+          {state?.cta ?? Copy.celebration.errorState.cta}
         </ThemedText>
       </View>
     )

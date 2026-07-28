@@ -29,7 +29,9 @@ export const onboardingFlowQuery = /* groq */ `
       // ControlsConfig (all step types)
       controlsConfig { showControls, showBack, backLabel, ctaLabel },
       // AccountCreationStep (no new fields)
-      // PaywallStep (kept for future)
+      // PaywallStep
+      useRevenueCatPaywall,
+      offeringId,
       features,
       ctaLabel,
       body
