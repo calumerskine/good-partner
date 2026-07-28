@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { SQLiteProvider } from 'expo-sqlite'
-import { QueryClientProvider } from 'react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { useFonts } from 'expo-font'
 import { GoogleSignin } from '@react-native-google-signin/google-signin'
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon'
 import AppTabs from '@/components/app-tabs'
+import { SanitySyncProvider } from '@/components/sanity-sync-provider'
 import { ThemedText } from '@/components/themed-text'
 import { Wizard } from '@/components/onboarding/wizard'
 import { AuthProvider } from '@/contexts/auth-context'
@@ -73,10 +74,12 @@ export default function TabLayout() {
   return (
     <SQLiteProvider databaseName={DB_NAME} onInit={migrateDbIfNeeded}>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <AnimatedSplashOverlay />
-          <AppShell />
-        </AuthProvider>
+        <SanitySyncProvider>
+          <AuthProvider>
+            <AnimatedSplashOverlay />
+            <AppShell />
+          </AuthProvider>
+        </SanitySyncProvider>
       </QueryClientProvider>
     </SQLiteProvider>
   )

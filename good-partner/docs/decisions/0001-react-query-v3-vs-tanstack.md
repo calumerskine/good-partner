@@ -1,7 +1,7 @@
 # 0001 — `react-query` v3 vs `@tanstack/react-query`
 
 **Date:** 2026-07-27
-**Status:** Decided — migrate, scheduled immediately after Phase 1
+**Status:** Done — migrated to `@tanstack/react-query` v5 (2026-07-28)
 **Context:** Phase 1 tech-debt item, "Foundation Fixes"
 
 ## Context
