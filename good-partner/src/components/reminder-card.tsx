@@ -44,17 +44,17 @@ export function ReminderCard({ page }: { page: ProfilePage }) {
             type="small"
             className="text-content-muted dark:text-content-muted-dark"
           >
-            {deniedState.heading}
+            {deniedState.heading ?? Copy.profile.reminderDeniedState.heading}
           </ThemedText>
           <Link onPress={() => Linking.openSettings().catch(() => {})}>
-            {deniedState.cta ?? Copy.profile.reminderDeniedState.cta}
+            {deniedState.cta || Copy.profile.reminderDeniedState.cta}
           </Link>
         </View>
       ) : settings.enabled ? (
         <View className="flex-row flex-wrap gap-2">
           {presets.map((preset) => (
             <Pill
-              key={preset.time}
+              key={`${preset.time}-${preset.label}`}
               selected={preset.time === settings.time}
               onPress={() => setTime(preset.time)}
             >
