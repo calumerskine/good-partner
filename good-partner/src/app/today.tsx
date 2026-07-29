@@ -17,6 +17,7 @@ import { useUserProgress } from "@/hooks/use-user-progress";
 import { fill } from "@/utils/fill";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import { computeStreak } from "@/utils/program/streak";
+import { isTodaysActionDone } from "@/utils/program/done-today";
 import { programsQueryKey } from "@/utils/sanity/api/programs";
 import { completedActionsQueryKey } from "@/utils/supabase/api/completions";
 import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
@@ -27,15 +28,6 @@ import { CheckCircle2, Clock, Flame, Trophy } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-
-function isTodaysActionDone(lastCompletedAt: string | null): boolean {
-  if (!lastCompletedAt) return false;
-  const completed = new Date(lastCompletedAt).getTime();
-  const now = Date.now();
-  const hoursSinceCompletion = (now - completed) / 1000 / 60 / 60;
-  if (hoursSinceCompletion < 4) return true;
-  return new Date(lastCompletedAt).toDateString() === new Date().toDateString();
-}
 
 function ProgressTrack({ percent }: { percent: number }) {
   return (
