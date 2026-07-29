@@ -50,6 +50,12 @@ export type TodayPage = {
   noActionState?: ScreenState;
 };
 
+/** A selectable reminder time. `time` is 24-hour "HH:MM" in the user's timezone. */
+export type ReminderPreset = {
+  time: string;
+  label: string;
+};
+
 export type ProfilePage = {
   title?: string;
   proLabel?: string;
@@ -65,4 +71,10 @@ export type ProfilePage = {
   manageSubscriptionLabel?: string;
   noScoresState?: ScreenState;
   errorState?: ScreenState;
+  reminderTitle?: string;
+  reminderSubtitle?: string;
+  reminderPresets?: ReminderPreset[];
+  reminderNotificationTitle?: string;
+  reminderNotificationBody?: string;
+  reminderDeniedState?: ScreenState;
 };

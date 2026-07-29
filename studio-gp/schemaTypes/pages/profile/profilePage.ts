@@ -1,4 +1,4 @@
-import {defineField, defineType} from 'sanity'
+import {defineArrayMember, defineField, defineType} from 'sanity'
 
 export const profilePage = defineType({
   name: 'profilePage',
@@ -10,6 +10,7 @@ export const profilePage = defineType({
     {name: 'chart', title: 'Dimension Chart'},
     {name: 'insight', title: 'Strength & Focus'},
     {name: 'account', title: 'Account'},
+    {name: 'reminders', title: 'Daily Reminder'},
   ],
   fields: [
     // ── Header ──────────────────────────────────────────────────────
@@ -147,6 +148,83 @@ export const profilePage = defineType({
       type: 'string',
       initialValue: 'Manage subscription',
       group: 'account',
+    }),
+
+    // ── Daily reminder ──────────────────────────────────────────────
+    defineField({
+      name: 'reminderTitle',
+      title: 'Reminder Card Title',
+      type: 'string',
+      initialValue: 'Daily reminder',
+      group: 'reminders',
+    }),
+    defineField({
+      name: 'reminderSubtitle',
+      title: 'Reminder Card Subtitle',
+      description: 'Explains what the reminder does. Shown under the title.',
+      type: 'text',
+      rows: 2,
+      initialValue: "A nudge when the day's action is still waiting.",
+      group: 'reminders',
+    }),
+    defineField({
+      name: 'reminderPresets',
+      title: 'Reminder Times',
+      description:
+        'The times a user can pick from. 24-hour "HH:MM" in the user\'s own timezone. Three works well; more than four will wrap badly on a small screen.',
+      type: 'array',
+      of: [
+        defineArrayMember({
+          type: 'object',
+          fields: [
+            defineField({
+              name: 'time',
+              title: 'Time',
+              type: 'string',
+              description: '24-hour, e.g. "09:00" or "19:00".',
+              validation: (rule) =>
+                rule
+                  .required()
+                  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, {name: 'HH:MM'}),
+            }),
+            defineField({
+              name: 'label',
+              title: 'Label',
+              type: 'string',
+              validation: (rule) => rule.required(),
+            }),
+          ],
+          preview: {
+            select: {title: 'label', subtitle: 'time'},
+          },
+        }),
+      ],
+      group: 'reminders',
+    }),
+    defineField({
+      name: 'reminderNotificationTitle',
+      title: 'Notification Title',
+      description: 'The bold line in the notification itself.',
+      type: 'string',
+      initialValue: "Today's action is waiting",
+      group: 'reminders',
+    }),
+    defineField({
+      name: 'reminderNotificationBody',
+      title: 'Notification Body',
+      description:
+        "Cannot name the day's action — reminders are scheduled up to two weeks ahead, and which action falls on which date depends on when the user completes them.",
+      type: 'text',
+      rows: 2,
+      initialValue: 'A few minutes is all it takes. Keep your streak going.',
+      group: 'reminders',
+    }),
+    defineField({
+      name: 'reminderDeniedState',
+      title: 'Notifications Blocked',
+      description: 'Shown when the OS has denied notification permission. The CTA opens system settings.',
+      type: 'screenState',
+      group: 'reminders',
     }),
   ],
   preview: {prepare: () => ({title: 'Profile Page'})},

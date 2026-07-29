@@ -14,6 +14,12 @@ export const profilePageQuery = /* groq */ `
     manageSubscriptionLabel,
     noScoresState { heading, body, cta },
     errorState { heading, body, cta },
+    reminderTitle,
+    reminderSubtitle,
+    reminderPresets[] { time, label },
+    reminderNotificationTitle,
+    reminderNotificationBody,
+    reminderDeniedState { heading, body, cta },
   }
 `;
 

@@ -88,5 +88,19 @@ export const Copy = {
     errorState: {
       heading: "Couldn't load your profile.",
     },
+    reminderTitle: "Daily reminder",
+    reminderSubtitle: "A nudge when the day's action is still waiting.",
+    reminderPresets: [
+      { time: "09:00", label: "Morning" },
+      { time: "19:00", label: "Evening" },
+      { time: "21:00", label: "Night" },
+    ],
+    reminderNotificationTitle: "Today's action is waiting",
+    reminderNotificationBody:
+      "A few minutes is all it takes. Keep your streak going.",
+    reminderDeniedState: {
+      heading: "Notifications are turned off for this app.",
+      cta: "Open settings",
+    },
   },
 } as const;
