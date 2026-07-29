@@ -3,22 +3,7 @@ import type { UserProgress } from "@/utils/supabase/types/user-progress";
 
 export const userProgressQueryKey = ["user-progress"] as const;
 
-async function ensureDevSession() {
-  // Hardcoded test credentials must never be used in a release build.
-  if (!__DEV__) return;
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session) {
-    await supabase.auth.signInWithPassword({
-      email: "test@goodpartner.local",
-      password: "password123",
-    });
-  }
-}
-
 export async function fetchUserProgress(): Promise<UserProgress | null> {
-  await ensureDevSession();
   const enrollment = await supabase
     .from("user_programs")
     .select(

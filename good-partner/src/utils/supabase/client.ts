@@ -40,7 +40,23 @@ const supabaseUrl = resolveSupabaseUrl(process.env.EXPO_PUBLIC_SUPABASE_URL!);
 
 const isWeb = Platform.OS === "web";
 
+const REQUEST_TIMEOUT_MS = 20_000;
+
+/** React Native's fetch never times out; a dropped connection hangs forever. */
+function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  return fetch(input, {
+    ...init,
+    signal: init?.signal ?? controller.signal,
+  }).finally(() => clearTimeout(timer));
+}
+
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: fetchWithTimeout },
   auth: {
     // On native there is no localStorage, so the session must be persisted
     // explicitly or it is lost on app restart. On web, supabase-js already

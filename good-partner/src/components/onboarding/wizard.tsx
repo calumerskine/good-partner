@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, View } from 'react-native'
+import { ActivityIndicator, Alert, View } from 'react-native'
 import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { ThemedText } from '@/components/themed-text'
 import { Motion } from '@/constants/motion'
@@ -9,7 +9,8 @@ import { useAuth } from '@/hooks/use-auth'
 import { StepScreen } from './step-registry'
 import { ProgressCtx } from './quiz-progress-context'
 import { calculateScores } from '@/utils/scoring/calculate-scores'
-import { completeOnboarding } from '@/utils/supabase/api/onboarding'
+import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
+import { supabase } from '@/utils/supabase/client'
 import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
 import type { OnboardingQuestion, OnboardingStep } from '@/utils/sanity/types/onboarding'
@@ -96,21 +97,31 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     if (completingRef.current) return
     completingRef.current = true
     try {
-      if (session?.user?.id) {
-        await completeOnboarding(session.user.id)
-        await refreshProfile(session.user.id)
+      // The `session` prop lags a just-completed sign-up by a render.
+      const { data } = await supabase.auth.getSession()
+      const userId = data.session?.user?.id ?? session?.user?.id
+      if (userId) {
+        // The account step runs before the quiz in the live flow, so this is
+        // the only place the scores and enrollment can be written.
+        await saveOnboardingAnswers(userId, answers)
+        await completeOnboarding(userId)
+        await refreshProfile(userId)
       }
       clearState()
       onComplete()
     } finally {
       completingRef.current = false
     }
-  }, [session, clearState, onComplete, refreshProfile])
+  }, [session, answers, clearState, onComplete, refreshProfile])
 
+  // "Start" is the first quiz question, not index 1 — the account step itself
+  // sits at index 1 in the live flow, so jumping there goes nowhere.
   const handleGoToStart = useCallback(() => {
+    const idx = steps.findIndex((s) => s._type === 'quizStep')
+    if (idx < 0) return
     setDirection('forward')
-    setCurrentStep(1)
-  }, [])
+    setCurrentStep(idx)
+  }, [steps])
 
   // One-shot hydration from the async flow + SQLite state. Adjusting state
   // during render (rather than in an effect) lets React re-render immediately
@@ -191,7 +202,12 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     }
 
     if (next >= steps.length) {
-      handleComplete()
+      handleComplete().catch((e) =>
+        Alert.alert(
+          'Something went wrong',
+          e instanceof Error ? e.message : 'Please try again.'
+        )
+      )
       return
     }
 

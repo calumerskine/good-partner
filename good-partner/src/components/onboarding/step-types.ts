@@ -12,7 +12,7 @@ export type StepScreenProps = {
   onAnswer: (key: string, value: any) => void
   onNext: () => void
   onBack?: () => void
-  onComplete: () => void
+  onComplete: () => void | Promise<void>
   onSkipToSignIn?: () => void
   onGoToStart?: () => void
   isFirst: boolean

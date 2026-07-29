@@ -45,6 +45,30 @@ export async function saveOnboardingResults(
   if (error) throw error;
 }
 
+/**
+ * Persist the wizard's answer blob. Safe to call more than once: the profile
+ * write is an update and `enrollInProgram` no-ops on an existing enrollment.
+ */
+export async function saveOnboardingAnswers(
+  userId: string,
+  answers: Record<string, unknown>
+): Promise<void> {
+  const dimensionScores = answers.dimensionScores as DimensionScores | undefined;
+  if (!dimensionScores) return;
+
+  await saveOnboardingResults(userId, {
+    dimensionScores,
+    blindspotDimension: (answers.blindspotDimension as string | null) ?? null,
+    livingSituation: (answers.living_situation as string | null) ?? null,
+    relationshipState: (answers.relationship_state as string | null) ?? null,
+  });
+
+  const selectedProgram = answers.selectedProgram as Program | null | undefined;
+  if (selectedProgram) {
+    await enrollInProgram(userId, selectedProgram);
+  }
+}
+
 export async function completeOnboarding(userId: string): Promise<void> {
   const { error } = await supabase
     .from("profiles")

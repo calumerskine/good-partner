@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Platform, TextInput, View } from 'react-native'
+import { Alert, Keyboard, Platform, TextInput, View } from 'react-native'
 import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { ThemedText } from '@/components/themed-text'
@@ -12,18 +12,14 @@ import { TokenHex } from '@/constants/theme'
 import { useAuth } from '@/hooks/use-auth'
 import { useColorScheme } from '@/hooks/use-color-scheme'
 import { supabase } from '@/utils/supabase/client'
-import {
-  saveOnboardingResults,
-  enrollInProgram,
-} from '@/utils/supabase/api/onboarding'
+import { saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
 import {
   signUpWithEmail,
   signInWithEmail,
   signInWithApple,
   signInWithGoogle,
 } from '@/utils/supabase/api/auth'
-import type { DimensionScores } from '@/utils/supabase/types/database'
-import type { Program } from '@/utils/sanity/types/program'
+import { postAuthRoute } from './post-auth-route'
 import type { StepScreenProps } from '../step-types'
 
 /** Minimal shape shared by the supabase auth helpers used below. */
@@ -35,28 +31,12 @@ type Pending = 'apple' | 'google' | 'email' | 'retry' | null
 const EMAIL_RE = /^\S+@\S+\.\S+$/
 const MIN_PASSWORD = 6
 
-async function saveProfile(
-  userId: string,
-  answers: Record<string, unknown>
-): Promise<void> {
-  const dimensionScores = answers.dimensionScores as DimensionScores | undefined
-  if (!dimensionScores) return
-
-  const blindspotDimension = (answers.blindspotDimension as string | null) ?? null
-  const livingSituation = (answers.living_situation as string | null) ?? null
-  const relationshipState = (answers.relationship_state as string | null) ?? null
-  const selectedProgram = answers.selectedProgram as Program | null | undefined
-
-  await saveOnboardingResults(userId, {
-    dimensionScores,
-    blindspotDimension,
-    livingSituation,
-    relationshipState,
-  })
-
-  if (selectedProgram) {
-    await enrollInProgram(userId, selectedProgram)
+function errorMessage(e: unknown): string {
+  const msg = e instanceof Error ? e.message : ''
+  if (!msg || /network|fetch|abort|timed? ?out/i.test(msg)) {
+    return 'Connection problem. Check your network and try again.'
   }
+  return msg
 }
 
 function Divider() {
@@ -104,6 +84,18 @@ export function AccountCreationStepScreen({
   const [retryUserId, setRetryUserId] = useState<string | null>(null)
   const passwordRef = useRef<TextInput>(null)
 
+  // The inline message sits below the submit button, so the keyboard hides it
+  // on exactly the paths that can fail — mirror it into an alert.
+  const showError = useCallback((message: string) => {
+    setError(message)
+    Alert.alert('Something went wrong', message)
+  }, [])
+
+  const showNotice = useCallback((title: string, message: string) => {
+    setNotice(message)
+    Alert.alert(title, message)
+  }, [])
+
   /**
    * Everything that has to happen once we know who the user is: persist the
    * quiz, refresh the profile, then move on. Throws so each caller can decide
@@ -111,29 +103,32 @@ export function AccountCreationStepScreen({
    */
   const syncAndAdvance = useCallback(
     async (userId: string) => {
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('onboarding_completed_at')
         .eq('id', userId)
         .maybeSingle()
+      if (profileError) throw profileError
 
       const alreadyComplete = Boolean(profile?.onboarding_completed_at)
       const hasQuizData = Boolean(answers.dimensionScores)
 
       if (!alreadyComplete && hasQuizData) {
-        await saveProfile(userId, answers)
+        await saveOnboardingAnswers(userId, answers)
       }
 
       await refreshProfile(userId)
 
-      if (alreadyComplete || hasQuizData) {
-        if (isLast) {
-          onComplete()
-        } else {
+      switch (postAuthRoute({ alreadyOnboarded: alreadyComplete, hasQuizData, isLast })) {
+        case 'complete':
+          await onComplete()
+          break
+        case 'next':
           onNext()
-        }
-      } else {
-        onGoToStartRef.current?.()
+          break
+        case 'restart':
+          onGoToStartRef.current?.()
+          break
       }
     },
     [answers, refreshProfile, isLast, onComplete, onNext]
@@ -149,15 +144,19 @@ export function AccountCreationStepScreen({
     if (hasRun.current) return
     hasRun.current = true
 
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session) return
-      try {
-        await syncRef.current(session.user.id)
-      } catch {
-        setRetryUserId(session.user.id)
-        setError("We found your account but couldn't sync your progress.")
-      }
-    })
+    supabase.auth
+      .getSession()
+      .then(async ({ data: { session } }) => {
+        if (!session) return
+        try {
+          await syncRef.current(session.user.id)
+        } catch (e) {
+          setRetryUserId(session.user.id)
+          showError(`We found your account but couldn't sync your progress. ${errorMessage(e)}`)
+        }
+      })
+      .catch(() => setError('Something went wrong. Please try again.'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot on mount
   }, [])
 
   const handleRetry = useCallback(async () => {
@@ -166,15 +165,16 @@ export function AccountCreationStepScreen({
     setError(null)
     try {
       await syncAndAdvance(retryUserId)
-    } catch {
-      setError("Couldn't save your progress. Try again.")
+    } catch (e) {
+      showError(`Couldn't save your progress. ${errorMessage(e)}`)
     } finally {
       setPending(null)
     }
-  }, [retryUserId, syncAndAdvance])
+  }, [retryUserId, syncAndAdvance, showError])
 
   const handleAuth = useCallback(
     async (kind: Pending, authFn: () => Promise<AuthResult>) => {
+      Keyboard.dismiss()
       setPending(kind)
       setError(null)
       setNotice(null)
@@ -198,24 +198,24 @@ export function AccountCreationStepScreen({
         if (!userId) {
           // Sign-up succeeded but Supabase is configured to require email
           // confirmation, so there is no session to continue with yet.
-          setNotice('Check your email to confirm your account, then sign in.')
+          showNotice('Check your email', 'Confirm your account from the email we sent, then sign in.')
           setIsSignInOverride(true)
           return
         }
 
         try {
           await syncAndAdvance(userId)
-        } catch {
+        } catch (e) {
           setRetryUserId(userId)
-          setError("You're signed in, but we couldn't save your progress.")
+          showError(`You're signed in, but we couldn't save your progress. ${errorMessage(e)}`)
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
+        showError(errorMessage(e))
       } finally {
         setPending(null)
       }
     },
-    [email, password, syncAndAdvance]
+    [email, password, syncAndAdvance, showError, showNotice]
   )
 
   const trimmedEmail = email.trim()
