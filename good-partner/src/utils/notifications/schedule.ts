@@ -50,6 +50,8 @@ if (Platform.OS === "android") {
   }).catch(() => {});
 }
 
+export const reminderQueryKey = ["reminder"] as const;
+
 export async function readReminderSettings(): Promise<ReminderSettings> {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
