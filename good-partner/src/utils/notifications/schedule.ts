@@ -19,7 +19,14 @@ export const DEFAULT_REMINDER: ReminderSettings = {
   time: "19:00",
 };
 
-/** The progress facts the scheduler needs. `null`/`undefined` = no active program. */
+/**
+ * The progress facts the scheduler needs. `null` means "no active program" —
+ * a real, resolved state. `undefined` means "not known yet" (query in
+ * flight, or errored with no prior successful fetch) — it is not a synonym
+ * for `null`. The caller is responsible for not syncing on `undefined` while
+ * the reminder is enabled; doing so would cancel a live window with nothing
+ * guaranteed to re-arm it.
+ */
 export type ReminderProgress =
   | {
       lastCompletedAt: string | null;
@@ -43,11 +50,22 @@ Notifications.setNotificationHandler({
 });
 
 if (Platform.OS === "android") {
-  // Android 8+ drops any notification posted to a channel that does not exist.
-  void Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
-    name: "Daily reminder",
-    importance: Notifications.AndroidImportance.DEFAULT,
-  }).catch(() => {});
+  // Android 8+ drops any notification posted to a channel that does not
+  // exist. Wrapped in try/catch, not just `.catch`, because a missing or
+  // stubbed native module (e.g. Expo Go, where expo-notifications has been
+  // degraded since SDK 53) can throw synchronously rather than reject — an
+  // uncaught throw here is import-time, and this module is imported
+  // transitively from `_layout.tsx`, so it would crash the whole app on
+  // launch. If channel creation silently fails, `scheduleNotificationAsync`
+  // still resolves successfully later and notifications simply never post.
+  try {
+    void Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
+      name: "Daily reminder",
+      importance: Notifications.AndroidImportance.DEFAULT,
+    }).catch(() => {});
+  } catch {
+    // See above: swallow synchronous throws the same as async rejections.
+  }
 }
 
 export const reminderQueryKey = ["reminder"] as const;
@@ -69,7 +87,11 @@ export async function writeReminderSettings(
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch {
-    // A preference that fails to persist still applies for this session.
+    // A preference that fails to persist does NOT reliably stick, even for
+    // this session: the `["reminder"]` query has `staleTime: Infinity` (set
+    // in `useReminder`) precisely so a future refetch can't re-read
+    // AsyncStorage, find the old value, and silently revert the in-memory
+    // choice `persist` just applied via `setQueryData`.
   }
 }
 

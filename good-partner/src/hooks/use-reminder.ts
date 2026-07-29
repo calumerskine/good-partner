@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
+import { AppState } from "react-native";
 import { Copy } from "@/constants/copy";
 import { useProfilePage } from "@/hooks/use-pages";
 import { useUserProgress } from "@/hooks/use-user-progress";
@@ -33,6 +34,13 @@ export function useReminder() {
   const { data: settingsData } = useQuery({
     queryKey: reminderQueryKey,
     queryFn: readReminderSettings,
+    // AsyncStorage is the only source of truth and `persist` already writes
+    // both the cache and storage together, so there is nothing to go stale
+    // against. Without this, the client-default 5-minute staleTime lets a
+    // `refetchOnMount` re-read AsyncStorage after a failed write and revert
+    // an in-memory preference change (see the comment in
+    // `writeReminderSettings`).
+    staleTime: Infinity,
   });
   const settings = settingsData ?? DEFAULT_REMINDER;
 
@@ -56,12 +64,23 @@ export function useReminder() {
   // was already scheduled and leave a window with nothing armed.
   useEffect(() => {
     if (settingsData === undefined) return;
+    // `progress` is `undefined` for "not known yet" (in flight, or errored
+    // with no prior success) and `null` for the genuine "no active program".
+    // AsyncStorage always resolves before the Supabase progress fetch, so on
+    // every cold start there is a tick where `settingsData` is ready and
+    // `progress` is still `undefined`. Syncing then — while enabled — would
+    // cancel a live window that nothing is guaranteed to re-arm if the fetch
+    // never succeeds (e.g. offline). Syncing while disabled is a pure cancel
+    // and is always safe, so only the enabled+unknown case is gated.
+    if (settingsData.enabled && progress === undefined) return;
     void syncReminders(settingsData, progress, { title, body });
   }, [settingsData, progress, title, body]);
 
   // Permission can be revoked in OS Settings between sessions while the
   // stored preference is still `enabled: true`. Check on load (and whenever
-  // enabled flips true) so the switch doesn't sit ON while nothing fires.
+  // enabled flips true). This only sets `denied` for the banner — it does
+  // not clear `settings.enabled` — so the switch stays visibly ON under a
+  // "blocked" banner rather than silently flipping off behind the user.
   useEffect(() => {
     if (settingsData?.enabled !== true) return;
     let active = true;
@@ -72,6 +91,23 @@ export function useReminder() {
       active = false;
     };
   }, [settingsData?.enabled]);
+
+  // `Linking.openSettings()` (in ReminderCard) sends the user to OS Settings
+  // without killing the app on iOS. If they grant permission there and swipe
+  // back, nothing above re-runs — `settingsData?.enabled` hasn't changed —
+  // so `denied` would stay true and nothing would get scheduled until the
+  // next full launch. Re-check on foreground, same AppState pattern as
+  // `utils/supabase/client.ts`.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active" || settingsData?.enabled !== true) return;
+      hasNotificationPermission().then((granted) => {
+        setDenied(!granted);
+        if (granted) void syncReminders(settingsData, progress, { title, body });
+      });
+    });
+    return () => subscription.remove();
+  }, [settingsData, progress, title, body]);
 
   const persist = useCallback(
     (next: ReminderSettings) => {

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Linking, Switch, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { Link } from "@/components/ui/link";
@@ -15,6 +16,23 @@ export function ReminderCard({ page }: { page: ProfilePage }) {
   const tokens = scheme === "dark" ? TokenHex.dark : TokenHex.light;
 
   const deniedState = page.reminderDeniedState ?? Copy.profile.reminderDeniedState;
+
+  // A content editor can publish a preset list that no longer includes the
+  // user's stored time. Without this, the UI shows no pill selected while
+  // the reminder keeps firing at the now-orphaned time. Fall back to the
+  // first preset and persist it so the UI and the schedule agree again.
+  // `setTime` is a no-op re-render once `settings.time` matches, so this
+  // cannot loop. Gated on `enabled` — `settings` reads as the `{enabled:
+  // false, time: "19:00"}` default for the instant before the stored value
+  // has loaded, and firing on that transient default (rather than the real
+  // stored time) could persist a bogus value; pills, and the bug itself,
+  // only show once enabled anyway.
+  useEffect(() => {
+    if (!settings.enabled) return;
+    if (presets.length === 0) return;
+    if (presets.some((preset) => preset.time === settings.time)) return;
+    setTime(presets[0].time);
+  }, [settings.enabled, settings.time, presets, setTime]);
 
   return (
     <Surface className="gap-4">
@@ -44,7 +62,7 @@ export function ReminderCard({ page }: { page: ProfilePage }) {
             type="small"
             className="text-content-muted dark:text-content-muted-dark"
           >
-            {deniedState.heading ?? Copy.profile.reminderDeniedState.heading}
+            {deniedState.heading || Copy.profile.reminderDeniedState.heading}
           </ThemedText>
           <Link onPress={() => Linking.openSettings().catch(() => {})}>
             {deniedState.cta || Copy.profile.reminderDeniedState.cta}

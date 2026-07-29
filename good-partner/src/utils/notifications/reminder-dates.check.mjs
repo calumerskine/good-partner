@@ -34,7 +34,8 @@ assert.equal(
   'exactly now does not count as future',
 )
 
-// Crosses a month boundary: 25 Jul + 14 days lands in August.
+// Crosses a month boundary: today's action is done, so the window is
+// 26 Jul - 7 Aug (13 dates) — it still lands in August.
 const monthEdge = nextReminderDates(new Date(2026, 6, 25, 9, 0), '09:00', true)
 assert.equal(monthEdge[monthEdge.length - 1].getMonth(), 7, 'window spans into August')
 
@@ -44,7 +45,9 @@ for (const bad of ['', 'nope', '19', '19:0:0', '25:00', '19:60', '-1:00']) {
 }
 assert.equal(nextReminderDates(morning, '09:05', false)[0].getMinutes(), 5, 'parses minutes')
 
-// A zero horizon schedules nothing — used when the program is finished.
+// A zero horizon schedules nothing. `horizonDays` has no production caller —
+// `applySync` gates on `completedActions >= totalActions` and never passes
+// one — this just covers the boundary of the parameter itself.
 assert.deepEqual(nextReminderDates(morning, '19:00', false, 0), [], 'zero horizon')
 
 // ── isTodaysActionDone ────────────────────────────────────────────
