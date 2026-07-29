@@ -1011,6 +1011,8 @@ Then walk this list — every item must be confirmed by observation, not assumed
 4. Toggle off → pills disappear.
 5. Toggle on, accept, then background the app and check Settings → Notifications → good-partner is enabled.
 6. Deny case: delete the app, reinstall, toggle on, **decline** the dialog → the switch returns to off and the "notifications are turned off" line with the Open settings link appears; tapping it opens iOS Settings for the app.
+7. **Recovery from denied** (added after the final review — this path had no coverage and was broken until `cfdc2e3`): from the denied state, tap "Open settings", enable notifications in iOS Settings, swipe back to the app. The banner must clear, the pills must appear, and the window must actually be armed — not just the UI updating.
+8. **Offline launch** (added after the final review — this was the Critical it found, fixed in `b1b1ed8`/`cfdc2e3`): arm reminders, force-quit, enable airplane mode, relaunch, then background and foreground the app. The pending notifications must **survive**. This is the case where a stale `progress === undefined` used to cancel the entire window with nothing left to re-arm it, so it is the single most important item on this list.
 
 The reminder itself firing at the chosen time is not practical to observe in a single session. To verify the schedule without waiting, temporarily add `"00:01"`-style presets in Sanity (they take effect on the next app open, no rebuild needed), or add a throwaway `console.log((await Notifications.getAllScheduledNotificationsAsync()).length)` at the end of `applySync` and confirm it prints 13 or 14 — **remove it before committing**, the repo is at zero lint warnings and has no `console.log`s.
 

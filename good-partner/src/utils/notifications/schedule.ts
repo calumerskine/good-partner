@@ -87,11 +87,12 @@ export async function writeReminderSettings(
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch {
-    // A preference that fails to persist does NOT reliably stick, even for
-    // this session: the `["reminder"]` query has `staleTime: Infinity` (set
-    // in `useReminder`) precisely so a future refetch can't re-read
-    // AsyncStorage, find the old value, and silently revert the in-memory
-    // choice `persist` just applied via `setQueryData`.
+    // A preference that fails to persist still applies for the rest of this
+    // session, and is lost on relaunch. `persist` writes the react-query
+    // cache as well as storage, and the `["reminder"]` query carries
+    // `staleTime: Infinity` (set in `useReminder`), so no refetch can re-read
+    // AsyncStorage mid-session and silently revert the choice to the stale
+    // stored value.
   }
 }
 
