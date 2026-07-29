@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import RevenueCatUI from "react-native-purchases-ui";
 import { Flame, Home, Sparkles, Target } from "lucide-react-native";
 import { ThemedText } from "@/components/themed-text";
+import { ReminderCard } from "@/components/reminder-card";
 import { Link } from "@/components/ui/link";
 import { SpiderGraph } from "@/components/onboarding/spider-graph";
 import { Pill } from "@/components/ui/pill";
@@ -295,6 +296,8 @@ export default function ProfileScreen() {
           ) : null}
         </Surface>
       ) : null}
+
+      <ReminderCard page={c} />
 
       {/* RevenueCat Customer Center — plan, cancellation, refunds, restore. */}
       {isRevenueCatConfigured ? (
