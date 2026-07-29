@@ -98,16 +98,36 @@ export function useReminder() {
   // so `denied` would stay true and nothing would get scheduled until the
   // next full launch. Re-check on foreground, same AppState pattern as
   // `utils/supabase/client.ts`.
+  //
+  // The re-sync is gated on the `denied` -> granted transition specifically,
+  // not fired on every foreground: `syncReminders` cancels all pending
+  // notifications before it does anything else, so calling it unconditionally
+  // on each foreground (a) opens a zero-pending window on every app open for
+  // no reason (this hook is mounted twice, so the Profile screen alone would
+  // do two full cancel-and-rebuild passes per foreground) and (b) with
+  // `progress` still `undefined` — e.g. offline, since nothing wires
+  // `focusManager` to `AppState` to retry the Supabase fetch on foreground —
+  // wipes the 14-day window and never rearms it, exactly the bug the guard
+  // below and in the main effect exists to prevent. Do not "simplify" this
+  // back to firing on every foreground.
   useEffect(() => {
+    let active = true;
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active" || settingsData?.enabled !== true) return;
       hasNotificationPermission().then((granted) => {
+        if (!active) return;
+        const wasDenied = denied;
         setDenied(!granted);
-        if (granted) void syncReminders(settingsData, progress, { title, body });
+        if (wasDenied && granted && progress !== undefined) {
+          void syncReminders(settingsData, progress, { title, body });
+        }
       });
     });
-    return () => subscription.remove();
-  }, [settingsData, progress, title, body]);
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [settingsData, progress, title, body, denied]);
 
   const persist = useCallback(
     (next: ReminderSettings) => {
