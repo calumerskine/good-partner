@@ -13,6 +13,7 @@ import { Wizard } from '@/components/onboarding/wizard'
 import { AuthProvider } from '@/contexts/auth-context'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useAuth } from '@/hooks/use-auth'
+import { useReminder } from '@/hooks/use-reminder'
 import { queryClient } from '@/utils/query-client'
 import { configureRevenueCat } from '@/utils/revenuecat'
 import { DB_NAME, migrateDbIfNeeded } from '@/utils/sqlite/client'
@@ -31,6 +32,10 @@ function AppShell() {
   const { session, profile, isLoading: authLoading } = useAuth()
   const { data: config, isLoading: configLoading, isError: configError } = useAppConfig()
   const [onboardingDone, setOnboardingDone] = useState(false)
+
+  // Re-arms the rolling reminder window on every app open, and again whenever
+  // the progress query changes (which the Today completion mutation does).
+  useReminder()
 
   if (authLoading || configLoading) {
     return null

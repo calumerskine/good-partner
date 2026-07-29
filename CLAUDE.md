@@ -56,7 +56,6 @@ gp/                 # ← the git repo (branch: main)
 - [ ] Complete Sanity content seed (actions incomplete — see `good-partner/data/missing_actions_details.csv`). **Only programs 1–2 are published**; `rankPrograms` therefore always picks from two. Programs 3–8 do not exist as Sanity docs.
 - [ ] Programs tab/routes — screens exist but delisted from tabs; reinstate or remove. ~290 lines in `app/programs/*` with full loading / error / not-found coverage that nothing can currently reach.
 - [ ] **Dead code:** `matchProgram` in `good-partner/src/utils/scoring/match-program.ts` (~75 lines) has zero callers — `rankPrograms` in the same file replaced it. Delete or reinstate.
-- [ ] Push notifications setup
 - [~] EAS Build / release config — `good-partner/eas.json` is in place; `eas init` (needs an Expo login) still required before any build runs
 
 **Known asymmetry (by design, flagged not fixed):** the `process_action_completion_events` trigger emits *only* `program_complete` on the final day — no `action_complete` for the last action, and no 4th `week_complete`. Every other day emits `action_complete` (plus `week_complete` on multiples of 5). If the last day should also celebrate the action, change the `if new.day_number >= v_total_days` branch in the migration.
@@ -76,9 +75,10 @@ gp/                 # ← the git repo (branch: main)
 
 Both are currently at **zero errors and zero warnings** — keep them there.
 
-**Checks** — there is no test framework and adding one is a deliberate non-goal. Two
+**Checks** — there is no test framework and adding one is a deliberate non-goal. Three
 standalone checks cover the logic that has actually broken:
 - Day mapping (`compute-day`): `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/utils/program/compute-day.check.mjs` (from `good-partner/`)
+- Reminder window (`reminder-dates` + `done-today`): `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/utils/notifications/reminder-dates.check.mjs` (from `good-partner/`)
 - DB loop + RLS: `psql "$(supabase status -o env | grep DB_URL | cut -d= -f2- | tr -d '"')" -v ON_ERROR_STOP=1 -f supabase/loop_smoke_test.sql` (from the repo root, local stack running). Wraps everything in a transaction and rolls back — it leaves no rows behind.
 
 **Supabase (from the repo root — local stack)**
@@ -166,7 +166,8 @@ Build config, environment, and store readiness.
       `paywall-step.tsx` presents the **RevenueCat dashboard paywall** (`RevenueCatUI.Paywall`) when Sanity's `paywallStep.useRevenueCatPaywall` is on and a key exists — `onDismiss` is the single advance path, since it fires on both close and successful purchase. Otherwise it falls back to the Sanity-authored package list. `paywallStep.offeringId` picks a specific offering.
       **Customer Center** (`RevenueCatUI.presentCustomerCenter()`) is a link at the bottom of the Profile screen, labelled by `profilePage.manageSubscriptionLabel`; a "Pro" pill shows there when the entitlement is active.
       **Still open:** RevenueCat dashboard setup — monthly/yearly products, the *The Good Partner Pro* entitlement (set `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID` to its **identifier**, not its display name; code defaults to `premium`), an offering, and a paywall **with the close button enabled** or users with no way to buy get stuck in onboarding. Also: real `appl_…`/`goog_…` keys in place of the `test_…` sandbox key; `npx expo run:ios` (pods installed, never launched); a RevenueCat webhook so the status write isn't client-trusted; gating premium programs.
-- [ ] **Push notifications:** Add `expo-notifications`, request permissions, store device tokens, and trigger daily-action reminders.
+- [x] **Daily reminders:** (2026-07-29) Local-only, opt-in, off by default — `expo-notifications` schedules a rolling 14-day window of one-shot `DATE` triggers, re-armed on every app open and whenever the progress query changes. No `device_tokens` table, no Edge Function, no APNs/FCM credentials: everything needed to decide whether to notify is already on-device in `progress.lastCompletedAt`. Pure window logic in `src/utils/notifications/reminder-dates.ts` (with a `.check.mjs`), all `expo-notifications` calls behind `src/utils/notifications/schedule.ts`, preference persisted in AsyncStorage and shared in-memory via the react-query cache (`reminderQueryKey`) so the two mount points — `AppShell` and the Profile card — cannot diverge, copy and preset times authored on Sanity's `profilePage`. Design: `docs/superpowers/specs/2026-07-29-daily-reminders-design.md`.
+      **Not covered — needs a server:** re-engaging users who have not opened the app in over two weeks (the window lapses), remotely changing reminder copy for already-scheduled notifications, and naming the day's action in the body (`current_day` advances on completion, not by date, so date→action is unknowable at schedule time).
 - [~] **EAS Build:** `good-partner/eas.json` created with the three profiles — `development` (dev client, internal), `preview` (internal, Android APK), `production` (`autoIncrement`, `appVersionSource: "remote"`). No `channel` on any profile: `expo-updates` isn't installed, so channels would only produce warnings — add them alongside OTA updates if that lands. Each profile sets `environment`, so EAS pulls that environment's env vars at build time.
       **Blocked on an Expo account (needs interactive login, can't be done from here):** run `eas login` then `eas init` to create the project and write `extra.eas.projectId` into `app.json` — `eas config`/`eas build` fail without it. Then `eas env:push development --path good-partner/.env.local` and `eas build --profile development --platform ios` for the first internal build.
 - [ ] **Assets/identity:** Finalize app icon, splash, adaptive icons, bundle IDs (`com.goodpartner.app`).
