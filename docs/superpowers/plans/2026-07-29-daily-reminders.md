@@ -707,7 +707,9 @@ git commit -m "feat(reminders): expo-notifications scheduler"
 
 ### Task 4: The `useReminder` hook
 
-One hook owns settings, permission state and the re-arm effect. It is mounted twice — once in `AppShell` to re-arm on every app open, once in the Profile card for the UI — which the `syncReminders` queue in Task 3 makes safe.
+One hook owns settings, permission state and the re-arm effect. It is mounted twice — once in `AppShell` to re-arm on every app open, once in the Profile card for the UI.
+
+> **Superseded, 2026-07-29 — the code block in Step 1 below is wrong; see commit `6df6bbe` for what shipped.** Review of this task found that the `useState` prescribed here is a Critical defect: the two mounts each held a private copy of the settings, and because `applySync` cancels every pending notification *before* it checks `settings.enabled`, the `AppShell` instance re-firing with a stale `enabled: false` silently wiped a reminder the Profile card had just scheduled. Serialising `syncReminders` is not sufficient — the instances must also *share* the settings. Per the human's ruling the settings now live in the react-query cache under an exported `reminderQueryKey`, written through `setQueryData` alongside `writeReminderSettings`, and the sync effect is gated on the query having resolved so no app open cancels the window while holding a default nobody chose. The permission check on mount (finding 3) landed in the same commit. The public interface is unchanged, so Tasks 5 and 6 are unaffected.
 
 **Files:**
 - Create: `good-partner/src/hooks/use-reminder.ts`

@@ -114,13 +114,32 @@ scheduler chains calls on a module-level promise so the last caller wins — sin
 every run begins by cancelling everything, serialising is sufficient and
 deduplication is not needed.
 
+**Serialising alone is not enough, though: the two instances must also share the
+settings.** This spec originally gave each instance its own `useState`, which is
+a bug — found in review of Task 4, 2026-07-29. `applySync` cancels every pending
+notification *before* it checks `settings.enabled`, so an instance holding a
+stale `enabled: false` wipes a reminder the other instance just scheduled. The
+sequence is ordinary: `AppShell` mounts and reads `enabled: false`, the user
+toggles the switch on from Profile, the user completes an action, the resulting
+`setQueryData` re-fires `AppShell`'s effect with its stale copy, and every
+pending reminder is silently cancelled.
+
+The settings therefore live in the react-query cache under `["reminder"]` rather
+than in component state — one value, observed by every mount, updated in the
+same tick by whichever instance writes it. That is also what the rest of the app
+already does with shared state. The effect must not sync until that query has
+resolved, or the first render of every app open cancels the pending set while
+holding a default nobody chose.
+
 No `AppState` listener. React Query does not refetch on foreground in this app,
 and the 14-day horizon makes a mid-session re-arm unnecessary.
 
 ### 4. Storage
 
 One `AsyncStorage` key, `reminder`, holding `{ enabled: boolean, time: string }`.
-`AsyncStorage` is already a dependency (Supabase session persistence).
+`AsyncStorage` is already a dependency (Supabase session persistence). It is the
+durable copy; the react-query entry above is the in-memory one every mount reads,
+and a write updates both.
 
 ### 5. Permissions
 
