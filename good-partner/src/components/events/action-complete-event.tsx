@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { useMutation } from "@tanstack/react-query";
+import { RulerProgress } from "@/components/ui/ruler-progress";
 import { ThemedText } from "@/components/themed-text";
 import { Pill } from "@/components/ui/pill";
 import { Copy } from "@/constants/copy";
+import { useUserProgress } from "@/hooks/use-user-progress";
 import { useTodayPage } from "@/hooks/use-pages";
 import { fill } from "@/utils/fill";
+import { haptics } from "@/utils/haptics";
 import { saveReflection } from "@/utils/supabase/api/completions";
 import type { ActionCompletePayload } from "@/utils/supabase/types/event-queue";
 import type { ReflectionValue } from "@/utils/sanity/types/pages";
@@ -22,6 +25,14 @@ export function ActionCompleteEvent({
 
   const [selected, setSelected] = useState<ReflectionValue | null>(null);
   const reflect = useMutation({ mutationFn: saveReflection });
+
+  // Today mounted this overlay, so react-query already has progress cached —
+  // no extra request and no loading flash behind an opaque screen. No event
+  // payload carries the program's length, which is the only reason this hook
+  // is here.
+  const { data: progress } = useUserProgress();
+
+  const onSettled = useCallback(() => haptics.success(), []);
 
   const c = page.data;
   const state = c?.actionCompleteState;
@@ -45,6 +56,16 @@ export function ActionCompleteEvent({
 
   return (
     <Celebration
+      visual={
+        progress ? (
+          <RulerProgress
+            currentStep={payload.day_number}
+            totalSteps={progress.totalActions}
+            reveal={{ kind: "tick", day: payload.day_number }}
+            onRevealSettled={onSettled}
+          />
+        ) : null
+      }
       numeral={String(payload.day_number)}
       heading={fill(
         state?.heading ?? Copy.celebration.actionComplete.heading,
