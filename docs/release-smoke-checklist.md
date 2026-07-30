@@ -77,7 +77,22 @@ Every item is confirmed by observation, not assumed.
       than an empty action card.
 - [ ] Streak count matches the number of consecutive days completed.
 
-## 5. Reminders
+## 5. Celebration motion
+
+- [ ] Complete an action → the day's tick springs up in the accent, a success haptic fires on
+      settle, and the celebration screen cascades in rather than appearing all at once.
+- [ ] Day 5 — both events play in sequence: the first fades in, dismissing it cross-fades
+      straight into the second (neither ever renders blank), and the finished week's five ticks
+      flare to the accent in order before settling back to ink.
+- [ ] Day 20 — the accent wash blooms behind the screen, all twenty ticks draw left-to-right,
+      the numeral counts up to meet them, and a doubled heavy haptic fires.
+- [ ] Repeat all three with **Reduce Motion on** (Settings → Accessibility) — same end states,
+      reached instantly with no animation. The haptics still fire regardless; a haptic is not
+      motion.
+- [ ] The overlay fades in rather than cutting straight to the celebration, and the reflection
+      pills give a press scale and a selection haptic under the finger.
+
+## 6. Reminders
 
 *(Carried over from `docs/superpowers/plans/2026-07-29-daily-reminders.md` step 4.)*
 
@@ -102,7 +117,7 @@ no rebuild) — or temporarily log
 confirm 13 or 14. **Remove it before committing:** the repo is at zero lint warnings and has no
 `console.log`s.
 
-## 6. Degraded paths
+## 7. Degraded paths
 
 - [ ] **Airplane-mode cold launch** while signed in → an error with a retry, *not*
       "No active program — complete onboarding" (that wording pushes a paying user back through
@@ -112,7 +127,7 @@ confirm 13 or 14. **Remove it before committing:** the repo is at zero lint warn
 - [ ] Publish a change in Sanity Studio → it appears in the app within a few seconds (the dev
       sync poll), without a rebuild.
 
-## 7. Paywall — sandbox
+## 8. Paywall — sandbox
 
 - [ ] Paywall lists the offering's packages with prices.
 - [ ] Sandbox purchase completes → the Pro pill appears on Profile.

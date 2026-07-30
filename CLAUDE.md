@@ -68,9 +68,11 @@ option values must be exactly `thriving`/`drifting`/`strained`, because
 → trigger advances the day and enqueues events → the consumer plays them as celebration screens.
 *Guarded by:* `compute-day.check.mjs` (day→week→action mapping), `streak.check.mjs`,
 `loop_smoke_test.sql` (20 completions, the 19/3/1 event counts, duplicate-day rejection, RLS),
-and `check:content` (every week has exactly 5 actions and every reference resolves — the app
+`reveal-schedule.check.mjs` (which tick animates, after what delay, grow vs. flare), and
+`check:content` (every week has exactly 5 actions and every reference resolves — the app
 hardcodes 5 days/week, so a short week strands a day with no action). The overlay itself is
-manual, and the **day-5 double event** is the case that already broke once.
+manual, the celebration motion itself is manual, and the **day-5 double event** is the case
+that already broke once.
 
 **5. Reminders** — opt-in, local-only, a rolling 14-day window of one-shot triggers re-armed on
 every app open.
@@ -137,7 +139,8 @@ Manual pass: `docs/release-smoke-checklist.md`.
 
 - **`npm run check`** runs every `*.check.mjs` through Node's built-in `--test` runner: `fill`,
   `compute-day`, `streak`, `reminder-dates` (+ `done-today`), `post-auth-route`,
-  `calculate-scores`, `match-program`, `flatten-steps`, `ruler-ticks`, `visual-style`, `tokens`. Node 24 strips types on import, so a
+  `calculate-scores`, `match-program`, `flatten-steps`, `ruler-ticks`, `reveal-schedule`,
+  `visual-style`, `tokens`. Node 24 strips types on import, so a
   check imports the real `.ts` module — no build step, no duplicated implementation. **The one
   constraint:** a module under check may only import `@/…` paths as `import type`, because Node
   cannot resolve the alias and type imports are erased before resolution. New checks are picked
@@ -217,6 +220,12 @@ canvas, which is what the quiz options used to do.
 accent, week ends taller. A percentage bar answers "how much is left"; this answers "which
 days you kept", which is the actual subject. Tick state is pure and covered by
 `ruler-ticks.check.mjs`.
+
+**Celebration motion escalates with the tier, one gesture at a time:** completing an action
+grows one tick, finishing a week flares its five ticks in sequence, finishing a program draws
+every tick on the ruler. The program tier also washes the screen in the accent gradient — the
+single sanctioned break from ink-on-paper restraint, earned by being rare by construction (it
+fires once per program, not once per day).
 
 **CMS-driven styling.** Sanity can override the look per item — `visualStyle` on an action
 (accent / card tint / serif-vs-sans heading), `progressStyle` on `todayPage`, and
