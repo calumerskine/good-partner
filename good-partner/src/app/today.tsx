@@ -13,9 +13,11 @@ import { BottomTabInset } from "@/theme";
 import { useAction, useActionTitles } from "@/hooks/use-action";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useCompletedActions } from "@/hooks/use-completions";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
 import { useUserProgress } from "@/hooks/use-user-progress";
+import { Motion } from "@/constants/motion";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
@@ -99,6 +101,8 @@ export default function TodayScreen() {
   const [showEvents, setShowEvents] = useState(false);
   const hideEvents = useCallback(() => setShowEvents(false), []);
   const queryClient = useQueryClient();
+  const reduceMotion = useReduceMotion();
+  const overlayFadeDuration = reduceMotion ? 0 : Motion.duration.base;
 
   const completeAction = useMutation({
     mutationFn: async () => {
@@ -335,7 +339,11 @@ export default function TodayScreen() {
       </Screen>
 
       {showEvents && (
-        <FadeIn slide={false} className="absolute inset-0">
+        <FadeIn
+          slide={false}
+          duration={overlayFadeDuration}
+          className="absolute inset-0"
+        >
           <View className="flex-1 bg-canvas dark:bg-canvas-dark">
             <EventQueueConsumer onComplete={hideEvents} />
           </View>

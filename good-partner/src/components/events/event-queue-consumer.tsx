@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { FadeIn } from '@/components/animation'
 import { ThemedText } from '@/components/themed-text'
+import { Motion } from '@/constants/motion'
 import { Copy } from '@/constants/copy'
 import { useEventQueue, useAcknowledgeEvent } from '@/hooks/use-event-queue'
 import { useTodayPage } from '@/hooks/use-pages'
+import { useReduceMotion } from '@/hooks/use-reduce-motion'
 import { EventScreen } from './event-registry'
 
 type EventQueueConsumerProps = {
@@ -16,6 +18,10 @@ export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
   const [acknowledgedIds, setAcknowledgedIds] = useState<Set<string>>(new Set())
   const acknowledge = useAcknowledgeEvent()
   const { data: page } = useTodayPage()
+  const reduceMotion = useReduceMotion()
+  // Same end-state guarantee as `Celebration`: duration 0 skips the cascade,
+  // never the visibility.
+  const crossFadeDuration = reduceMotion ? 0 : Motion.duration.base
 
   // Dismissing removes the event from `events`, so the next one is always the
   // head of the list — there is no cursor to advance. Keeping one would skip an
@@ -66,7 +72,7 @@ export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
   return (
     // Keyed by event id so a new event remounts and fades rather than swapping
     // its contents in place. Day 5 enqueues two.
-    <FadeIn key={event.id} slide={false}>
+    <FadeIn key={event.id} slide={false} duration={crossFadeDuration}>
       <EventScreen
         event={event}
         onDismiss={() => {
