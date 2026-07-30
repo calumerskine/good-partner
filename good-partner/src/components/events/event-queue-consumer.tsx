@@ -72,7 +72,7 @@ export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
   return (
     // Keyed by event id so a new event remounts and fades rather than swapping
     // its contents in place. Day 5 enqueues two.
-    <FadeIn key={event.id} slide={false} duration={crossFadeDuration}>
+    <FadeIn key={event.id} slide={false} duration={crossFadeDuration} className="flex-1">
       <EventScreen
         event={event}
         onDismiss={() => {

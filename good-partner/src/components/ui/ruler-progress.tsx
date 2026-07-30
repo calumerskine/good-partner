@@ -21,7 +21,7 @@ import {
   type Reveal,
   type RevealEntry,
 } from "@/utils/program/reveal-schedule";
-import { rulerTicks, type Tick } from "@/utils/program/ruler-ticks";
+import { rulerTicks } from "@/utils/program/ruler-ticks";
 import type { ProgressStyle } from "@/utils/theme/visual-style";
 
 type RulerProgressProps = {
@@ -52,7 +52,6 @@ const WEEK_END_BONUS = 5;
 const FLARE_SCALE = 0.35;
 
 type RulerTickProps = {
-  tick: Tick;
   height: number;
   width: number;
   color: string;
@@ -72,7 +71,6 @@ type RulerTickProps = {
  * unchanged.
  */
 function RulerTick({
-  tick,
   height,
   width,
   color,
@@ -146,7 +144,6 @@ function RulerTick({
 
   return (
     <Animated.View
-      key={tick.day}
       style={[{ width, height, transformOrigin: "top" }, style]}
     />
   );
@@ -205,7 +202,6 @@ export function RulerProgress({
                 {ticks.map((t) => (
                   <RulerTick
                     key={t.day}
-                    tick={t}
                     width={t.state === "current" ? 2.5 : 1.5}
                     height={
                       TICK_HEIGHT[t.state] + (t.weekEnd ? WEEK_END_BONUS : 0)

@@ -48,8 +48,8 @@ export function ProgramCompleteEvent({ event, onDismiss }: EventScreenProps) {
   const reduceMotion = useReduceMotion();
 
   const total = progress?.totalActions ?? 0;
-  // The ruler finishes one stagger step after the last tick starts; the count
-  // should land with it rather than beat it.
+  // This is when the last tick *starts*, not when its spring settles — the
+  // count-up lands slightly before the ruler finishes, which reads fine.
   const drawDuration = Math.max(total - 1, 0) * RevealStagger.all;
   const count = useCountUp(total, drawDuration, !reduceMotion && total > 0);
 

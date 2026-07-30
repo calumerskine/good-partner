@@ -70,9 +70,9 @@ option values must be exactly `thriving`/`drifting`/`strained`, because
 `loop_smoke_test.sql` (20 completions, the 19/3/1 event counts, duplicate-day rejection, RLS),
 `reveal-schedule.check.mjs` (which tick animates, after what delay, grow vs. flare), and
 `check:content` (every week has exactly 5 actions and every reference resolves — the app
-hardcodes 5 days/week, so a short week strands a day with no action). The overlay itself is
-manual, the celebration motion itself is manual, and the **day-5 double event** is the case
-that already broke once.
+hardcodes 5 days/week, so a short week strands a day with no action). The overlay and the
+celebration motion are both manual, and the **day-5 double event** is the case that already
+broke once.
 
 **5. Reminders** — opt-in, local-only, a rolling 14-day window of one-shot triggers re-armed on
 every app open.
