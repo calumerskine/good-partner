@@ -1,0 +1,260 @@
+// node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/content.check.mjs
+//
+// Content lives in Sanity, is edited by a human outside this repo, and is covered by no
+// typecheck. This asserts the invariants the app assumes — the ones Phase 2 verified by hand.
+//
+// It reuses the app's real GROQ strings so a query edit is exercised here rather than being
+// shadowed by a copy. It builds its own client because src/utils/sanity/client.ts reads
+// `__DEV__`, which only exists inside the bundler.
+import { createClient } from '@sanity/client'
+import { appConfigQuery } from '../src/utils/sanity/queries/app-config.ts'
+import { onboardingFlowQuery } from '../src/utils/sanity/queries/onboarding.ts'
+import { programsQuery } from '../src/utils/sanity/queries/programs.ts'
+import { profilePageQuery, todayPageQuery } from '../src/utils/sanity/queries/pages.ts'
+
+const RELATIONSHIP_STATES = ['thriving', 'drifting', 'strained']
+const LEGACY_STATES = ['healthy', 'tension', 'crisis']
+
+const projectId = process.env.EXPO_PUBLIC_SANITY_PROJECT_ID
+if (!projectId) {
+  console.error(
+    'EXPO_PUBLIC_SANITY_PROJECT_ID is unset. Run with --env-file=.env.local from good-partner/.',
+  )
+  process.exit(2)
+}
+
+const client = createClient({
+  projectId,
+  dataset: process.env.EXPO_PUBLIC_SANITY_DATASET ?? 'production',
+  apiVersion: process.env.EXPO_PUBLIC_SANITY_API_VERSION ?? '2026-05-15',
+  ...(process.env.EXPO_PUBLIC_SANITY_TOKEN ? { token: process.env.EXPO_PUBLIC_SANITY_TOKEN } : {}),
+  useCdn: false, // never assert against a stale CDN copy
+  perspective: 'published', // exactly what the app sees — drafts must not rescue a check
+})
+
+// Content has many documents; reporting every problem in one run beats failing on the first.
+const problems = []
+let checks = 0
+const check = (ok, message) => {
+  checks++
+  if (!ok) problems.push(message)
+}
+
+const [config, onboardingFlow, programs, todayPage, profilePage, actionIds] = await Promise.all([
+  client.fetch(appConfigQuery),
+  client.fetch(onboardingFlowQuery),
+  client.fetch(programsQuery),
+  client.fetch(todayPageQuery),
+  client.fetch(profilePageQuery),
+  client.fetch(`*[_type == "action"].actionId`),
+])
+
+// --- the singletons every screen reads --------------------------------------
+
+check(!!config, 'config is missing or unpublished — the app has no dimensions or tab labels')
+check(!!todayPage, 'todayPage is missing or unpublished — Today falls back to hardcoded copy')
+check(!!profilePage, 'profilePage is missing or unpublished — Profile and reminders lose copy')
+check(!!onboardingFlow, 'onboardingFlow is missing or unpublished — onboarding cannot render')
+check(programs?.length > 0, 'no published programs — no user can be matched to anything')
+
+const dimensionIds = (config?.dimensions ?? []).map((d) => d.id)
+check(
+  dimensionIds.length === 6,
+  `config has ${dimensionIds.length} dimensions, expected 6 — the spider graph is built from these`,
+)
+for (const d of config?.dimensions ?? []) {
+  check(!!d.id, `a config dimension has no id.current (name: ${d.name ?? 'unnamed'})`)
+  check(d.scoreBands?.length > 0, `dimension "${d.id}" has no scoreBands — Profile shows no band copy`)
+}
+
+// --- programs and the actions they point at ---------------------------------
+
+const publishedActionIds = new Set((actionIds ?? []).map(String))
+check(publishedActionIds.size > 0, 'no published action documents')
+
+for (const program of programs ?? []) {
+  const label = `program ${program.programId} (${program.name})`
+
+  check(program.weeks?.length > 0, `${label} has no weeks — computeCurrentDayInfo yields 0 days`)
+  check(
+    dimensionIds.includes(program.primaryDimension),
+    `${label} primaryDimension "${program.primaryDimension}" is not a config dimension — rankPrograms can never score it`,
+  )
+  check(
+    !program.supportingDimension || dimensionIds.includes(program.supportingDimension),
+    `${label} supportingDimension "${program.supportingDimension}" is not a config dimension`,
+  )
+  for (const state of program.eligibilityCriteria ?? []) {
+    check(
+      RELATIONSHIP_STATES.includes(state),
+      `${label} eligibilityCriteria contains "${state}" — must be one of ${RELATIONSHIP_STATES.join('/')}`,
+    )
+  }
+
+  for (const [i, week] of (program.weeks ?? []).entries()) {
+    const wLabel = `${label} week ${week.weekNumber ?? i + 1}`
+    check(!!week.theme, `${wLabel} has no theme — Today's week heading renders empty`)
+    // computeCurrentDayInfo hardcodes 5 days per week; a short week strands a day with no action.
+    check(
+      week.actions?.length === 5,
+      `${wLabel} has ${week.actions?.length ?? 0} actions, expected exactly 5`,
+    )
+    for (const [d, ref] of (week.actions ?? []).entries()) {
+      // The app strips the `action-` prefix before matching on the action doc's actionId.
+      const actionId = String(ref).replace(/^action-/, '')
+      check(
+        publishedActionIds.has(actionId),
+        `${wLabel} day ${d + 1} references "${ref}" — no published action has actionId "${actionId}"`,
+      )
+    }
+  }
+}
+
+// --- day-1 actions: the first content a new user ever sees -------------------
+
+const dayOneIds = [
+  ...new Set(
+    (programs ?? [])
+      .map((p) => p.weeks?.[0]?.actions?.[0])
+      .filter(Boolean)
+      .map((ref) => String(ref).replace(/^action-/, '')),
+  ),
+]
+const dayOneActions = dayOneIds.length
+  ? await client.fetch(`*[_type == "action" && actionId in $ids]{ actionId, title, description }`, {
+      ids: dayOneIds,
+    })
+  : []
+for (const id of dayOneIds) {
+  const action = dayOneActions.find((a) => String(a.actionId) === id)
+  check(!!action, `day-1 action "${id}" does not resolve`)
+  check(!!action?.title, `day-1 action "${id}" has no title`)
+  check(!!action?.description, `day-1 action "${id}" has no description`)
+}
+
+// --- the taxonomy that Supabase's check constraint also enforces -------------
+
+const legacyTagged = await client.fetch(
+  `*[_type == "action" && relationshipStateTag in $legacy]{ actionId, relationshipStateTag }`,
+  { legacy: LEGACY_STATES },
+)
+check(
+  legacyTagged.length === 0,
+  `${legacyTagged.length} actions still carry a legacy relationshipStateTag: ${legacyTagged
+    .slice(0, 5)
+    .map((a) => `${a.actionId}=${a.relationshipStateTag}`)
+    .join(', ')}`,
+)
+
+const badTagged = await client.fetch(
+  `*[_type == "action" && defined(relationshipStateTag) && !(relationshipStateTag in $ok)]{ actionId, relationshipStateTag }`,
+  { ok: [...RELATIONSHIP_STATES, 'all'] },
+)
+check(
+  badTagged.length === 0,
+  `actions with an unknown relationshipStateTag: ${badTagged
+    .slice(0, 5)
+    .map((a) => `${a.actionId}=${a.relationshipStateTag}`)
+    .join(', ')}`,
+)
+
+// --- onboardingFlow ↔ calculate-scores --------------------------------------
+// This is the break Tier 1 cannot see: calculate-scores is correct for the input it gets and
+// silently drops a question with no dimension or a misspelled mapsToDimension. The dimension
+// goes unscored, the graph loses an axis, the program match shifts, and nothing errors.
+
+const steps = onboardingFlow?.steps ?? []
+const questions = steps.flatMap((s) => (s._type === 'quizStep' ? (s.questions ?? []) : []))
+check(questions.length > 0, 'onboardingFlow has no quiz questions')
+
+const seenKeys = new Set()
+for (const q of questions) {
+  const label = `question "${q.key ?? q._key ?? 'unkeyed'}"`
+  check(!!q.key, `${label} has no key — answers are stored under it and cannot be read back`)
+  check(!seenKeys.has(q.key), `duplicate question key "${q.key}" — one answer overwrites the other`)
+  seenKeys.add(q.key)
+
+  // A question with no `dimension` is a profile or metadata question (living_situation,
+  // relationship_state, relationship_age_months) and is checked by key below. Only a question
+  // that claims a dimension has to be scoreable.
+  if (q.isOpenText || q.isBlindSpot || !q.dimension) continue
+
+  check(
+    dimensionIds.includes(q.dimension),
+    `${label} has dimension "${q.dimension}", which is not one of ${dimensionIds.join('/')} — it scores nothing`,
+  )
+  check(q.options?.length > 0, `${label} has no options`)
+  for (const opt of q.options ?? []) {
+    check(
+      typeof opt.score === 'number',
+      `${label} option "${opt.value}" has no numeric score — selecting it scores nothing`,
+    )
+  }
+}
+
+// The two questions the app reads by key. `toRelationshipState` / `toLivingSituation` in
+// utils/supabase/api/onboarding.ts coerce anything unrecognised to null rather than throwing,
+// so renaming an option value in Studio nulls the profile column in silence. For
+// relationship_state that is severe: rankPrograms then matches no eligibility criteria at all
+// and every program takes the -10.
+const PROFILE_QUESTIONS = {
+  relationship_state: ['thriving', 'drifting', 'strained'],
+  living_situation: ['cohabitants', 'separated', 'ldr'],
+}
+for (const [key, allowed] of Object.entries(PROFILE_QUESTIONS)) {
+  const q = questions.find((question) => question.key === key)
+  check(!!q, `no "${key}" question — the app reads answers.${key} and will store null`)
+  if (!q) continue
+  const values = (q.options ?? []).map((o) => o.value)
+  for (const value of values) {
+    check(
+      allowed.includes(value),
+      `"${key}" option value "${value}" is not one of ${allowed.join('/')} — Supabase stores null for it`,
+    )
+  }
+  for (const value of allowed) {
+    check(values.includes(value), `"${key}" is missing the "${value}" option`)
+  }
+}
+
+const blindspots = questions.filter((q) => q.isBlindSpot)
+const openTexts = questions.filter((q) => q.isOpenText)
+check(blindspots.length === 1, `expected exactly 1 blindspot question, found ${blindspots.length}`)
+check(openTexts.length === 1, `expected exactly 1 open-text question, found ${openTexts.length}`)
+for (const opt of blindspots[0]?.options ?? []) {
+  check(
+    dimensionIds.includes(opt.mapsToDimension),
+    `blindspot option "${opt.value}" maps to "${opt.mapsToDimension}", not a config dimension — no penalty is applied`,
+  )
+}
+
+// Every dimension needs at least one scored question, or its axis is always absent.
+for (const dim of dimensionIds) {
+  check(
+    questions.some((q) => q.dimension === dim && !q.isBlindSpot && !q.isOpenText),
+    `no quiz question scores "${dim}" — that axis is missing from every user's graph`,
+  )
+}
+
+// A quizStep with no questions is dropped by flattenSteps; an author would see it vanish.
+for (const step of steps) {
+  check(!!step._key, `a step of type ${step._type} has no _key — the resume cursor needs it`)
+  if (step._type === 'quizStep') {
+    check(step.questions?.length > 0, `quizStep "${step._key}" has no questions and will be skipped`)
+  }
+}
+check(
+  steps.some((s) => s._type === 'accountCreationStep'),
+  'onboardingFlow has no accountCreationStep — skip-to-sign-in has nowhere to go',
+)
+
+// --- report ------------------------------------------------------------------
+
+if (problems.length) {
+  console.error(`content: ${problems.length} of ${checks} checks failed\n`)
+  for (const p of problems) console.error(`  ✖ ${p}`)
+  process.exit(1)
+}
+console.log(
+  `content: ${checks} checks passed (${programs.length} programs, ${publishedActionIds.size} actions, ${questions.length} questions)`,
+)

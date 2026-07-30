@@ -35,6 +35,54 @@ gp/                 # ← the git repo (branch: main)
 
 ---
 
+# Main Flows
+
+The six user-visible flows, and what would catch each one breaking. Use this to decide where a
+change needs a check — and read it before adding one, so checks land on logic that has broken
+or would break silently rather than one-per-function. Commands are in the next section; the
+manual pass is `docs/release-smoke-checklist.md`.
+
+**1. Auth** — Apple / Google / email → `handle_new_user` trigger auto-creates the profile row.
+Session persisted in AsyncStorage, refreshed on an `AppState` listener.
+*Guarded by:* `post-auth-route.check.mjs` (where a signed-in user lands) and the DB test's
+signup-trigger assertions. Persistence, the providers and the skip-to-sign-in path are
+**manual only** — and meaningless until `ensureDevSession()` is deleted.
+
+**2. Onboarding + scoring** — Sanity-authored polymorphic steps, flattened one-question-per-screen,
+answers written to SQLite on every change for resume, then scored into six dimensions.
+*Guarded by:* `flatten-steps.check.mjs` (the resume contract: `getStepId` writes the SQLite
+cursor, `flattenSteps` rebuilds the list it is looked up in — drift silently restarts the quiz),
+`calculate-scores.check.mjs` (averaging, the blindspot penalty and its floor, and every way a
+question must be *skipped* rather than scored as 0), and `check:content` for the flow itself —
+a question with a missing `dimension` or a misspelled `mapsToDimension` scores nothing and
+errors nowhere. The SQLite round trip is manual.
+
+**3. Program match** — weakest two dimensions + relationship state → `rankPrograms`.
+*Guarded by:* `match-program.check.mjs`. The one to understand: an ineligible program takes −10,
+which has to dominate every dimension bonus (max 2), or a user is handed a program written for a
+different relationship state. `check:content` covers the input side — `relationship_state`
+option values must be exactly `thriving`/`drifting`/`strained`, because
+`toRelationshipState()` coerces anything else to `null` and then *no* program is eligible.
+
+**4. Daily loop + events** — Today renders `computeCurrentDayInfo(current_day, program)` → complete
+→ trigger advances the day and enqueues events → the consumer plays them as celebration screens.
+*Guarded by:* `compute-day.check.mjs` (day→week→action mapping), `streak.check.mjs`,
+`loop_smoke_test.sql` (20 completions, the 19/3/1 event counts, duplicate-day rejection, RLS),
+and `check:content` (every week has exactly 5 actions and every reference resolves — the app
+hardcodes 5 days/week, so a short week strands a day with no action). The overlay itself is
+manual, and the **day-5 double event** is the case that already broke once.
+
+**5. Reminders** — opt-in, local-only, a rolling 14-day window of one-shot triggers re-armed on
+every app open.
+*Guarded by:* `reminder-dates.check.mjs`. Permission dialogs, the denied-recovery path and the
+offline relaunch are manual — the offline case is the one that shipped broken.
+
+**6. Paywall** — RevenueCat offering → purchase → `subscription_status` mirrored into Supabase.
+*Guarded by:* nothing automated, by nature. Sandbox purchase, restore, the Pro pill and the
+degraded no-key path are all manual.
+
+---
+
 # Current Status & Progress
 
 ## Implemented
@@ -55,7 +103,7 @@ gp/                 # ← the git repo (branch: main)
 - [ ] Paywall / subscriptions — UI-only, no IAP; `subscription_status` never written
 - [ ] Complete Sanity content seed (actions incomplete — see `good-partner/data/missing_actions_details.csv`). **Only programs 1–2 are published**; `rankPrograms` therefore always picks from two. Programs 3–8 do not exist as Sanity docs.
 - [ ] Programs tab/routes — screens exist but delisted from tabs; reinstate or remove. ~290 lines in `app/programs/*` with full loading / error / not-found coverage that nothing can currently reach.
-- [ ] **Dead code:** `matchProgram` in `good-partner/src/utils/scoring/match-program.ts` (~75 lines) has zero callers — `rankPrograms` in the same file replaced it. Delete or reinstate.
+- [x] ~~**Dead code:** `matchProgram`~~ — deleted (2026-07-30). `rankPrograms` is the only export and is now covered by `match-program.check.mjs`.
 - [~] EAS Build / release config — `good-partner/eas.json` is in place; `eas init` (needs an Expo login) still required before any build runs
 
 **Known asymmetry (by design, flagged not fixed):** the `process_action_completion_events` trigger emits *only* `program_complete` on the final day — no `action_complete` for the last action, and no 4th `week_complete`. Every other day emits `action_complete` (plus `week_complete` on multiples of 5). If the last day should also celebrate the action, change the `if new.day_number >= v_total_days` branch in the migration.
@@ -75,11 +123,38 @@ gp/                 # ← the git repo (branch: main)
 
 Both are currently at **zero errors and zero warnings** — keep them there.
 
-**Checks** — there is no test framework and adding one is a deliberate non-goal. Three
-standalone checks cover the logic that has actually broken:
-- Day mapping (`compute-day`): `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/utils/program/compute-day.check.mjs` (from `good-partner/`)
-- Reminder window (`reminder-dates` + `done-today`): `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/utils/notifications/reminder-dates.check.mjs` (from `good-partner/`)
-- DB loop + RLS: `psql "$(supabase status -o env | grep DB_URL | cut -d= -f2- | tr -d '"')" -v ON_ERROR_STOP=1 -f supabase/loop_smoke_test.sql` (from the repo root, local stack running). Wraps everything in a transaction and rolls back — it leaves no rows behind.
+**Checks** — there is **no test framework** and adding one is a deliberate non-goal. Instead,
+four tiers, all from `good-partner/`. Design: `docs/superpowers/specs/2026-07-30-smoke-test-suite-design.md`.
+Manual pass: `docs/release-smoke-checklist.md`.
+
+| Command | Covers | Needs |
+| --- | --- | --- |
+| `npm run typecheck` / `npm run lint` | types, React rules | — |
+| `npm run check` | all `src/**/*.check.mjs` | — |
+| `npm run check:content` | live Sanity content invariants | network + `.env.local` |
+| `npm run check:db` | trigger loop + RLS | local stack running |
+| `npm run check:all` | all of the above, in order | both of the above |
+
+- **`npm run check`** runs every `*.check.mjs` through Node's built-in `--test` runner: `fill`,
+  `compute-day`, `streak`, `reminder-dates` (+ `done-today`), `post-auth-route`,
+  `calculate-scores`, `match-program`, `flatten-steps`. Node 24 strips types on import, so a
+  check imports the real `.ts` module — no build step, no duplicated implementation. **The one
+  constraint:** a module under check may only import `@/…` paths as `import type`, because Node
+  cannot resolve the alias and type imports are erased before resolution. New checks are picked
+  up by the glob; no registration.
+- **`npm run check:content`** (`scripts/content.check.mjs`) asserts against the **live published
+  dataset** what Phase 2 verified by hand: the four singletons are published, every program's
+  weeks hold exactly 5 resolvable actions, day-1 actions have title + description, no legacy
+  `healthy`/`tension`/`crisis` tags, and the onboardingFlow ↔ `calculate-scores` bridge (every
+  scored question has a real dimension, exactly one blindspot and one open-text question, every
+  `mapsToDimension` is a config dimension, `relationship_state`/`living_situation` option values
+  match the Supabase enums exactly). It reuses the app's real GROQ strings, so a query edit is
+  exercised rather than shadowed by a copy; it builds its own client because
+  `utils/sanity/client.ts` reads `__DEV__`. Reports every failure in one run, then exits 1.
+  **Deliberately excluded from `npm run check`** so an offline run stays green — run it before any
+  build and after any content edit.
+- **`npm run check:db`** wraps `supabase/loop_smoke_test.sql` in a transaction and rolls back — it
+  leaves no rows behind.
 
 **Supabase (from the repo root — local stack)**
 - Start / stop local: `supabase start` / `supabase stop`
@@ -100,7 +175,7 @@ standalone checks cover the logic that has actually broken:
 - **Path aliases:** `@/*` → `good-partner/src/*`, `@/assets/*` → `good-partner/assets/*`. Use them; no deep relative imports.
 - **File naming:** kebab-case (`use-user-progress.ts`, `account-creation-step.tsx`).
 - **Styling:** NativeWind (Tailwind classes via `className`). Use the existing semantic theme tokens with dark variants — e.g. `bg-canvas dark:bg-canvas-dark`, `text-content-muted dark:text-content-muted-dark`. Reach for raw `StyleSheet`/inline styles only where NativeWind can't (Skia, Reanimated worklets).
-- **Data fetching:** through **react-query v3** hooks in `good-partner/src/hooks/` — do not call clients directly from screens. *(Migration to `@tanstack/react-query` is decided and queued — see `good-partner/docs/decisions/0001-react-query-v3-vs-tanstack.md`.)*
+- **Data fetching:** through **`@tanstack/react-query` v5** hooks in `good-partner/src/hooks/` — do not call clients directly from screens. *(The v3 → v5 migration is **done**: v5 in `package.json`, no `react-query` imports remain. `good-partner/docs/decisions/0001-react-query-v3-vs-tanstack.md` is now history, not a plan.)*
 - **React rules are enforced by lint** (React Compiler is on). Two patterns to respect: call every hook **before** any early return — several onboarding steps previously crashed because of this — and never resolve a component into a render-scoped variable; render through `StepScreen`/`EventScreen` instead.
 - **Sanity access:** import the client from `@/utils/sanity/client.ts`. GROQ queries live in `@/utils/sanity/queries/*`, fetch wrappers in `@/utils/sanity/api/*`, and types in `@/utils/sanity/types/*`. Never ship a Sanity *write* (`sk…`) token in the client — read-only/public token only.
 - **Supabase access:** import from `@/utils/supabase/client.ts`. The `Database` type in `@/utils/supabase/types/database.ts` is **hand-written on purpose** — generation widens check-constrained columns to `string` and `dimension_scores` to `Json`, losing unions the app depends on. When the schema changes, generate to a temp file and **diff**, then hand-apply.
@@ -130,7 +205,7 @@ Google iOS client ID**.
 - [x] **Taxonomy fix:** Standardised on Supabase's `thriving/drifting/strained`. Sanity `action.relationshipStateTag` options and the app's `Action` type updated; all 104 existing actions are tagged `all`, so no content migration was needed.
 - [x] **DB types sync:** Verified against `supabase gen types typescript --local` (run against the live local stack) and the migration — all 4 tables, columns, nullability and optionality match. `database.ts` stays hand-written deliberately: generation widens check-constrained columns to `string` and `dimension_scores` to `Json`, losing the unions the app relies on. Added the FK `Relationships` metadata that was missing.
 - [x] **Orphan cleanup:** All listed experiments and `data/programs_full(old).ndjson` deleted; nothing referenced them.
-- [x] **Tech-debt note:** Decided — migrate to `@tanstack/react-query` right after Phase 1. Rationale + migration checklist in `good-partner/docs/decisions/0001-react-query-v3-vs-tanstack.md`.
+- [x] **Tech-debt note:** Decided — migrate to `@tanstack/react-query` right after Phase 1. Rationale + migration checklist in `good-partner/docs/decisions/0001-react-query-v3-vs-tanstack.md`. **Since done:** v5 is installed and every hook uses it; no `react-query` imports remain.
 
 ## Phase 2 — Core Data Flows
 Hook Sanity GROQ queries and Supabase mutations fully into the screens with real content.
@@ -171,6 +246,17 @@ Build config, environment, and store readiness.
       **Sharp edge:** `applySync` cancels *every* scheduled notification in the app, not just reminders — correct today because this is the only scheduler in the tree, but it will silently eat the first server push or any second local notification someone adds later.
 - [~] **EAS Build:** `good-partner/eas.json` created with the three profiles — `development` (dev client, internal), `preview` (internal, Android APK), `production` (`autoIncrement`, `appVersionSource: "remote"`). No `channel` on any profile: `expo-updates` isn't installed, so channels would only produce warnings — add them alongside OTA updates if that lands. Each profile sets `environment`, so EAS pulls that environment's env vars at build time.
       **Blocked on an Expo account (needs interactive login, can't be done from here):** run `eas login` then `eas init` to create the project and write `extra.eas.projectId` into `app.json` — `eas config`/`eas build` fail without it. Then `eas env:push development --path good-partner/.env.local` and `eas build --profile development --platform ios` for the first internal build.
+- [x] **Smoke-test suite:** (2026-07-30) Four tiers, zero new dependencies — see **Main Flows** above
+      and the Commands table. Added `calculate-scores`, `match-program` and `flatten-steps` checks
+      (the three highest-consequence pure functions, all previously uncovered), `scripts/content.check.mjs`
+      against live Sanity, `npm run check` / `check:content` / `check:db` / `check:all`, and
+      `docs/release-smoke-checklist.md` for the device pass. `flattenSteps`/`getStepId` were extracted
+      from `wizard.tsx` into `components/onboarding/flatten-steps.ts` to make the resume contract
+      testable; dead `matchProgram` deleted. All tiers verified green, and each check verified to
+      *fail* on a mutated implementation.
+      **Not covered by design:** no component rendering (no `jest-expo`/`@testing-library/react-native`) —
+      the device checklist covers those flows instead. Onboarding's SQLite round trip, the celebration
+      overlay, permission dialogs and IAP stay manual.
 - [ ] **Assets/identity:** Finalize app icon, splash, adaptive icons, bundle IDs (`com.goodpartner.app`).
 - [ ] **Supabase prod:** Create the production project, push migrations, re-review RLS, seed content-independent config.
 - [ ] **Sanity prod:** Confirm production dataset, CORS origins, and deploy the Studio.

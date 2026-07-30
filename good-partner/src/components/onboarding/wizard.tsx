@@ -8,40 +8,14 @@ import { useOnboardingState } from '@/hooks/use-onboarding-state'
 import { useAuth } from '@/hooks/use-auth'
 import { StepScreen } from './step-registry'
 import { ProgressCtx } from './quiz-progress-context'
+import { flattenSteps, getStepId } from './flatten-steps'
 import { calculateScores } from '@/utils/scoring/calculate-scores'
 import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
 import { supabase } from '@/utils/supabase/client'
 import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
-import type { OnboardingQuestion, OnboardingStep } from '@/utils/sanity/types/onboarding'
+import type { OnboardingQuestion } from '@/utils/sanity/types/onboarding'
 import type { TransitionDirection } from './step-types'
-
-function flattenSteps(steps: OnboardingStep[], skipPreamble: boolean): OnboardingStep[] {
-  return steps.flatMap((step): OnboardingStep[] => {
-    if (step._type !== 'quizStep') return [step]
-    const questions = step.questions ?? []
-    if (questions.length === 0) return []
-    const showPreamble = step.showPreamble !== false
-    const first = {
-      ...step,
-      questions: [questions[0]],
-      preamble: showPreamble && !skipPreamble ? step.preamble : undefined,
-    }
-    const rest = questions.slice(1).map((q) => ({
-      ...step,
-      questions: [q],
-      preamble: undefined,
-    }))
-    return [first, ...rest]
-  })
-}
-
-function getStepId(step: OnboardingStep): string {
-  if (step._type === 'quizStep' && step.questions.length === 1) {
-    return `${step._key}:${step.questions[0].key}`
-  }
-  return step._key
-}
 
 type WizardProps = {
   dimensions: AppDimension[]
