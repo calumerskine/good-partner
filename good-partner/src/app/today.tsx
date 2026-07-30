@@ -1,3 +1,4 @@
+import { FadeIn } from "@/components/animation";
 import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
 import { Screen } from "@/components/screen";
 import { StateView } from "@/components/state-view";
@@ -16,6 +17,7 @@ import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
 import { useUserProgress } from "@/hooks/use-user-progress";
 import { fill } from "@/utils/fill";
+import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import { computeStreak } from "@/utils/program/streak";
 import { isTodaysActionDone } from "@/utils/program/done-today";
@@ -281,7 +283,10 @@ export default function TodayScreen() {
             style={action.visualStyle}
             footer={
               <Button
-                onPress={() => completeAction.mutate()}
+                onPress={() => {
+                  haptics.press();
+                  completeAction.mutate();
+                }}
                 loading={completeAction.isPending}
               >
                 {c?.completeCta ?? Copy.today.completeCta}
@@ -330,9 +335,11 @@ export default function TodayScreen() {
       </Screen>
 
       {showEvents && (
-        <View className="absolute inset-0 bg-canvas dark:bg-canvas-dark">
-          <EventQueueConsumer onComplete={hideEvents} />
-        </View>
+        <FadeIn slide={false} className="absolute inset-0">
+          <View className="flex-1 bg-canvas dark:bg-canvas-dark">
+            <EventQueueConsumer onComplete={hideEvents} />
+          </View>
+        </FadeIn>
       )}
     </View>
   );

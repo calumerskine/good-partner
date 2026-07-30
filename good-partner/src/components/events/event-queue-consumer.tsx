@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
+import { FadeIn } from '@/components/animation'
 import { ThemedText } from '@/components/themed-text'
 import { Copy } from '@/constants/copy'
 import { useEventQueue, useAcknowledgeEvent } from '@/hooks/use-event-queue'
@@ -63,22 +64,26 @@ export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
   const isLast = events.length === 1
 
   return (
-    <EventScreen
-      event={event}
-      onDismiss={() => {
-        setAcknowledgedIds(prev => new Set(prev).add(event.id))
+    // Keyed by event id so a new event remounts and fades rather than swapping
+    // its contents in place. Day 5 enqueues two.
+    <FadeIn key={event.id} slide={false}>
+      <EventScreen
+        event={event}
+        onDismiss={() => {
+          setAcknowledgedIds(prev => new Set(prev).add(event.id))
 
-        acknowledge.mutate(event.id, {
-          onError: () => {
-            setAcknowledgedIds(prev => {
-              const next = new Set(prev)
-              next.delete(event.id)
-              return next
-            })
-          },
-        })
-      }}
-      isLast={isLast}
-    />
+          acknowledge.mutate(event.id, {
+            onError: () => {
+              setAcknowledgedIds(prev => {
+                const next = new Set(prev)
+                next.delete(event.id)
+                return next
+              })
+            },
+          })
+        }}
+        isLast={isLast}
+      />
+    </FadeIn>
   )
 }

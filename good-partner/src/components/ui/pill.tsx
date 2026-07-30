@@ -1,5 +1,12 @@
 import { Pressable, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { Motion } from "@/constants/motion";
 import { cn } from "@/utils/cn";
+import { haptics } from "@/utils/haptics";
 import { ThemedText } from "../themed-text";
 
 type PillProps = {
@@ -49,14 +56,45 @@ export function Pill({
 
   if (!onPress) return <View className={classes}>{content}</View>;
 
+  return <PressablePill classes={classes} onPress={onPress} selected={selected}>{content}</PressablePill>;
+}
+
+function PressablePill({
+  classes,
+  onPress,
+  selected,
+  children,
+}: {
+  classes: string;
+  onPress: () => void;
+  selected: boolean;
+  children: React.ReactNode;
+}) {
+  const press = useSharedValue(0);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 - press.value * 0.04 }],
+  }));
+  // Not wrapped in useCallback: passing `press` as a dependency makes the
+  // React Compiler treat it as frozen, and a shared value exists to be written.
+  const setPressed = (to: number, duration: number) => {
+    press.value = withTiming(to, { duration, easing: Motion.easing.standard });
+  };
+
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      className={cn(classes, "active:opacity-70")}
-    >
-      {content}
-    </Pressable>
+    <Animated.View style={style}>
+      <Pressable
+        onPress={() => {
+          haptics.select();
+          onPress();
+        }}
+        onPressIn={() => setPressed(1, Motion.duration.fast)}
+        onPressOut={() => setPressed(0, Motion.duration.base)}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        className={cn(classes, "active:opacity-70")}
+      >
+        {children}
+      </Pressable>
+    </Animated.View>
   );
 }

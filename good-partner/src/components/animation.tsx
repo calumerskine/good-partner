@@ -15,6 +15,7 @@ type AnimProps = {
   distance?: number
   easing?:   EasingFunction
   visible?:  boolean
+  className?: string
 }
 
 type FadeInProps = AnimProps & { slide?: boolean }
@@ -27,6 +28,7 @@ export function FadeIn({
   easing   = Motion.easing.enter,
   slide    = true,
   visible  = true,
+  className,
 }: FadeInProps) {
   const progress = useSharedValue(0)
 
@@ -46,7 +48,7 @@ export function FadeIn({
       : [],
   }))
 
-  return <Animated.View style={style}>{children}</Animated.View>
+  return <Animated.View className={className} style={style}>{children}</Animated.View>
 }
 
 export function SlideUp({
@@ -56,6 +58,7 @@ export function SlideUp({
   distance = Motion.distance.lg,
   easing   = Motion.easing.enter,
   visible  = true,
+  className,
 }: AnimProps) {
   const progress = useSharedValue(0)
 
@@ -73,5 +76,5 @@ export function SlideUp({
     transform: [{ translateY: (1 - progress.value) * distance }],
   }))
 
-  return <Animated.View style={style}>{children}</Animated.View>
+  return <Animated.View className={className} style={style}>{children}</Animated.View>
 }
