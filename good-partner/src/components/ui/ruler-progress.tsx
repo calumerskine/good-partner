@@ -84,22 +84,35 @@ function RulerTick({
   const grow = useSharedValue(entry?.motion === "grow" ? 0 : 1);
   const flare = useSharedValue(0);
 
+  // Destructured to primitives so the effect depends on values, not on
+  // `entry`'s object identity — `schedule`/`ticks` are rebuilt every render
+  // with no useMemo, so a fresh-but-equal `entry` must not restart the
+  // animation mid-flight.
+  const revealDay = entry?.day;
+  const revealDelay = entry?.delay;
+  const revealMotion = entry?.motion;
+
   useEffect(() => {
-    if (!entry) return;
+    if (revealDay === undefined || revealDelay === undefined || !revealMotion)
+      return;
 
     // Same end state, reached instantly. Still fire the settle callback so
-    // whatever the caller does at the end of a reveal (a haptic) still happens.
+    // whatever the caller does at the end of a reveal (a haptic) still
+    // happens — guarded the same shape as the animated branches below
+    // (`if (finished && onSettled)`), even though this path always
+    // "finishes": no `runOnJS` needed, this callback already runs on the JS
+    // thread inside the effect, unlike the UI-thread animation callbacks.
     if (reduceMotion) {
       grow.value = 1;
       flare.value = 0;
-      onSettled?.();
+      if (onSettled) onSettled();
       return;
     }
 
-    if (entry.motion === "grow") {
+    if (revealMotion === "grow") {
       grow.value = 0;
       grow.value = withDelay(
-        entry.delay,
+        revealDelay,
         withSpring(1, Motion.springBouncy, (finished) => {
           if (finished && onSettled) runOnJS(onSettled)();
         }),
@@ -108,7 +121,7 @@ function RulerTick({
       grow.value = 1;
       flare.value = 0;
       flare.value = withDelay(
-        entry.delay,
+        revealDelay,
         withSequence(
           withTiming(1, {
             duration: Motion.duration.fast,
@@ -124,8 +137,7 @@ function RulerTick({
         ),
       );
     }
-    // `entry` is a fresh object each render; its fields are what matter.
-  }, [entry, reduceMotion, grow, flare, onSettled]);
+  }, [revealDay, revealDelay, revealMotion, reduceMotion, grow, flare, onSettled]);
 
   const style = useAnimatedStyle(() => ({
     transform: [{ scaleY: grow.value * (1 + flare.value * FLARE_SCALE) }],
