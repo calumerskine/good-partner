@@ -4,9 +4,11 @@ import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
+import { Section } from "@/components/ui/section";
 import { Surface } from "@/components/ui/surface";
 import { Motion } from "@/constants/motion";
 import { usePrograms } from "@/hooks/use-programs";
+import { calculateScores } from "@/utils/scoring/calculate-scores";
 import { rankPrograms } from "@/utils/scoring/match-program";
 import type { StepScreenProps } from "../step-types";
 import type { Program } from "@/utils/sanity/types/program";
@@ -35,54 +37,45 @@ function scoreSentence(name: string, copy: string) {
   return `Your ${name.toLowerCase()} score ${copy}`;
 }
 
-function ScoreBar({
+/** One score, one line: name — rule — figure. */
+function ScoreRow({
   label,
   score,
   maxScore = 100,
-  copy,
 }: {
   label: string;
   score: number;
   maxScore?: number;
-  copy?: string;
 }) {
   const pct = Math.min(score / maxScore, 1);
   return (
     <View
-      className="gap-2"
+      className="flex-row items-center gap-4"
       accessible
       accessibilityRole="text"
-      accessibilityLabel={`${label}: ${score} out of ${maxScore}. ${copy ?? ""}`}
+      accessibilityLabel={`${label}: ${score} out of ${maxScore}.`}
     >
-      <View className="flex-row items-baseline justify-between gap-3">
-        <ThemedText type="labelSans">{label}</ThemedText>
-        {/* Mono, and the denominator stays muted — the score is the figure,
-            the scale is just the caption on it. */}
-        <ThemedText type="ledgerNumber">
-          {score}
-          <ThemedText
-            type="ledgerNumber"
-            className="text-content-muted dark:text-content-muted-dark"
-          >
-            {" / "}
-            {maxScore}
-          </ThemedText>
-        </ThemedText>
-      </View>
-      <View className="w-full h-0.5 bg-track dark:bg-track-dark overflow-hidden">
+      <ThemedText type="labelSans" className="w-24">
+        {label}
+      </ThemedText>
+      <View className="flex-1 h-0.5 bg-track dark:bg-track-dark overflow-hidden">
         <View
           className="h-full bg-accent dark:bg-accent-dark"
           style={{ width: `${pct * 100}%` }}
         />
       </View>
-      {copy ? (
+      {/* The denominator stays muted — the score is the figure, the scale is
+          just the caption on it. */}
+      <ThemedText type="ledgerNumber" className="w-[68px] text-right">
+        {score}
         <ThemedText
-          type="captionSans"
+          type="ledgerNumber"
           className="text-content-muted dark:text-content-muted-dark"
         >
-          {scoreSentence(label, copy)}
+          {" / "}
+          {maxScore}
         </ThemedText>
-      ) : null}
+      </ThemedText>
     </View>
   );
 }
@@ -98,7 +91,7 @@ function weakestTwo(scores: Record<string, number>, dimensions: AppDimension[]) 
     .slice(0, 2);
 }
 
-/** "Recommended because …" line under the best-match program name. */
+/** The one-line why, under a program's name. */
 function matchReason(
   program: Program,
   dimensions: AppDimension[],
@@ -108,29 +101,45 @@ function matchReason(
   const supporting = nameOf(dimensions, program.supportingDimension);
   const hitsWeakest = weakest.some((w) => w.id === program.primaryDimension);
   return hitsWeakest
-    ? `Recommended because ${primary} is where you scored lowest — this program works it with ${supporting}.`
-    : `Built around ${primary}, supported by ${supporting}.`;
+    ? `Works ${primary}, your lowest score, with ${supporting}.`
+    : `Built around ${primary} and ${supporting}.`;
+}
+
+function programLength(program: Program) {
+  const weeks = program.weeks.length;
+  const actions = program.weeks.reduce((n, w) => n + (w.actions?.length ?? 0), 0);
+  return `${weeks} ${weeks === 1 ? "week" : "weeks"} · ${actions} daily actions`;
 }
 
 export function ResultsStepScreen({
   step,
   dimensions,
   answers,
+  allQuestions,
   onAnswer,
   onNext,
   onBack,
   isFirst,
   isLast,
 }: StepScreenProps) {
-  const dimensionScores = answers.dimensionScores as
-    | Record<string, number>
-    | undefined;
   const [visible, setVisible] = useState(true);
   const { data: programs, isLoading: programsLoading } = usePrograms();
 
-  // Every hook below must stay unconditional: `dimensionScores` arrives
-  // asynchronously, so returning early before these would change the hook
+  // Every hook below must stay unconditional: `dimensionScores` can be absent
+  // on the first render, so returning early before these would change the hook
   // count between renders and crash React.
+
+  // The wizard computes these when leaving the last quiz question. Recomputing
+  // is the recovery path for a session resumed from a SQLite row written before
+  // that was saved correctly — otherwise this screen never leaves its skeleton.
+  const dimensionScores = useMemo(() => {
+    const saved = answers.dimensionScores as Record<string, number> | undefined;
+    if (saved) return saved;
+    const recomputed = calculateScores({ questions: allQuestions, answers })
+      .dimensionScores;
+    return Object.keys(recomputed).length > 0 ? recomputed : undefined;
+  }, [answers, allQuestions]);
+
   const relationshipState = (answers.relationship_state as string) ?? "";
   const rankedPrograms = useMemo(() => {
     if (!dimensionScores || !programs || programs.length === 0) return [];
@@ -148,11 +157,16 @@ export function ResultsStepScreen({
 
   const handleSelectProgram = useCallback(
     (program: Program) => {
+      // Carry recovered scores back into the answers, or completion writes a
+      // profile with no dimension_scores and the spider graph comes up empty.
+      if (!answers.dimensionScores && dimensionScores) {
+        onAnswer("dimensionScores", dimensionScores);
+      }
       onAnswer("selectedProgram", program);
       setVisible(false);
       setTimeout(onNext, Motion.duration.base);
     },
-    [onAnswer, onNext],
+    [answers.dimensionScores, dimensionScores, onAnswer, onNext],
   );
 
   const handleNext = useCallback(() => {
@@ -169,8 +183,16 @@ export function ResultsStepScreen({
   if (step._type !== "resultsStep") return null;
   if (!dimensionScores) return <LoadingSkeleton />;
 
-  const topPrograms = rankedPrograms.slice(0, 3);
+  // Two, not three: the third card was a second identical "Alternative" that
+  // only added scroll. Bump it back if the catalog ever justifies a shortlist.
+  const topPrograms = rankedPrograms.slice(0, 2);
   const recommended = topPrograms[0]?.program;
+  const weakestCopy = weakest[0]
+    ? getScoreCopy(
+        weakest[0].score,
+        dimensions.find((d) => d.id === weakest[0].id)?.scoreBands,
+      )
+    : undefined;
 
   return (
     <ScreenShell
@@ -194,68 +216,70 @@ export function ResultsStepScreen({
         </FadeIn>
       ) : null}
 
+      {/* Scores and their reading are one block, not two competing ones. */}
       <FadeIn
         visible={visible}
         delay={Motion.stagger.base * (step.subtitle ? 2 : 1)}
       >
-        <View className="gap-5">
-          {dimensions.map((d) => {
-            const score = dimensionScores[d.id] ?? 0;
-            return (
-              <ScoreBar
+        <Section label="Your scores" className="gap-4 pt-6">
+          <View className="gap-3.5">
+            {dimensions.map((d) => (
+              <ScoreRow
                 key={d.id}
                 label={d.name}
-                score={score}
-                copy={getScoreCopy(score, d.scoreBands)}
+                score={dimensionScores[d.id] ?? 0}
               />
-            );
-          })}
-        </View>
+            ))}
+          </View>
+
+          {weakest.length === 2 && recommended ? (
+            // Set as a note rather than a card: an accent rule down the side,
+            // like the "why this matters" aside on Today's action.
+            <View className="mt-2 gap-2 border-l-2 border-accent dark:border-accent-dark pl-4">
+              <ThemedText
+                type="labelMono"
+                className="text-content-muted dark:text-content-muted-dark"
+              >
+                Where to start
+              </ThemedText>
+              <ThemedText type="bodySans">
+                {weakest[0].name} ({weakest[0].score}) and {weakest[1].name} (
+                {weakest[1].score}) are your lowest scores.{" "}
+                <ThemedText type="labelSans">{recommended.name}</ThemedText> is
+                the program built around them.
+              </ThemedText>
+              {weakestCopy ? (
+                <ThemedText
+                  type="captionSans"
+                  className="text-content-muted dark:text-content-muted-dark"
+                >
+                  {scoreSentence(weakest[0].name, weakestCopy)}
+                </ThemedText>
+              ) : null}
+            </View>
+          ) : null}
+        </Section>
       </FadeIn>
 
-      {weakest.length === 2 && recommended ? (
-        <FadeIn
-          visible={visible}
-          delay={Motion.stagger.base * (step.subtitle ? 3 : 2)}
-        >
-          {/* The reading of the chart, set as a note rather than a card: an
-              accent rule down the side, like the "why this matters" aside on
-              Today's action. */}
-          <View className="gap-2 border-l-2 border-accent dark:border-accent-dark pl-4">
-            <ThemedText
-              type="labelMono"
-              className="text-content-muted dark:text-content-muted-dark"
-            >
-              Where to start
-            </ThemedText>
-            <ThemedText type="bodySans">
-              {weakest[0].name} ({weakest[0].score}) and {weakest[1].name} (
-              {weakest[1].score}) are your lowest scores.{" "}
-              <ThemedText type="labelSans">{recommended.name}</ThemedText> is the
-              program built around them.
-            </ThemedText>
-          </View>
-        </FadeIn>
-      ) : null}
-
-      {programsLoading ? (
-        <FadeIn visible={visible}>
-          <ActivityIndicator />
-        </FadeIn>
-      ) : (
-        <FadeIn
-          visible={visible}
-          delay={Motion.stagger.base * (step.subtitle ? 4 : 3)}
-        >
-          <View className="gap-4">
-            {topPrograms.map(({ program, eligible }, index) => {
+      <FadeIn
+        visible={visible}
+        delay={Motion.stagger.base * (step.subtitle ? 3 : 2)}
+      >
+        <Section label="Your program" className="gap-5 pt-6">
+          {programsLoading ? (
+            <ActivityIndicator />
+          ) : (
+            topPrograms.map(({ program, eligible }, index) => {
               const programCard = step.programCards?.[index];
               const isBestMatch = index === 0 && eligible;
               return (
-                // Boxed on purpose — this is the one screen where the job is
-                // to compare several things side by side, and a card is what
-                // makes each one a discrete object.
-                <Surface key={program._id} emphasized={isBestMatch} className="gap-3">
+                // Boxed on purpose — the one screen whose job is comparing
+                // several things side by side.
+                <Surface
+                  key={program._id}
+                  emphasized={isBestMatch}
+                  className={isBestMatch ? "gap-5 p-6" : "gap-4 p-5"}
+                >
                   <ThemedText
                     type="labelMono"
                     className={
@@ -266,8 +290,17 @@ export function ResultsStepScreen({
                   >
                     {isBestMatch ? "Best match" : "Alternative"}
                   </ThemedText>
-                  <View className="gap-1.5">
-                    <ThemedText type="subheadSerif">{program.name}</ThemedText>
+                  <View className="gap-2">
+                    <ThemedText
+                      type="subheadSerif"
+                      className={
+                        isBestMatch
+                          ? undefined
+                          : "text-content-muted dark:text-content-muted-dark"
+                      }
+                    >
+                      {program.name}
+                    </ThemedText>
                     <ThemedText
                       type="captionSans"
                       className="text-content-muted dark:text-content-muted-dark"
@@ -279,16 +312,10 @@ export function ResultsStepScreen({
                     type="labelMono"
                     className="text-content-muted dark:text-content-muted-dark"
                   >
-                    {program.weeks.length}{" "}
-                    {program.weeks.length === 1 ? "week" : "weeks"} ·{" "}
-                    {program.weeks.reduce(
-                      (n, w) => n + (w.actions?.length ?? 0),
-                      0,
-                    )}{" "}
-                    daily actions
+                    {programLength(program)}
                   </ThemedText>
                   <Button
-                    variant={isBestMatch ? "filled" : "outline"}
+                    variant={isBestMatch ? "filled" : "text"}
                     intent={isBestMatch ? "primary" : "neutral"}
                     onPress={() => handleSelectProgram(program)}
                   >
@@ -297,10 +324,10 @@ export function ResultsStepScreen({
                   </Button>
                 </Surface>
               );
-            })}
-          </View>
-        </FadeIn>
-      )}
+            })
+          )}
+        </Section>
+      </FadeIn>
     </ScreenShell>
   );
 }

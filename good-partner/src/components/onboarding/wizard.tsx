@@ -159,19 +159,20 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     const next = currentStep + 1
     const current = steps[currentStep]
 
-    // If leaving the last quiz question, pre-calculate dimension scores
+    // If leaving the last quiz question, pre-calculate dimension scores.
+    // `nextAnswers` exists because `setAnswers` does not update `answers` in
+    // this closure — saving `answers` below persisted the pre-score object
+    // against the results step, which then resumed with nothing to show.
+    let nextAnswers = answers
     if (current._type === 'quizStep') {
       const quizSteps = steps.filter(s => s._type === 'quizStep')
       const isLastQuiz = quizSteps.indexOf(current as any) === quizSteps.length - 1
       if (isLastQuiz) {
-        const { dimensionScores, blindspotDimension, openText } =
-          calculateScores({ questions: allQuestions, answers })
-        setAnswers(prev => ({
-          ...prev,
-          dimensionScores,
-          blindspotDimension,
-          openText,
-        }))
+        nextAnswers = {
+          ...answers,
+          ...calculateScores({ questions: allQuestions, answers }),
+        }
+        setAnswers(nextAnswers)
       }
     }
 
@@ -187,7 +188,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
 
     setDirection('forward')
     setCurrentStep(next)
-    saveState(getStepId(steps[next]), answers)
+    saveState(getStepId(steps[next]), nextAnswers)
   }
 
   function handleBack() {
