@@ -7,7 +7,7 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
 import { Copy } from "@/constants/copy";
-import { TokenHex } from "@/constants/theme";
+import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useTodayPage } from "@/hooks/use-pages";
 import { fill } from "@/utils/fill";
@@ -22,7 +22,7 @@ export function ActionCompleteEvent({
   isLast,
 }: EventScreenProps) {
   const scheme = useColorScheme();
-  const tokens = scheme === "dark" ? TokenHex.dark : TokenHex.light;
+  const tokens = scheme === "dark" ? Colors.dark : Colors.light;
   const page = useTodayPage();
   const payload = event.payload as ActionCompletePayload;
 

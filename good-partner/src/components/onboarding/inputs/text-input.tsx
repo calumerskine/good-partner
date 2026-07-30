@@ -1,5 +1,5 @@
 import { TextInput as RNTextInput, StyleSheet } from "react-native";
-import { TokenHex } from "@/constants/theme";
+import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 
 type Props = {
@@ -11,7 +11,7 @@ type Props = {
 export function TextInput({ value, onChange, placeholder }: Props) {
   const scheme = useColorScheme();
   const placeholderColor =
-    scheme === "dark" ? TokenHex.dark.contentMuted : TokenHex.light.contentMuted;
+    scheme === "dark" ? Colors.dark.contentMuted : Colors.light.contentMuted;
 
   return (
     <RNTextInput

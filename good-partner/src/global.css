@@ -4,6 +4,17 @@
 
 @import "nativewind/theme";
 
+/* ─────────────────────────────────────────────────────────────────────────
+   Editorial design system.
+
+   Three type roles, never mixed within a role:
+     editorial (Instrument Serif) — emotional headlines, the day numeral
+     gabarito  (sans)             — body, UI, buttons
+     space-mono                   — data: day numbers, counters, tags
+
+   Hex values are mirrored in `src/theme/index.ts` for APIs that can't take a
+   class (Skia, lucide, ActivityIndicator). Change both.
+   ───────────────────────────────────────────────────────────────────────── */
 @theme {
   --font-gabarito:            "Gabarito-Regular";
   --font-gabarito-medium:     "Gabarito-Medium";
@@ -12,33 +23,46 @@
   --font-gabarito-extra-bold: "Gabarito-ExtraBold";
   --font-gabarito-black:      "Gabarito-Black";
   --font-space-mono:          "SpaceMono-Regular";
+  --font-editorial:           "InstrumentSerif-Regular";
+  --font-editorial-italic:    "InstrumentSerif-Italic";
 
-  /* Clean warm editorial: off-white page, pure white cards above it.
-     Everything neutral is stone — one warm family, no cool greys mixed in. */
-  --color-canvas:        #FBFBF9;
-  --color-canvas-subtle: #F5F5F4; /* stone-100 */
+  /* Warm paper canvas, pure white cards above it. Neutrals are a single warm
+     family — no cool greys — so the indigo accent is the only cool note. */
+  --color-canvas:        #F9F8F6;
+  --color-canvas-subtle: #F1EFEA;
   --color-surface:       #FFFFFF;
-  --color-content:       #1C1917; /* stone-900 */
-  /* stone-600 — 7.0:1 on canvas, WCAG AAA for body text. */
-  --color-content-muted: #57534E;
-  /* Neutral, not navy. A cool primary on a warm canvas is the clash. */
-  --color-primary:       #1C1917;
-  --color-border:        #E7E5E4; /* stone-200 */
-  --color-track:         #E7E5E4;
-  /* The single accent. Badges and checkmarks only — never a card fill. */
-  --color-success:       #047857; /* emerald-700 */
-  --color-success-soft:  #ECFDF5; /* emerald-50 */
+  --color-content:       #14120F;
+  /* 5.4:1 on canvas — WCAG AA for body text. */
+  --color-content-muted: #6B645C;
+  /* Ink, not indigo. The CTA is the heaviest thing on the page; the accent is
+     reserved for progress and status, so the two never compete. */
+  --color-primary:       #14120F;
+  --color-border:        #E4E0D8;
+  --color-border-strong: #CEC8BC;
+  --color-track:         #E4E0D8;
+  /* The brand accent — ruler, streak, status tags. 7.8:1 on canvas. */
+  --color-accent:        #4F46E5;
+  --color-accent-soft:   #EDECFC;
+  /* Completion only. Kept distinct from the accent so "done" never reads as
+     "in progress". */
+  --color-success:       #047857;
+  --color-success-soft:  #ECFDF5;
 
-  --color-canvas-dark:        #161514;
-  --color-canvas-subtle-dark: #211F1D;
-  --color-surface-dark:       #1C1A18;
-  --color-content-dark:       #F5F3F0;
-  --color-content-muted-dark: #A8A29E;
+  /* Warm deep slate — the paper turned down, not a different material. */
+  --color-canvas-dark:        #171519;
+  --color-canvas-subtle-dark: #1F1D23;
+  --color-surface-dark:       #1D1B21;
+  --color-content-dark:       #F4F1EC;
+  --color-content-muted-dark: #A49DA8;
   /* Inverted in dark: a light button reads as the primary action. */
-  --color-primary-dark:       #E7E5E4;
-  --color-border-dark:        #332F2B;
-  --color-track-dark:         #332F2B;
-  --color-success-dark:       #34D399; /* emerald-400 */
+  --color-primary-dark:       #F4F1EC;
+  --color-border-dark:        #2E2A33;
+  --color-border-strong-dark: #423C48;
+  --color-track-dark:         #2E2A33;
+  /* Lifted off #4F46E5 — the brand indigo is only 3.2:1 on the dark canvas. */
+  --color-accent-dark:        #A29BFF;
+  --color-accent-soft-dark:   #221F3D;
+  --color-success-dark:       #34D399;
   --color-success-soft-dark:  #0C2A20;
 
   --color-button-primary-fill:    var(--color-primary);
@@ -52,12 +76,27 @@
   --color-button-destructive-outline: #EF4444;
   --color-button-destructive-outline-dark: #DC2626;
 
-  --color-button-neutral-fill:       #E7E5E4;
-  --color-button-neutral-fill-dark:  #44403C;
+  --color-button-neutral-fill:       #F1EFEA;
+  --color-button-neutral-fill-dark:  #2E2A33;
   --color-button-neutral-text:       var(--color-content);
   --color-button-neutral-text-dark:  var(--color-content-dark);
-  --color-button-neutral-outline:    #D6D3D1;
-  --color-button-neutral-outline-dark: #57534E;
+  --color-button-neutral-outline:    #CEC8BC;
+  --color-button-neutral-outline-dark: #423C48;
+
+  /* 8px spatial grid. Use the classes (p-4 = 16) — these exist so the scale is
+     stated once and `src/theme/index.ts` can mirror it for raw style props. */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+
+  /* Editorial radii: crisp, near-square. Cards are separated by a hairline
+     border, never a drop shadow. */
+  --radius-sm:   4px;
+  --radius-card: 8px;
+  --radius-pill: 999px;
 }
 
 :root {

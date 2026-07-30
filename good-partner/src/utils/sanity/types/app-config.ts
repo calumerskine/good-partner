@@ -1,3 +1,5 @@
+import type { BadgeStyle } from '@/utils/theme/visual-style'
+
 export type ScoreBand = {
   min: number
   max: number
@@ -24,5 +26,7 @@ export type AppConfig = {
   _id: string
   title?: string
   dimensions: AppDimension[]
+  /** Tag value → look. Consumed through `resolveBadge`, never read directly. */
+  badgeStyles?: BadgeStyle[]
   chrome?: AppChrome
 }

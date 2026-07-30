@@ -2,14 +2,15 @@ import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
 import { Screen } from "@/components/screen";
 import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
+import { ActionCard } from "@/components/ui/action-card";
 import { Button } from "@/components/ui/button";
-import { Collapsible } from "@/components/ui/collapsible";
-import { Pill } from "@/components/ui/pill";
-import { Surface } from "@/components/ui/surface";
+import { HistoryLogRow } from "@/components/ui/history-log-row";
+import { RulerProgress } from "@/components/ui/ruler-progress";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Copy } from "@/constants/copy";
-import { BottomTabInset, TokenHex } from "@/constants/theme";
-import { useAction } from "@/hooks/use-action";
-import { useColorScheme } from "@/hooks/use-color-scheme";
+import { BottomTabInset } from "@/theme";
+import { useAction, useActionTitles } from "@/hooks/use-action";
+import { useAppConfig } from "@/hooks/use-app-config";
 import { useCompletedActions } from "@/hooks/use-completions";
 import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
@@ -19,35 +20,29 @@ import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import { computeStreak } from "@/utils/program/streak";
 import { isTodaysActionDone } from "@/utils/program/done-today";
 import { programsQueryKey } from "@/utils/sanity/api/programs";
+import {
+  resolveProgressStyle,
+  resolveVisualStyle,
+} from "@/utils/theme/visual-style";
 import { completedActionsQueryKey } from "@/utils/supabase/api/completions";
 import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
 import { userProgressQueryKey } from "@/utils/supabase/api/user-progress";
 import { supabase } from "@/utils/supabase/client";
 import type { UserProgress } from "@/utils/supabase/types/user-progress";
-import { CheckCircle2, Clock, Flame, Trophy } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-function ProgressTrack({ percent }: { percent: number }) {
-  return (
-    <View
-      className="h-1.5 overflow-hidden rounded-full bg-track dark:bg-track-dark"
-      accessibilityElementsHidden
-    >
-      <View
-        style={{ width: `${Math.min(Math.max(percent, 0), 1) * 100}%` }}
-        className="h-full rounded-full bg-primary dark:bg-primary-dark"
-      />
-    </View>
-  );
+/** Zero-pads a day against the program's length, so the log's numbers line up. */
+function padStep(day: number, total: number) {
+  return String(day).padStart(String(Math.max(total, 1)).length, "0");
 }
 
 export default function TodayScreen() {
   const page = useTodayPage();
   const c = page.data;
-  const scheme = useColorScheme();
-  const tokens = scheme === "dark" ? TokenHex.dark : TokenHex.light;
+  const config = useAppConfig();
+  const badgeStyles = config.data?.badgeStyles;
   const {
     data: progress,
     isLoading: progressLoading,
@@ -90,6 +85,15 @@ export default function TodayScreen() {
     [completedActions],
   );
 
+  // Most recent first — the log reads back from today, the way you flip back
+  // through a notebook.
+  const log = useMemo(
+    () => [...(completedActions ?? [])].reverse(),
+    [completedActions],
+  );
+  const loggedIds = useMemo(() => log.map((row) => row.actionId), [log]);
+  const { data: actionTitles } = useActionTitles(loggedIds);
+
   const [showEvents, setShowEvents] = useState(false);
   const hideEvents = useCallback(() => setShowEvents(false), []);
   const queryClient = useQueryClient();
@@ -128,6 +132,11 @@ export default function TodayScreen() {
     },
   });
 
+  // Both resolvers are total — an unset or unrecognised CMS value gives the
+  // house style, so these are safe to compute before the data has arrived.
+  const visual = resolveVisualStyle(action?.visualStyle);
+  const progressStyle = resolveProgressStyle(c?.progressStyle);
+
   const isLoading =
     progressLoading || programsLoading || actionLoading || completionsLoading;
 
@@ -136,7 +145,7 @@ export default function TodayScreen() {
       <Screen padding={{ top: 32, x: 24 }}>
         <View className="flex-1 items-center justify-center">
           <ThemedText
-            type="small"
+            type="labelMono"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {Copy.chrome.loading}
@@ -169,234 +178,155 @@ export default function TodayScreen() {
 
   const isProgramComplete = progress.completedActions >= progress.totalActions;
   const nextDay = progress.currentDay;
-  const progressPercent =
-    progress.totalActions > 0
-      ? progress.completedActions / progress.totalActions
-      : 0;
-
-  const traits = program
-    ? [program.primaryDimension, program.supportingDimension].filter(Boolean)
-    : [];
+  const shownDay = currentDayInfo?.dayNumber ?? progress.completedActions;
 
   return (
     <View className="flex-1">
       <Screen
         scroll
-        padding={{ top: 24, x: 20 }}
+        padding={{ top: 20, x: 24 }}
         bottomInset={BottomTabInset}
-        contentContainerStyle={{ gap: 20, paddingBottom: 32 }}
+        contentContainerStyle={{ gap: 28, paddingBottom: 40 }}
       >
-        {/* Header block: title, traits, streak, progress — one group, no card.
-            Leaving it on the canvas keeps the action card the only white
-            surface, so the eye lands on the thing you actually have to do. */}
-        <View className="gap-3.5">
-          <View className="gap-1.5">
-            {c?.title ? (
-              <ThemedText
-                type="eyebrow"
-                className="text-content-muted dark:text-content-muted-dark"
-              >
-                {c.title}
-              </ThemedText>
-            ) : null}
-            <ThemedText type="cardTitle">
-              {program?.name ?? progress.programName}
+        {/* Masthead. Two facts — where you are, how long you've kept it up —
+            with the program's name under them as a standing head. */}
+        <View className="gap-2">
+          <View className="flex-row items-center justify-between gap-3">
+            <ThemedText
+              type="labelMono"
+              className="text-content-muted dark:text-content-muted-dark"
+            >
+              {c?.title ?? Copy.today.title}
             </ThemedText>
-          </View>
-
-          <View className="flex-row flex-wrap items-center gap-2">
-            {traits.map((trait) => (
-              <Pill
-                key={trait}
-                className="bg-canvas-subtle dark:bg-canvas-subtle-dark px-2.5 py-1"
-                textClassName="capitalize"
-              >
-                {trait}
-              </Pill>
-            ))}
             {streak > 0 ? (
-              <Pill
-                icon={<Flame size={13} color={tokens.success} />}
-                className="border-transparent bg-success-soft dark:bg-success-soft-dark px-2.5 py-1"
-                textClassName="text-success dark:text-success-dark"
+              <ThemedText
+                type="labelMono"
+                className="text-accent dark:text-accent-dark"
               >
                 {fill(c?.streakLabel ?? Copy.today.streakLabel, {
                   days: streak,
                 })}
-              </Pill>
+              </ThemedText>
             ) : null}
           </View>
-
-          <View className="gap-2">
-            <View className="flex-row items-center justify-between gap-3">
-              <ThemedText
-                type="smallBold"
-                className="text-content-muted dark:text-content-muted-dark"
-              >
-                {fill(c?.dayCounterLabel ?? Copy.today.dayCounterLabel, {
-                  day: currentDayInfo?.dayNumber ?? progress.completedActions,
-                  total: progress.totalActions,
-                })}
-              </ThemedText>
-              {currentDayInfo?.weekTheme ? (
-                <ThemedText
-                  type="small"
-                  numberOfLines={1}
-                  className="flex-shrink text-content-muted dark:text-content-muted-dark"
-                >
-                  {currentDayInfo.weekTheme}
-                </ThemedText>
-              ) : null}
-            </View>
-
-            <ProgressTrack percent={progressPercent} />
-          </View>
+          <ThemedText type="subheadSerif">
+            {program?.name ?? progress.programName}
+          </ThemedText>
         </View>
 
-        {/* Action as hero */}
+        <RulerProgress
+          currentStep={shownDay}
+          totalSteps={progress.totalActions}
+          variant={progressStyle}
+          accentToken={visual.accentToken}
+          label={fill(c?.stepCaption ?? Copy.today.stepCaption, {
+            day: shownDay,
+            total: progress.totalActions,
+            minutes: action?.estimatedMinutes ?? 0,
+          })}
+          meta={currentDayInfo?.weekTheme}
+        />
+
         {isProgramComplete ? (
-          <Surface className="items-center gap-4 py-8">
-            <View className="rounded-full bg-success-soft dark:bg-success-soft-dark p-4">
-              <Trophy size={40} color={tokens.success} />
-            </View>
-            <ThemedText type="cardTitle" className="text-center">
+          <View className="gap-3">
+            <ThemedText type="headingSerif">
               {c?.programCompleteState?.heading ??
                 Copy.today.programCompleteState.heading}
             </ThemedText>
-            <ThemedText className="text-content-muted dark:text-content-muted-dark text-center">
+            <ThemedText
+              type="bodySans"
+              className="text-content-muted dark:text-content-muted-dark"
+            >
               {fill(
                 c?.programCompleteState?.body ??
                   Copy.today.programCompleteState.body,
-                {
-                  total: progress.totalActions,
-                  program: progress.programName,
-                },
+                { total: progress.totalActions, program: progress.programName },
               )}
             </ThemedText>
-          </Surface>
+          </View>
         ) : doneToday ? (
-          // Done: the card collapses to a banner. The action text has served
-          // its purpose — repeating it under a "complete" badge just adds noise.
-          <Surface className="flex-row items-center gap-3">
-            <View className="rounded-full bg-success-soft dark:bg-success-soft-dark p-2">
-              <CheckCircle2 size={20} color={tokens.success} />
-            </View>
-            <View className="flex-1">
-              <ThemedText type="smallBold">
-                {fill(c?.doneTodayHeading ?? Copy.today.doneTodayHeading, {
-                  day: currentDayInfo?.dayNumber ?? progress.completedActions,
-                })}
-              </ThemedText>
-              <ThemedText
-                type="small"
-                className="text-content-muted dark:text-content-muted-dark"
-              >
-                {fill(c?.doneTodayBody ?? Copy.today.doneTodayBody, {
-                  day: nextDay,
-                })}
-              </ThemedText>
-            </View>
-          </Surface>
-        ) : action ? (
-          <Surface className="gap-4">
-            <View className="flex-row items-center justify-between gap-3">
-              <ThemedText
-                type="eyebrow"
-                className="text-content-muted dark:text-content-muted-dark"
-              >
-                {c?.actionTitle ?? Copy.today.actionTitle}
-              </ThemedText>
-              {action.estimatedMinutes ? (
-                <Pill
-                  icon={<Clock size={13} color={tokens.contentMuted} />}
-                  className="border-transparent bg-canvas-subtle dark:bg-canvas-subtle-dark px-2.5 py-1"
-                >
-                  {fill(c?.durationLabel ?? Copy.today.durationLabel, {
-                    minutes: action.estimatedMinutes,
-                  })}
-                </Pill>
-              ) : null}
-            </View>
-
-            <View className="gap-2">
-              <ThemedText type="cardTitle">{action.title}</ThemedText>
-              {action.description ? (
-                <ThemedText className="text-content-muted dark:text-content-muted-dark">
-                  {action.description}
-                </ThemedText>
-              ) : null}
-            </View>
-
-            {action.rationale ? (
-              <View className="gap-1.5 border-t border-border/50 dark:border-border-dark/50 pt-4">
-                <ThemedText
-                  type="eyebrow"
-                  className="text-content-muted dark:text-content-muted-dark"
-                >
-                  {c?.rationaleLabel ?? Copy.today.rationaleLabel}
-                </ThemedText>
-                <ThemedText
-                  type="small"
-                  className="text-content-muted dark:text-content-muted-dark"
-                >
-                  {action.rationale}
-                </ThemedText>
-              </View>
-            ) : null}
-
-            <Button
-              onPress={() => completeAction.mutate()}
-              loading={completeAction.isPending}
+          // Done: the action text has served its purpose. Repeating it under a
+          // "complete" badge is noise — the ruler already shows the mark.
+          <View className="gap-2">
+            <ThemedText type="headingSerif">
+              {fill(c?.doneTodayHeading ?? Copy.today.doneTodayHeading, {
+                day: shownDay,
+              })}
+            </ThemedText>
+            <ThemedText
+              type="labelMono"
+              className="text-content-muted dark:text-content-muted-dark"
             >
-              {c?.completeCta ?? Copy.today.completeCta}
-            </Button>
-          </Surface>
+              {fill(c?.doneTodayBody ?? Copy.today.doneTodayBody, {
+                day: nextDay,
+              })}
+            </ThemedText>
+          </View>
+        ) : action ? (
+          <ActionCard
+            eyebrow={c?.actionTitle ?? Copy.today.actionTitle}
+            meta={
+              <StatusBadge value={action.intensityLevel} styles={badgeStyles} />
+            }
+            title={action.title}
+            body={action.description}
+            aside={
+              action.rationale
+                ? {
+                    label: c?.rationaleLabel ?? Copy.today.rationaleLabel,
+                    body: action.rationale,
+                  }
+                : null
+            }
+            style={action.visualStyle}
+            footer={
+              <Button
+                onPress={() => completeAction.mutate()}
+                loading={completeAction.isPending}
+              >
+                {c?.completeCta ?? Copy.today.completeCta}
+              </Button>
+            }
+          />
         ) : (
           // Both branches used to differ only for our benefit; one of them told
           // the user to "check Sanity". Same user-facing copy either way now.
-          <Surface className="gap-3">
-            <ThemedText
-              type="small"
-              className="text-content-muted dark:text-content-muted-dark"
-            >
-              {c?.noActionState?.heading ?? Copy.today.noActionState.heading}
-            </ThemedText>
-          </Surface>
+          <ThemedText
+            type="bodySans"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
+            {c?.noActionState?.heading ?? Copy.today.noActionState.heading}
+          </ThemedText>
         )}
 
-        {/* Previous days. One entry is not a history worth collapsing — the
-            banner above already says you did today's. */}
-        {completedActions && completedActions.length > 1 && (
-          <Collapsible
-            title={fill(c?.historyLabel ?? Copy.today.historyLabel, {
-              count: completedActions.length,
-            })}
-          >
-            <View className="gap-1">
-              {completedActions.map((ca) => (
-                <View
-                  key={ca.id}
-                  className="flex-row items-center gap-3 rounded-xl px-1 py-2.5"
-                >
-                  <CheckCircle2 size={16} color={tokens.success} />
-                  <ThemedText type="smallBold" className="flex-1">
-                    {fill(c?.historyRowLabel ?? Copy.today.historyRowLabel, {
-                      day: ca.dayNumber,
-                    })}
-                  </ThemedText>
-                  {ca.reflection ? (
-                    <ThemedText
-                      type="small"
-                      className="capitalize text-content-muted dark:text-content-muted-dark"
-                    >
-                      {ca.reflection}
-                    </ThemedText>
-                  ) : null}
-                </View>
-              ))}
-            </View>
-          </Collapsible>
-        )}
+        {/* The log. One entry is not a history worth a heading — the ruler and
+            the line above already say you kept today. */}
+        {log.length > 1 ? (
+          <View>
+            <ThemedText
+              type="labelMono"
+              className="pb-2 text-content-muted dark:text-content-muted-dark"
+            >
+              {fill(c?.historyLabel ?? Copy.today.historyLabel, {
+                count: log.length,
+              })}
+            </ThemedText>
+            {log.map((row) => (
+              <HistoryLogRow
+                key={row.id}
+                step={padStep(row.dayNumber, progress.totalActions)}
+                title={
+                  actionTitles?.[row.actionId] ??
+                  fill(c?.historyRowLabel ?? Copy.today.historyRowLabel, {
+                    day: row.dayNumber,
+                  })
+                }
+                tag={row.reflection}
+                badgeStyles={badgeStyles}
+              />
+            ))}
+          </View>
+        ) : null}
       </Screen>
 
       {showEvents && (

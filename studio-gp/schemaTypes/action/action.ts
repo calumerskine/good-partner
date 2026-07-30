@@ -78,6 +78,12 @@ export const action = defineType({
       type: 'string',
       options: {list: ['easy', 'moderate', 'vulnerable']},
     }),
+    defineField({
+      name: 'visualStyle',
+      title: 'Visual Style',
+      description: 'Overrides how this one action is drawn on Today. Leave empty for the house style.',
+      type: 'visualStyle',
+    }),
   ],
   preview: {
     select: {title: 'title', subtitle: 'primaryDimensionTag'},

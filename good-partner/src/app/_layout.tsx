@@ -76,6 +76,8 @@ export default function TabLayout() {
     'Gabarito-ExtraBold': require('@/assets/fonts/Gabarito-ExtraBold.ttf'),
     'Gabarito-Black': require('@/assets/fonts/Gabarito-Black.ttf'),
     'SpaceMono-Regular': require('@/assets/fonts/SpaceMono-Regular.ttf'),
+    'InstrumentSerif-Regular': require('@/assets/fonts/InstrumentSerif-Regular.ttf'),
+    'InstrumentSerif-Italic': require('@/assets/fonts/InstrumentSerif-Italic.ttf'),
   })
   if (!fontsLoaded) return null
 

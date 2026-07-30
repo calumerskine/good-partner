@@ -1,49 +1,33 @@
-import { Platform, StyleSheet, View, type ViewProps } from "react-native";
+import { View, type ViewProps } from "react-native";
 import { cn } from "@/utils/cn";
 
 type SurfaceProps = ViewProps & {
   children: React.ReactNode;
   className?: string;
-  /** Stronger primary-tint border for best-match / selected cards. */
+  /** Stronger ink border for best-match / selected cards. */
   emphasized?: boolean;
-  /** Drop the lift — for cards that sit inside another surface. */
-  flat?: boolean;
 };
 
 /**
- * shadow-xs: the card is separated by its border, not by a drop shadow. Just
- * enough lift to sit above the canvas. NativeWind can't express the platform
- * shadow pair, so it lives here as a style — one place, every card.
+ * A boxed card: hairline border, near-square corners, no shadow.
+ *
+ * The drop shadow is gone on purpose. A shadow implies the card is floating
+ * above a surface; this system reads as ink on paper, where the only thing
+ * separating one block from another is a rule.
  */
-const styles = StyleSheet.create({
-  lift: Platform.select({
-    ios: {
-      shadowColor: "#1C1917",
-      shadowOpacity: 0.04,
-      shadowRadius: 3,
-      shadowOffset: { width: 0, height: 1 },
-    },
-    android: { elevation: 1 },
-    default: {},
-  })!,
-});
-
 export function Surface({
   children,
   className,
   emphasized = false,
-  flat = false,
-  style,
   ...rest
 }: SurfaceProps) {
   return (
     <View
       className={cn(
-        "rounded-2xl p-5 bg-surface dark:bg-surface-dark border border-border/80 dark:border-border-dark",
-        emphasized && "border-primary dark:border-primary-dark",
+        "rounded-card p-5 bg-surface dark:bg-surface-dark border border-border dark:border-border-dark",
+        emphasized && "border-content dark:border-content-dark",
         className,
       )}
-      style={[flat ? null : styles.lift, style]}
       {...rest}
     >
       {children}

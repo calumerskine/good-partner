@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BottomTabInset } from "@/constants/theme";
+import { BottomTabInset } from "@/theme";
 import { Button } from "../ui/button";
 import { Screen } from "@/components/screen";
 import type { ControlsConfig } from "@/utils/sanity/types/onboarding";

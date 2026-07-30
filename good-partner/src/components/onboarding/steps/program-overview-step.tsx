@@ -14,7 +14,7 @@ import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
 import { Surface } from "@/components/ui/surface";
 import { Motion } from "@/constants/motion";
-import { TokenHex } from "@/constants/theme";
+import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { StepScreenProps } from "../step-types";
 import type { Program, ProgramWeek } from "@/utils/sanity/types/program";
@@ -101,7 +101,7 @@ export function ProgramOverviewStepScreen({
   if (step._type !== "programOverviewStep") return null;
   const s = step;
   const iconColor =
-    scheme === "dark" ? TokenHex.dark.primary : TokenHex.light.primary;
+    scheme === "dark" ? Colors.dark.primary : Colors.light.primary;
 
   return (
     <ScreenShell

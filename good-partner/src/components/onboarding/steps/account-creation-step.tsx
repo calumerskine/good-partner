@@ -8,7 +8,7 @@ import { Link } from '@/components/ui/link'
 import { AppleButton } from '@/components/ui/apple-button'
 import { GoogleButton } from '@/components/ui/google-button'
 import { Motion } from '@/constants/motion'
-import { TokenHex } from '@/constants/theme'
+import { Colors } from '@/theme'
 import { useAuth } from '@/hooks/use-auth'
 import { useColorScheme } from '@/hooks/use-color-scheme'
 import { supabase } from '@/utils/supabase/client'
@@ -64,7 +64,7 @@ export function AccountCreationStepScreen({
   const { refreshProfile } = useAuth()
   const scheme = useColorScheme()
   const placeholderColor =
-    scheme === 'dark' ? TokenHex.dark.contentMuted : TokenHex.light.contentMuted
+    scheme === 'dark' ? Colors.dark.contentMuted : Colors.light.contentMuted
   const hasRun = useRef(false)
   const onGoToStartRef = useRef(onGoToStart)
   // Writing a ref during render is not allowed; sync it in an effect instead.

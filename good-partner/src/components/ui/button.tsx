@@ -1,6 +1,12 @@
 import { ActivityIndicator, Pressable, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { cn } from "@/utils/cn";
-import { TokenHex } from "@/constants/theme";
+import { Motion } from "@/constants/motion";
+import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { ThemedText } from "../themed-text";
 
@@ -17,8 +23,10 @@ type ButtonProps = {
   iconPosition?: "left" | "right";
 };
 
+// Near-square, and taller than the usual 48 — this is the one filled shape on
+// an otherwise unboxed page, so it has to carry weight.
 const baseButtonClasses =
-  "w-full min-h-[48px] rounded-2xl flex-row items-center justify-center gap-2 disabled:opacity-50";
+  "w-full min-h-[56px] rounded-sm flex-row items-center justify-center gap-2 disabled:opacity-50";
 
 const variantStructural: Record<string, string> = {
   filled: "",
@@ -28,8 +36,9 @@ const variantStructural: Record<string, string> = {
 
 const containerStyles: Record<string, Record<string, string>> = {
   primary: {
-    filled:
-      "bg-button-primary-fill dark:bg-button-primary-fill-dark active:opacity-80",
+    // No active:opacity here — the press is the scale below. A solid ink block
+    // that dims on touch reads as disabled, not as pressed.
+    filled: "bg-button-primary-fill dark:bg-button-primary-fill-dark",
     outline:
       "border-button-primary-fill dark:border-button-primary-fill-dark active:bg-button-primary-fill/10",
     text: "active:opacity-60",
@@ -86,11 +95,7 @@ const logoTextStyles: Record<string, Record<string, string>> = {
   },
 };
 
-const loaderColors: Record<string, Record<string, string>> = {
-  primary: { filled: "", outline: "#57534E", text: "#57534E" },
-  destructive: { filled: "#FFFFFF", outline: "#EF4444", text: "#EF4444" },
-  neutral: { filled: "#1C1917", outline: "#57534E", text: "#57534E" },
-};
+const DESTRUCTIVE = "#EF4444";
 
 export function Button({
   children,
@@ -118,19 +123,38 @@ export function Button({
     : textStyles[intent][variant];
 
   // The primary fill inverts between schemes, so its spinner has to follow —
-  // a white spinner on the light dark-mode button is invisible.
-  const loaderColor = hasLogo
-    ? scheme === "dark"
-      ? TokenHex.dark.content
-      : TokenHex.light.content
-    : loaderColors[intent][variant] ||
-      (scheme === "dark"
-        ? TokenHex.dark.buttonPrimaryText
-        : TokenHex.light.buttonPrimaryText);
+  // a white spinner on the light dark-mode button is invisible. Everything
+  // that sits on the canvas (outline, text, logo) uses a canvas-legible ink.
+  const c = Colors[scheme === "dark" ? "dark" : "light"];
+  const loaderColor =
+    intent === "destructive"
+      ? variant === "filled"
+        ? "#FFFFFF"
+        : DESTRUCTIVE
+      : !hasLogo && variant === "filled" && intent === "primary"
+        ? c.buttonPrimaryText
+        : hasLogo
+          ? c.content
+          : c.contentMuted;
+
+  // Press feedback is a scale, not an opacity fade: a solid ink block that
+  // dims reads as disabled. Uses the shared Motion presets.
+  const press = useSharedValue(0);
+  const pressStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 - press.value * 0.02 }],
+  }));
+  // Not wrapped in useCallback: passing `press` as a dependency makes the
+  // React Compiler treat it as frozen, and a shared value exists to be written.
+  const setPressed = (to: number, duration: number) => {
+    press.value = withTiming(to, { duration, easing: Motion.easing.standard });
+  };
 
   return (
+    <Animated.View style={pressStyle} className={cn("w-full", className)}>
     <Pressable
       onPress={onPress}
+      onPressIn={() => setPressed(1, Motion.duration.fast)}
+      onPressOut={() => setPressed(0, Motion.duration.base)}
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled }}
@@ -138,7 +162,6 @@ export function Button({
         baseButtonClasses,
         variantStructural[variant],
         containerClasses,
-        className,
       )}
     >
       <View
@@ -167,5 +190,6 @@ export function Button({
         </View>
       )}
     </Pressable>
+    </Animated.View>
   );
 }

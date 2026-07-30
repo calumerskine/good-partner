@@ -29,6 +29,8 @@ export const todayPageQuery = /* groq */ `
     subtitle,
     dayCounterLabel,
     streakLabel,
+    progressStyle,
+    stepCaption,
     actionTitle,
     completeCta,
     rationaleLabel,

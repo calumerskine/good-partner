@@ -28,6 +28,9 @@ export type TodayPage = {
   subtitle?: string;
   dayCounterLabel?: string;
   streakLabel?: string;
+  /** `ruler` | `dots` | `minimalBar` — validated by `resolveProgressStyle`. */
+  progressStyle?: string;
+  stepCaption?: string;
   actionTitle?: string;
   completeCta?: string;
   rationaleLabel?: string;

@@ -60,6 +60,67 @@ export const configSchemaTypes = [
         validation: (Rule) => Rule.max(6).min(6),
       }),
       defineField({
+        name: 'badgeStyles',
+        title: 'Tag Styles',
+        description:
+          'How each tag value is drawn wherever it appears — the intensity tag on an ' +
+          'action, the reflection recorded against a completed day. A value with no entry ' +
+          'here still renders, as its own name in the default style.',
+        type: 'array',
+        of: [
+          {
+            type: 'object',
+            fields: [
+              defineField({
+                name: 'value',
+                title: 'Tag Value',
+                description:
+                  'Must match the stored value exactly — action.intensityLevel ' +
+                  '(easy / moderate / vulnerable) or the reflection recorded in Supabase ' +
+                  '(easy / insightful / challenging).',
+                type: 'string',
+                validation: (Rule) => Rule.required(),
+              }),
+              defineField({name: 'label', title: 'Label', type: 'string'}),
+              defineField({
+                name: 'tone',
+                title: 'Tone',
+                type: 'string',
+                options: {
+                  list: [
+                    {title: 'Indigo', value: 'indigo'},
+                    {title: 'Ink', value: 'ink'},
+                    {title: 'Emerald', value: 'emerald'},
+                    {title: 'Muted', value: 'muted'},
+                  ],
+                },
+                initialValue: 'indigo',
+              }),
+              defineField({
+                name: 'variant',
+                title: 'Shape',
+                type: 'string',
+                options: {
+                  list: [
+                    {title: 'Bare word (default)', value: 'bare'},
+                    {title: 'Soft pill', value: 'soft'},
+                    {title: 'Outlined pill', value: 'outline'},
+                  ],
+                },
+                initialValue: 'bare',
+              }),
+              defineField({
+                name: 'uppercase',
+                title: 'Uppercase',
+                type: 'boolean',
+                initialValue: true,
+              }),
+            ],
+            preview: {select: {title: 'label', subtitle: 'value'}},
+          },
+        ],
+      }),
+      defineField({
         name: 'chrome',
         title: 'Navigation & Global Copy',
         type: 'object',

@@ -10,7 +10,7 @@ import { Pill } from "@/components/ui/pill";
 import { Surface } from "@/components/ui/surface";
 import { StateView } from "@/components/state-view";
 import { Copy } from "@/constants/copy";
-import { BottomTabInset, TokenHex } from "@/constants/theme";
+import { BottomTabInset, Colors } from "@/theme";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useAuth } from "@/hooks/use-auth";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -115,7 +115,7 @@ export default function ProfileScreen() {
   const { data: config, isLoading: configLoading } = useAppConfig();
   const { session } = useAuth();
   const scheme = useColorScheme();
-  const tokens = scheme === "dark" ? TokenHex.dark : TokenHex.light;
+  const tokens = scheme === "dark" ? Colors.dark : Colors.light;
 
   const { data: profileRow, isLoading: profileLoading } = useQuery({
     queryKey: ["profile-row", session?.user?.id],

@@ -5,7 +5,7 @@ import { Link } from "@/components/ui/link";
 import { Pill } from "@/components/ui/pill";
 import { Surface } from "@/components/ui/surface";
 import { Copy } from "@/constants/copy";
-import { TokenHex } from "@/constants/theme";
+import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReminder } from "@/hooks/use-reminder";
 import type { ProfilePage } from "@/utils/sanity/types/pages";
@@ -13,7 +13,7 @@ import type { ProfilePage } from "@/utils/sanity/types/pages";
 export function ReminderCard({ page }: { page: ProfilePage }) {
   const { settings, presets, denied, setEnabled, setTime } = useReminder();
   const scheme = useColorScheme();
-  const tokens = scheme === "dark" ? TokenHex.dark : TokenHex.light;
+  const tokens = scheme === "dark" ? Colors.dark : Colors.light;
 
   const deniedState = page.reminderDeniedState ?? Copy.profile.reminderDeniedState;
 

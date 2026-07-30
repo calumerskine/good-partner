@@ -43,6 +43,34 @@ export const todayPage = defineType({
       initialValue: '{days} day streak',
       group: 'header',
     }),
+    defineField({
+      name: 'progressStyle',
+      title: 'Progress Display',
+      description:
+        'The ruler marks one tick per day, taller on week ends. Dots and the bar drop ' +
+        'the week structure — reach for them only if the ruler crowds on a long program.',
+      type: 'string',
+      options: {
+        list: [
+          {title: 'Ruler — a tick per day (default)', value: 'ruler'},
+          {title: 'Dots', value: 'dots'},
+          {title: 'Minimal bar', value: 'minimalBar'},
+        ],
+        layout: 'radio',
+      },
+      initialValue: 'ruler',
+      group: 'header',
+    }),
+    defineField({
+      name: 'stepCaption',
+      title: 'Step Caption',
+      description:
+        'Mono caption beside the day numeral. Variables: {day}, {total}, {minutes}. ' +
+        'e.g. "of {total} · {minutes} min"',
+      type: 'string',
+      initialValue: 'of {total} · {minutes} min',
+      group: 'header',
+    }),
 
     // ── Daily action ────────────────────────────────────────────────
     defineField({

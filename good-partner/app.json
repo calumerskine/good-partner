@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "good-partner",
+    "name": "Good Partner",
     "slug": "good-partner",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,16 +8,14 @@
     "scheme": "goodpartner",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.goodpartner.app",
       "usesAppleSignIn": true
     },
     "android": {
       "package": "com.goodpartner.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F0F0FA",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
@@ -31,10 +29,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "android": {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#F4F4FB",
+          "dark": {
             "image": "./assets/images/splash-icon.png",
-            "imageWidth": 76
+            "imageWidth": 180,
+            "backgroundColor": "#14132A"
           }
         }
       ],
@@ -47,7 +48,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/android-icon-monochrome.png",
-          "color": "#208AEF"
+          "color": "#6863CA"
         }
       ],
       [

@@ -4,7 +4,7 @@ import { Screen } from '@/components/screen'
 import { ThemedText } from '@/components/themed-text'
 import { Button } from '@/components/ui/button'
 import { Copy } from '@/constants/copy'
-import { TokenHex } from '@/constants/theme'
+import { Colors } from '@/theme'
 import { useColorScheme } from '@/hooks/use-color-scheme'
 import { useTodayPage } from '@/hooks/use-pages'
 import { fill } from '@/utils/fill'
@@ -18,7 +18,7 @@ export function WeekCompleteEvent({ event, onDismiss, isLast }: EventScreenProps
   const payload = event.payload as WeekCompletePayload
   const { week_number: weekNumber, program_name: programName } = payload
   const scheme = useColorScheme()
-  const tokens = scheme === 'dark' ? TokenHex.dark : TokenHex.light
+  const tokens = scheme === 'dark' ? Colors.dark : Colors.light
   // Today mounted this overlay, so react-query already has the page cached —
   // no extra request and no loading flash behind an opaque screen.
   const { data: page } = useTodayPage()

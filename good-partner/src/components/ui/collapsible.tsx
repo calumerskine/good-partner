@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/themed-text";
-import { TokenHex } from "@/constants/theme";
+import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 
 export function Collapsible({
@@ -14,7 +14,7 @@ export function Collapsible({
   const [isOpen, setIsOpen] = useState(false);
   const scheme = useColorScheme();
   const chevronColor =
-    scheme === "dark" ? TokenHex.dark.contentMuted : TokenHex.light.contentMuted;
+    scheme === "dark" ? Colors.dark.contentMuted : Colors.light.contentMuted;
 
   return (
     <View>

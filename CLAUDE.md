@@ -137,7 +137,7 @@ Manual pass: `docs/release-smoke-checklist.md`.
 
 - **`npm run check`** runs every `*.check.mjs` through Node's built-in `--test` runner: `fill`,
   `compute-day`, `streak`, `reminder-dates` (+ `done-today`), `post-auth-route`,
-  `calculate-scores`, `match-program`, `flatten-steps`. Node 24 strips types on import, so a
+  `calculate-scores`, `match-program`, `flatten-steps`, `ruler-ticks`, `visual-style`. Node 24 strips types on import, so a
   check imports the real `.ts` module — no build step, no duplicated implementation. **The one
   constraint:** a module under check may only import `@/…` paths as `import type`, because Node
   cannot resolve the alias and type imports are erased before resolution. New checks are picked
@@ -168,6 +168,42 @@ Manual pass: `docs/release-smoke-checklist.md`.
 - Deploy studio: `npx sanity deploy`
 
 ---
+
+# Design System
+
+Editorial, not app-chrome: **ink on warm paper**, separated by hairline rules rather than
+drop shadows. `src/global.css` is the source of truth for anything rendered with a
+`className`; `src/theme/index.ts` mirrors the same hexes for APIs that can't take a class
+(Skia, lucide, `ActivityIndicator`, the ruler ticks). **Edit both together.**
+
+**Three type roles, never mixed within a role** (`ThemedText` variants):
+- `font-editorial` (Instrument Serif) — the words a person *feels*: the action's name, the
+  day numeral, a celebration. Single weight, ~20px and up; it has no bold and thins out small.
+- `font-gabarito` — everything a person reads or operates.
+- `font-space-mono` — everything a person *counts*: day numbers, durations, status tags.
+
+**Colour.** Neutrals are one warm family; **indigo (`accent`) is the only cool note** and is
+reserved for progress and status. The primary CTA is ink (`primary`), never the accent — the
+two must not compete. `success` is completion only, so "done" never reads as "in progress".
+Both accents have checked light/dark pairs at AA; the brand `#4F46E5` is only 3.2:1 on the
+dark canvas, which is why `accent-dark` is lifted rather than reused.
+
+**8px grid** (`--spacing-*` / `Spacing`) and near-square radii (`rounded-sm` / `rounded-card`
+/ `rounded-pill`).
+
+**The signature is `RulerProgress`** — one tick per day, past days in ink, today in the
+accent, week ends taller. A percentage bar answers "how much is left"; this answers "which
+days you kept", which is the actual subject. Tick state is pure and covered by
+`ruler-ticks.check.mjs`.
+
+**CMS-driven styling.** Sanity can override the look per item — `visualStyle` on an action
+(accent / card tint / serif-vs-sans heading), `progressStyle` on `todayPage`, and
+`config.badgeStyles` mapping tag values to badge tone and shape. Everything routes through
+`src/utils/theme/visual-style.ts`, which resolves a **fixed named vocabulary** — never raw
+hex, because a hand-typed colour has no dark-mode counterpart and nothing stops it landing at
+1.8:1. Unknown values fall back to the house style rather than rendering `text-undefined`;
+that is the trust boundary, and it is covered by `visual-style.check.mjs`. Adding an option in
+the Studio means adding it here too, or it silently does nothing.
 
 # Code Style Guidelines
 
@@ -257,7 +293,25 @@ Build config, environment, and store readiness.
       **Not covered by design:** no component rendering (no `jest-expo`/`@testing-library/react-native`) —
       the device checklist covers those flows instead. Onboarding's SQLite round trip, the celebration
       overlay, permission dialogs and IAP stay manual.
-- [ ] **Assets/identity:** Finalize app icon, splash, adaptive icons, bundle IDs (`com.goodpartner.app`).
+- [~] **Assets/identity:** (2026-07-30) The store-facing set is done and derived from the two
+      supplied logos — `assets/images/logo_full.png` (mark on the brand indigo field) and
+      `logo_min.png` (bare mark, transparent). Regenerated `icon.png` (1024, opaque — iOS rejects
+      alpha), `splash-icon.png`, `android-icon-foreground.png` (mark at 62%, inside the 66% safe
+      zone), `android-icon-monochrome.png` (alpha flattened to black, which is all Android's themed
+      icon reads) and `favicon.png`. `app.json`: display name is now **Good Partner**, splash is
+      `#F4F4FB` light / `#14132A` dark, the adaptive background is a flat `#F0F0FA` (the separate
+      background PNG is gone — the mark's deep petal disappears on an indigo field), notification
+      tint is `#6863CA`. Bundle IDs were already `com.goodpartner.app`.
+      **Removed:** every Expo template asset (`expo-logo`, `logo-glow`, `react-logo*`, `expo-badge*`,
+      `coin*`, `tutorial-web`, unused `tabIcons/`) and the `assets/expo.icon` Icon Composer bundle,
+      which still held the Expo symbol — `ios.icon` is unset, so iOS uses `icon.png`. That also made
+      `AnimatedIcon` dead (it rendered the Expo logo; only `AnimatedSplashOverlay` was ever
+      imported), so it is gone from both the native and `.web` variants.
+      **Still open:** an Icon Composer `.icon` bundle would give iOS 26 the tinted/clear variants —
+      optional polish, and it needs Icon Composer.app. The **palette clash is resolved** — see
+      the Design System section below; the canvas is warm paper and the accent is the logo's
+      indigo, so the mark no longer fights the theme. The three exploratory Today screens in
+      `docs/design/concept-{1-overlap,2-logbook,3-nightfall}.html` are superseded.
 - [ ] **Supabase prod:** Create the production project, push migrations, re-review RLS, seed content-independent config.
 - [ ] **Sanity prod:** Confirm production dataset, CORS origins, and deploy the Studio.
 - [ ] **Store submission:** TestFlight + Play internal testing; store metadata, privacy labels, screenshots.

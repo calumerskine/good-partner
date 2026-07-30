@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept 3 — Nightfall · Good Partner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ── Gallery chrome (identical across all three concepts, deliberately neutral) ── */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 40px 20px 72px;
+  background: #26262B; color: #A5A5AE;
+  font: 400 14px/1.6 Gabarito, ui-sans-serif, system-ui, sans-serif;
+  display: flex; flex-direction: column; align-items: center; gap: 32px;
+}
+.chrome { width: 100%; max-width: 760px; }
+.chrome h1 { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #F2F2F5; letter-spacing: -0.01em; }
+.chrome p { margin: 0; max-width: 56ch; }
+.nav { display: flex; gap: 6px; margin-top: 18px; flex-wrap: wrap; }
+.nav a {
+  padding: 6px 12px; border-radius: 999px; text-decoration: none;
+  border: 1px solid #3C3C44; color: #A5A5AE; font-size: 13px;
+}
+.nav a[aria-current] { background: #F2F2F5; border-color: #F2F2F5; color: #26262B; font-weight: 700; }
+.nav a:focus-visible { outline: 2px solid #8B84F0; outline-offset: 2px; }
+.legend { width: 100%; max-width: 760px; display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.legend h2 { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #74747E; }
+.legend p { margin: 0; font-size: 13px; }
+.sw { display: flex; gap: 6px; margin-bottom: 10px; }
+.sw i { width: 26px; height: 26px; border-radius: 7px; border: 1px solid #ffffff1a; }
+
+/* ── Phone shell ── */
+.phone {
+  width: 390px; height: 844px; max-width: 100%;
+  border-radius: 46px; padding: 5px; background: #08080C;
+  box-shadow: 0 40px 80px -20px #0009, 0 0 0 1px #ffffff14;
+  flex: none;
+}
+.screen { width: 100%; height: 100%; border-radius: 41px; overflow: hidden; display: flex; flex-direction: column; }
+.statusbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 30px 4px; font-size: 13px; font-weight: 700; }
+.statusbar .dots { display: flex; gap: 4px; align-items: center; opacity: .75; }
+.statusbar .dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.statusbar .dots i:nth-child(2) { height: 7px; border-radius: 2px; }
+.statusbar .dots i:nth-child(3) { height: 10px; border-radius: 2px; }
+.statusbar .dots i:nth-child(4) { width: 22px; height: 11px; border-radius: 3px; border: 1.5px solid currentColor; background: none; }
+
+/* ══════════════════════════════════════════════════════════
+   CONCEPT 3 — NIGHTFALL
+   The action lands in the evening, in the room you share.
+   Dark is the home state; one lit card is the whole screen.
+   ══════════════════════════════════════════════════════════ */
+.n {
+  --canvas: #100F22;
+  --surface: #1C1A3C;
+  --ink: #EFEEFB;
+  --muted: #918EC0;
+  --indigo: #8B84F0;
+  --pale: #D0D3FE;
+  --line: #2C2A52;
+  background: var(--canvas); color: var(--ink);
+  font-family: Gabarito, ui-sans-serif, system-ui, sans-serif;
+}
+.n .statusbar { color: var(--ink); }
+.n .body { flex: 1; overflow-y: auto; padding: 14px 22px 26px; display: flex; flex-direction: column; gap: 20px; }
+.n .body::-webkit-scrollbar { width: 0; }
+
+.n .eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+
+/* ── SIGNATURE: the mark as the dial.
+   The logo itself is the progress instrument — it fills from the tip upward as
+   the program advances, so the brand mark and the thing you came to check are
+   the same object. Nothing else on the screen is a chart. ── */
+.n .head { display: flex; align-items: center; gap: 17px; }
+.n .dial { width: 82px; height: 82px; flex: none; }
+.n .headtext { min-width: 0; }
+.n .program { margin: 3px 0 0; font-size: 25px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; }
+.n .count { margin: 7px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.n .count b { color: var(--pale); font-weight: 700; }
+
+.n .tags { display: flex; flex-wrap: wrap; gap: 7px; }
+.n .tag { font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.n .tag.streak { border-color: transparent; background: #8B84F026; color: var(--pale); display: flex; align-items: center; gap: 5px; }
+
+.n .card {
+  position: relative; overflow: hidden;
+  background: var(--surface); border-radius: 24px; padding: 25px 22px;
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 48px -20px #000000cc;
+}
+/* Edge light — the card reads as the one lit object in a dark room. */
+.n .card::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--indigo), transparent);
+}
+.n .cardhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.n .action { margin: 16px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.13; }
+.n .desc { margin: 12px 0 0; font-size: 15.5px; line-height: 1.6; color: #C3C0E4; }
+.n .why { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.n .why p { margin: 7px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+.n .cta {
+  margin-top: 24px; width: 100%; border: 0; cursor: pointer;
+  background: var(--indigo); color: #14122E;
+  font: 800 15px/1 Gabarito, sans-serif; letter-spacing: .06em; text-transform: uppercase;
+  padding: 18px; border-radius: 16px;
+  transition: background .15s ease;
+}
+.n .cta:hover { background: var(--pale); }
+.n .cta:focus-visible { outline: 3px solid var(--pale); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .n .cta { transition: none; } }
+
+.n .history { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: var(--muted); padding: 2px; }
+
+.n .tabbar { display: flex; padding: 10px 40px 26px; border-top: 1px solid var(--line); background: #14132ACC; backdrop-filter: blur(12px); }
+.n .tabbar a { flex: 1; text-align: center; text-decoration: none; color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .05em; display: grid; gap: 4px; justify-items: center; }
+.n .tabbar a[aria-current] { color: var(--pale); }
+</style>
+</head>
+<body>
+
+<header class="chrome">
+  <h1>Concept 3 — Nightfall</h1>
+  <p>The day's action lands in the evening, in the room you share — so dark is the home state, not the accommodation. One lit card carries the whole screen, and the logo mark itself becomes the progress dial, filling from the tip upward as the program advances.</p>
+  <nav class="nav">
+    <a href="concept-1-overlap.html">1 · Overlap</a>
+    <a href="concept-2-logbook.html">2 · Logbook</a>
+    <a href="concept-3-nightfall.html" aria-current="page">3 · Nightfall</a>
+  </nav>
+</header>
+
+<div class="phone">
+<div class="screen n">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="dots"><i></i><i></i><i></i><i></i></span>
+  </div>
+
+  <div class="body">
+    <div class="head">
+      <!-- 7 of 20 days = 35%; the fill line sits 35% up the mark's height. -->
+      <svg class="dial" viewBox="0 0 100 100" role="img" aria-label="7 of 20 days complete">
+        <defs>
+          <clipPath id="filled"><rect x="0" y="63.5" width="100" height="40"/></clipPath>
+        </defs>
+        <g fill="#D0D3FE" fill-opacity=".13" stroke="#5C51C9" stroke-width="1.5">
+          <path d="M2 39 A25 25 0 1 1 52 39 C52 55 51 80 50 95 C30 80 8 62 2 39 Z"/>
+          <path d="M23 32 A25 25 0 1 1 73 32 C73 50 60 78 50 95 C40 78 23 50 23 32 Z"/>
+          <path d="M46 38 A26 26 0 1 1 98 38 C98 58 72 82 50 95 C48 80 46 58 46 38 Z"/>
+        </g>
+        <g clip-path="url(#filled)">
+          <path d="M2 39 A25 25 0 1 1 52 39 C52 55 51 80 50 95 C30 80 8 62 2 39 Z" fill="#D0D3FE"/>
+          <path d="M23 32 A25 25 0 1 1 73 32 C73 50 60 78 50 95 C40 78 23 50 23 32 Z" fill="#8B84F0"/>
+          <path d="M46 38 A26 26 0 1 1 98 38 C98 58 72 82 50 95 C48 80 46 58 46 38 Z" fill="#5C51C9"/>
+        </g>
+      </svg>
+      <div class="headtext">
+        <div class="eyebrow">Today</div>
+        <h1 class="program">Showing up fully</h1>
+        <p class="count"><b>Day 8</b> of 20 · Quality of attention</p>
+      </div>
+    </div>
+
+    <div class="tags">
+      <span class="tag">Presence</span>
+      <span class="tag">Initiative</span>
+      <span class="tag streak">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+        6 day streak
+      </span>
+    </div>
+
+    <div class="card">
+      <div class="cardhead">
+        <span class="eyebrow">Today's action</span>
+        <span class="eyebrow">5 mins</span>
+      </div>
+      <h2 class="action">The six-second kiss</h2>
+      <p class="desc">Before you leave and when you come back, kiss for at least six seconds. Not a peck. A real kiss that requires both of you to actually stop and be present for a moment.</p>
+      <div class="why">
+        <span class="eyebrow">Why this matters</span>
+        <p>Gottman's research on daily rituals identifies the six-second kiss as a meaningful bid for connection. It is brief enough to do every day and long enough to actually matter.</p>
+      </div>
+      <button class="cta">Mark as done</button>
+    </div>
+
+    <div class="history">
+      <span>Completed (7)</span>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+    </div>
+  </div>
+
+  <nav class="tabbar">
+    <a href="#" aria-current="page">
+      <svg width="21" height="21" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M2 39 A25 25 0 1 1 52 39 C52 55 51 80 50 95 C30 80 8 62 2 39 Z" fill="#D0D3FE"/>
+        <path d="M23 32 A25 25 0 1 1 73 32 C73 50 60 78 50 95 C40 78 23 50 23 32 Z" fill="#8B84F0"/>
+        <path d="M46 38 A26 26 0 1 1 98 38 C98 58 72 82 50 95 C48 80 46 58 46 38 Z" fill="#5C51C9"/>
+      </svg>
+      Today
+    </a>
+    <a href="#">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+      Profile
+    </a>
+  </nav>
+</div>
+</div>
+
+<div class="legend">
+  <div>
+    <h2>Palette</h2>
+    <div class="sw">
+      <i style="background:#100F22"></i><i style="background:#1C1A3C"></i><i style="background:#5C51C9"></i><i style="background:#8B84F0"></i><i style="background:#D0D3FE"></i><i style="background:#EFEEFB"></i>
+    </div>
+    <p>A saturated indigo-black, not a neutral near-black — and a periwinkle family rather than one bright accent, so the mark's own light→deep ramp still reads.</p>
+  </div>
+  <div>
+    <h2>Type</h2>
+    <p>Gabarito alone, set larger and tighter than the light concepts — dark grounds eat weight, so the action title runs 800 and micro-labels sit in pale periwinkle rather than grey.</p>
+  </div>
+  <div>
+    <h2>Signature</h2>
+    <p>The mark as the dial: the logo fills from the tip upward with your progress. The brand mark and the number you opened the app to check are one object.</p>
+  </div>
+</div>
+
+</body>
+</html>
