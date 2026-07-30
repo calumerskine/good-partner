@@ -13,8 +13,8 @@ import { PaywallStepScreen } from './steps/paywall-step'
 function PlaceholderStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
   return (
     <ScreenShell onNext={onNext} onBack={onBack} isFirst={isFirst} isLast={isLast}>
-      <ThemedText type="subtitle">Unknown Step</ThemedText>
-      <ThemedText type="small">
+      <ThemedText type="headingSerif">Unknown Step</ThemedText>
+      <ThemedText type="captionSans">
         [Unknown step type: {(step as any)._type}]
       </ThemedText>
     </ScreenShell>

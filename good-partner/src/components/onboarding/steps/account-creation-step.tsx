@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Keyboard, Platform, TextInput, View } from 'react-native'
 import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
+import { fieldClasses } from '@/components/onboarding/inputs/field'
 import { ThemedText } from '@/components/themed-text'
 import { Button } from '@/components/ui/button'
 import { Link } from '@/components/ui/link'
@@ -43,7 +44,7 @@ function Divider() {
   return (
     <View className="flex-row items-center gap-3 py-1">
       <View className="h-px flex-1 bg-border dark:bg-border-dark" />
-      <ThemedText type="small" className="text-content-muted dark:text-content-muted-dark">
+      <ThemedText type="labelMono" className="text-content-muted dark:text-content-muted-dark">
         or
       </ThemedText>
       <View className="h-px flex-1 bg-border dark:bg-border-dark" />
@@ -82,6 +83,9 @@ export function AccountCreationStepScreen({
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [retryUserId, setRetryUserId] = useState<string | null>(null)
+  const [focusedField, setFocusedField] = useState<'email' | 'password' | null>(
+    null,
+  )
   const passwordRef = useRef<TextInput>(null)
 
   // The inline message sits below the submit button, so the keyboard hides it
@@ -234,8 +238,6 @@ export function AccountCreationStepScreen({
   if (step._type !== 'accountCreationStep') return null
   const s = step
 
-  const inputClasses =
-    'rounded-xl border border-border dark:border-border-dark px-4 py-3.5 text-content dark:text-content-dark'
 
   return (
     <ScreenShell
@@ -247,14 +249,15 @@ export function AccountCreationStepScreen({
       showCta={false}
     >
       <FadeIn>
-        <ThemedText type="subtitle" className="text-center">
-          {s.title}
-        </ThemedText>
+        <ThemedText type="displaySerif">{s.title}</ThemedText>
       </FadeIn>
 
       {s.subtitle ? (
         <FadeIn delay={Motion.stagger.base}>
-          <ThemedText className="text-center text-content-muted dark:text-content-muted-dark">
+          <ThemedText
+            type="bodySans"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
             {s.subtitle}
           </ThemedText>
         </FadeIn>
@@ -298,7 +301,12 @@ export function AccountCreationStepScreen({
                 returnKeyType="next"
                 onSubmitEditing={() => passwordRef.current?.focus()}
                 submitBehavior="submit"
-                className={inputClasses}
+                onFocus={() => setFocusedField('email')}
+                onBlur={() => setFocusedField(null)}
+                className={fieldClasses(
+                  focusedField === 'email',
+                  'font-gabarito',
+                )}
                 placeholderTextColor={placeholderColor}
               />
               <TextInput
@@ -311,7 +319,12 @@ export function AccountCreationStepScreen({
                 textContentType={isSignIn ? 'password' : 'newPassword'}
                 returnKeyType="go"
                 onSubmitEditing={submitEmail}
-                className={inputClasses}
+                onFocus={() => setFocusedField('password')}
+                onBlur={() => setFocusedField(null)}
+                className={fieldClasses(
+                  focusedField === 'password',
+                  'font-gabarito',
+                )}
                 placeholderTextColor={placeholderColor}
               />
               <Button
@@ -334,9 +347,9 @@ export function AccountCreationStepScreen({
 
           {notice ? (
             <ThemedText
-              type="small"
+              type="captionSans"
               role="alert"
-              className="text-center text-content-muted dark:text-content-muted-dark"
+              className="text-content-muted dark:text-content-muted-dark"
             >
               {notice}
             </ThemedText>
@@ -345,9 +358,9 @@ export function AccountCreationStepScreen({
           {error ? (
             <View className="gap-1">
               <ThemedText
-                type="small"
+                type="captionSans"
                 role="alert"
-                className="text-center text-button-destructive-outline"
+                className="text-danger dark:text-danger-dark"
               >
                 {error}
               </ThemedText>

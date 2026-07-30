@@ -20,7 +20,7 @@ test("authored values are applied", () => {
     headingFont: "sans",
   });
   assert.equal(s.accentToken, "success");
-  assert.equal(s.headingType, "cardTitle");
+  assert.equal(s.headingType, "headingSans");
   assert.match(s.surfaceClass, /canvas-subtle/);
 });
 

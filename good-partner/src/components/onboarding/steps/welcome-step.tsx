@@ -22,20 +22,21 @@ export function WelcomeStepScreen({ step, onNext, onBack, isFirst, isLast, onSki
   return (
     <ScreenShell onNext={handleNext} onBack={onBack} isFirst={isFirst} isLast={isLast} nextLabel={s.ctaText} controlsConfig={s.controlsConfig}>
       <FadeIn visible={visible}>
-        <ThemedText type="subtitle" className="text-center">
-          {s.title}
-        </ThemedText>
+        <ThemedText type="displaySerif">{s.title}</ThemedText>
       </FadeIn>
       {s.subtitle ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
-          <ThemedText className="text-center text-content-muted dark:text-content-muted-dark">
+          <ThemedText
+            type="bodySans"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
             {s.subtitle}
           </ThemedText>
         </FadeIn>
       ) : null}
       {onSkipToSignIn ? (
         <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
-          <Link onPress={onSkipToSignIn} className="pt-4">
+          <Link onPress={onSkipToSignIn} className="items-start pt-2">
             Already have an account? Sign in
           </Link>
         </FadeIn>

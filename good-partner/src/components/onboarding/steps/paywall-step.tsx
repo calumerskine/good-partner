@@ -116,29 +116,35 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
       controlsConfig={s.controlsConfig}
     >
       <FadeIn visible={visible}>
-        <ThemedText type="subtitle" className="text-center">
-          {s.title}
-        </ThemedText>
+        <ThemedText type="displaySerif">{s.title}</ThemedText>
       </FadeIn>
       {s.subtitle ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
-          <ThemedText className="text-center text-content-muted dark:text-content-muted-dark">{s.subtitle}</ThemedText>
+          <ThemedText type="bodySans" className="text-content-muted dark:text-content-muted-dark">
+            {s.subtitle}
+          </ThemedText>
         </FadeIn>
       ) : null}
       <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
-        <View className="gap-3">
+        {/* Features as a ruled list, not ticks: the checkmark column was the
+            one place `success` appeared outside a completion. */}
+        <View className="border-t border-border dark:border-border-dark">
           {(s.features ?? []).map((feature, index) => (
-            <View key={index} className="flex-row items-center gap-2">
-              <ThemedText className="text-success dark:text-success-dark">✓</ThemedText>
-              <ThemedText className="text-content-muted dark:text-content-muted-dark">{feature}</ThemedText>
+            <View
+              key={index}
+              className="border-b border-border dark:border-border-dark py-3"
+            >
+              <ThemedText type="bodySans">{feature}</ThemedText>
             </View>
           ))}
         </View>
       </FadeIn>
       <FadeIn visible={visible} delay={Motion.stagger.base * 3}>
-        <View className="gap-3">
+        <View className="gap-2">
           {isLoading ? (
-            <ThemedText className="text-center text-content-muted dark:text-content-muted-dark">Loading plans…</ThemedText>
+            <ThemedText type="labelMono" className="text-content-muted dark:text-content-muted-dark">
+              Loading plans…
+            </ThemedText>
           ) : (
             packages.map((pkg: PurchasesPackage) => (
               <Pressable
@@ -147,26 +153,28 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
                 accessibilityRole="radio"
                 accessibilityState={{ selected: pkg.identifier === selected?.identifier }}
                 className={cn(
-                  'flex-row items-center justify-between rounded-2xl border p-4 bg-canvas-subtle dark:bg-canvas-subtle-dark',
+                  // Same selection language as the quiz options: the border
+                  // goes to ink, nothing else changes.
+                  'flex-row items-center justify-between gap-3 rounded-sm border px-4 py-4 active:opacity-70',
                   pkg.identifier === selected?.identifier
-                    ? 'border-primary dark:border-primary-dark'
+                    ? 'border-content dark:border-content-dark bg-canvas-subtle dark:bg-canvas-subtle-dark'
                     : 'border-border dark:border-border-dark',
                 )}
               >
-                <ThemedText>{pkg.product.title}</ThemedText>
-                <ThemedText type="button">{pkg.product.priceString}</ThemedText>
+                <ThemedText type="labelSans">{pkg.product.title}</ThemedText>
+                <ThemedText type="ledgerNumber">{pkg.product.priceString}</ThemedText>
               </Pressable>
             ))
           )}
           {error ? (
-            <ThemedText type="small" className="text-red-500 text-center">
+            <ThemedText type="captionSans" className="text-danger dark:text-danger-dark">
               {error}
             </ThemedText>
           ) : null}
         </View>
       </FadeIn>
       <FadeIn visible={visible} delay={Motion.stagger.base * 4}>
-        <View className="gap-2">
+        <View className="gap-3">
           {packages.length > 0 ? <Link onPress={handleRestore}>Restore purchase</Link> : null}
           <Link onPress={advance}>Skip for now</Link>
         </View>

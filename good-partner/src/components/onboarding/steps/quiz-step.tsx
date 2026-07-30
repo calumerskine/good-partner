@@ -85,10 +85,14 @@ function ProgressBar() {
     width: `${progressWidth.value}%`,
   }));
 
+  // A hairline rule that fills, not a rounded capsule: the same measuring line
+  // `RulerProgress` draws on Today, and the accent is the system's progress
+  // colour. The quiz's progress is continuous, so it stays a bar rather than
+  // becoming ticks.
   return (
-    <View className="w-full h-1.5 bg-border dark:bg-border-dark rounded-full overflow-hidden">
+    <View className="w-full h-0.5 bg-track dark:bg-track-dark overflow-hidden">
       <Animated.View
-        className="h-full bg-primary dark:bg-primary-dark rounded-full"
+        className="h-full bg-accent dark:bg-accent-dark"
         style={animatedStyle}
       />
     </View>
@@ -161,22 +165,24 @@ export function QuizStepScreen({
         controlsConfig={step.controlsConfig}
       >
         <FadeIn visible={visible}>
-          <ThemedText type="subtitle" className="text-center">
-            {step.preamble.title}
-          </ThemedText>
+          <ThemedText type="displaySerif">{step.preamble.title}</ThemedText>
         </FadeIn>
         {step.preamble.subtitle ? (
           <FadeIn visible={visible} delay={Motion.stagger.base}>
-            <ThemedText className="text-center text-content-muted dark:text-content-muted-dark">
+            <ThemedText
+              type="bodySans"
+              className="text-content-muted dark:text-content-muted-dark"
+            >
               {step.preamble.subtitle}
             </ThemedText>
           </FadeIn>
         ) : null}
         {step.preamble.estimatedTime ? (
           <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
+            {/* A duration is something you count — mono, like every other. */}
             <ThemedText
-              type="small"
-              className="text-center text-content-muted dark:text-content-muted-dark"
+              type="labelMono"
+              className="text-content-muted dark:text-content-muted-dark"
             >
               {step.preamble.estimatedTime}
             </ThemedText>
@@ -199,13 +205,14 @@ export function QuizStepScreen({
     >
       {step.showProgressBar ? <ProgressBar /> : null}
       <FadeIn visible={visible}>
-        <ThemedText type="subtitle" className="text-center">
-          {question.title}
-        </ThemedText>
+        <ThemedText type="headingSerif">{question.title}</ThemedText>
       </FadeIn>
       {question.subtext ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
-          <ThemedText className="text-center text-content-muted dark:text-content-muted-dark">
+          <ThemedText
+            type="bodySans"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
             {question.subtext}
           </ThemedText>
         </FadeIn>
@@ -217,7 +224,10 @@ export function QuizStepScreen({
         <View style={{ gap: 8 }}>
           {renderQuestion(question, answers[question.key], handleAnswer)}
           {error ? (
-            <ThemedText type="small" className="text-red-500 dark:text-red-400">
+            <ThemedText
+              type="captionSans"
+              className="text-danger dark:text-danger-dark"
+            >
               {error}
             </ThemedText>
           ) : null}

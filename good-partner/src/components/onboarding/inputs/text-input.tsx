@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { TextInput as RNTextInput, StyleSheet } from "react-native";
 import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { fieldClasses } from "./field";
 
 type Props = {
   value: string | undefined;
@@ -10,17 +12,22 @@ type Props = {
 
 export function TextInput({ value, onChange, placeholder }: Props) {
   const scheme = useColorScheme();
+  const [focused, setFocused] = useState(false);
   const placeholderColor =
     scheme === "dark" ? Colors.dark.contentMuted : Colors.light.contentMuted;
 
   return (
     <RNTextInput
-      className="bg-canvas dark:bg-canvas-dark text-content dark:text-content-dark border border-border dark:border-border-dark rounded-lg px-4 py-4"
+      className={fieldClasses(focused, "font-gabarito")}
+      // The one field that isn't a single line — an open-text answer wants
+      // room to write in, so it overrides the shared minimum.
       style={styles.input}
       multiline={true}
       textAlignVertical="top"
       value={value ?? ""}
       onChangeText={onChange}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       placeholder={placeholder}
       placeholderTextColor={placeholderColor}
     />

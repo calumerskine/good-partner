@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { TextInput } from "react-native";
 import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { fieldClasses } from "./field";
 
 type Props = {
   value: number | undefined;
@@ -9,12 +11,17 @@ type Props = {
 
 export function NumberInput({ value, onChange }: Props) {
   const scheme = useColorScheme();
+  const [focused, setFocused] = useState(false);
   const placeholderColor =
     scheme === "dark" ? Colors.dark.contentMuted : Colors.light.contentMuted;
 
   return (
     <TextInput
-      className="bg-canvas dark:bg-canvas-dark text-content dark:text-content-dark border border-border dark:border-border-dark rounded-lg px-4 py-6"
+      // Mono: this is a figure, and it belongs to the same role as the day
+      // numbers and durations everywhere else. Size is the field's, not the
+      // figure's — it was `text-2xl`, which turned "how long have you been
+      // together" into a display headline you typed into.
+      className={fieldClasses(focused, "font-space-mono")}
       keyboardType="numeric"
       value={value !== undefined ? String(value) : ""}
       onChangeText={(text) => {
@@ -25,6 +32,8 @@ export function NumberInput({ value, onChange }: Props) {
         const num = parseInt(text, 10);
         if (!isNaN(num)) onChange(num);
       }}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       placeholder="Enter a number"
       placeholderTextColor={placeholderColor}
     />

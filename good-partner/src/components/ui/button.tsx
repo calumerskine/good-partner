@@ -10,100 +10,100 @@ import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { ThemedText } from "../themed-text";
 
+type Variant = "filled" | "outline" | "text";
+type Intent = "primary" | "destructive" | "neutral";
+
 type ButtonProps = {
   children: React.ReactNode;
   onPress: () => void;
   className?: string;
-  variant?: "filled" | "outline" | "text";
-  intent?: "primary" | "destructive" | "neutral";
-  logo?: "apple" | "google";
+  /**
+   * Extra classes for the label. Exists for Google's brand guidelines, which
+   * want the label in title case rather than the app's uppercase button style.
+   */
+  textClassName?: string;
+  variant?: Variant;
+  intent?: Intent;
   disabled?: boolean;
   loading?: boolean;
   icon?: React.ReactNode;
   iconPosition?: "left" | "right";
 };
 
-// Near-square, and taller than the usual 48 — this is the one filled shape on
-// an otherwise unboxed page, so it has to carry weight.
-const baseButtonClasses =
-  "w-full min-h-[56px] rounded-sm flex-row items-center justify-center gap-2 disabled:opacity-50";
+/**
+ * Near-square, and taller than the usual 48 — this is the one filled shape on
+ * an otherwise unboxed page, so it has to carry weight. Exported because
+ * Apple's own sign-in button is a native component that cannot take a class
+ * and still has to match the stack it sits in.
+ */
+export const ButtonHeight = 56;
 
-const variantStructural: Record<string, string> = {
+const baseButtonClasses =
+  "w-full min-h-[56px] rounded-sm flex-row items-center justify-center gap-2";
+
+/**
+ * Press feedback lives here, not per intent, because it is the same gesture
+ * whatever the button means. A filled button gets the scale alone — a solid
+ * ink block that dims on touch reads as disabled, not as pressed — and the
+ * unfilled variants dim, because a 2% scale on a hairline outline is invisible.
+ *
+ * It used to be a per-intent `active:bg-…/10` tint, which had no dark half:
+ * ink at 10% over the dark canvas is nothing, so half the app's buttons had no
+ * press state in dark mode at all.
+ */
+const variantStructural: Record<Variant, string> = {
   filled: "",
-  outline: "bg-transparent border",
-  text: "bg-transparent",
+  outline: "bg-transparent border active:opacity-60",
+  text: "bg-transparent active:opacity-60",
 };
 
-const containerStyles: Record<string, Record<string, string>> = {
+const containerStyles: Record<Intent, Record<Variant, string>> = {
   primary: {
-    // No active:opacity here — the press is the scale below. A solid ink block
-    // that dims on touch reads as disabled, not as pressed.
     filled: "bg-button-primary-fill dark:bg-button-primary-fill-dark",
-    outline:
-      "border-button-primary-fill dark:border-button-primary-fill-dark active:bg-button-primary-fill/10",
-    text: "active:opacity-60",
+    outline: "border-button-primary-fill dark:border-button-primary-fill-dark",
+    text: "",
   },
   destructive: {
-    filled: "bg-button-destructive-fill active:opacity-80",
+    filled: "bg-button-destructive-fill",
     outline:
-      "border-button-destructive-outline dark:border-button-destructive-outline-dark active:bg-button-destructive-fill/10",
-    text: "active:opacity-60",
+      "border-button-destructive-outline dark:border-button-destructive-outline-dark",
+    text: "",
   },
   neutral: {
-    filled:
-      "bg-button-neutral-fill dark:bg-button-neutral-fill-dark active:opacity-80",
+    filled: "bg-button-neutral-fill dark:bg-button-neutral-fill-dark",
     outline:
-      "border-button-neutral-outline dark:border-button-neutral-outline-dark active:bg-button-neutral-fill/50",
-    text: "active:opacity-60",
+      "border-button-neutral-outline dark:border-button-neutral-outline-dark",
+    text: "",
   },
 };
 
-// Apple's button is Apple's own native component (see ui/apple-button.tsx).
-const logoContainerStyles: Record<string, Record<string, string>> = {
-  google: {
-    outline:
-      "bg-transparent border border-border dark:border-border-dark active:bg-canvas-subtle dark:active:bg-canvas-subtle-dark",
-  },
-};
-
-const textStyles: Record<string, Record<string, string>> = {
+const textStyles: Record<Intent, Record<Variant, string>> = {
   primary: {
     filled: "text-button-primary-text dark:text-button-primary-text-dark",
-    outline:
-      "text-button-primary-fill dark:text-button-primary-fill-dark",
+    outline: "text-button-primary-fill dark:text-button-primary-fill-dark",
     text: "text-button-primary-fill dark:text-button-primary-fill-dark",
   },
   destructive: {
     filled: "text-button-destructive-text",
-    outline: "text-button-destructive-outline",
-    text: "text-button-destructive-outline",
+    // Without the dark pair this is #DC2626 on the dark canvas — 3.1:1.
+    outline:
+      "text-button-destructive-outline dark:text-button-destructive-outline-dark",
+    text: "text-button-destructive-outline dark:text-button-destructive-outline-dark",
   },
   neutral: {
-    filled:
-      "text-button-neutral-text dark:text-button-neutral-text-dark",
-    outline:
-      "text-button-neutral-text dark:text-button-neutral-text-dark",
+    filled: "text-button-neutral-text dark:text-button-neutral-text-dark",
+    outline: "text-button-neutral-text dark:text-button-neutral-text-dark",
     text: "text-button-neutral-text dark:text-button-neutral-text-dark",
   },
 };
-
-// Google's branding guidelines want the label in title case, not the app's
-// uppercase button style.
-const logoTextStyles: Record<string, Record<string, string>> = {
-  google: {
-    outline: "text-content dark:text-content-dark normal-case",
-  },
-};
-
-const DESTRUCTIVE = "#EF4444";
 
 export function Button({
   children,
   onPress,
   className,
+  textClassName,
   variant = "filled",
   intent = "primary",
-  logo,
   disabled = false,
   loading = false,
   icon,
@@ -111,34 +111,23 @@ export function Button({
 }: ButtonProps) {
   const scheme = useColorScheme();
   const isDisabled = disabled || loading;
-  const hasLogo = !!logo;
-
-  const containerClasses = hasLogo
-    ? logoContainerStyles[logo]?.[variant] ?? ""
-    : containerStyles[intent][variant];
-
-  const textColorClass = hasLogo
-    ? logoTextStyles[logo]?.[variant] ??
-      "text-content dark:text-content-dark"
-    : textStyles[intent][variant];
 
   // The primary fill inverts between schemes, so its spinner has to follow —
-  // a white spinner on the light dark-mode button is invisible. Everything
-  // that sits on the canvas (outline, text, logo) uses a canvas-legible ink.
+  // a white spinner on the light dark-mode button is invisible. Every other
+  // spinner matches the label it replaces; it used to be `contentMuted` on an
+  // outline button whose label is full ink.
   const c = Colors[scheme === "dark" ? "dark" : "light"];
   const loaderColor =
     intent === "destructive"
       ? variant === "filled"
         ? "#FFFFFF"
-        : DESTRUCTIVE
-      : !hasLogo && variant === "filled" && intent === "primary"
+        : c.danger
+      : variant === "filled" && intent === "primary"
         ? c.buttonPrimaryText
-        : hasLogo
-          ? c.content
-          : c.contentMuted;
+        : c.content;
 
-  // Press feedback is a scale, not an opacity fade: a solid ink block that
-  // dims reads as disabled. Uses the shared Motion presets.
+  // The scale half of the press (see `variantStructural` for the rest), on the
+  // shared Motion presets.
   const press = useSharedValue(0);
   const pressStyle = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - press.value * 0.02 }],
@@ -161,7 +150,11 @@ export function Button({
       className={cn(
         baseButtonClasses,
         variantStructural[variant],
-        containerClasses,
+        containerStyles[intent][variant],
+        // Applied as a plain class, not `disabled:opacity-50`: the pseudo-class
+        // reads a `disabled` *prop*, and a button that is only `loading` sets
+        // that prop too — which faded the spinner along with everything else.
+        disabled && "opacity-50",
       )}
     >
       <View
@@ -174,7 +167,11 @@ export function Button({
         {icon && iconPosition === "left" && icon}
         <ThemedText
           type="button"
-          className={cn("text-center", textColorClass)}
+          className={cn(
+            "text-center",
+            textStyles[intent][variant],
+            textClassName,
+          )}
         >
           {children}
         </ThemedText>

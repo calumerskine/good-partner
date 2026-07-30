@@ -13,7 +13,7 @@ type PillProps = {
 };
 
 const base =
-  "flex-row items-center gap-1.5 rounded-full px-3 py-1.5 border border-border dark:border-border-dark";
+  "flex-row items-center gap-1.5 rounded-pill px-3.5 py-2 border border-border dark:border-border-dark";
 
 export function Pill({
   children,
@@ -27,10 +27,11 @@ export function Pill({
     <>
       {icon}
       <ThemedText
-        type="smallBold"
+        type="labelSans"
         className={cn(
           "text-content-muted dark:text-content-muted-dark",
-          selected && "text-surface dark:text-surface-dark",
+          // Tracks the ink fill, which inverts between schemes.
+          selected && "text-canvas dark:text-canvas-dark",
           textClassName,
         )}
       >

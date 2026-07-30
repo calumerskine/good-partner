@@ -47,6 +47,9 @@
      "in progress". */
   --color-success:       #047857;
   --color-success-soft:  #ECFDF5;
+  /* Validation errors only. The one red in the system — nothing else may reach
+     for a raw `text-red-500`, which has no dark pair and no checked contrast. */
+  --color-danger:        #DC2626;
 
   /* Warm deep slate — the paper turned down, not a different material. */
   --color-canvas-dark:        #171519;
@@ -64,6 +67,8 @@
   --color-accent-soft-dark:   #221F3D;
   --color-success-dark:       #34D399;
   --color-success-soft-dark:  #0C2A20;
+  /* #DC2626 is 3.1:1 on the dark canvas — lifted, like the accent. */
+  --color-danger-dark:        #F87171;
 
   --color-button-primary-fill:    var(--color-primary);
   --color-button-primary-fill-dark: var(--color-primary-dark);
@@ -71,10 +76,10 @@
   --color-button-primary-text:      var(--color-content-dark);
   --color-button-primary-text-dark: var(--color-content);
 
-  --color-button-destructive-fill: #EF4444;
+  --color-button-destructive-fill: var(--color-danger);
   --color-button-destructive-text: #FFFFFF;
-  --color-button-destructive-outline: #EF4444;
-  --color-button-destructive-outline-dark: #DC2626;
+  --color-button-destructive-outline: var(--color-danger);
+  --color-button-destructive-outline-dark: var(--color-danger-dark);
 
   --color-button-neutral-fill:       #F1EFEA;
   --color-button-neutral-fill-dark:  #2E2A33;

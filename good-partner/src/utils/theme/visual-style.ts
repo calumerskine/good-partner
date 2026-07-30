@@ -44,7 +44,7 @@ export type ResolvedVisualStyle = {
   accentTextClass: string;
   surfaceClass: string;
   /** Feeds straight into `<ThemedText type=…>`. */
-  headingType: "headingSerif" | "cardTitle";
+  headingType: "headingSerif" | "headingSans";
 };
 
 const ACCENT_TOKEN: Record<AccentName, ColorToken> = {
@@ -101,7 +101,7 @@ export function resolveVisualStyle(
     accentToken: ACCENT_TOKEN[accent],
     accentTextClass: ACCENT_TEXT[accent],
     surfaceClass: TINT_SURFACE[tint],
-    headingType: heading === "serif" ? "headingSerif" : "cardTitle",
+    headingType: heading === "serif" ? "headingSerif" : "headingSans",
   };
 }
 

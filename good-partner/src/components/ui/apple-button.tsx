@@ -1,6 +1,8 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { View } from "react-native";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Radii } from "@/theme";
+import { ButtonHeight } from "./button";
 
 type AppleButtonProps = {
   onPress: () => void;
@@ -27,8 +29,11 @@ export function AppleButton({ onPress, loading }: AppleButtonProps) {
             ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
             : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
         }
-        cornerRadius={16}
-        style={{ width: "100%", height: 48 }}
+        // Apple's button sits directly above the Google one in the sign-in
+        // stack, so it takes the system's height and radius rather than its
+        // own — 48px at r16 next to 56px at r4 read as two different systems.
+        cornerRadius={Radii.sm}
+        style={{ width: "100%", height: ButtonHeight }}
         onPress={onPress}
       />
     </View>

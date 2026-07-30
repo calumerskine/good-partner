@@ -1,74 +1,45 @@
 import { useCallback, useState } from "react";
 import { View } from "react-native";
-import {
-  Anchor,
-  Compass,
-  Eye,
-  MessageCircle,
-  Shield,
-  Zap,
-  type LucideIcon,
-} from "lucide-react-native";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
-import { Surface } from "@/components/ui/surface";
 import { Motion } from "@/constants/motion";
-import { Colors } from "@/theme";
-import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { StepScreenProps } from "../step-types";
 import type { Program, ProgramWeek } from "@/utils/sanity/types/program";
 
-const dimensionIcons: Record<string, LucideIcon> = {
-  presence: Eye,
-  expression: MessageCircle,
-  initiative: Zap,
-  resilience: Shield,
-  curiosity: Compass,
-  reliability: Anchor,
-};
-
-function WeekRow({
-  week,
-  fallbackDimension,
-  isLast,
-  iconColor,
-}: {
-  week: ProgramWeek;
-  fallbackDimension: string;
-  isLast: boolean;
-  iconColor: string;
-}) {
-  const Icon =
-    dimensionIcons[week.focusDimension ?? fallbackDimension] ?? Eye;
-
+/**
+ * One week of the plan, as a ledger row: mono ordinal in the margin, serif
+ * theme, the outcome under it, ruled off from the next.
+ *
+ * This replaced a timeline of dimension icons in circles joined by a track.
+ * Six hand-mapped lucide glyphs were carrying no information the week's own
+ * theme didn't already say, and every one of them was a decision the CMS
+ * couldn't reach.
+ */
+function WeekRow({ week, isLast }: { week: ProgramWeek; isLast: boolean }) {
   return (
-    <View className="flex-row gap-4">
-      <View className="items-center">
-        <View className="w-11 h-11 rounded-full items-center justify-center bg-canvas-subtle dark:bg-canvas-subtle-dark border border-border dark:border-border-dark">
-          <Icon size={20} color={iconColor} />
-        </View>
-        {isLast ? null : (
-          <View className="flex-1 w-0.5 my-1 bg-track dark:bg-track-dark" />
-        )}
-      </View>
-      <Surface className={isLast ? "flex-1" : "flex-1 mb-3"}>
+    <View
+      className={
+        isLast
+          ? "flex-row gap-5 py-4"
+          : "flex-row gap-5 border-b border-border dark:border-border-dark py-4"
+      }
+    >
+      <ThemedText
+        type="ledgerNumber"
+        className="pt-1 text-content-muted dark:text-content-muted-dark"
+      >
+        {String(week.weekNumber).padStart(2, "0")}
+      </ThemedText>
+      <View className="flex-1 gap-1.5">
+        <ThemedText type="subheadSerif">{week.theme}</ThemedText>
         <ThemedText
-          type="eyebrow"
+          type="captionSans"
           className="text-content-muted dark:text-content-muted-dark"
-        >
-          Week {week.weekNumber}
-        </ThemedText>
-        <ThemedText className="mt-1 text-lg font-gabarito-semi-bold leading-6">
-          {week.theme}
-        </ThemedText>
-        <ThemedText
-          type="small"
-          className="mt-2 text-content-muted dark:text-content-muted-dark"
         >
           {week.outcome ?? week.primaryFocus}
         </ThemedText>
-      </Surface>
+      </View>
     </View>
   );
 }
@@ -83,7 +54,6 @@ export function ProgramOverviewStepScreen({
 }: StepScreenProps) {
   const selectedProgram = answers.selectedProgram as Program | null | undefined;
   const [visible, setVisible] = useState(true);
-  const scheme = useColorScheme();
 
   const handleNext = useCallback(() => {
     setVisible(false);
@@ -100,8 +70,6 @@ export function ProgramOverviewStepScreen({
   // between renders when the step type does.
   if (step._type !== "programOverviewStep") return null;
   const s = step;
-  const iconColor =
-    scheme === "dark" ? Colors.dark.primary : Colors.light.primary;
 
   return (
     <ScreenShell
@@ -115,22 +83,23 @@ export function ProgramOverviewStepScreen({
     >
       <FadeIn visible={visible}>
         <ThemedText
-          type="eyebrow"
-          className="text-center text-content-muted dark:text-content-muted-dark"
+          type="labelMono"
+          className="text-content-muted dark:text-content-muted-dark"
         >
           {s.title}
         </ThemedText>
       </FadeIn>
       {selectedProgram ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
-          <ThemedText type="subtitle" className="text-center">
-            {selectedProgram.name}
-          </ThemedText>
+          <ThemedText type="displaySerif">{selectedProgram.name}</ThemedText>
         </FadeIn>
       ) : null}
       {s.tagline ? (
         <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
-          <ThemedText className="text-content-muted dark:text-content-muted-dark text-center">
+          <ThemedText
+            type="bodySans"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
             {s.tagline}
           </ThemedText>
         </FadeIn>
@@ -140,14 +109,12 @@ export function ProgramOverviewStepScreen({
           visible={visible}
           delay={Motion.stagger.base * (s.tagline ? 3 : 2)}
         >
-          <View>
+          <View className="border-t border-border dark:border-border-dark">
             {selectedProgram.weeks.map((week, index) => (
               <WeekRow
                 key={week.weekNumber}
                 week={week}
-                fallbackDimension={selectedProgram.primaryDimension}
                 isLast={index === selectedProgram.weeks.length - 1}
-                iconColor={iconColor}
               />
             ))}
           </View>
@@ -155,17 +122,16 @@ export function ProgramOverviewStepScreen({
       ) : null}
       {s.firstActionPreview ? (
         <FadeIn visible={visible} delay={Motion.stagger.base * 4}>
-          <Surface>
+          {/* Same accent-ruled aside as Today's "why this matters". */}
+          <View className="gap-2 border-l-2 border-accent dark:border-accent-dark pl-4">
             <ThemedText
-              type="eyebrow"
+              type="labelMono"
               className="text-content-muted dark:text-content-muted-dark"
             >
               Your first action
             </ThemedText>
-            <ThemedText className="mt-2 text-base">
-              {s.firstActionPreview}
-            </ThemedText>
-          </Surface>
+            <ThemedText type="bodySans">{s.firstActionPreview}</ThemedText>
+          </View>
         </FadeIn>
       ) : null}
     </ScreenShell>

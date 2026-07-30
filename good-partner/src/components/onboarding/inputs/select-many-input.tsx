@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, View } from "react-native";
-import { ThemedText } from "@/components/themed-text";
+import { View } from "react-native";
+import { OptionRow } from "./option-row";
 import type { OnboardingQuestionOption } from "@/utils/sanity/types/onboarding";
 
 type Props = {
@@ -18,31 +18,16 @@ export function SelectManyInput({ options, value, onChange }: Props) {
   }
 
   return (
-    <View style={styles.container}>
+    <View className="gap-2">
       {options.map((option) => (
-        <Pressable
+        <OptionRow
           key={option.value}
+          role="checkbox"
+          label={option.label}
+          selected={value.includes(option.value)}
           onPress={() => toggle(option.value)}
-          style={styles.option}
-          className={
-            value.includes(option.value)
-              ? "bg-canvas-subtle dark:bg-canvas-subtle-dark"
-              : "bg-canvas dark:bg-canvas-dark"
-          }
-        >
-          <ThemedText>{option.label}</ThemedText>
-        </Pressable>
+        />
       ))}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { gap: 8 },
-  option: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderRadius: 8,
-    borderCurve: "continuous",
-  },
-});

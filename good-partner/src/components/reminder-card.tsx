@@ -3,7 +3,7 @@ import { Linking, Switch, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { Link } from "@/components/ui/link";
 import { Pill } from "@/components/ui/pill";
-import { Surface } from "@/components/ui/surface";
+import { Section } from "@/components/ui/section";
 import { Copy } from "@/constants/copy";
 import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -35,36 +35,34 @@ export function ReminderCard({ page }: { page: ProfilePage }) {
   }, [settings.enabled, settings.time, presets, setTime]);
 
   return (
-    <Surface className="gap-4">
+    <Section label={page.reminderTitle ?? Copy.profile.reminderTitle}>
       <View className="flex-row items-start gap-4">
-        <View className="flex-1 gap-1">
-          <ThemedText type="smallBold">
-            {page.reminderTitle ?? Copy.profile.reminderTitle}
-          </ThemedText>
-          <ThemedText
-            type="small"
-            className="text-content-muted dark:text-content-muted-dark"
-          >
-            {page.reminderSubtitle ?? Copy.profile.reminderSubtitle}
-          </ThemedText>
-        </View>
+        <ThemedText
+          type="bodySans"
+          className="flex-1 text-content-muted dark:text-content-muted-dark"
+        >
+          {page.reminderSubtitle ?? Copy.profile.reminderSubtitle}
+        </ThemedText>
         <Switch
           value={settings.enabled}
           onValueChange={setEnabled}
-          trackColor={{ true: tokens.primary }}
+          trackColor={{ true: tokens.accent }}
           accessibilityLabel={page.reminderTitle ?? Copy.profile.reminderTitle}
         />
       </View>
 
       {denied ? (
-        <View className="gap-2 border-t border-border/50 dark:border-border-dark/50 pt-4">
+        <View className="gap-2">
           <ThemedText
-            type="small"
+            type="captionSans"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {deniedState.heading || Copy.profile.reminderDeniedState.heading}
           </ThemedText>
-          <Link onPress={() => Linking.openSettings().catch(() => {})}>
+          <Link
+            onPress={() => Linking.openSettings().catch(() => {})}
+            className="items-start"
+          >
             {deniedState.cta || Copy.profile.reminderDeniedState.cta}
           </Link>
         </View>
@@ -81,6 +79,6 @@ export function ReminderCard({ page }: { page: ProfilePage }) {
           ))}
         </View>
       ) : null}
-    </Surface>
+    </Section>
   );
 }

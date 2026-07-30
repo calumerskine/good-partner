@@ -1,19 +1,16 @@
 import { View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import RevenueCatUI from "react-native-purchases-ui";
-import { Flame, Home, Sparkles, Target } from "lucide-react-native";
 import { ThemedText } from "@/components/themed-text";
 import { ReminderCard } from "@/components/reminder-card";
 import { Link } from "@/components/ui/link";
 import { SpiderGraph } from "@/components/onboarding/spider-graph";
-import { Pill } from "@/components/ui/pill";
-import { Surface } from "@/components/ui/surface";
+import { Section } from "@/components/ui/section";
 import { StateView } from "@/components/state-view";
 import { Copy } from "@/constants/copy";
-import { BottomTabInset, Colors } from "@/theme";
+import { BottomTabInset } from "@/theme";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useAuth } from "@/hooks/use-auth";
-import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCompletedActions } from "@/hooks/use-completions";
 import { useIsPremium } from "@/hooks/use-subscription";
 import { useUserProgress } from "@/hooks/use-user-progress";
@@ -52,23 +49,34 @@ function bandCopy(dimension: ScoredDimension): string | null {
   return band?.copy ?? dimension.description ?? null;
 }
 
+/**
+ * One figure of the standing head. Serif for the value — these are the same
+ * numbers the ruler counts, so they read as the day numeral's siblings — and a
+ * mono label under it, like a caption under a plate.
+ */
 function Stat({
-  icon,
   value,
   label,
+  emphasis = false,
 }: {
-  icon: React.ReactNode;
   value: string;
   label: string;
+  /** Live streak: the one figure allowed the accent. */
+  emphasis?: boolean;
 }) {
   return (
-    <View className="flex-1 items-center gap-1.5">
-      {icon}
-      <ThemedText type="cardTitle" numberOfLines={1}>
+    <View className="flex-1 gap-1">
+      <ThemedText
+        type="subheadSerif"
+        numberOfLines={1}
+        className={
+          emphasis ? "text-accent dark:text-accent-dark capitalize" : "capitalize"
+        }
+      >
         {value}
       </ThemedText>
       <ThemedText
-        type="small"
+        type="labelMono"
         numberOfLines={1}
         className="text-content-muted dark:text-content-muted-dark"
       >
@@ -88,19 +96,19 @@ function Summary({
   copy: string | null;
 }) {
   return (
-    <View className="gap-1">
+    <View className="gap-2">
       <ThemedText
-        type="eyebrow"
+        type="labelMono"
         className="text-content-muted dark:text-content-muted-dark"
       >
         {eyebrow}
       </ThemedText>
-      <ThemedText type="smallBold" className="capitalize">
+      <ThemedText type="subheadSerif" className="capitalize">
         {name}
       </ThemedText>
       {copy ? (
         <ThemedText
-          type="small"
+          type="bodySans"
           className="text-content-muted dark:text-content-muted-dark"
         >
           {copy}
@@ -114,8 +122,6 @@ export default function ProfileScreen() {
   const page = useProfilePage();
   const { data: config, isLoading: configLoading } = useAppConfig();
   const { session } = useAuth();
-  const scheme = useColorScheme();
-  const tokens = scheme === "dark" ? Colors.dark : Colors.light;
 
   const { data: profileRow, isLoading: profileLoading } = useQuery({
     queryKey: ["profile-row", session?.user?.id],
@@ -138,7 +144,7 @@ export default function ProfileScreen() {
       <Screen padding={{ top: 32, x: 24 }}>
         <View className="flex-1 items-center justify-center">
           <ThemedText
-            type="small"
+            type="labelMono"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {Copy.chrome.loading}
@@ -168,7 +174,6 @@ export default function ProfileScreen() {
   const focus = sorted.length > 1 ? sorted[sorted.length - 1] : null;
 
   const email = session?.user?.email ?? "";
-  const initial = (email[0] ?? "?").toUpperCase();
   const livingSituation = profileRow?.living_situation;
   const livingLabel = livingSituation
     ? (c.livingSituationLabels?.[livingSituation] ??
@@ -178,123 +183,111 @@ export default function ProfileScreen() {
   return (
     <Screen
       scroll
-      padding={{ top: 24, x: 20 }}
+      padding={{ top: 20, x: 24 }}
       bottomInset={BottomTabInset}
-      contentContainerStyle={{ gap: 20, paddingBottom: 32 }}
+      contentContainerStyle={{ gap: 24, paddingBottom: 40 }}
       edges={["top", "left", "right", "bottom"]}
     >
-      {/* Header — who this is, and the one fact about their situation we know */}
+      {/* Masthead — the page's own name, the account it belongs to, and the
+          two standing facts (situation, plan) as mono marginalia. */}
       <FadeIn>
-        <View className="flex-row items-center gap-4">
-          <View className="h-14 w-14 items-center justify-center rounded-full bg-canvas-subtle dark:bg-canvas-subtle-dark border border-border dark:border-border-dark">
-            <ThemedText type="cardTitle">{initial}</ThemedText>
-          </View>
-          <View className="flex-1 gap-1.5">
-            <ThemedText type="cardTitle" numberOfLines={1}>
-              {c.title}
-            </ThemedText>
-            {livingLabel || isPremium ? (
-              <View className="flex-row gap-2">
-                {livingLabel ? (
-                  <Pill
-                    icon={<Home size={13} color={tokens.contentMuted} />}
-                    className="border-transparent bg-canvas-subtle dark:bg-canvas-subtle-dark px-2.5 py-1"
-                  >
-                    {livingLabel}
-                  </Pill>
-                ) : null}
-                {isPremium ? (
-                  <Pill className="border-primary dark:border-primary-dark px-2.5 py-1">
-                    {c.proLabel ?? Copy.profile.proLabel}
-                  </Pill>
-                ) : null}
-              </View>
-            ) : null}
-          </View>
-        </View>
-      </FadeIn>
-
-      {/* Stats */}
-      <Surface className="flex-row items-start py-5">
-        <Stat
-          icon={<Sparkles size={18} color={tokens.contentMuted} />}
-          value={String(progress?.completedActions ?? 0)}
-          label={c.statActionsLabel ?? Copy.profile.statActionsLabel}
-        />
-        <View className="w-px self-stretch bg-border dark:bg-border-dark" />
-        <Stat
-          icon={
-            <Flame
-              size={18}
-              color={streak > 0 ? tokens.success : tokens.contentMuted}
-            />
-          }
-          value={String(streak)}
-          label={c.statStreakLabel ?? Copy.profile.statStreakLabel}
-        />
-        <View className="w-px self-stretch bg-border dark:bg-border-dark" />
-        <Stat
-          icon={<Target size={18} color={tokens.contentMuted} />}
-          value={
-            focus?.name ?? c.statEmptyValue ?? Copy.profile.statEmptyValue
-          }
-          label={c.statFocusLabel ?? Copy.profile.statFocusLabel}
-        />
-      </Surface>
-
-      {/* Identity chart */}
-      <Surface className="gap-2 px-4">
-        <View className="gap-1 px-1">
-          <ThemedText type="smallBold">
-            {c.chartTitle ?? Copy.profile.chartTitle}
-          </ThemedText>
-          {c.subtitle ? (
+        <View className="gap-2">
+          <View className="flex-row items-center justify-between gap-3">
             <ThemedText
-              type="small"
+              type="labelMono"
               className="text-content-muted dark:text-content-muted-dark"
             >
-              {c.subtitle}
+              {c.title}
+            </ThemedText>
+            {isPremium ? (
+              <ThemedText
+                type="labelMono"
+                className="text-accent dark:text-accent-dark"
+              >
+                {c.proLabel ?? Copy.profile.proLabel}
+              </ThemedText>
+            ) : null}
+          </View>
+          {email ? (
+            <ThemedText type="subheadSerif" numberOfLines={1}>
+              {email}
+            </ThemedText>
+          ) : null}
+          {livingLabel ? (
+            <ThemedText
+              type="labelMono"
+              className="text-content-muted dark:text-content-muted-dark"
+            >
+              {livingLabel}
             </ThemedText>
           ) : null}
         </View>
+      </FadeIn>
+
+      {/* Three figures, ruled off like a masthead's standing data. */}
+      <Section>
+        <View className="flex-row gap-4">
+          <Stat
+            value={String(progress?.completedActions ?? 0)}
+            label={c.statActionsLabel ?? Copy.profile.statActionsLabel}
+          />
+          <Stat
+            value={String(streak)}
+            emphasis={streak > 0}
+            label={c.statStreakLabel ?? Copy.profile.statStreakLabel}
+          />
+          <Stat
+            value={focus?.name ?? c.statEmptyValue ?? Copy.profile.statEmptyValue}
+            label={c.statFocusLabel ?? Copy.profile.statFocusLabel}
+          />
+        </View>
+      </Section>
+
+      {/* The shape itself. On the canvas, not in a box — the graph is the
+          illustration on the page, and a frame around it only adds noise. */}
+      <Section label={c.chartTitle ?? Copy.profile.chartTitle}>
+        {c.subtitle ? (
+          <ThemedText
+            type="bodySans"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
+            {c.subtitle}
+          </ThemedText>
+        ) : null}
 
         {dimensionScores ? (
           <SpiderGraph dimensions={dimensionsWithAnswers} />
         ) : (
           // Without this the graph collapses to a dot and reads as a rendering bug.
-          <View className="items-center justify-center p-8">
+          <View className="items-center justify-center py-10">
             <ThemedText
-              type="small"
+              type="bodySans"
               className="text-center text-content-muted dark:text-content-muted-dark"
             >
               {c.noScoresState?.heading ?? Copy.profile.noScoresState.heading}
             </ThemedText>
           </View>
         )}
-
-      </Surface>
+      </Section>
 
       {/* What the shape actually means */}
-      {strongest || focus ? (
-        <Surface className="gap-5">
-          {strongest ? (
-            <Summary
-              eyebrow={c.strengthLabel ?? Copy.profile.strengthLabel}
-              name={strongest.name}
-              copy={bandCopy(strongest)}
-            />
-          ) : null}
-          {strongest && focus ? (
-            <View className="h-px bg-border dark:bg-border-dark" />
-          ) : null}
-          {focus ? (
-            <Summary
-              eyebrow={c.focusLabel ?? Copy.profile.focusLabel}
-              name={focus.name}
-              copy={bandCopy(focus)}
-            />
-          ) : null}
-        </Surface>
+      {strongest ? (
+        <Section>
+          <Summary
+            eyebrow={c.strengthLabel ?? Copy.profile.strengthLabel}
+            name={strongest.name}
+            copy={bandCopy(strongest)}
+          />
+        </Section>
+      ) : null}
+      {focus ? (
+        <Section>
+          <Summary
+            eyebrow={c.focusLabel ?? Copy.profile.focusLabel}
+            name={focus.name}
+            copy={bandCopy(focus)}
+          />
+        </Section>
       ) : null}
 
       <ReminderCard page={c} />
@@ -305,6 +298,7 @@ export default function ProfileScreen() {
           onPress={() => {
             RevenueCatUI.presentCustomerCenter().catch(() => {});
           }}
+          className="pt-2"
         >
           {c.manageSubscriptionLabel ?? Copy.profile.manageSubscriptionLabel}
         </Link>

@@ -102,7 +102,7 @@ degraded no-key path are all manual.
 - [ ] **Runtime-verify auth persistence** — sign in → kill the app → confirm still authed. The code is in place but has never been exercised on a device. No longer blocked (see above); it is §2 of `docs/release-smoke-checklist.md`.
 - [ ] Paywall / subscriptions — UI-only, no IAP; `subscription_status` never written
 - [ ] Complete Sanity content seed (actions incomplete — see `good-partner/data/missing_actions_details.csv`). **Only programs 1–2 are published**; `rankPrograms` therefore always picks from two. Programs 3–8 do not exist as Sanity docs.
-- [ ] Programs tab/routes — screens exist but delisted from tabs; reinstate or remove. ~290 lines in `app/programs/*` with full loading / error / not-found coverage that nothing can currently reach.
+- [ ] Programs tab/routes — screens exist but delisted from tabs; **reinstate or remove**. Both were restyled onto the editorial system on 2026-07-30 (and the detail screen's hardcoded intensity-colour table was replaced by `StatusBadge` + `config.badgeStyles`, so a tag no longer renders in two different colours depending on the screen), but nothing can still reach them. Decide before shipping: this is now ~330 lines that no user can see.
 - [x] ~~**Dead code:** `matchProgram`~~ — deleted (2026-07-30). `rankPrograms` is the only export and is now covered by `match-program.check.mjs`.
 - [~] EAS Build / release config — `good-partner/eas.json` is in place; `eas init` (needs an Expo login) still required before any build runs
 
@@ -137,7 +137,7 @@ Manual pass: `docs/release-smoke-checklist.md`.
 
 - **`npm run check`** runs every `*.check.mjs` through Node's built-in `--test` runner: `fill`,
   `compute-day`, `streak`, `reminder-dates` (+ `done-today`), `post-auth-route`,
-  `calculate-scores`, `match-program`, `flatten-steps`, `ruler-ticks`, `visual-style`. Node 24 strips types on import, so a
+  `calculate-scores`, `match-program`, `flatten-steps`, `ruler-ticks`, `visual-style`, `tokens`. Node 24 strips types on import, so a
   check imports the real `.ts` module — no build step, no duplicated implementation. **The one
   constraint:** a module under check may only import `@/…` paths as `import type`, because Node
   cannot resolve the alias and type imports are erased before resolution. New checks are picked
@@ -174,22 +174,44 @@ Manual pass: `docs/release-smoke-checklist.md`.
 Editorial, not app-chrome: **ink on warm paper**, separated by hairline rules rather than
 drop shadows. `src/global.css` is the source of truth for anything rendered with a
 `className`; `src/theme/index.ts` mirrors the same hexes for APIs that can't take a class
-(Skia, lucide, `ActivityIndicator`, the ruler ticks). **Edit both together.**
+(Skia, lucide, `ActivityIndicator`, the ruler ticks). **Edit both together** — and that is no
+longer only a convention: `theme/tokens.check.mjs` asserts every hex in `Colors` against the
+matching `--color-*`, and that every light token has a `-dark` counterpart. It was written
+after finding the spider graph drawing itself in its own hardcoded `#1C1917`, a shade off the
+real content ink.
 
 **Three type roles, never mixed within a role** (`ThemedText` variants):
 - `font-editorial` (Instrument Serif) — the words a person *feels*: the action's name, the
   day numeral, a celebration. Single weight, ~20px and up; it has no bold and thins out small.
+  → `displaySerif` / `headingSerif` / `subheadSerif` / `numeralSerif`
 - `font-gabarito` — everything a person reads or operates.
+  → `bodySans` / `captionSans` / `labelSans` / `button`, plus `headingSans` for the CMS's
+  serif-vs-sans override (deliberately a step *below* `headingSerif`: bold sans at 34px shouts)
 - `font-space-mono` — everything a person *counts*: day numbers, durations, status tags.
+  → `labelMono` / `statusBadge` / `ledgerNumber`
+
+That list is the whole vocabulary. A second, older scale (`subtitle`, `cardTitle`, `small`,
+`smallBold`, `eyebrow`, `title`, `link`, `code`) ran alongside it until 2026-07-30 and is
+**deleted** — every screen but Today was still on it, which is why the app read as two
+different products. Don't reintroduce a variant; if a size is missing, the question is
+usually which of the three roles the text belongs to.
 
 **Colour.** Neutrals are one warm family; **indigo (`accent`) is the only cool note** and is
 reserved for progress and status. The primary CTA is ink (`primary`), never the accent — the
 two must not compete. `success` is completion only, so "done" never reads as "in progress".
+`danger` is validation errors only, and is the system's one red — a raw `text-red-500` has no
+dark pair and no checked contrast, so there is a token instead.
 Both accents have checked light/dark pairs at AA; the brand `#4F46E5` is only 3.2:1 on the
 dark canvas, which is why `accent-dark` is lifted rather than reused.
 
 **8px grid** (`--spacing-*` / `Spacing`) and near-square radii (`rounded-sm` / `rounded-card`
 / `rounded-pill`).
+
+**Pages are ruled blocks, not stacks of cards** — `<Section label>` (hairline rule + mono
+eyebrow) is the sectioning device, and `Surface` is the exception for when the job is to
+compare several things as discrete objects (the results step's program cards). Selection is
+marked by a **border going to ink**, never by a tint: a fill on warm paper is a shade off the
+canvas, which is what the quiz options used to do.
 
 **The signature is `RulerProgress`** — one tick per day, past days in ink, today in the
 accent, week ends taller. A percentage bar answers "how much is left"; this answers "which

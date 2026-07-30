@@ -25,6 +25,7 @@ export const Colors = {
     accentSoft: "#EDECFC",
     success: "#047857",
     successSoft: "#ECFDF5",
+    danger: "#DC2626",
     buttonPrimaryText: "#F4F1EC",
   },
   dark: {
@@ -41,6 +42,7 @@ export const Colors = {
     accentSoft: "#221F3D",
     success: "#34D399",
     successSoft: "#0C2A20",
+    danger: "#F87171",
     buttonPrimaryText: "#14120F",
   },
 } as const;

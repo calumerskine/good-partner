@@ -25,7 +25,19 @@ const typeClasses = {
   subheadSerif: "font-editorial text-[26px] leading-[30px] tracking-tight",
   /** The day numeral. Its size is the whole point; nothing else competes. */
   numeralSerif: "font-editorial text-[64px] leading-[64px] tracking-tight",
+  /**
+   * The one sans heading, for the CMS's serif-vs-sans override. Deliberately a
+   * step *below* `headingSerif`: a bold sans at 34px reads as a shout, where
+   * the serif at the same size reads as a title.
+   */
+  headingSans: "font-gabarito-bold text-[28px] leading-[34px] tracking-tight",
+
   bodySans: "font-gabarito text-base leading-6",
+  /** Secondary copy: the sentence under a heading, a hint, an error. */
+  captionSans: "font-gabarito text-sm leading-5",
+  /** A name or a control's label — the thing you read *and* act on. */
+  labelSans: "font-gabarito-semi-bold text-[15px] leading-5",
+
   /** Data label: counters, durations, section eyebrows. */
   labelMono: "font-space-mono text-[11px] leading-4 uppercase tracking-[1.6px]",
   /** Difficulty / reflection tag. Same face as labelMono, heavier presence. */
@@ -33,17 +45,9 @@ const typeClasses = {
   /** Ledger row number — mono so the column of days aligns. */
   ledgerNumber: "font-space-mono text-sm leading-5 tracking-tight",
 
-  default: "text-base font-gabarito leading-6 tracking-wide",
-  title: "text-5xl font-gabarito-semi-bold leading-[52px]",
-  small: "text-sm font-gabarito-medium leading-5 tracking-wide",
-  eyebrow: "text-xs font-gabarito-bold leading-4 uppercase tracking-widest",
-  smallBold: "text-sm font-gabarito-bold leading-5 tracking-wide",
-  subtitle: "text-3xl font-gabarito-semi-bold leading-[44px]",
-  /** Card-scale heading — `subtitle` is display-sized and overwhelms a card. */
-  cardTitle: "text-2xl font-gabarito-bold leading-8 tracking-tight",
-  link: "font-gabarito-medium text-sm leading-[30px] text-primary dark:text-primary-dark tracking-wide",
-  code: "font-mono text-sm",
   button: "text-base font-gabarito-bold leading-5 tracking-[1.2px] uppercase",
+  /** Bare `<ThemedText>` — body copy, so an unstyled string is never orphaned. */
+  default: "font-gabarito text-base leading-6",
 } as const;
 
 export type TextVariant = keyof typeof typeClasses;

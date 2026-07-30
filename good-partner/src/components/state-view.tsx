@@ -25,21 +25,23 @@ export function StateView({ state, fallback, onPress }: StateViewProps) {
 
   return (
     <Screen padding={{ top: 32, x: 24 }}>
-      <View className="flex-1 items-center justify-center gap-3">
-        {heading ? (
-          <ThemedText type="small" className="text-center">
-            {heading}
-          </ThemedText>
-        ) : null}
+      {/* Left-aligned, like every other screen. A centred column of small text
+          is the house style of an error dialog; this is still a page. */}
+      <View className="flex-1 justify-center gap-4">
+        {heading ? <ThemedText type="headingSerif">{heading}</ThemedText> : null}
         {body ? (
           <ThemedText
-            type="small"
-            className="text-center text-content-muted dark:text-content-muted-dark"
+            type="bodySans"
+            className="text-content-muted dark:text-content-muted-dark"
           >
             {body}
           </ThemedText>
         ) : null}
-        {cta && onPress ? <Button onPress={onPress}>{cta}</Button> : null}
+        {cta && onPress ? (
+          <View className="pt-2">
+            <Button onPress={onPress}>{cta}</Button>
+          </View>
+        ) : null}
       </View>
     </Screen>
   );

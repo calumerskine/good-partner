@@ -14,9 +14,12 @@ import type { AppDimension, ScoreBand } from "@/utils/sanity/types/app-config";
 
 function LoadingSkeleton() {
   return (
-    <View className="flex-1 items-center justify-center p-6">
+    <View className="flex-1 items-center justify-center gap-4 p-6">
       <ActivityIndicator size="large" />
-      <ThemedText className="mt-4 text-content-muted dark:text-content-muted-dark">
+      <ThemedText
+        type="labelMono"
+        className="text-content-muted dark:text-content-muted-dark"
+      >
         Loading your results…
       </ThemedText>
     </View>
@@ -51,27 +54,30 @@ function ScoreBar({
       accessibilityRole="text"
       accessibilityLabel={`${label}: ${score} out of ${maxScore}. ${copy ?? ""}`}
     >
-      <View className="flex-row items-baseline justify-between">
-        <ThemedText className="font-gabarito-semi-bold text-base">
-          {label}
-        </ThemedText>
-        <ThemedText className="font-gabarito-bold text-base">
+      <View className="flex-row items-baseline justify-between gap-3">
+        <ThemedText type="labelSans">{label}</ThemedText>
+        {/* Mono, and the denominator stays muted — the score is the figure,
+            the scale is just the caption on it. */}
+        <ThemedText type="ledgerNumber">
           {score}
-          <ThemedText className="text-sm text-content-muted dark:text-content-muted-dark">
-            {" "}
-            / {maxScore}
+          <ThemedText
+            type="ledgerNumber"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
+            {" / "}
+            {maxScore}
           </ThemedText>
         </ThemedText>
       </View>
-      <View className="w-full h-2.5 bg-track dark:bg-track-dark rounded-full overflow-hidden">
+      <View className="w-full h-0.5 bg-track dark:bg-track-dark overflow-hidden">
         <View
-          className="h-full bg-primary dark:bg-primary-dark rounded-full"
+          className="h-full bg-accent dark:bg-accent-dark"
           style={{ width: `${pct * 100}%` }}
         />
       </View>
       {copy ? (
         <ThemedText
-          type="small"
+          type="captionSans"
           className="text-content-muted dark:text-content-muted-dark"
         >
           {scoreSentence(label, copy)}
@@ -175,13 +181,14 @@ export function ResultsStepScreen({
       controlsConfig={step.controlsConfig}
     >
       <FadeIn visible={visible}>
-        <ThemedText type="subtitle" className="text-center">
-          {step.title}
-        </ThemedText>
+        <ThemedText type="displaySerif">{step.title}</ThemedText>
       </FadeIn>
       {step.subtitle ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
-          <ThemedText className="text-content-muted dark:text-content-muted-dark text-center">
+          <ThemedText
+            type="bodySans"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
             {step.subtitle}
           </ThemedText>
         </FadeIn>
@@ -211,22 +218,23 @@ export function ResultsStepScreen({
           visible={visible}
           delay={Motion.stagger.base * (step.subtitle ? 3 : 2)}
         >
-          <Surface>
+          {/* The reading of the chart, set as a note rather than a card: an
+              accent rule down the side, like the "why this matters" aside on
+              Today's action. */}
+          <View className="gap-2 border-l-2 border-accent dark:border-accent-dark pl-4">
             <ThemedText
-              type="eyebrow"
-              className="mb-2 text-content-muted dark:text-content-muted-dark"
+              type="labelMono"
+              className="text-content-muted dark:text-content-muted-dark"
             >
               Where to start
             </ThemedText>
-            <ThemedText className="text-base">
+            <ThemedText type="bodySans">
               {weakest[0].name} ({weakest[0].score}) and {weakest[1].name} (
               {weakest[1].score}) are your lowest scores.{" "}
-              <ThemedText className="font-gabarito-semi-bold text-base">
-                {recommended.name}
-              </ThemedText>{" "}
-              is the program built around them.
+              <ThemedText type="labelSans">{recommended.name}</ThemedText> is the
+              program built around them.
             </ThemedText>
-          </Surface>
+          </View>
         </FadeIn>
       ) : null}
 
@@ -244,29 +252,32 @@ export function ResultsStepScreen({
               const programCard = step.programCards?.[index];
               const isBestMatch = index === 0 && eligible;
               return (
-                <Surface key={program._id} emphasized={isBestMatch}>
+                // Boxed on purpose — this is the one screen where the job is
+                // to compare several things side by side, and a card is what
+                // makes each one a discrete object.
+                <Surface key={program._id} emphasized={isBestMatch} className="gap-3">
                   <ThemedText
-                    type="eyebrow"
+                    type="labelMono"
                     className={
                       isBestMatch
-                        ? "mb-2 text-primary dark:text-primary-dark"
-                        : "mb-2 text-content-muted dark:text-content-muted-dark"
+                        ? "text-accent dark:text-accent-dark"
+                        : "text-content-muted dark:text-content-muted-dark"
                     }
                   >
                     {isBestMatch ? "Best match" : "Alternative"}
                   </ThemedText>
-                  <ThemedText className="text-xl font-gabarito-bold leading-7">
-                    {program.name}
-                  </ThemedText>
+                  <View className="gap-1.5">
+                    <ThemedText type="subheadSerif">{program.name}</ThemedText>
+                    <ThemedText
+                      type="captionSans"
+                      className="text-content-muted dark:text-content-muted-dark"
+                    >
+                      {matchReason(program, dimensions, weakest)}
+                    </ThemedText>
+                  </View>
                   <ThemedText
-                    type="small"
-                    className="mt-1 text-content-muted dark:text-content-muted-dark"
-                  >
-                    {matchReason(program, dimensions, weakest)}
-                  </ThemedText>
-                  <ThemedText
-                    type="small"
-                    className="mt-3 mb-4 text-content-muted dark:text-content-muted-dark"
+                    type="labelMono"
+                    className="text-content-muted dark:text-content-muted-dark"
                   >
                     {program.weeks.length}{" "}
                     {program.weeks.length === 1 ? "week" : "weeks"} ·{" "}

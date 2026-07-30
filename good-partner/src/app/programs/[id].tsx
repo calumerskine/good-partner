@@ -1,62 +1,63 @@
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { Screen } from "@/components/screen";
+import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
+import { Section } from "@/components/ui/section";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Copy } from "@/constants/copy";
+import { useAppConfig } from "@/hooks/use-app-config";
 import { usePrograms } from "@/hooks/use-programs";
 import { useUserProgress } from "@/hooks/use-user-progress";
-import { Screen } from "@/components/screen";
-import { cn } from "@/utils/cn";
+import { programsQueryKey } from "@/utils/sanity/api/programs";
+import type { BadgeStyle } from "@/utils/theme/visual-style";
 import type { ProgramWeek } from "@/utils/sanity/types/program";
 
-const intensityStyles: Record<
-  NonNullable<ProgramWeek["intensityTarget"]>,
-  { badge: string; label: string }
-> = {
-  easy: {
-    badge: "bg-green-100 dark:bg-green-900",
-    label: "text-green-600 dark:text-green-300",
-  },
-  moderate: {
-    badge: "bg-orange-100 dark:bg-orange-900",
-    label: "text-orange-400 dark:text-orange-300",
-  },
-  vulnerable: {
-    badge: "bg-rose-100 dark:bg-rose-900",
-    label: "text-rose-700 dark:text-rose-300",
-  },
-};
-
-function IntensityBadge({
-  intensity,
+/**
+ * One week of the plan. The intensity tag goes through `StatusBadge` and the
+ * CMS's `config.badgeStyles` — the same map the action tags on Today use.
+ * This screen used to carry its own hardcoded `bg-green-100`/`bg-rose-900`
+ * table, so the identical value rendered in two different colours depending
+ * on which screen you were looking at.
+ */
+function WeekRow({
+  week,
+  isLast,
+  badgeStyles,
 }: {
-  intensity: NonNullable<ProgramWeek["intensityTarget"]>;
+  week: ProgramWeek;
+  isLast: boolean;
+  badgeStyles?: BadgeStyle[];
 }) {
-  const styles = intensityStyles[intensity];
   return (
-    <View className={cn("rounded-full px-2.5 py-0.5", styles.badge)}>
-      <ThemedText type="small" className={styles.label}>
-        {intensity}
-      </ThemedText>
-    </View>
-  );
-}
-
-function WeekCard({ week }: { week: ProgramWeek }) {
-  return (
-    <View className="rounded-2xl p-4 gap-2 bg-canvas-subtle dark:bg-canvas-subtle-dark">
-      <View className="flex-row justify-between items-center">
-        <ThemedText type="smallBold">
-          Week {week.weekNumber}: {week.theme}
-        </ThemedText>
-        {week.intensityTarget && (
-          <IntensityBadge intensity={week.intensityTarget} />
-        )}
-      </View>
+    <View
+      className={
+        isLast
+          ? "flex-row gap-5 py-4"
+          : "flex-row gap-5 border-b border-border dark:border-border-dark py-4"
+      }
+    >
       <ThemedText
-        type="small"
-        className="text-content-muted dark:text-content-muted-dark"
+        type="ledgerNumber"
+        className="pt-1 text-content-muted dark:text-content-muted-dark"
       >
-        {week.outcome ?? week.primaryFocus}
+        {String(week.weekNumber).padStart(2, "0")}
       </ThemedText>
+      <View className="flex-1 gap-1.5">
+        <View className="flex-row items-start justify-between gap-3">
+          <ThemedText type="subheadSerif" className="flex-1">
+            {week.theme}
+          </ThemedText>
+          <StatusBadge value={week.intensityTarget} styles={badgeStyles} />
+        </View>
+        <ThemedText
+          type="captionSans"
+          className="text-content-muted dark:text-content-muted-dark"
+        >
+          {week.outcome ?? week.primaryFocus}
+        </ThemedText>
+      </View>
     </View>
   );
 }
@@ -65,20 +66,35 @@ export default function ProgramDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: programs, isLoading, isError } = usePrograms();
   const { data: progress } = useUserProgress();
+  const { data: config } = useAppConfig();
+  const queryClient = useQueryClient();
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center">
-        <ThemedText type="small">Loading…</ThemedText>
-      </View>
+      <Screen padding={{ top: 32, x: 24 }}>
+        <View className="flex-1 items-center justify-center">
+          <ThemedText
+            type="labelMono"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
+            {Copy.chrome.loading}
+          </ThemedText>
+        </View>
+      </Screen>
     );
   }
 
   if (isError) {
     return (
-      <View className="flex-1 items-center justify-center">
-        <ThemedText type="small">Failed to load programs</ThemedText>
-      </View>
+      <StateView
+        fallback={{
+          heading: "Couldn't load this program.",
+          cta: Copy.chrome.retryCta,
+        }}
+        onPress={() =>
+          queryClient.invalidateQueries({ queryKey: programsQueryKey })
+        }
+      />
     );
   }
 
@@ -86,102 +102,106 @@ export default function ProgramDetailScreen() {
 
   if (!program) {
     return (
-      <View className="flex-1 items-center justify-center">
-        <ThemedText type="small">Program not found</ThemedText>
-      </View>
+      <StateView
+        fallback={{
+          heading: "Program not found.",
+          body: "It may have been unpublished since you opened this link.",
+          cta: "Back to programs",
+        }}
+        onPress={() => router.back()}
+      />
     );
   }
 
   const isUnlocked =
     program.programId === 1 || program.programId === progress?.programId;
+  const weeks = program.weeks ?? [];
 
   return (
     <Screen
       scroll
-      padding={{ top: 16, x: 16 }}
-      contentContainerStyle={{ padding: 16, gap: 24 }}
+      padding={{ top: 20, x: 24 }}
+      contentContainerStyle={{ gap: 24, paddingBottom: 40 }}
       edges={["top", "left", "right", "bottom"]}
     >
-      {/* Back */}
-      <Pressable onPress={() => router.back()} className="self-start -ml-1">
+      <Pressable
+        onPress={() => router.back()}
+        accessibilityRole="button"
+        hitSlop={12}
+        className="self-start active:opacity-70"
+      >
         <ThemedText
-          type="small"
-          className="text-primary dark:text-primary-dark"
+          type="labelMono"
+          className="text-content-muted dark:text-content-muted-dark"
         >
           ← Programs
         </ThemedText>
       </Pressable>
 
-      {/* Header */}
       <View className="gap-2">
-        <View className="flex-row justify-between items-start">
-          <ThemedText type="subtitle" className="flex-1">
-            {program.name}
+        <View className="flex-row items-center justify-between gap-3">
+          <ThemedText
+            type="labelMono"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
+            {program.primaryDimension}
+            {program.supportingDimension
+              ? ` · ${program.supportingDimension}`
+              : ""}
           </ThemedText>
-          {!isUnlocked && (
-            <View className="rounded-full px-2.5 py-0.5 bg-canvas-subtle dark:bg-canvas-subtle-dark ml-2 mt-2">
-              <ThemedText
-                type="small"
-                className="text-content-muted dark:text-content-muted-dark"
-              >
-                Locked
-              </ThemedText>
-            </View>
+          {isUnlocked ? null : (
+            <ThemedText
+              type="labelMono"
+              className="text-content-muted dark:text-content-muted-dark"
+            >
+              Locked
+            </ThemedText>
           )}
         </View>
-
-        {/* Dimension pills */}
-        <View className="flex-row gap-2 flex-wrap mt-1">
-          <View className="rounded-full px-3 py-1 bg-primary dark:bg-primary-dark">
-            <ThemedText
-              type="small"
-              className="text-canvas dark:text-canvas-dark"
-            >
-              {program.primaryDimension}
-            </ThemedText>
-          </View>
-          {program.supportingDimension ? (
-            <View className="rounded-full px-3 py-1 border border-primary dark:border-primary-dark">
-              <ThemedText
-                type="small"
-                className="text-primary dark:text-primary-dark"
-              >
-                {program.supportingDimension}
-              </ThemedText>
-            </View>
-          ) : null}
-        </View>
-
-        {/* Unlock condition */}
+        <ThemedText type="displaySerif">{program.name}</ThemedText>
         {program.unlockCondition ? (
           <ThemedText
-            type="small"
-            className="text-content-muted dark:text-content-muted-dark mt-1"
+            type="bodySans"
+            className="text-content-muted dark:text-content-muted-dark"
           >
             {program.unlockCondition}
           </ThemedText>
         ) : null}
       </View>
 
-      {/* Weeks */}
-      {(program.weeks ?? []).length > 0 ? (
-        <View className="gap-3">
-          <ThemedText type="smallBold">
-            {(program.weeks ?? []).length} week
-            {(program.weeks ?? []).length !== 1 ? "s" : ""}
+      <Section
+        label="The plan"
+        meta={
+          weeks.length > 0 ? (
+            <ThemedText
+              type="labelMono"
+              className="text-content-muted dark:text-content-muted-dark"
+            >
+              {weeks.length} {weeks.length === 1 ? "week" : "weeks"}
+            </ThemedText>
+          ) : null
+        }
+      >
+        {weeks.length > 0 ? (
+          <View className="border-t border-border dark:border-border-dark">
+            {weeks.map((week, index) => (
+              <WeekRow
+                key={week.weekNumber}
+                week={week}
+                isLast={index === weeks.length - 1}
+                badgeStyles={config?.badgeStyles}
+              />
+            ))}
+          </View>
+        ) : (
+          <ThemedText
+            type="bodySans"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
+            No weeks added yet.
           </ThemedText>
-          {(program.weeks ?? []).map((week) => (
-            <WeekCard key={week.weekNumber} week={week} />
-          ))}
-        </View>
-      ) : (
-        <ThemedText
-          type="small"
-          className="text-content-muted dark:text-content-muted-dark"
-        >
-          No weeks added yet
-        </ThemedText>
-      )}
+        )}
+      </Section>
     </Screen>
   );
 }

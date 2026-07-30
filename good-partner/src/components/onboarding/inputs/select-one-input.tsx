@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, View } from "react-native";
-import { ThemedText } from "@/components/themed-text";
+import { View } from "react-native";
+import { OptionRow } from "./option-row";
 import type { OnboardingQuestionOption } from "@/utils/sanity/types/onboarding";
 
 type Props = {
@@ -10,31 +10,16 @@ type Props = {
 
 export function SelectOneInput({ options, value, onChange }: Props) {
   return (
-    <View style={styles.container}>
+    <View className="gap-2">
       {options.map((option) => (
-        <Pressable
+        <OptionRow
           key={option.value}
+          role="radio"
+          label={option.label}
+          selected={option.value === value}
           onPress={() => onChange(option.value)}
-          style={styles.option}
-          className={
-            option.value === value
-              ? "bg-canvas-subtle dark:bg-canvas-subtle-dark"
-              : "bg-canvas dark:bg-canvas-dark"
-          }
-        >
-          <ThemedText>{option.label}</ThemedText>
-        </Pressable>
+        />
       ))}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { gap: 8 },
-  option: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderRadius: 8,
-    borderCurve: "continuous",
-  },
-});

@@ -1,4 +1,5 @@
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Colors, Fonts } from "@/theme";
 import { AppDimension } from "@/utils/sanity/types/app-config";
 import { StyleSheet, View } from "react-native";
 import { Canvas, Path, Skia } from "@shopify/react-native-skia";
@@ -19,10 +20,29 @@ const CHART_PADDING = 48;
 const LABEL_GAP = 16;
 const MIN_CHART_RADIUS = 24;
 const CHART_HEIGHT = 300;
-/** Matches `global.css` canvas tokens (Skia cannot use Tailwind `dark:` vars). */
+/**
+ * Skia cannot read Tailwind `dark:` vars, so the colours come from the theme's
+ * hex mirror. They used to be a pair of hardcoded hexes that had drifted a
+ * shade off the real content ink.
+ *
+ * The axes are a hairline in the border tone, not ink: drawn at full content
+ * ink they were as heavy as the data line, so the shape the graph exists to
+ * show read as one more spoke. Ink is the score polygon alone, over the same
+ * soft accent the ruler uses.
+ */
 const CHART_COLORS = {
-  light: { stroke: "#1C1917", label: "#1C1917" },
-  dark: { stroke: "#F5F3F0", label: "#F5F3F0" },
+  light: {
+    axis: Colors.light.border,
+    stroke: Colors.light.content,
+    fill: Colors.light.accentSoft,
+    label: Colors.light.contentMuted,
+  },
+  dark: {
+    axis: Colors.dark.border,
+    stroke: Colors.dark.content,
+    fill: Colors.dark.accentSoft,
+    label: Colors.dark.contentMuted,
+  },
 } as const;
 
 const AXES_DELAY = 120;
@@ -275,12 +295,13 @@ export function SpiderGraph({ dimensions }: SpiderGraphProps) {
           <Canvas style={StyleSheet.absoluteFill}>
             <Path
               path={axisPath}
-              color={chartColors.stroke}
+              color={chartColors.axis}
               style="stroke"
-              strokeWidth={1.5}
+              strokeWidth={1}
               start={0}
               end={axisTrimEnd}
             />
+            <Path path={animatedPath} color={chartColors.fill} style="fill" />
             <Path
               path={animatedPath}
               color={chartColors.stroke}
@@ -316,11 +337,21 @@ const styles = StyleSheet.create({
     width: "100%",
     height: CHART_HEIGHT,
   },
+  /**
+   * `labelMono` from ThemedText, as a raw style — these are absolutely
+   * positioned around the chart, so they cannot be `ThemedText`. They were the
+   * only text in the app rendering in the platform system font: a bare
+   * `fontWeight: "500"` with no family, which is San Francisco on iOS and
+   * Roboto on Android.
+   */
   label: {
     position: "absolute",
     width: 120,
-    fontSize: 13,
-    fontWeight: "500",
+    fontFamily: Fonts.mono,
+    fontSize: 11,
+    lineHeight: 16,
+    letterSpacing: 1.6,
+    textTransform: "uppercase",
     textAlign: "center",
   },
 });
