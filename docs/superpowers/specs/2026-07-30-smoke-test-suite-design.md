@@ -140,8 +140,9 @@ reach, absorbing the reminders device checklist already on this branch:
 
 1. fresh install → onboarding → quiz → results graph → paywall dismiss → tabs appear
 2. kill and relaunch → still authed, lands on Today
-   *(blocked until `ensureDevSession()` is deleted — the checklist says so at the step,
-   because with it in place the check passes for the wrong reason)*
+   *(`ensureDevSession()` was already deleted in `56159ca`, so this is no longer blocked. The
+   checklist still opens by confirming a clean install lands on welcome, because anything that
+   auto-signs-in makes this step pass for the wrong reason.)*
 3. Apple sign-in, Google sign-in, and the welcome → skip-to-sign-in path
 4. quit mid-quiz → relaunch → same question, answers intact
 5. complete day 1 → celebration → dismiss → Today shows the done state

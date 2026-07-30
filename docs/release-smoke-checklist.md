@@ -24,10 +24,11 @@ Every item is confirmed by observation, not assumed.
 
 ## 0. Before you start
 
-- [ ] **`ensureDevSession()` is deleted** from `src/utils/supabase/api/user-progress.ts`.
-      It signs in as `test@goodpartner.local` whenever there is no session, so with it in place
-      §1 and §2 below pass for the wrong reason and tell you nothing.
 - [ ] `npm run check:all` is green.
+- [ ] **Nothing signs you in automatically.** Launch on a clean install and confirm you land on
+      welcome, not Today. `ensureDevSession()` used to auto-sign-in as the seeded
+      `test@goodpartner.local` user in dev — it was deleted in `56159ca`, but if anything like it
+      returns, §1 and §2 pass for the wrong reason and tell you nothing.
 
 ## 1. First run — the onboarding path
 
