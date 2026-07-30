@@ -1,9 +1,27 @@
+import { useEffect } from "react";
 import { View } from "react-native";
+import Animated, {
+  interpolateColor,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import { ThemedText } from "@/components/themed-text";
+import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { Colors, type ColorToken } from "@/theme";
 import { cn } from "@/utils/cn";
-import { rulerTicks } from "@/utils/program/ruler-ticks";
+import {
+  revealSchedule,
+  type Reveal,
+  type RevealEntry,
+} from "@/utils/program/reveal-schedule";
+import { rulerTicks, type Tick } from "@/utils/program/ruler-ticks";
 import type { ProgressStyle } from "@/utils/theme/visual-style";
 
 type RulerProgressProps = {
@@ -20,10 +38,107 @@ type RulerProgressProps = {
   /** Mono caption pinned right, e.g. the week's theme. */
   meta?: string;
   className?: string;
+  /** Set only by celebration screens. Absent on Today, where the ruler is a
+   *  static record rather than an event. */
+  reveal?: Reveal;
+  /** Fires once when the last tick of the reveal has settled. */
+  onRevealSettled?: () => void;
 };
 
 const TICK_HEIGHT = { past: 13, current: 19, future: 9 } as const;
 const WEEK_END_BONUS = 5;
+
+/** How much taller a tick swells at the peak of a flare. */
+const FLARE_SCALE = 0.35;
+
+type RulerTickProps = {
+  tick: Tick;
+  height: number;
+  width: number;
+  color: string;
+  accent: string;
+  /** Absent when this tick is not part of the reveal — it renders statically. */
+  entry?: RevealEntry;
+  reduceMotion: boolean;
+  onSettled?: () => void;
+};
+
+/**
+ * One mark. Animates `scaleY` from the top rather than `height`, so twenty of
+ * these do not relayout the row on every frame.
+ *
+ * With no `entry` the shared values sit at their resting positions and this is
+ * the same static `View` it has always been — which is what keeps Today
+ * unchanged.
+ */
+function RulerTick({
+  tick,
+  height,
+  width,
+  color,
+  accent,
+  entry,
+  reduceMotion,
+  onSettled,
+}: RulerTickProps) {
+  const grow = useSharedValue(entry?.motion === "grow" ? 0 : 1);
+  const flare = useSharedValue(0);
+
+  useEffect(() => {
+    if (!entry) return;
+
+    // Same end state, reached instantly. Still fire the settle callback so
+    // whatever the caller does at the end of a reveal (a haptic) still happens.
+    if (reduceMotion) {
+      grow.value = 1;
+      flare.value = 0;
+      onSettled?.();
+      return;
+    }
+
+    if (entry.motion === "grow") {
+      grow.value = 0;
+      grow.value = withDelay(
+        entry.delay,
+        withSpring(1, Motion.springBouncy, (finished) => {
+          if (finished && onSettled) runOnJS(onSettled)();
+        }),
+      );
+    } else {
+      grow.value = 1;
+      flare.value = 0;
+      flare.value = withDelay(
+        entry.delay,
+        withSequence(
+          withTiming(1, {
+            duration: Motion.duration.fast,
+            easing: Motion.easing.standard,
+          }),
+          withTiming(
+            0,
+            { duration: Motion.duration.slow, easing: Motion.easing.exit },
+            (finished) => {
+              if (finished && onSettled) runOnJS(onSettled)();
+            },
+          ),
+        ),
+      );
+    }
+    // `entry` is a fresh object each render; its fields are what matter.
+  }, [entry, reduceMotion, grow, flare, onSettled]);
+
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scaleY: grow.value * (1 + flare.value * FLARE_SCALE) }],
+    backgroundColor: interpolateColor(flare.value, [0, 1], [color, accent]),
+  }));
+
+  return (
+    <Animated.View
+      key={tick.day}
+      style={[{ width, height, transformOrigin: "top" }, style]}
+    />
+  );
+}
 
 /**
  * A measuring rule, not a progress bar.
@@ -43,11 +158,17 @@ export function RulerProgress({
   label,
   meta,
   className,
+  reveal,
+  onRevealSettled,
 }: RulerProgressProps) {
   const scheme = useColorScheme();
   const c = Colors[scheme === "dark" ? "dark" : "light"];
   const accent = c[accentToken];
   const ticks = rulerTicks(currentStep, totalSteps, weekLength);
+
+  const reduceMotion = useReduceMotion();
+  const schedule = reveal ? revealSchedule(ticks, reveal, weekLength) : [];
+  const lastRevealedDay = schedule.at(-1)?.day;
 
   const tickColor = { past: c.content, current: accent, future: c.border };
 
@@ -70,14 +191,20 @@ export function RulerProgress({
               <View style={{ height: 1, backgroundColor: c.borderStrong }} />
               <View className="flex-row items-start justify-between">
                 {ticks.map((t) => (
-                  <View
+                  <RulerTick
                     key={t.day}
-                    style={{
-                      width: t.state === "current" ? 2.5 : 1.5,
-                      height:
-                        TICK_HEIGHT[t.state] + (t.weekEnd ? WEEK_END_BONUS : 0),
-                      backgroundColor: tickColor[t.state],
-                    }}
+                    tick={t}
+                    width={t.state === "current" ? 2.5 : 1.5}
+                    height={
+                      TICK_HEIGHT[t.state] + (t.weekEnd ? WEEK_END_BONUS : 0)
+                    }
+                    color={tickColor[t.state]}
+                    accent={accent}
+                    entry={schedule.find((e) => e.day === t.day)}
+                    reduceMotion={reduceMotion}
+                    onSettled={
+                      t.day === lastRevealedDay ? onRevealSettled : undefined
+                    }
                   />
                 ))}
               </View>
