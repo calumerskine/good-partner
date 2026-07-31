@@ -20,6 +20,9 @@ export const Copy = {
       "{dimension} was your lowest score at {score}. {program} opens on it — day one is {minutes} minutes.",
     actionEyebrow: "Day 01",
     ctaLabel: "Commit to day 1",
+    /** The one string here with no Sanity field — the insight aside's eyebrow.
+     *  Task 3 authored no field for it; add one before making it editable. */
+    insightLabel: "Why this one",
   },
   today: {
     title: "Today",

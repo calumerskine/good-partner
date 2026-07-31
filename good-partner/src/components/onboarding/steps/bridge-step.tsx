@@ -13,8 +13,8 @@ import { useAppConfig } from "@/hooks/use-app-config";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
+import { programLength } from "@/utils/program/program-length";
 import { weakestTwo } from "@/utils/scoring/weakest";
-import { programLength } from "./results-step";
 import type { StepScreenProps } from "../step-types";
 import type { Program } from "@/utils/sanity/types/program";
 
@@ -149,7 +149,7 @@ export function BridgeStepScreen({
               type="labelMono"
               className="text-content-muted dark:text-content-muted-dark"
             >
-              Why this one
+              {Copy.bridge.insightLabel}
             </ThemedText>
             <ThemedText type="bodySans">
               {fill(step.insight ?? Copy.bridge.insight, vars)}

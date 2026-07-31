@@ -9,6 +9,7 @@ import { Surface } from "@/components/ui/surface";
 import { Motion } from "@/constants/motion";
 import { usePrograms } from "@/hooks/use-programs";
 import { calculateScores } from "@/utils/scoring/calculate-scores";
+import { programLength } from "@/utils/program/program-length";
 import { rankPrograms } from "@/utils/scoring/match-program";
 import { weakestTwo } from "@/utils/scoring/weakest";
 import type { StepScreenProps } from "../step-types";
@@ -96,14 +97,6 @@ function matchReason(
   return hitsWeakest
     ? `Works ${primary}, your lowest score, with ${supporting}.`
     : `Built around ${primary} and ${supporting}.`;
-}
-
-/** "4 weeks · 20 daily actions" — shared with the bridge, so the two screens
- *  cannot describe the same program differently. */
-export function programLength(program: Program) {
-  const weeks = program.weeks.length;
-  const actions = program.weeks.reduce((n, w) => n + (w.actions?.length ?? 0), 0);
-  return `${weeks} ${weeks === 1 ? "week" : "weeks"} · ${actions} daily actions`;
 }
 
 export function ResultsStepScreen({
