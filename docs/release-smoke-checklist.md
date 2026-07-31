@@ -77,6 +77,39 @@ Every item is confirmed by observation, not assumed.
       than an empty action card.
 - [ ] Streak count matches the number of consecutive days completed.
 
+## 4a. First run — the bridge
+
+*(The bridge is authored as the last `onboardingFlow` step; `check:content` asserts at most one
+`bridgeStep` and that it is last — this section is the device-level pass on what that step
+actually shows.)*
+
+- [ ] Fresh account, walk the quiz through to the end → the bridge is the last screen before the
+      tabs appear (not mid-quiz, not skipped).
+- [ ] The ruler on the bridge shows dots, not ticks (see accepted-behaviour note below —
+      this is the decided default, not a regression to "fix" to a blank ruler).
+- [ ] The day numeral is grey, not the accent.
+- [ ] The insight names the right dimension and score (matches the weakest axis on the results
+      spider graph).
+- [ ] The day-one action card is shown with no button on it.
+- [ ] Tap the CTA ("Begin day 1"): a haptic buzz fires and the button shows a spin while it
+      enrolls.
+- [ ] Today draws its ticks, with day one lit in the accent.
+- [ ] The CTA copy reads "Begin day 1", not generic onboarding copy.
+- [ ] Complete day one → Today returns to its normal (non-first-run) copy.
+- [ ] Repeat the whole pass with **Reduce Motion on** — same end states.
+
+**Accepted, not a bug — do not re-report:**
+- `RulerProgress`'s default `variant` stays `"dots"` (decided in `dec0544`). The bridge screen
+  passes no `variant`, so it hands over dots, not a blank ruler — this is intentional.
+- The three celebration events (`action`/`week`/`program`-complete) pass `reveal` but no
+  `variant`, so no ticks render on those reveals — **currently invisible by design**, not a
+  regression.
+- Today passes `variant={progressStyle}`, which resolves to `"ruler"`, so first-run Today does
+  still draw its ticks — only the three celebration reveals above are affected.
+- **Relaunching before completing day one replays the first-run entrance.** First-run is
+  derived from `completedActions === 0`, and `current_day` only advances on completion, so this
+  can happen at most once per launch until the first action is done — expected, not a bug.
+
 ## 5. Celebration motion
 
 - [ ] Complete an action → the day's tick springs up in the accent, a success haptic fires on

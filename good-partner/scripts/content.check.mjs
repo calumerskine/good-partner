@@ -248,6 +248,20 @@ check(
   'onboardingFlow has no accountCreationStep — skip-to-sign-in has nowhere to go',
 )
 
+// A bridgeStep's CTA calls onComplete() and completes onboarding from wherever it sits, so one
+// authored mid-flow drops the user into the app mid-quiz with no error anywhere.
+const bridgeSteps = steps.filter((s) => s._type === 'bridgeStep')
+check(
+  bridgeSteps.length <= 1,
+  `onboardingFlow has ${bridgeSteps.length} bridgeStep entries, expected at most 1`,
+)
+if (bridgeSteps.length === 1) {
+  check(
+    steps[steps.length - 1]?._type === 'bridgeStep',
+    'bridgeStep is not the last step — its CTA would complete onboarding early',
+  )
+}
+
 // --- report ------------------------------------------------------------------
 
 if (problems.length) {
