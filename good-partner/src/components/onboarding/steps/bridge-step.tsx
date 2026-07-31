@@ -10,11 +10,11 @@ import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useAction } from "@/hooks/use-action";
 import { useAppConfig } from "@/hooks/use-app-config";
-import { useTodayPage } from "@/hooks/use-pages";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import { weakestTwo } from "@/utils/scoring/weakest";
+import { programLength } from "./results-step";
 import type { StepScreenProps } from "../step-types";
 import type { Program } from "@/utils/sanity/types/program";
 
@@ -42,7 +42,6 @@ export function BridgeStepScreen({
     | undefined;
 
   const config = useAppConfig();
-  const page = useTodayPage();
 
   // Day 1's action, via the same helper Today uses — it owns the `action-`
   // prefix strip, and a second copy of that regex is a second thing to keep
@@ -123,24 +122,26 @@ export function BridgeStepScreen({
         </ThemedText>
       </FadeIn>
 
-      {days > 0 ? (
+      {selectedProgram && days > 0 ? (
         <FadeIn delay={Motion.stagger.base * 2}>
           {/* No `reveal` — the bridge's ruler is static and unmarked. The
-              draw belongs to Today. The caption is Today's own, so the two
-              screens show the same object one mark apart. */}
+              draw belongs to Today. The caption says only what the program
+              already knows, so it cannot change under the user while the
+              action loads. */}
           <RulerProgress
             currentStep={0}
             totalSteps={days}
             accentToken="contentMuted"
-            label={fill(page.data?.stepCaption ?? Copy.today.stepCaption, {
-              total: days,
-              minutes,
-            })}
+            label={programLength(selectedProgram)}
           />
         </FadeIn>
       ) : null}
 
-      {weakest && selectedProgram ? (
+      {/* Gated on `action` as well as the scores: the authored sentence ends
+          in "day one is {minutes} minutes", and an unresolved action would
+          print "0 minutes" — the same wrong-thing-rendered the card below
+          refuses to show. */}
+      {weakest && selectedProgram && action ? (
         <FadeIn delay={Motion.stagger.base * 3}>
           {/* Same accent-ruled aside as Today's "why this matters". */}
           <View className="gap-2 border-l-2 border-accent dark:border-accent-dark pl-4">
