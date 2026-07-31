@@ -70,7 +70,8 @@
     "check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test 'src/**/*.check.mjs'",
     "check:content": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/content.check.mjs",
     "check:db": "psql \"$(cd .. && supabase status -o env | grep DB_URL | cut -d= -f2- | tr -d '\"')\" -v ON_ERROR_STOP=1 -f ../supabase/loop_smoke_test.sql",
-    "check:all": "npm run typecheck && npm run lint && npm run check && npm run check:content && npm run check:db"
+    "check:all": "npm run typecheck && npm run lint && npm run check && npm run check:content && npm run check:db",
+    "capture:ui": "./scripts/capture-ui.sh"
   },
   "private": true,
   "overrides": {

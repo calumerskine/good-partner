@@ -1,0 +1,33 @@
+appId: com.goodpartner.app
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "MY PROGRAM|Day|Me|Today"
+    timeout: 20000
+# Dismiss RN LogBox if present
+- tapOn:
+    text: "Close"
+    optional: true
+- tapOn:
+    text: "Dismiss"
+    optional: true
+# Tap the Me tab — NativeTabs often expose the label
+- tapOn:
+    text: "Me"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ".*@.*|STREAK|FOCUS|Actions kept|Your shape|Reminders|Standing|ME|Profile"
+    timeout: 10000
+- takeScreenshot: ../../docs/design/screenshots/02-profile
+- scroll
+- takeScreenshot: ../../docs/design/screenshots/02-profile-lower
+# Back to Today
+- tapOn:
+    text: "Today"
+- waitForAnimationToEnd
+- takeScreenshot: ../../docs/design/screenshots/01-today-done

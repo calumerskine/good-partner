@@ -1,0 +1,130 @@
+# Walks the __DEV__ UI capture gallery and screenshots each unique layout.
+# Requires the debug "UI" chip (AppShell) — opened by scripts/capture-ui.sh.
+appId: com.goodpartner.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Open UI capture"
+    timeout: 25000
+# RN LogBox snackbar steals taps at the bottom of the list
+- tapOn:
+    text: "Close"
+    optional: true
+- tapOn:
+    point: "92%,92%"
+    optional: true
+- tapOn: "Open UI capture"
+- extendedWaitUntil:
+    visible: "UI capture"
+    timeout: 15000
+- takeScreenshot: ${OUT}/00-index
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: welcomeStep
+      FILE: 01-welcome
+
+- runFlow:
+    when:
+      visible: "quiz-preamble"
+    commands:
+      - runFlow:
+          file: capture-one.yaml
+          env:
+            ID: quiz-preamble
+            FILE: 02-quiz-preamble
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: quiz-select_one
+      FILE: 03-quiz-select_one
+
+- runFlow:
+    when:
+      visible: "quiz-select_many"
+    commands:
+      - runFlow:
+          file: capture-one.yaml
+          env:
+            ID: quiz-select_many
+            FILE: 04-quiz-select_many
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: quiz-number
+      FILE: 05-quiz-number
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: quiz-text
+      FILE: 06-quiz-text
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: resultsStep
+      FILE: 07-results
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: programOverviewStep
+      FILE: 08-program-overview
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: accountCreationStep
+      FILE: 09-account-creation
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: paywallStep
+      FILE: 10-paywall
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: bridgeStep
+      FILE: 11-bridge
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: today
+      FILE: 12-today
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: profile
+      FILE: 13-profile
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: programs
+      FILE: 14-programs
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: event-action
+      FILE: 15-celebration-action
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: event-week
+      FILE: 16-celebration-week
+
+- runFlow:
+    file: capture-one.yaml
+    env:
+      ID: event-program
+      FILE: 17-celebration-program

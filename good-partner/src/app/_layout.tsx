@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { SQLiteProvider } from 'expo-sqlite'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useFonts } from 'expo-font'
 import { GoogleSignin } from '@react-native-google-signin/google-signin'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon'
 import AppTabs from '@/components/app-tabs'
+import { UiCapture } from '@/components/dev/ui-capture'
 import { SanitySyncProvider } from '@/components/sanity-sync-provider'
 import { ThemedText } from '@/components/themed-text'
 import { Wizard } from '@/components/onboarding/wizard'
@@ -28,10 +30,28 @@ GoogleSignin.configure({
 
 configureRevenueCat()
 
+function DevCaptureButton({ onPress }: { onPress: () => void }) {
+  const insets = useSafeAreaInsets()
+  return (
+    <Pressable
+      accessibilityLabel="Open UI capture"
+      testID="open-ui-capture"
+      onPress={onPress}
+      className="absolute right-3 z-50 rounded-sm bg-content px-2 py-1 dark:bg-content-dark"
+      style={{ top: insets.top + 4 }}
+    >
+      <ThemedText type="labelMono" className="text-canvas dark:text-canvas-dark">
+        UI
+      </ThemedText>
+    </Pressable>
+  )
+}
+
 function AppShell() {
   const { session, profile, isLoading: authLoading } = useAuth()
   const { data: config, isLoading: configLoading, isError: configError } = useAppConfig()
   const [onboardingDone, setOnboardingDone] = useState(false)
+  const [uiCapture, setUiCapture] = useState(false)
 
   // Re-arms the rolling reminder window on every app open, and again whenever
   // the progress query changes (which the Today completion mutation does).
@@ -49,6 +69,10 @@ function AppShell() {
     )
   }
 
+  if (__DEV__ && uiCapture) {
+    return <UiCapture onClose={() => setUiCapture(false)} />
+  }
+
   const onboardingComplete =
     (session && profile?.onboarding_completed_at) || onboardingDone
 
@@ -63,6 +87,7 @@ function AppShell() {
           onComplete={() => setOnboardingDone(true)}
         />
       )}
+      {__DEV__ ? <DevCaptureButton onPress={() => setUiCapture(true)} /> : null}
     </View>
   )
 }

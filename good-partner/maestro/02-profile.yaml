@@ -1,0 +1,10 @@
+appId: com.goodpartner.app
+---
+- launchApp
+- tapOn: "Me"
+- extendedWaitUntil:
+    visible: ".*@.*|STREAK|FOCUS|Actions|Reminders|Your shape|Standing"
+    timeout: 15000
+- takeScreenshot: docs/design/screenshots/02-profile
+- scroll
+- takeScreenshot: docs/design/screenshots/02-profile-scrolled

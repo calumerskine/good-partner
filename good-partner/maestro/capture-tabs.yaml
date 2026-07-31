@@ -1,0 +1,19 @@
+appId: com.goodpartner.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: ".*DAY.*|.*Day.*|MY PROGRAM|Me|Today"
+    timeout: 15000
+- tapOn:
+    text: "Open debugger to view warnings."
+    optional: true
+- tapOn:
+    id: ".*"
+    index: 0
+    optional: true
+- takeScreenshot: docs/design/screenshots/01-today-done
+- tapOn: "Me"
+- extendedWaitUntil:
+    visible: ".*"
+    timeout: 5000
+- takeScreenshot: docs/design/screenshots/02-profile
