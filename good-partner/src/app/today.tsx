@@ -42,6 +42,21 @@ function padStep(day: number, total: number) {
   return String(day).padStart(String(Math.max(total, 1)).length, "0");
 }
 
+/**
+ * The first-run entrance, in milliseconds after mount.
+ *
+ * Fixed delays rather than a chain off `onRevealSettled`: the rest of the app
+ * staggers this way, and a callback chain stalls the whole screen the moment a
+ * fetch is slow. The card rises while the ruler is still drawing under it —
+ * that overlap is what makes it read as one gesture instead of four queued
+ * ones, so `card` is deliberately shorter than the full 20-tick draw.
+ */
+const FirstRunDelay = {
+  ruler: Motion.stagger.loose,
+  card: 480,
+  cta: 700,
+} as const;
+
 export default function TodayScreen() {
   const page = useTodayPage();
   const c = page.data;
@@ -100,6 +115,30 @@ export default function TodayScreen() {
 
   const [showEvents, setShowEvents] = useState(false);
   const hideEvents = useCallback(() => setShowEvents(false), []);
+
+  // Latched, not derived: the completion mutation optimistically bumps
+  // `completedActions`, so an inline `progress.completedActions === 0` would
+  // flip to false mid-sequence — mid-animation, mid-copy. Same one-shot
+  // render-phase hydration `wizard.tsx` uses; a `useState` initialiser cannot
+  // work here because `progress` is undefined on the first render.
+  const [firstRun, setFirstRun] = useState<boolean | null>(null);
+  if (firstRun === null && progress)
+    setFirstRun(progress.completedActions === 0);
+
+  // ponytail: one-shot by clearing the prop, not by memoising inside the
+  // ruler. `RulerTick`'s effect keys on entry values that `RulerProgress`
+  // rebuilds via `schedule.find(...)` on every render — fine for a celebration
+  // screen, which renders once and is dismissed, but Today re-renders
+  // constantly, so a `reveal` left in place would redraw the whole ruler each
+  // time. Ceiling: only one caller on this screen can want a persistent
+  // reveal. If a second ever appears, memoise the entries by value in
+  // `RulerProgress` instead of clearing here.
+  const [revealed, setRevealed] = useState(false);
+  const handleRevealSettled = useCallback(() => {
+    haptics.success();
+    setRevealed(true);
+  }, []);
+  const revealing = firstRun === true && !revealed;
   const queryClient = useQueryClient();
   const reduceMotion = useReduceMotion();
   const overlayFadeDuration = reduceMotion ? 0 : Motion.duration.base;
@@ -142,6 +181,13 @@ export default function TodayScreen() {
   // house style, so these are safe to compute before the data has arrived.
   const visual = resolveVisualStyle(action?.visualStyle);
   const progressStyle = resolveProgressStyle(c?.progressStyle);
+
+  // Undefined when the action's tag matches no configured dimension, which is
+  // the signal to fall back to the ordinary eyebrow — a raw id or a literal
+  // "{dimension}" must never reach the user.
+  const focusDimension = config.data?.dimensions.find(
+    (d) => d.id === action?.primaryDimensionTag,
+  )?.name;
 
   const isLoading =
     progressLoading || programsLoading || actionLoading || completionsLoading;
@@ -199,117 +245,161 @@ export default function TodayScreen() {
       >
         {/* Masthead. Two facts — where you are, how long you've kept it up —
             with the program's name under them as a standing head. */}
-        <View className="gap-2">
-          <View className="flex-row items-center justify-between gap-3">
-            <ThemedText
-              type="labelMono"
-              className="text-content-muted dark:text-content-muted-dark"
-            >
-              {c?.title ?? Copy.today.title}
-            </ThemedText>
-            {streak > 0 ? (
+        <FadeIn>
+          <View className="gap-2">
+            <View className="flex-row items-center justify-between gap-3">
               <ThemedText
                 type="labelMono"
-                className="text-accent dark:text-accent-dark"
+                className="text-content-muted dark:text-content-muted-dark"
               >
-                {fill(c?.streakLabel ?? Copy.today.streakLabel, {
-                  days: streak,
+                {c?.title ?? Copy.today.title}
+              </ThemedText>
+              {streak > 0 ? (
+                <ThemedText
+                  type="labelMono"
+                  className="text-accent dark:text-accent-dark"
+                >
+                  {fill(c?.streakLabel ?? Copy.today.streakLabel, {
+                    days: streak,
+                  })}
+                </ThemedText>
+              ) : null}
+            </View>
+            <ThemedText type="subheadSerif">
+              {program?.name ?? progress.programName}
+            </ThemedText>
+          </View>
+        </FadeIn>
+
+        <FadeIn delay={firstRun ? FirstRunDelay.ruler : 0}>
+          {/* The one place the ruler is an event rather than a record: on the
+              very first Today it draws itself, so day one's mark lands on the
+              object the bridge screen handed over blank. Cleared the moment it
+              settles — see `revealed`. */}
+          <RulerProgress
+            currentStep={shownDay}
+            totalSteps={progress.totalActions}
+            variant={progressStyle}
+            accentToken={visual.accentToken}
+            label={fill(c?.stepCaption ?? Copy.today.stepCaption, {
+              day: shownDay,
+              total: progress.totalActions,
+              minutes: action?.estimatedMinutes ?? 0,
+            })}
+            meta={currentDayInfo?.weekTheme}
+            reveal={revealing ? { kind: "all" } : undefined}
+            onRevealSettled={revealing ? handleRevealSettled : undefined}
+          />
+        </FadeIn>
+
+        <FadeIn delay={firstRun ? FirstRunDelay.card : 0}>
+          {isProgramComplete ? (
+            <View className="gap-3">
+              <ThemedText type="headingSerif">
+                {c?.programCompleteState?.heading ??
+                  Copy.today.programCompleteState.heading}
+              </ThemedText>
+              <ThemedText
+                type="bodySans"
+                className="text-content-muted dark:text-content-muted-dark"
+              >
+                {fill(
+                  c?.programCompleteState?.body ??
+                    Copy.today.programCompleteState.body,
+                  {
+                    total: progress.totalActions,
+                    program: progress.programName,
+                  },
+                )}
+              </ThemedText>
+            </View>
+          ) : doneToday ? (
+            // Done: the action text has served its purpose. Repeating it under
+            // a "complete" badge is noise — the ruler already shows the mark.
+            <View className="gap-2">
+              <ThemedText type="headingSerif">
+                {fill(c?.doneTodayHeading ?? Copy.today.doneTodayHeading, {
+                  day: shownDay,
                 })}
               </ThemedText>
-            ) : null}
-          </View>
-          <ThemedText type="subheadSerif">
-            {program?.name ?? progress.programName}
-          </ThemedText>
-        </View>
-
-        <RulerProgress
-          currentStep={shownDay}
-          totalSteps={progress.totalActions}
-          // variant={progressStyle}
-          accentToken={visual.accentToken}
-          label={fill(c?.stepCaption ?? Copy.today.stepCaption, {
-            day: shownDay,
-            total: progress.totalActions,
-            minutes: action?.estimatedMinutes ?? 0,
-          })}
-          meta={currentDayInfo?.weekTheme}
-        />
-
-        {isProgramComplete ? (
-          <View className="gap-3">
-            <ThemedText type="headingSerif">
-              {c?.programCompleteState?.heading ??
-                Copy.today.programCompleteState.heading}
-            </ThemedText>
+              <ThemedText
+                type="labelMono"
+                className="text-content-muted dark:text-content-muted-dark"
+              >
+                {fill(c?.doneTodayBody ?? Copy.today.doneTodayBody, {
+                  day: nextDay,
+                })}
+              </ThemedText>
+            </View>
+          ) : action ? (
+            <ActionCard
+              // On the first run the eyebrow names why *this* action, which is
+              // the one thing onboarding earned the right to say. Without a
+              // matching config dimension it falls back rather than printing a
+              // raw tag id.
+              eyebrow={
+                firstRun && focusDimension
+                  ? fill(c?.focusLabel ?? Copy.today.focusLabel, {
+                      dimension: focusDimension,
+                    })
+                  : (c?.actionTitle ?? Copy.today.actionTitle)
+              }
+              meta={
+                <StatusBadge
+                  value={action.intensityLevel}
+                  styles={badgeStyles}
+                />
+              }
+              title={action.title}
+              body={action.description}
+              aside={
+                action.rationale
+                  ? {
+                      label: c?.rationaleLabel ?? Copy.today.rationaleLabel,
+                      body: action.rationale,
+                    }
+                  : null
+              }
+              style={action.visualStyle}
+              footer={
+                <FadeIn
+                  delay={firstRun ? FirstRunDelay.cta : 0}
+                  className="gap-3"
+                >
+                  <Button
+                    onPress={() => {
+                      haptics.press();
+                      completeAction.mutate();
+                    }}
+                    loading={completeAction.isPending}
+                  >
+                    {firstRun
+                      ? (c?.firstRunCta ?? Copy.today.firstRunCta)
+                      : (c?.completeCta ?? Copy.today.completeCta)}
+                  </Button>
+                  {firstRun ? (
+                    <ThemedText
+                      type="captionSans"
+                      className="text-content-muted dark:text-content-muted-dark"
+                    >
+                      {c?.firstRunCaption ?? Copy.today.firstRunCaption}
+                    </ThemedText>
+                  ) : null}
+                </FadeIn>
+              }
+            />
+          ) : (
+            // Both branches used to differ only for our benefit; one of them
+            // told the user to "check Sanity". Same user-facing copy either
+            // way now.
             <ThemedText
               type="bodySans"
               className="text-content-muted dark:text-content-muted-dark"
             >
-              {fill(
-                c?.programCompleteState?.body ??
-                  Copy.today.programCompleteState.body,
-                { total: progress.totalActions, program: progress.programName },
-              )}
+              {c?.noActionState?.heading ?? Copy.today.noActionState.heading}
             </ThemedText>
-          </View>
-        ) : doneToday ? (
-          // Done: the action text has served its purpose. Repeating it under a
-          // "complete" badge is noise — the ruler already shows the mark.
-          <View className="gap-2">
-            <ThemedText type="headingSerif">
-              {fill(c?.doneTodayHeading ?? Copy.today.doneTodayHeading, {
-                day: shownDay,
-              })}
-            </ThemedText>
-            <ThemedText
-              type="labelMono"
-              className="text-content-muted dark:text-content-muted-dark"
-            >
-              {fill(c?.doneTodayBody ?? Copy.today.doneTodayBody, {
-                day: nextDay,
-              })}
-            </ThemedText>
-          </View>
-        ) : action ? (
-          <ActionCard
-            eyebrow={c?.actionTitle ?? Copy.today.actionTitle}
-            meta={
-              <StatusBadge value={action.intensityLevel} styles={badgeStyles} />
-            }
-            title={action.title}
-            body={action.description}
-            aside={
-              action.rationale
-                ? {
-                    label: c?.rationaleLabel ?? Copy.today.rationaleLabel,
-                    body: action.rationale,
-                  }
-                : null
-            }
-            style={action.visualStyle}
-            footer={
-              <Button
-                onPress={() => {
-                  haptics.press();
-                  completeAction.mutate();
-                }}
-                loading={completeAction.isPending}
-              >
-                {c?.completeCta ?? Copy.today.completeCta}
-              </Button>
-            }
-          />
-        ) : (
-          // Both branches used to differ only for our benefit; one of them told
-          // the user to "check Sanity". Same user-facing copy either way now.
-          <ThemedText
-            type="bodySans"
-            className="text-content-muted dark:text-content-muted-dark"
-          >
-            {c?.noActionState?.heading ?? Copy.today.noActionState.heading}
-          </ThemedText>
-        )}
+          )}
+        </FadeIn>
 
         {/* The log. One entry is not a history worth a heading — the ruler and
             the line above already say you kept today. */}
