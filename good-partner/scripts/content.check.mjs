@@ -260,6 +260,13 @@ if (bridgeSteps.length === 1) {
     steps[steps.length - 1]?._type === 'bridgeStep',
     'bridgeStep is not the last step — its CTA would complete onboarding early',
   )
+  // Worse than the mid-flow case: the bridge is last, so its CTA is the only
+  // way out. Hiding the controls means onboarding can never complete and the
+  // app is permanently unusable. Authored by mistake once already.
+  check(
+    bridgeSteps[0].controlsConfig?.showControls !== false,
+    'bridgeStep has showControls: false — its CTA is the only way to finish onboarding',
+  )
 }
 
 // --- report ------------------------------------------------------------------

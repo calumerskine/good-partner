@@ -112,6 +112,13 @@ redundant once the division is stated:
 | `ctaLabel` | string | `Commit to day 1` |
 | `controlsConfig` | controlsConfig | — |
 
+**Accepted exception:** the insight aside's eyebrow, `Copy.bridge.insightLabel`
+("Why this one"), has no field in this table and therefore none in the schema, so
+it is hardcoded against the "all user-facing copy from Sanity" constraint. Left
+that way deliberately — adding a field now desyncs the deployed schema, and there
+is precedent in `program-overview-step.tsx` ("Your first action"). Add the field
+here and in `bridgeStep.ts` together, the next time that schema is redeployed.
+
 Tokens available to every field, filled by the existing `fill()` helper:
 `{dimension}`, `{score}`, `{program}`, `{days}`, `{weeks}`, `{minutes}`,
 `{action}`. `fill()` leaves an unknown `{token}` visible on purpose, so an
@@ -231,22 +238,25 @@ One edit, every consumer fixed. The ruler already handles it correctly.
 Haptics are not gated — a haptic is not motion, and for a user with animation off
 it is the only feedback left.
 
-### 6. The sharp edge: a reveal that re-fires
+### 6. The reveal is a one-shot
 
-`RulerTick`'s effect depends on `entry`, which `RulerProgress` rebuilds via
-`schedule.find(...)` on every render. Its own comment concedes this ("`entry` is
-a fresh object each render; its fields are what matter"). On a celebration screen
-that is harmless — the screen renders once and is dismissed.
+*(Corrected 2026-07-31. This section originally claimed `RulerTick` re-animates
+because its effect depends on a fresh `entry` object each render. It does not:
+`RulerTick` destructures `entry` into `revealDay` / `revealDelay` /
+`revealMotion` before its dependency array, precisely so a fresh-but-equal
+object cannot restart an animation mid-flight. A persistently-passed `reveal`
+would therefore **not** redraw the ruler on every render.)*
 
-Today re-renders constantly, so a persistently-passed `reveal` would redraw the
-whole ruler on every render.
+The one-shot stays, for the reason that is actually true: it clears
+`onRevealSettled`. Left wired, the settle haptic can fire again the moment that
+effect re-runs for any reason, and the ruler goes on advertising itself as an
+event long after it should be a static record.
 
-The fix is to make the reveal a one-shot: `onRevealSettled` sets `revealed`, and
-Today passes `reveal={firstRun && !revealed ? { kind: "all" } : undefined}`. One
-piece of state, and it doubles as the hook for `haptics.success()` when the last
-tick settles. The underlying dependency flaw in `RulerTick` is left alone and
-marked with a `ponytail:` note — fixing it properly means memoising entries by
-value, which is more machinery than the one caller needs.
+So: `onRevealSettled` sets `revealed`, and Today passes
+`reveal={firstRun && !revealed ? { kind: "all" } : undefined}`. One piece of
+state, and it doubles as the hook for `haptics.success()` when the last tick
+settles — which is itself suppressed if the user has already tapped the CTA, or
+the celebration screen's own haptic doubles it.
 
 ### 7. Content check
 

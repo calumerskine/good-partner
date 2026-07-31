@@ -33,7 +33,7 @@ import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
 import { userProgressQueryKey } from "@/utils/supabase/api/user-progress";
 import { supabase } from "@/utils/supabase/client";
 import type { UserProgress } from "@/utils/supabase/types/user-progress";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -116,26 +116,37 @@ export default function TodayScreen() {
   const [showEvents, setShowEvents] = useState(false);
   const hideEvents = useCallback(() => setShowEvents(false), []);
 
-  // Latched, not derived: the completion mutation optimistically bumps
-  // `completedActions`, so an inline `progress.completedActions === 0` would
-  // flip to false mid-sequence — mid-animation, mid-copy. Same one-shot
-  // render-phase hydration `wizard.tsx` uses; a `useState` initialiser cannot
-  // work here because `progress` is undefined on the first render.
+  // Latched, not derived — and this latch is for the *animation* only. The
+  // completion mutation optimistically bumps `completedActions`, so an inline
+  // `progress.completedActions === 0` would flip to false mid-sequence and cut
+  // the entrance off halfway. Same one-shot render-phase hydration
+  // `wizard.tsx` uses; a `useState` initialiser cannot work here because
+  // `progress` is undefined on the first render.
+  //
+  // Copy is a separate concept — see `firstRunCopy` below. Today is a tab
+  // mounted once per launch, so this latch survives midnight; the strings must
+  // not.
   const [firstRun, setFirstRun] = useState<boolean | null>(null);
   if (firstRun === null && progress)
     setFirstRun(progress.completedActions === 0);
 
-  // ponytail: one-shot by clearing the prop, not by memoising inside the
-  // ruler. `RulerTick`'s effect keys on entry values that `RulerProgress`
-  // rebuilds via `schedule.find(...)` on every render — fine for a celebration
-  // screen, which renders once and is dismissed, but Today re-renders
-  // constantly, so a `reveal` left in place would redraw the whole ruler each
-  // time. Ceiling: only one caller on this screen can want a persistent
-  // reveal. If a second ever appears, memoise the entries by value in
-  // `RulerProgress` instead of clearing here.
+  // ponytail: one-shot by clearing the prop. Not for the reason first written
+  // down — `RulerTick` destructures `entry` into primitives before its effect
+  // deps, so a persistently-passed `reveal` would *not* redraw on every
+  // render. The real reason is `onRevealSettled`: leaving it wired means the
+  // settle haptic can fire again if that effect ever re-runs, and the ruler
+  // stays an "event" long after it should be a record. Ceiling: one caller.
+  // If a second ever wants a persistent reveal, this is the wrong shape.
   const [revealed, setRevealed] = useState(false);
+  // Written in the CTA's onPress, read here — a ref rather than state because
+  // `onRevealSettled` must keep a stable identity: it is in `RulerTick`'s
+  // effect deps, and a new function each render would restart the animation.
+  const tapped = useRef(false);
   const handleRevealSettled = useCallback(() => {
-    haptics.success();
+    // The 20-tick draw settles at ~1.2s, the CTA is live from ~950ms. Tapping
+    // in that window puts the celebration screen — which fires its own haptic
+    // — on top of this one.
+    if (!tapped.current) haptics.success();
     setRevealed(true);
   }, []);
   const revealing = firstRun === true && !revealed;
@@ -235,6 +246,15 @@ export default function TodayScreen() {
   const nextDay = progress.currentDay;
   const shownDay = currentDayInfo?.dayNumber ?? progress.completedActions;
 
+  // What the screen is allowed to *say*, as opposed to what it is allowed to
+  // animate. `firstRun` latches at mount and never clears, so a user who
+  // completes day one and leaves the app alive overnight would be shown "Begin
+  // day 1" over day two's action. This re-derives from present truth instead.
+  // No flicker: `onSuccess` batches the optimistic bump with
+  // `setShowEvents(true)`, so the celebration overlay is already covering the
+  // screen before these strings change.
+  const firstRunCopy = firstRun === true && progress.completedActions === 0;
+
   return (
     <View className="flex-1">
       <Screen
@@ -271,7 +291,16 @@ export default function TodayScreen() {
           </View>
         </FadeIn>
 
-        <FadeIn delay={firstRun ? FirstRunDelay.ruler : 0}>
+        {/* `duration={0}` on first run: the ticks *are* the entrance, so the
+            container must not fade or slide underneath them. Tick one's spring
+            (ζ≈0.57, ω_d≈11.7 rad/s) peaks ~270ms after mount; the container is
+            solid and stationary from 130ms, so the overshoot — the beat this
+            whole screen exists for — plays at full opacity. The delay stays so
+            the masthead still leads. */}
+        <FadeIn
+          delay={firstRun ? FirstRunDelay.ruler : 0}
+          duration={firstRun ? 0 : Motion.duration.base}
+        >
           {/* The one place the ruler is an event rather than a record: on the
               very first Today it draws itself, so day one's mark lands on the
               object the bridge screen handed over blank. Cleared the moment it
@@ -338,7 +367,7 @@ export default function TodayScreen() {
               // matching config dimension it falls back rather than printing a
               // raw tag id.
               eyebrow={
-                firstRun && focusDimension
+                firstRunCopy && focusDimension
                   ? fill(c?.focusLabel ?? Copy.today.focusLabel, {
                       dimension: focusDimension,
                     })
@@ -368,16 +397,17 @@ export default function TodayScreen() {
                 >
                   <Button
                     onPress={() => {
+                      tapped.current = true;
                       haptics.press();
                       completeAction.mutate();
                     }}
                     loading={completeAction.isPending}
                   >
-                    {firstRun
+                    {firstRunCopy
                       ? (c?.firstRunCta ?? Copy.today.firstRunCta)
                       : (c?.completeCta ?? Copy.today.completeCta)}
                   </Button>
-                  {firstRun ? (
+                  {firstRunCopy ? (
                     <ThemedText
                       type="captionSans"
                       className="text-content-muted dark:text-content-muted-dark"

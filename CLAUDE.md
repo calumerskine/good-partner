@@ -56,6 +56,12 @@ cursor, `flattenSteps` rebuilds the list it is looked up in — drift silently r
 question must be *skipped* rather than scored as 0), and `check:content` for the flow itself —
 a question with a missing `dimension` or a misspelled `mapsToDimension` scores nothing and
 errors nowhere. The SQLite round trip is manual.
+The flow ends on a **`bridgeStep`** — CMS-authored, last, naming the weakest dimension and
+previewing day one; its CTA is the tap that writes the enrollment row. `weakest.check.mjs`
+covers the dimension it names (shared with `rankPrograms`); `check:content` covers the two ways
+content can strand a user there — a `bridgeStep` authored mid-flow completes onboarding early,
+and `showControls: false` on the last step removes the only CTA out of it. The screen itself is
+manual.
 
 **3. Program match** — weakest two dimensions + relationship state → `rankPrograms`.
 *Guarded by:* `match-program.check.mjs`. The one to understand: an ineligible program takes −10,
@@ -73,6 +79,11 @@ option values must be exactly `thriving`/`drifting`/`strained`, because
 hardcodes 5 days/week, so a short week strands a day with no action). The overlay and the
 celebration motion are both manual, and the **day-5 double event** is the case that already
 broke once.
+**First-run Today** is the other half of the bridge: on the very first visit the ruler draws
+itself once (`reveal={{ kind: "all" }}`, the existing celebration path) and the eyebrow, CTA and
+caption speak to day one. Two separate concepts in `today.tsx` — `firstRun` is latched at mount
+so the animation cannot be cut off mid-sequence, `firstRunCopy` re-derives every render so a
+session left open overnight does not tell you to "Begin day 1" on day two. Manual.
 
 **5. Reminders** — opt-in, local-only, a rolling 14-day window of one-shot triggers re-armed on
 every app open.
@@ -139,8 +150,8 @@ Manual pass: `docs/release-smoke-checklist.md`.
 
 - **`npm run check`** runs every `*.check.mjs` through Node's built-in `--test` runner: `fill`,
   `compute-day`, `streak`, `reminder-dates` (+ `done-today`), `post-auth-route`,
-  `calculate-scores`, `match-program`, `flatten-steps`, `ruler-ticks`, `reveal-schedule`,
-  `visual-style`, `tokens`. Node 24 strips types on import, so a
+  `calculate-scores`, `weakest`, `match-program`, `flatten-steps`, `ruler-ticks`,
+  `reveal-schedule`, `visual-style`, `tokens`. Node 24 strips types on import, so a
   check imports the real `.ts` module — no build step, no duplicated implementation. **The one
   constraint:** a module under check may only import `@/…` paths as `import type`, because Node
   cannot resolve the alias and type imports are erased before resolution. New checks are picked
