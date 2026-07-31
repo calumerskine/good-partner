@@ -22,6 +22,7 @@ export const onboardingFlow = defineType({
         {type: 'programOverviewStep'},
         {type: 'accountCreationStep'},
         {type: 'paywallStep'},
+        {type: 'bridgeStep'},
       ],
     }),
   ],

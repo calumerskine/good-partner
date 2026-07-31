@@ -7,6 +7,7 @@ export const todayPage = defineType({
   groups: [
     {name: 'header', title: 'Header', default: true},
     {name: 'action', title: 'Daily Action'},
+    {name: 'firstRun', title: 'First Run'},
     {name: 'progress', title: 'Progress & History'},
     {name: 'celebration', title: 'Celebration Screens'},
     {name: 'states', title: 'Empty & Error States'},
@@ -103,6 +104,32 @@ export const todayPage = defineType({
       type: 'string',
       initialValue: '{minutes} mins',
       group: 'action',
+    }),
+
+    // ── First run (day one only) ──────────────────────────────────────
+    defineField({
+      name: 'focusLabel',
+      title: 'Focus Label',
+      description: 'Action eyebrow on day one only. Variable: {dimension}',
+      type: 'string',
+      initialValue: 'Primary focus · {dimension}',
+      group: 'firstRun',
+    }),
+    defineField({
+      name: 'firstRunCta',
+      title: 'First Run CTA',
+      description: "Replaces the complete button's label on day one only",
+      type: 'string',
+      initialValue: 'Begin day 1',
+      group: 'firstRun',
+    }),
+    defineField({
+      name: 'firstRunCaption',
+      title: 'First Run Caption',
+      description: 'One line under the button on day one only',
+      type: 'string',
+      initialValue: 'Your first mark lands when you complete this.',
+      group: 'firstRun',
     }),
 
     // ── Progress & history ──────────────────────────────────────────
