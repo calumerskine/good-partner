@@ -10,6 +10,7 @@ import { Motion } from "@/constants/motion";
 import { usePrograms } from "@/hooks/use-programs";
 import { calculateScores } from "@/utils/scoring/calculate-scores";
 import { rankPrograms } from "@/utils/scoring/match-program";
+import { weakestTwo } from "@/utils/scoring/weakest";
 import type { StepScreenProps } from "../step-types";
 import type { Program } from "@/utils/sanity/types/program";
 import type { AppDimension, ScoreBand } from "@/utils/sanity/types/app-config";
@@ -82,14 +83,6 @@ function ScoreRow({
 
 const nameOf = (dimensions: AppDimension[], id: string) =>
   dimensions.find((d) => d.id === id)?.name ?? id;
-
-/** The two dimensions the user scored lowest on, weakest first. */
-function weakestTwo(scores: Record<string, number>, dimensions: AppDimension[]) {
-  return dimensions
-    .map((d) => ({ id: d.id, name: d.name, score: scores[d.id] ?? 0 }))
-    .sort((a, b) => a.score - b.score)
-    .slice(0, 2);
-}
 
 /** The one-line why, under a program's name. */
 function matchReason(
