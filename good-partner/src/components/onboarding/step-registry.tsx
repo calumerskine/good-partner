@@ -9,6 +9,7 @@ import { ResultsStepScreen } from './steps/results-step'
 import { ProgramOverviewStepScreen } from './steps/program-overview-step'
 import { AccountCreationStepScreen } from './steps/account-creation-step'
 import { PaywallStepScreen } from './steps/paywall-step'
+import { BridgeStepScreen } from './steps/bridge-step'
 
 function PlaceholderStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
   return (
@@ -28,6 +29,7 @@ const STEP_REGISTRY: Record<OnboardingStep['_type'], ComponentType<StepScreenPro
   programOverviewStep: ProgramOverviewStepScreen,
   accountCreationStep: AccountCreationStepScreen,
   paywallStep: PaywallStepScreen,
+  bridgeStep: BridgeStepScreen,
 }
 
 /**
