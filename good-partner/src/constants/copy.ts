@@ -13,6 +13,14 @@ export const Copy = {
     retryCta: "Try again",
     loading: "Loading…",
   },
+  bridge: {
+    contextLabel: "Targeting {dimension}",
+    title: "One action a day. Starting now.",
+    insight:
+      "{dimension} was your lowest score at {score}. {program} opens on it — day one is {minutes} minutes.",
+    actionEyebrow: "Day 01",
+    ctaLabel: "Commit to day 1",
+  },
   today: {
     title: "Today",
     dayCounterLabel: "Day {day} of {total}",
@@ -41,6 +49,9 @@ export const Copy = {
       heading: "Today's action isn't available right now.",
       body: "Check back shortly.",
     },
+    focusLabel: "Primary focus · {dimension}",
+    firstRunCta: "Begin day 1",
+    firstRunCaption: "Your first mark lands when you complete this.",
   },
   celebration: {
     continueCta: "Continue",

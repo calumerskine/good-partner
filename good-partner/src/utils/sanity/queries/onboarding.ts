@@ -34,7 +34,11 @@ export const onboardingFlowQuery = /* groq */ `
       offeringId,
       features,
       ctaLabel,
-      body
+      body,
+      // BridgeStep
+      contextLabel,
+      insight,
+      actionEyebrow
     }
   }
 `

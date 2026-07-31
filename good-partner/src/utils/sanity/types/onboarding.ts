@@ -103,13 +103,25 @@ export type PaywallStep = {
   controlsConfig?: ControlsConfig;
 };
 
+export type BridgeStep = {
+  _type: "bridgeStep";
+  _key: string;
+  contextLabel?: string;
+  title: string;
+  insight?: string;
+  actionEyebrow?: string;
+  ctaLabel?: string;
+  controlsConfig?: ControlsConfig;
+};
+
 export type OnboardingStep =
   | WelcomeStep
   | QuizStep
   | ResultsStep
   | ProgramOverviewStep
   | AccountCreationStep
-  | PaywallStep;
+  | PaywallStep
+  | BridgeStep;
 
 export type OnboardingFlow = {
   _id: string;

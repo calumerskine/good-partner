@@ -51,5 +51,8 @@ export const todayPageQuery = /* groq */ `
     errorState { heading, body, cta },
     noProgramState { heading, body, cta },
     noActionState { heading, body, cta },
+    focusLabel,
+    firstRunCta,
+    firstRunCaption,
   }
 `;
