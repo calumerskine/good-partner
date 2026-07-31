@@ -96,6 +96,10 @@ actually shows.)*
 - [ ] Today draws its ticks, with day one lit in the accent.
 - [ ] The CTA copy reads "Begin day 1", not generic onboarding copy.
 - [ ] Complete day one → Today returns to its normal (non-first-run) copy.
+- [ ] Complete day one, then leave the app **open past midnight** and return to Today: the CTA
+      must not still read "Begin day 1", and the caption must be gone. Today is mounted once
+      per launch, so the first-run *animation* latch survives the day rollover on purpose — the
+      copy is gated separately on `completedActions === 0` precisely to catch this.
 - [ ] Repeat the whole pass with **Reduce Motion on** — same end states.
 
 **Accepted, not a bug — do not re-report:**
