@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, View } from 'react-native'
+import { useQueryClient } from '@tanstack/react-query'
 import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { ThemedText } from '@/components/themed-text'
 import { Motion } from '@/constants/motion'
@@ -11,6 +12,7 @@ import { ProgressCtx } from './quiz-progress-context'
 import { flattenSteps, getStepId } from './flatten-steps'
 import { calculateScores } from '@/utils/scoring/calculate-scores'
 import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
+import { userProgressQueryKey } from '@/utils/supabase/api/user-progress'
 import { supabase } from '@/utils/supabase/client'
 import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
@@ -66,6 +68,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
 
   const completingRef = useRef(false)
   const { refreshProfile } = useAuth()
+  const queryClient = useQueryClient()
 
   const handleComplete = useCallback(async () => {
     if (completingRef.current) return
@@ -80,13 +83,20 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
         await saveOnboardingAnswers(userId, answers)
         await completeOnboarding(userId)
         await refreshProfile(userId)
+        // `useReminder()` in AppShell reads user-progress from the first render,
+        // so the cache already holds the pre-enrolment `null` under the client's
+        // 5-minute staleTime. Without this, Today mounts against that null and
+        // shows "no active program" until the app is restarted. Awaited so the
+        // refetch lands before the tabs mount, rather than flashing the empty
+        // state for a frame.
+        await queryClient.invalidateQueries({ queryKey: userProgressQueryKey })
       }
       clearState()
       onComplete()
     } finally {
       completingRef.current = false
     }
-  }, [session, answers, clearState, onComplete, refreshProfile])
+  }, [session, answers, clearState, onComplete, refreshProfile, queryClient])
 
   // "Start" is the first quiz question, not index 1 — the account step itself
   // sits at index 1 in the live flow, so jumping there goes nowhere.

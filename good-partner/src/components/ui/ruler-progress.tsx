@@ -135,7 +135,15 @@ function RulerTick({
         ),
       );
     }
-  }, [revealDay, revealDelay, revealMotion, reduceMotion, grow, flare, onSettled]);
+  }, [
+    revealDay,
+    revealDelay,
+    revealMotion,
+    reduceMotion,
+    grow,
+    flare,
+    onSettled,
+  ]);
 
   const style = useAnimatedStyle(() => ({
     transform: [{ scaleY: grow.value * (1 + flare.value * FLARE_SCALE) }],
@@ -143,9 +151,7 @@ function RulerTick({
   }));
 
   return (
-    <Animated.View
-      style={[{ width, height, transformOrigin: "top" }, style]}
-    />
+    <Animated.View style={[{ width, height, transformOrigin: "top" }, style]} />
   );
 }
 
@@ -162,7 +168,7 @@ export function RulerProgress({
   currentStep,
   totalSteps,
   weekLength = 5,
-  variant = "ruler",
+  variant = "dots",
   accentToken = "accent",
   label,
   meta,
@@ -194,7 +200,10 @@ export function RulerProgress({
       accessibilityValue={{ min: 0, max: totalSteps, now: currentStep }}
     >
       {ticks.length > 0 ? (
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
           {variant === "ruler" ? (
             <>
               <View style={{ height: 1, backgroundColor: c.borderStrong }} />

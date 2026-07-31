@@ -178,7 +178,10 @@ export default function TodayScreen() {
 
   if (!progress) {
     return (
-      <StateView state={c?.noProgramState} fallback={Copy.today.noProgramState} />
+      <StateView
+        state={c?.noProgramState}
+        fallback={Copy.today.noProgramState}
+      />
     );
   }
 
@@ -223,7 +226,7 @@ export default function TodayScreen() {
         <RulerProgress
           currentStep={shownDay}
           totalSteps={progress.totalActions}
-          variant={progressStyle}
+          // variant={progressStyle}
           accentToken={visual.accentToken}
           label={fill(c?.stepCaption ?? Copy.today.stepCaption, {
             day: shownDay,

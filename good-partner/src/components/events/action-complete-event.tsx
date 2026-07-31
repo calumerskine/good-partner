@@ -66,7 +66,7 @@ export function ActionCompleteEvent({
           />
         ) : null
       }
-      numeral={String(payload.day_number)}
+      // numeral={String(payload.day_number)}
       heading={fill(
         state?.heading ?? Copy.celebration.actionComplete.heading,
         vars,
