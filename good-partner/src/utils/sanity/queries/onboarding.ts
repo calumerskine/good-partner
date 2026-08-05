@@ -29,13 +29,12 @@ export const onboardingFlowQuery = /* groq */ `
       // ControlsConfig (all step types)
       controlsConfig { showControls, showBack, backLabel, ctaLabel },
       // AccountCreationStep (no new fields)
-      // PaywallStep
-      useRevenueCatPaywall,
-      offeringId,
+      // PaywallStep — the trial promise. Nothing purchasable: see paywallPage.
+      trialDays,
+      timeline[] { _key, label, title, body },
       features,
-      packages[] { _key, rcPackageId, title, badge, subtitle, features },
       ctaLabel,
-      body,
+      footnote,
       // BridgeStep
       contextLabel,
       insight,

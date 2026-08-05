@@ -1,5 +1,6 @@
 import { FadeIn } from "@/components/animation";
 import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
+import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { Screen } from "@/components/screen";
 import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
@@ -10,6 +11,7 @@ import { RulerProgress } from "@/components/ui/ruler-progress";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Copy } from "@/constants/copy";
 import { BottomTabInset } from "@/theme";
+import { useAccess } from "@/hooks/use-access";
 import { useAction, useActionTitles } from "@/hooks/use-action";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useCompletedActions } from "@/hooks/use-completions";
@@ -20,7 +22,8 @@ import { useUserProgress } from "@/hooks/use-user-progress";
 import { Motion } from "@/constants/motion";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
-import { computeCurrentDayInfo } from "@/utils/program/compute-day";
+import { computeCurrentDayInfo, DAYS_PER_WEEK } from "@/utils/program/compute-day";
+import { isRevenueCatConfigured } from "@/utils/revenuecat";
 import { computeStreak } from "@/utils/program/streak";
 import { isTodaysActionDone } from "@/utils/program/done-today";
 import { programsQueryKey } from "@/utils/sanity/api/programs";
@@ -114,7 +117,25 @@ export default function TodayScreen() {
   const { data: actionTitles } = useActionTitles(loggedIds);
 
   const [showEvents, setShowEvents] = useState(false);
-  const hideEvents = useCallback(() => setShowEvents(false), []);
+  const [showPaywall, setShowPaywall] = useState(false);
+  const access = useAccess();
+  const hidePaywall = useCallback(() => setShowPaywall(false), []);
+
+  // The first week's actions are done — the free week has made its case, so
+  // this is where the real paywall is asked for, once the celebrations are out
+  // of the way. It fires exactly once: `hideEvents` only runs after a
+  // completion, and `completedActions` equals a week's length on one day only.
+  const actionsDone = progress?.completedActions;
+  const hideEvents = useCallback(() => {
+    setShowEvents(false);
+    if (
+      isRevenueCatConfigured &&
+      access.state === "trial" &&
+      actionsDone === DAYS_PER_WEEK
+    ) {
+      setShowPaywall(true);
+    }
+  }, [access.state, actionsDone]);
 
   // Latched, not derived — and this latch is for the *animation* only. The
   // completion mutation optimistically bumps `completedActions`, so an inline
@@ -469,6 +490,20 @@ export default function TodayScreen() {
         >
           <View className="flex-1 bg-canvas dark:bg-canvas-dark">
             <EventQueueConsumer onComplete={hideEvents} />
+          </View>
+        </FadeIn>
+      )}
+
+      {/* The week-one prompt. Same screen as the day-8 gate, but dismissible —
+          the free week is not over yet, so this asks rather than blocks. */}
+      {showPaywall && (
+        <FadeIn
+          slide={false}
+          duration={overlayFadeDuration}
+          className="absolute inset-0"
+        >
+          <View className="flex-1 bg-canvas dark:bg-canvas-dark">
+            <PaywallScreen dismissible onDismiss={hidePaywall} />
           </View>
         </FadeIn>
       )}

@@ -23,6 +23,27 @@ export const profilePageQuery = /* groq */ `
   }
 `;
 
+export const paywallPageQuery = /* groq */ `
+  *[_type == "paywallPage"][0] {
+    title,
+    subtitle,
+    timeline[] { _key, label, title, body },
+    features,
+    useRevenueCatPaywall,
+    offeringId,
+    packages[] { _key, rcPackageId, title, badge, subtitle, features },
+    ctaLabel,
+    noOfferingState { heading, body, cta },
+    footnote,
+    restoreLabel,
+    dismissLabel,
+    termsLabel,
+    termsUrl,
+    privacyLabel,
+    privacyUrl,
+  }
+`;
+
 export const todayPageQuery = /* groq */ `
   *[_type == "todayPage"][0] {
     title,

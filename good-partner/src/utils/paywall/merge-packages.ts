@@ -1,5 +1,5 @@
 import type { PurchasesPackage } from "react-native-purchases";
-import type { PaywallPackage } from "@/utils/sanity/types/onboarding";
+import type { PaywallPackage } from "@/utils/sanity/types/paywall";
 
 /** One purchasable row: CMS words, RevenueCat money, RevenueCat package. */
 export type PaywallRow = {

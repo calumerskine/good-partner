@@ -1,10 +1,13 @@
 /**
  * Local fallbacks for CMS-driven copy. Every string here has a matching field
- * on the `config`, `todayPage` or `profilePage` singleton in Sanity — this is
- * what renders when the field is empty or the fetch failed.
+ * on the `config`, `todayPage`, `profilePage` or `paywallPage` singleton in
+ * Sanity (or, for `trial`, on the flow's paywall step) — this is what renders
+ * when the field is empty or the fetch failed.
  *
  * `Copy.chrome.loading` is deliberately not CMS-driven: it renders while the
- * CMS fetch is still in flight.
+ * CMS fetch is still in flight. `Copy.paywall.loadingPlans` and the two
+ * purchase error strings are the same case — the store, not the CMS, decides
+ * when they appear.
  */
 export const Copy = {
   chrome: {
@@ -23,6 +26,49 @@ export const Copy = {
     /** The one string here with no Sanity field — the insight aside's eyebrow.
      *  Task 3 authored no field for it; add one before making it editable. */
     insightLabel: "Why this one",
+  },
+  /** The onboarding step. Promises the free week; sells nothing. */
+  trial: {
+    title: "Your first week is on us",
+    subtitle: "Start your {days}-day free trial. Cancel anytime.",
+    ctaLabel: "Start my free week",
+    footnote: "No card today. Nothing happens if you do nothing.",
+    timeline: [
+      {
+        label: "Today",
+        title: "Everything opens",
+        body: "All six dimensions and a daily action, free.",
+      },
+      {
+        label: "Day 5",
+        title: "Week one lands",
+        body: "Five actions kept. You'll see what a week of this does.",
+      },
+      {
+        label: "Day {days}",
+        title: "Your call",
+        body: "Subscribe to keep going, or stop there. We won't charge you without asking.",
+      },
+    ],
+  },
+  /** The real paywall — the week-one prompt and the hard gate share this copy. */
+  paywall: {
+    title: "Invest in your relationship",
+    subtitle: "Your free week is done. Keep the daily loop going.",
+    ctaLabel: "Continue",
+    footnote: "Billed through the App Store. Cancel anytime in Settings.",
+    restoreLabel: "Restore purchase",
+    dismissLabel: "Not now",
+    termsLabel: "Terms of Service",
+    privacyLabel: "Privacy Policy",
+    loadingPlans: "Loading plans…",
+    purchaseError: "Purchase failed. Please try again.",
+    restoreError: "No previous purchase found.",
+    noOfferingState: {
+      heading: "Plans aren't available right now.",
+      body: "Check your connection and try again — you can keep going in the meantime.",
+      cta: "Continue",
+    },
   },
   today: {
     title: "Today",

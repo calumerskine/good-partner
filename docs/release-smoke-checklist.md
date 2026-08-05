@@ -40,8 +40,9 @@ Every item is confirmed by observation, not assumed.
       problem `check:content` would have caught).
 - [ ] The program offered matches the weakest dimension shown on the graph.
 - [ ] Program overview → free week CTA → account creation.
-- [ ] Paywall → **close it**. If there is no way to dismiss, stop: the RevenueCat dashboard
-      paywall has its close button disabled and every user is trapped here.
+- [ ] Trial step: it **asks for nothing**. A price, a plan list or a purchase sheet here means
+      the onboarding step is still rendering the old paywall. It shows the timeline (Today →
+      billing day) and a single CTA that just advances.
 - [ ] Tabs appear immediately after onboarding, without a manual refresh or relaunch.
 
 ## 2. Auth
@@ -166,14 +167,27 @@ confirm 13 or 14. **Remove it before committing:** the repo is at zero lint warn
 
 ## 8. Paywall — sandbox
 
+The gate is account age, so the only way to reach it on a device is to move the account's
+clock: update `profiles.created_at` (and the matching `auth.users.created_at` — the app reads
+the session's) to 8 days ago, then relaunch.
+
+- [ ] Days 1–7, no subscription: every tab works, no paywall on launch.
+- [ ] Complete the first week's five actions → the celebrations play, then the paywall appears
+      **once**, dismissible. Dismiss it → back on Today, and completing day 6 does not show it
+      again.
+- [ ] Age the account past 7 days → relaunch → the paywall stands in front of every tab and
+      has no dismiss.
+- [ ] Purchase from that hard gate → the tabs appear without a relaunch.
+- [ ] Kill the network, then relaunch aged past 7 days: the offering cannot load, so the screen
+      must offer a way through rather than trapping a user behind an empty plan list.
 - [ ] Paywall lists the offering's packages with prices.
 - [ ] Sandbox purchase completes → the Pro pill appears on Profile.
 - [ ] `profiles.subscription_status` is written (check the row; the client mirror is the only
       writer until a RevenueCat webhook exists, so a silent failure here is invisible in the UI).
 - [ ] Restore purchases on a second install recovers Pro.
 - [ ] Manage subscription → Customer Center opens.
-- [ ] With no RevenueCat key configured, the paywall degrades to a skippable screen rather than
-      blocking onboarding.
+- [ ] With no RevenueCat key configured, the gate never engages at all — an account aged past
+      7 days still gets the tabs. There is nothing to sell, so there is nothing to block for.
 
 ---
 

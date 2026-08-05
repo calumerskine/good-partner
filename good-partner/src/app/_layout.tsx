@@ -9,10 +9,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AnimatedSplashOverlay } from '@/components/animated-icon'
 import AppTabs from '@/components/app-tabs'
 import { UiCapture } from '@/components/dev/ui-capture'
+import { PaywallScreen } from '@/components/paywall/paywall-screen'
 import { SanitySyncProvider } from '@/components/sanity-sync-provider'
 import { ThemedText } from '@/components/themed-text'
 import { Wizard } from '@/components/onboarding/wizard'
 import { AuthProvider } from '@/contexts/auth-context'
+import { useAccess } from '@/hooks/use-access'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useAuth } from '@/hooks/use-auth'
 import { useReminder } from '@/hooks/use-reminder'
@@ -52,6 +54,11 @@ function AppShell() {
   const { data: config, isLoading: configLoading, isError: configError } = useAppConfig()
   const [onboardingDone, setOnboardingDone] = useState(false)
   const [uiCapture, setUiCapture] = useState(false)
+  const access = useAccess()
+  // Set only from inside the paywall, and only when the store has nothing to
+  // sell — see `PaywallScreen`'s `nothingToSell`. Session-scoped on purpose: it
+  // is a way past a broken offering, not a way past paying.
+  const [bypassedPaywall, setBypassedPaywall] = useState(false)
 
   // Re-arms the rolling reminder window on every app open, and again whenever
   // the progress query changes (which the Today completion mutation does).
@@ -76,10 +83,18 @@ function AppShell() {
   const onboardingComplete =
     (session && profile?.onboarding_completed_at) || onboardingDone
 
+  // Days 1–7 are free for everyone; after that the entitlement is the only key.
+  // The gate sits here rather than on Today so it covers every tab at once.
+  const locked = access.state === 'locked' && !bypassedPaywall
+
   return (
     <View className="flex-1">
       {onboardingComplete ? (
-        <AppTabs />
+        locked ? (
+          <PaywallScreen onDismiss={() => setBypassedPaywall(true)} />
+        ) : (
+          <AppTabs />
+        )
       ) : (
         <Wizard
           dimensions={config.dimensions}

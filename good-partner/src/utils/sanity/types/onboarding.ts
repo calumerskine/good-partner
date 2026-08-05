@@ -1,3 +1,5 @@
+import type { PaywallTimelineEntry } from "@/utils/sanity/types/paywall";
+
 export type OnboardingQuestionInputType =
   | "select_one"
   | "select_many"
@@ -89,29 +91,22 @@ export type AccountCreationStep = {
   controlsConfig?: ControlsConfig;
 };
 
-/** Presentation only — the price never comes from here. */
-export type PaywallPackage = {
-  _key?: string;
-  /** Matched against `PurchasesPackage.identifier`, e.g. `$rc_annual`. */
-  rcPackageId: string;
-  title?: string;
-  badge?: string;
-  subtitle?: string;
-  features?: string[];
-};
-
+/**
+ * The trial promise, not the sale. Nothing is purchasable here — the first week
+ * is free for everyone, and the purchase screen is `PaywallPage`, shown once
+ * that week's actions are done.
+ */
 export type PaywallStep = {
   _type: "paywallStep";
   _key: string;
-  /** Present the RevenueCat dashboard paywall; the fields below are the fallback. */
-  useRevenueCatPaywall?: boolean;
-  /** Specific RevenueCat offering; unset means the current one. */
-  offeringId?: string;
   title: string;
   subtitle?: string;
-  features: string[];
-  packages?: PaywallPackage[];
-  ctaLabel: string;
+  /** Copy only. The rule is `TRIAL_DAYS` in `@/utils/paywall/access`. */
+  trialDays?: number;
+  timeline?: PaywallTimelineEntry[];
+  features?: string[];
+  ctaLabel?: string;
+  footnote?: string;
   controlsConfig?: ControlsConfig;
 };
 
