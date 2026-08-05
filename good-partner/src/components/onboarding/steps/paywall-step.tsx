@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import type { CustomerInfo, PurchasesPackage } from 'react-native-purchases'
 import RevenueCatUI from 'react-native-purchases-ui'
@@ -15,9 +15,14 @@ import {
   useRestorePurchases,
 } from '@/hooks/use-subscription'
 import { cn } from '@/utils/cn'
+import { mergePaywallPackages, type PaywallRow } from '@/utils/paywall/merge-packages'
 import { isRevenueCatConfigured } from '@/utils/revenuecat'
 import { syncSubscription } from '@/utils/supabase/api/subscription'
 import type { StepScreenProps } from '../step-types'
+
+/** Used when the CMS has not authored the step-level copy. */
+const BASELINE_TITLE = 'Go further'
+const BASELINE_CTA = 'Subscribe'
 
 export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
   const [visible, setVisible] = useState(true)
@@ -25,15 +30,22 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
   const [error, setError] = useState<string | null>(null)
 
   const offeringId = step._type === 'paywallStep' ? step.offeringId : undefined
+  const cmsPackages = step._type === 'paywallStep' ? step.packages : undefined
   const { data: offering, isLoading } = useOffering(offeringId)
-  const packages: PurchasesPackage[] = offering?.availablePackages ?? []
   const purchase = usePurchase()
   const restore = useRestorePurchases()
   const queryClient = useQueryClient()
 
-  // Defaults to the first package until the user picks one.
+  // What is for sale comes from RevenueCat; how it reads comes from Sanity.
+  // With no CMS entries this is still the full offering under its store titles.
+  const rows: PaywallRow[] = useMemo(
+    () => mergePaywallPackages(offering?.availablePackages ?? [], cmsPackages),
+    [offering, cmsPackages],
+  )
+
+  // Defaults to the first row — CMS order, so the recommended plan — until the user picks.
   const selected: PurchasesPackage | undefined =
-    packages.find((p: PurchasesPackage) => p.identifier === selectedId) ?? packages[0]
+    rows.find((r) => r.pkg.identifier === selectedId)?.pkg ?? rows[0]?.pkg
 
   const advance = useCallback(() => {
     setVisible(false)
@@ -111,12 +123,12 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
       onBack={handleBack}
       isFirst={isFirst}
       isLast={isLast}
-      nextLabel={s.ctaLabel}
+      nextLabel={s.ctaLabel ?? BASELINE_CTA}
       nextLoading={purchase.isPending || restore.isPending}
       controlsConfig={s.controlsConfig}
     >
       <FadeIn visible={visible}>
-        <ThemedText type="displaySerif">{s.title}</ThemedText>
+        <ThemedText type="displaySerif">{s.title ?? BASELINE_TITLE}</ThemedText>
       </FadeIn>
       {s.subtitle ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
@@ -146,23 +158,56 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
               Loading plans…
             </ThemedText>
           ) : (
-            packages.map((pkg: PurchasesPackage) => (
+            rows.map((row) => (
               <Pressable
-                key={pkg.identifier}
-                onPress={() => setSelectedId(pkg.identifier)}
+                key={row.pkg.identifier}
+                onPress={() => setSelectedId(row.pkg.identifier)}
                 accessibilityRole="radio"
-                accessibilityState={{ selected: pkg.identifier === selected?.identifier }}
+                accessibilityState={{ selected: row.pkg.identifier === selected?.identifier }}
+                accessibilityLabel={`${row.title}, ${row.priceString}`}
                 className={cn(
                   // Same selection language as the quiz options: the border
                   // goes to ink, nothing else changes.
-                  'flex-row items-center justify-between gap-3 rounded-sm border px-4 py-4 active:opacity-70',
-                  pkg.identifier === selected?.identifier
+                  'gap-2 rounded-sm border px-4 py-4 active:opacity-70',
+                  row.pkg.identifier === selected?.identifier
                     ? 'border-content dark:border-content-dark bg-canvas-subtle dark:bg-canvas-subtle-dark'
                     : 'border-border dark:border-border-dark',
                 )}
               >
-                <ThemedText type="labelSans">{pkg.product.title}</ThemedText>
-                <ThemedText type="ledgerNumber">{pkg.product.priceString}</ThemedText>
+                <View className="flex-row items-start justify-between gap-3">
+                  <View className="flex-1 gap-1">
+                    <ThemedText type="labelSans">{row.title}</ThemedText>
+                    {row.subtitle ? (
+                      <ThemedText
+                        type="captionSans"
+                        className="text-content-muted dark:text-content-muted-dark"
+                      >
+                        {row.subtitle}
+                      </ThemedText>
+                    ) : null}
+                  </View>
+                  <View className="items-end gap-1">
+                    {row.badge ? (
+                      <ThemedText
+                        type="statusBadge"
+                        className="text-accent dark:text-accent-dark"
+                      >
+                        {row.badge}
+                      </ThemedText>
+                    ) : null}
+                    {/* The one string that never comes from the CMS. */}
+                    <ThemedText type="ledgerNumber">{row.priceString}</ThemedText>
+                  </View>
+                </View>
+                {row.features.map((feature, index) => (
+                  <ThemedText
+                    key={index}
+                    type="captionSans"
+                    className="text-content-muted dark:text-content-muted-dark"
+                  >
+                    {feature}
+                  </ThemedText>
+                ))}
               </Pressable>
             ))
           )}
@@ -175,7 +220,7 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
       </FadeIn>
       <FadeIn visible={visible} delay={Motion.stagger.base * 4}>
         <View className="gap-3">
-          {packages.length > 0 ? <Link onPress={handleRestore}>Restore purchase</Link> : null}
+          {rows.length > 0 ? <Link onPress={handleRestore}>Restore purchase</Link> : null}
           <Link onPress={advance}>Skip for now</Link>
         </View>
       </FadeIn>

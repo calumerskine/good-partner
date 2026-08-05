@@ -30,6 +30,17 @@ export const paywallStep = defineType({
       type: 'array',
       of: [{type: 'string'}],
     }),
+    defineField({
+      name: 'packages',
+      title: 'Packages',
+      description:
+        'Copy for each purchasable package, matched to RevenueCat by identifier and ordered as ' +
+        'listed here. A package RevenueCat is not offering is not shown; one with no entry here ' +
+        'falls back to the store product title.',
+      type: 'array',
+      of: [{type: 'paywallPackage'}],
+      hidden: ({parent}) => !!parent?.useRevenueCatPaywall,
+    }),
     defineField({name: 'ctaLabel', title: 'CTA Label', type: 'string'}),
     defineField({
       name: 'controlsConfig',

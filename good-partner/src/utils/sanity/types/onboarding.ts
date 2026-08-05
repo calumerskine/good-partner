@@ -89,6 +89,17 @@ export type AccountCreationStep = {
   controlsConfig?: ControlsConfig;
 };
 
+/** Presentation only — the price never comes from here. */
+export type PaywallPackage = {
+  _key?: string;
+  /** Matched against `PurchasesPackage.identifier`, e.g. `$rc_annual`. */
+  rcPackageId: string;
+  title?: string;
+  badge?: string;
+  subtitle?: string;
+  features?: string[];
+};
+
 export type PaywallStep = {
   _type: "paywallStep";
   _key: string;
@@ -99,6 +110,7 @@ export type PaywallStep = {
   title: string;
   subtitle?: string;
   features: string[];
+  packages?: PaywallPackage[];
   ctaLabel: string;
   controlsConfig?: ControlsConfig;
 };

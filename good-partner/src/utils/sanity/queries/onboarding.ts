@@ -33,6 +33,7 @@ export const onboardingFlowQuery = /* groq */ `
       useRevenueCatPaywall,
       offeringId,
       features,
+      packages[] { _key, rcPackageId, title, badge, subtitle, features },
       ctaLabel,
       body,
       // BridgeStep
