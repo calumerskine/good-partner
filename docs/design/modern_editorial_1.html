@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Good Partner - Hero Screen Preview</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-[#F9F7F2] font-sans text-[#1C1917] antialiased min-h-screen flex justify-center p-4">
+
+  <!-- Mobile Viewport Container -->
+  <div class="w-full max-w-md min-h-screen flex flex-col justify-between py-6 space-y-6">
+    
+    <!-- Top Bar & Streak Ruler -->
+    <div class="space-y-6">
+      <!-- 1. Header Bar -->
+      <header class="flex items-center justify-between px-1">
+        <span class="text-[14px] text-[#57534E] font-sans">Good morning, Alex</span>
+        <div class="flex items-center space-x-2 font-mono text-[12px] text-[#1C1917] tracking-wider uppercase">
+          <span class="w-2 h-2 rounded-full bg-[#C85A32]"></span>
+          <span>12 DAY STREAK</span>
+        </div>
+      </header>
+
+      <!-- 2. Streak Ruler Widget -->
+      <div class="bg-[#FFFFFF] border border-[#E7E2D9] rounded-lg p-4">
+        <div class="flex justify-between items-end h-8 px-1">
+          <!-- Days 1 to 6 (Terracotta 2px) -->
+          <div class="w-[2px] h-4 bg-[#C85A32]"></div>
+          <div class="w-[2px] h-4 bg-[#C85A32]"></div>
+          <div class="w-[2px] h-4 bg-[#C85A32]"></div>
+          <div class="w-[2px] h-4 bg-[#C85A32]"></div>
+          <div class="w-[2px] h-4 bg-[#C85A32]"></div>
+          <div class="w-[2px] h-4 bg-[#C85A32]"></div>
+          <!-- Day 7 (Milestone - Taller) -->
+          <div class="w-[2px] h-7 bg-[#C85A32]"></div>
+          <!-- Days 8 to 12 (Terracotta 2px) -->
+          <div class="w-[2px] h-4 bg-[#C85A32]"></div>
+          <div class="w-[2px] h-4 bg-[#C85A32]"></div>
+          <div class="w-[2px] h-4 bg-[#C85A32]"></div>
+          <div class="w-[2px] h-4 bg-[#C85A32]"></div>
+          <div class="w-[2px] h-4 bg-[#C85A32]"></div>
+          <!-- Day 13 (Future - Faint Outline) -->
+          <div class="w-[2px] h-4 border-l border-[#E7E2D9]"></div>
+          <!-- Day 14 (Future Milestone - Taller Faint Outline) -->
+          <div class="w-[2px] h-7 border-l border-[#E7E2D9]"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Core Daily Action Card -->
+    <main class="bg-[#FFFFFF] border border-[#E7E2D9] rounded-lg p-6 flex-1 flex flex-col justify-between space-y-6">
+      <div class="space-y-4">
+        <!-- Meta Header Row -->
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[12px] uppercase tracking-wider text-[#C85A32] font-medium">PRESENCE</span>
+          <span class="font-mono text-[12px] text-[#2D4A3E] bg-[#EBF2EE] px-2.5 py-0.5 rounded-full font-medium">10 MINS</span>
+        </div>
+
+        <!-- Action Title -->
+        <h1 class="font-serif text-[22px] font-semibold text-[#1C1917] leading-snug">
+          Leave your phone in the hall when you get home today.
+        </h1>
+
+        <!-- Rationale Body -->
+        <p class="font-sans text-[14px] text-[#57534E] leading-relaxed">
+          Creates 15 minutes of uninterrupted transition time to greet your partner without digital distractions.
+        </p>
+      </div>
+
+      <!-- Primary Action Button -->
+      <button class="w-full h-[48px] bg-[#C85A32] hover:bg-[#B34E29] text-[#F9F7F2] font-medium rounded-lg transition-colors duration-150 flex items-center justify-center text-[14px]">
+        Mark as Completed
+      </button>
+    </main>
+
+    <!-- 4. Bottom Navigation / Secondary Teaser -->
+    <footer class="bg-[#FFFFFF] border border-[#E7E2D9] rounded-lg p-4 space-y-2">
+      <div class="flex items-center justify-between text-[12px]">
+        <span class="font-sans text-[#57534E]">
+          <strong class="font-mono text-[#1C1917] uppercase tracking-wider">CURRENT PROGRAM:</strong> Rebuilding Presence
+        </span>
+        <span class="font-mono text-[#2D4A3E] text-[11px]">(Week 2 of 4)</span>
+      </div>
+      <!-- Progress Bar -->
+      <div class="w-full bg-[#EBF2EE] h-1.5 rounded-full overflow-hidden">
+        <div class="bg-[#2D4A3E] h-full w-1/2 rounded-full"></div>
+      </div>
+    </footer>
+
+  </div>
+
+</body>
+</html>

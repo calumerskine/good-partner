@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Good Partner — Concept 2 · The Tally</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#F9F7F2; --subtle:#F2EEE7; --card:#FFFFFF;
+  --ink:#1C1917; --slate:#57534E; --mute:#8C857B; --inverse:#F9F7F2;
+  --hair:#E7E2D9; --line:#D6CEC1;
+  /* #C85A32 is only 3.87:1 on parchment — fine for marks and rules (3:1), fails AA for text.
+     So: --terra fills, --terra-text carries or sits as text, --terra-on-ink lifts for the plate. */
+  --terra:#C85A32; --terra-text:#B34E29; --terra-hover:#9C4323;
+  --terra-on-ink:#E07A4E; --terra-light:#FDF6F0;
+  --cypress:#2D4A3E; --cypress-light:#EBF2EE;
+  --d-presence:#C85A32; --d-expression:#D97706; --d-initiative:#2D4A3E;
+  --d-resilience:#4B5563; --d-curiosity:#7C3AED; --d-reliability:#1E40AF;
+
+  /* on the inverted plate */
+  --on-ink:#F4F1EA; --on-ink-mute:rgba(244,241,234,.60); --on-ink-hair:rgba(244,241,234,.16);
+
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s6:24px; --s8:32px; --s12:48px;
+  --r-sm:4px; --r-md:8px; --r-full:9999px;
+  --fast:150ms cubic-bezier(.16,1,.3,1);
+
+  --serif:'Fraunces',Georgia,serif;
+  --sans:'Geist','Inter',system-ui,sans-serif;
+  --mono:'Geist Mono','JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#EDE9E1;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;padding:var(--s12) var(--s6)}
+
+/* ── deck chrome ───────────────────────────────── */
+.doc{max-width:1360px;margin:0 auto}
+.doc-head{max-width:660px;margin-bottom:var(--s12)}
+.doc-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--terra)}
+.doc-title{font-family:var(--serif);font-size:40px;font-weight:600;line-height:1;letter-spacing:-.015em;margin-top:var(--s3)}
+.doc-sub{font-size:15px;line-height:1.62;color:var(--slate);margin-top:var(--s4)}
+.doc-sub + .doc-sub{margin-top:var(--s3)}
+.rack{display:flex;flex-wrap:wrap;gap:var(--s12) var(--s8);align-items:flex-start}
+.slot{width:390px;flex:0 0 auto}
+.slot-label{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--slate);margin-bottom:var(--s3);display:flex;justify-content:space-between}
+.slot-label b{font-weight:500;color:var(--ink)}
+
+/* ── frame ─────────────────────────────────────── */
+.frame{width:390px;background:var(--canvas);border:1px solid var(--line);overflow:hidden;position:relative;display:flex;flex-direction:column;height:844px}
+.frame-tall{height:1268px}
+.frame-xl{height:1046px}
+.status{display:flex;justify-content:space-between;align-items:center;padding:14px var(--s6) 12px;flex:0 0 auto}
+.status-dark{background:var(--ink);color:var(--on-ink)}
+.status-time{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.status-glyphs{display:flex;align-items:flex-end;gap:5px;height:11px}
+.bar{width:3px;background:currentColor;border-radius:1px}
+.batt{width:22px;height:11px;border:1px solid currentColor;border-radius:3px;padding:1.5px;margin-left:3px}
+.batt i{display:block;height:100%;width:72%;background:currentColor;border-radius:1px}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.home{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);width:134px;height:5px;border-radius:var(--r-full);background:rgba(28,25,23,.25);z-index:2}
+.home-light{background:rgba(244,241,234,.38)}
+
+/* ══ BANDS — every region bleeds edge to edge ════ */
+.band{padding:var(--s6);border-bottom:1px solid var(--hair)}
+.band-tight{padding-top:var(--s4);padding-bottom:var(--s4)}
+.band-subtle{background:var(--subtle)}
+.band-ink{background:var(--ink);color:var(--on-ink);border-bottom-color:transparent}
+.band-ink .eyebrow{color:var(--on-ink-mute)}
+.band-fill{flex:1;min-height:0;display:flex;flex-direction:column}
+.seam{height:1px;background:var(--hair);border:0}
+
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.eyebrow-terra{color:var(--terra-text)}
+.band-ink .eyebrow-terra,.band-terra .eyebrow-terra{color:var(--terra-on-ink)}
+.strip{display:flex;justify-content:space-between;align-items:center;gap:var(--s4)}
+.body{font-size:14px;line-height:1.62;color:var(--slate)}
+.band-ink .body{color:var(--on-ink-mute)}
+
+/* ══ THE TALLY — progress as a run of marks, set like type ══ */
+.tally{display:inline-flex;align-items:center;gap:.70em;font-size:12px;line-height:1}
+.tally-lg{font-size:15px}
+.tally .grp{display:inline-flex;gap:.26em}
+.tally i{width:.66em;height:.66em;border-radius:1px;display:block;background:transparent;border:1px solid var(--line)}
+.tally i.kept{background:var(--terra);border-color:var(--terra)}
+.tally i.now,.tally i.flare{background:var(--terra);border-color:var(--terra);box-shadow:0 0 0 2.5px rgba(200,90,50,.26)}
+.band-ink .tally i{border-color:var(--on-ink-hair)}
+.band-ink .tally i.kept,.band-ink .tally i.now{border-color:var(--terra)}
+
+/* ══ THE PLATE — cropped numeral bleeding off the edge ══ */
+.plate{position:relative;overflow:hidden;margin:0 calc(-1 * var(--s6));padding:0 var(--s6)}
+.plate-num{font-family:var(--serif);font-weight:600;font-size:132px;line-height:.78;letter-spacing:-.045em;margin-left:-42px;display:block}
+.plate-title{font-family:var(--serif);font-weight:600;font-size:27px;line-height:1.14;letter-spacing:-.012em}
+
+/* ══ full-bleed action bar (the only button shape) ══ */
+.bleed-cta{
+  display:flex;align-items:center;justify-content:space-between;gap:var(--s4);
+  width:100%;border:0;border-radius:0;background:var(--terra-text);color:var(--inverse);
+  font-family:var(--mono);font-size:13px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;
+  padding:var(--s6);cursor:pointer;text-align:left;transition:background var(--fast);
+}
+.bleed-cta:hover{background:var(--terra-hover)}
+.bleed-cta span:last-child{font-size:15px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+
+/* ══ segmented control — edge to edge, no radius ══ */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--on-ink-hair)}
+.seg button{
+  border:0;border-left:1px solid var(--on-ink-hair);background:transparent;color:var(--on-ink-mute);
+  font-family:var(--sans);font-size:14px;font-weight:500;padding:18px var(--s2);cursor:pointer;
+  transition:background var(--fast),color var(--fast);
+}
+.seg button:first-child{border-left:0}
+.seg button:hover{color:var(--on-ink)}
+.seg button[aria-pressed="true"]{background:var(--on-ink);color:var(--ink);font-weight:600}
+
+/* ══ ledger rows ═══════════════════════════════ */
+.led{display:grid;grid-template-columns:30px 1fr auto;gap:var(--s3);align-items:baseline;padding:10px 0;border-top:1px solid var(--hair)}
+.led-n{font-family:var(--mono);font-size:11px;color:var(--mute)}
+.led-t{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.led-b{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--cypress)}
+
+/* ══ RESULTS — the ranking is the reading ══════ */
+.rank{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:var(--s3);
+  padding:14px var(--s6);border-bottom:1px solid var(--hair);border-left:3px solid transparent}
+.rank-ink{background:var(--ink);color:var(--on-ink);border-bottom-color:rgba(244,241,234,.10)}
+.rank-n{font-family:var(--mono);font-size:11px;color:var(--mute)}
+.rank-ink .rank-n{color:var(--on-ink-mute)}
+.rank-name{font-family:var(--serif);font-weight:600;font-size:21px;letter-spacing:-.01em}
+.rank-tag{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--terra-on-ink);display:block;margin-top:3px}
+.rank-v{font-family:var(--mono);font-size:24px;letter-spacing:-.02em}
+.rank-v em{font-style:normal;font-size:11px;color:var(--mute);letter-spacing:.08em}
+.rank-ink .rank-v em{color:var(--on-ink-mute)}
+
+.alt{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);padding:var(--s6);border-bottom:1px solid var(--hair)}
+/* ══ QUIZ — options are bands; choosing one inverts it ══ */
+.opt{display:grid;grid-template-columns:18px 1fr;gap:var(--s4);align-items:center;width:100%;
+  text-align:left;background:transparent;border:0;border-bottom:1px solid var(--hair);
+  padding:17px var(--s6);font-family:var(--sans);font-size:15px;color:var(--ink);
+  cursor:pointer;transition:background var(--fast)}
+.opt:hover{background:var(--subtle)}
+.opt-on,.opt-on:hover{background:var(--ink);color:var(--on-ink)}
+.mark{width:12px;height:12px;border-radius:1px;border:1px solid var(--line);display:block}
+.opt-on .mark{background:var(--terra);border-color:var(--terra)}
+
+/* ══ PROGRAM OVERVIEW — a week, and the five marks it asks for ══ */
+.week{display:grid;grid-template-columns:34px 1fr auto;gap:var(--s2) var(--s3);align-items:center;
+  padding:var(--s4) var(--s6);border-bottom:1px solid var(--hair)}
+.week-theme{font-family:var(--serif);font-weight:600;font-size:19px;letter-spacing:-.01em}
+.week-out{grid-column:2 / -1;font-size:13px;line-height:1.5;color:var(--slate)}
+
+/* ══ PROFILE ══ */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--hair)}
+.stat{padding:var(--s4) var(--s4);border-left:1px solid var(--hair)}
+.stat:first-child{padding-left:var(--s6);border-left:0}
+.stat b{display:block;font-family:var(--mono);font-size:25px;font-weight:400;letter-spacing:-.03em;margin-bottom:4px}
+.pro{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--cypress);border:1px solid var(--cypress);padding:3px 8px;border-radius:2px}
+.switch{width:46px;height:26px;flex:0 0 46px;border:1px solid var(--line);border-radius:2px;
+  background:transparent;padding:2px;cursor:pointer;display:flex}
+.switch i{width:20px;height:20px;border-radius:1px;background:var(--line);display:block;
+  transition:transform var(--fast),background var(--fast)}
+.switch[aria-checked="true"]{background:var(--ink);border-color:var(--ink)}
+.switch[aria-checked="true"] i{background:var(--on-ink);transform:translateX(20px)}
+/* light variant of the segmented control — must follow .seg to win on equal specificity */
+.seg-light{border-top:1px solid var(--hair)}
+.seg-light button{border-left-color:var(--hair);color:var(--slate);font-family:var(--mono);
+  font-size:13px;letter-spacing:.06em;padding:14px var(--s2)}
+.seg-light button:hover{color:var(--ink)}
+.seg-light button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+
+/* ══ the one terracotta screen — earned by firing once per program ══ */
+.band-terra{background:var(--terra-text);color:var(--inverse)}
+.band-terra .eyebrow{color:rgba(249,247,242,.74)}
+.band-terra .body{color:rgba(249,247,242,.88)}
+.band-terra .tally i{border-color:rgba(249,247,242,.36)}
+.band-terra .tally i.kept{background:var(--inverse);border-color:var(--inverse)}
+.bleed-cta-ink{background:var(--ink)}
+.bleed-cta-ink:hover{background:#000}
+
+.group{font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--ink);padding-bottom:var(--s3);margin-bottom:var(--s6);
+  border-bottom:1px solid var(--line)}
+.group:not(:first-of-type){margin-top:var(--s12)}
+
+.alt .eyebrow{display:block}
+.alt-name{font-family:var(--serif);font-weight:600;font-size:19px;margin-top:var(--s1);display:block}
+/* direct child only — a descendant selector here also matched .alt-name and killed its serif */
+.alt > span:last-child{font-family:var(--mono);font-size:15px;color:var(--slate)}
+
+@keyframes strike{0%{transform:scale(.25)}60%{transform:scale(1.35)}100%{transform:scale(1);opacity:1}}.tally-fresh i.now{animation:strike 520ms cubic-bezier(.16,1,.3,1)}
+
+.mt1{margin-top:var(--s1)} .mt2{margin-top:var(--s2)} .mt3{margin-top:var(--s3)}
+.mt4{margin-top:var(--s4)} .mt6{margin-top:var(--s6)} .mt8{margin-top:var(--s8)}
+.push{margin-top:auto}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:0ms!important;animation-delay:0ms!important;transition-duration:0ms!important}
+}
+@media (max-width:900px){
+  body{padding:var(--s8) var(--s4)}
+  .doc-title{font-size:32px}
+  .slot{width:100%;max-width:390px;margin:0 auto}
+  .frame{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="doc">
+
+  <header class="doc-head">
+    <p class="doc-kicker">Good Partner · Modern Editorial · Concept 2</p>
+    <h1 class="doc-title">The tally</h1>
+    <p class="doc-sub">Concept 1 drew progress as an instrument in the margin. This one puts it in
+      the type stream: twenty marks, grouped in fives the way anyone counts by hand, sitting on the
+      baseline like a word. It’s the same fact, told in the notebook’s own handwriting rather than
+      a widget’s.</p>
+    <p class="doc-sub">Everything else follows from that. Screens are <b>full-bleed horizontal
+      bands</b> seamed by hairlines instead of one ruled column, one band per screen inverts to
+      espresso to carry the weight, the day numeral is cropped by the page edge, and the only
+      button in the system is a bar that spans the screen. On Results there is no axis at all —
+      the app only ever uses the <i>order</i> of the six scores, so the ranking is the chart.</p>
+  </header>
+
+  <h2 class="group">The daily loop</h2>
+  <div class="rack">
+
+    <!-- ═══════════════ 1 · TODAY ═══════════════ -->
+    <section class="slot">
+      <p class="slot-label"><b>Today</b><span>Day 8 · action available</span></p>
+      <div class="frame">
+        <div class="status">
+          <span class="status-time">9:41</span>
+          <span class="status-glyphs">
+            <span class="bar" style="height:5px"></span><span class="bar" style="height:7px"></span>
+            <span class="bar" style="height:9px"></span><span class="bar" style="height:11px"></span>
+            <span class="batt"><i></i></span>
+          </span>
+        </div>
+
+        <div class="screen">
+          <!-- meta strip -->
+          <div class="band band-subtle band-tight strip">
+            <span class="eyebrow">Showing up fully</span>
+            <span class="eyebrow">Week 2 / 4</span>
+          </div>
+
+          <!-- the plate -->
+          <div class="band band-ink">
+            <div class="strip">
+              <span class="eyebrow eyebrow-terra">Presence</span>
+              <span class="eyebrow">10 min</span>
+            </div>
+            <div class="plate mt2">
+              <span class="plate-num">08</span>
+            </div>
+            <h1 class="plate-title mt4">Leave your phone in the hall when you come home.</h1>
+            <div class="mt6">
+              <span class="tally" data-tally data-total="20" data-kept="7" data-now="8"></span>
+              <p class="eyebrow mt3">7 kept · 13 to make</p>
+            </div>
+          </div>
+
+          <!-- instruction -->
+          <div class="band">
+            <p class="body">Walk in, put it down, and greet them before you do anything else.
+              Pick it back up whenever you like.</p>
+            <p class="eyebrow mt6">Why this matters</p>
+            <p class="body mt2">The first two minutes home set the tone for the evening. A phone
+              still in your hand says the evening is already spoken for.</p>
+          </div>
+
+          <button class="bleed-cta">
+            <span>Mark as done</span><span>→</span>
+          </button>
+
+          <!-- ledger -->
+          <div class="band" style="border-bottom:0">
+            <p class="eyebrow" style="margin-bottom:var(--s2)">Kept</p>
+            <div class="led"><span class="led-n">07</span>
+              <span class="led-t">Ask one question you can’t predict</span>
+              <span class="led-b">Insightful</span></div>
+            <div class="led"><span class="led-n">06</span>
+              <span class="led-t">Six-second kiss</span>
+              <span class="led-b">Easy</span></div>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div>
+    </section>
+
+    <!-- ═════════ 2 · CELEBRATION (action) ═══════ -->
+    <section class="slot">
+      <p class="slot-label"><b>Celebration</b><span>action_complete</span></p>
+      <div class="frame" style="background:var(--ink)">
+        <div class="status status-dark">
+          <span class="status-time">9:41</span>
+          <span class="status-glyphs">
+            <span class="bar" style="height:5px"></span><span class="bar" style="height:7px"></span>
+            <span class="bar" style="height:9px"></span><span class="bar" style="height:11px"></span>
+            <span class="batt"><i></i></span>
+          </span>
+        </div>
+
+        <div class="screen">
+          <div class="band band-ink band-fill">
+            <p class="eyebrow">Day 8 of 20</p>
+
+            <div style="margin:auto 0">
+              <span class="tally tally-lg tally-fresh" data-tally data-total="20" data-kept="7" data-now="8"></span>
+              <h1 class="plate-title mt8" style="font-size:64px;line-height:.94;letter-spacing:-.03em">
+                Eight<br>marks.
+              </h1>
+              <p class="body mt6" style="font-size:15px">That’s eight evenings you walked in and
+                started them differently.</p>
+              <p class="eyebrow mt6">Twelve left to make</p>
+            </div>
+
+            <p class="eyebrow" style="padding-bottom:var(--s3)">How did that feel?</p>
+          </div>
+
+          <div class="seg">
+            <button aria-pressed="false">Easy</button>
+            <button aria-pressed="true">Insightful</button>
+            <button aria-pressed="false">Challenging</button>
+          </div>
+
+          <button class="bleed-cta">
+            <span>Done</span><span>→</span>
+          </button>
+        </div>
+        <div class="home home-light"></div>
+      </div>
+    </section>
+
+    <!-- ═════════ 3 · CELEBRATION (week) ═════════ -->
+    <section class="slot">
+      <p class="slot-label"><b>Celebration</b><span>week_complete</span></p>
+      <div class="frame" style="background:var(--ink)">
+        <div class="status status-dark">
+          <span class="status-time">9:41</span>
+          <span class="status-glyphs">
+            <span class="bar" style="height:5px"></span><span class="bar" style="height:7px"></span>
+            <span class="bar" style="height:9px"></span><span class="bar" style="height:11px"></span>
+            <span class="batt"><i></i></span>
+          </span>
+        </div>
+
+        <div class="screen">
+          <div class="band band-ink band-fill">
+            <p class="eyebrow">Week 2 of 4 · Showing up fully</p>
+
+            <div style="margin:auto 0">
+              <div class="plate">
+                <span class="plate-num">02</span>
+              </div>
+              <h1 class="plate-title mt4" style="font-size:38px;line-height:1.04">
+                A full week<br>of it.
+              </h1>
+              <div class="mt8">
+                <span class="tally tally-lg" data-tally data-total="20" data-kept="10" data-flare="2"></span>
+                <p class="eyebrow mt3">Ten kept · halfway</p>
+              </div>
+              <p class="body mt8">Next week works the same muscle in harder places — the evenings
+                when you get home with nothing left.</p>
+            </div>
+          </div>
+
+          <button class="bleed-cta">
+            <span>Done</span><span>→</span>
+          </button>
+        </div>
+        <div class="home home-light"></div>
+      </div>
+    </section>
+
+    <!-- ═══════ 4 · CELEBRATION (program) ════════ -->
+    <section class="slot">
+      <p class="slot-label"><b>Celebration</b><span>program_complete</span></p>
+      <div class="frame" style="background:var(--terra-text)">
+        <div class="status status-dark" style="background:var(--terra-text)">
+          <span class="status-time">9:41</span>
+          <span class="status-glyphs">
+            <span class="bar" style="height:5px"></span><span class="bar" style="height:7px"></span>
+            <span class="bar" style="height:9px"></span><span class="bar" style="height:11px"></span>
+            <span class="batt"><i></i></span>
+          </span>
+        </div>
+
+        <div class="screen">
+          <div class="band band-terra band-fill" style="border-bottom:0">
+            <p class="eyebrow">Program complete</p>
+
+            <div style="margin:auto 0">
+              <div class="plate">
+                <span class="plate-num">20</span>
+              </div>
+              <h1 class="plate-title mt4" style="font-size:38px;line-height:1.04">
+                Showing up<br>fully, kept.
+              </h1>
+              <div class="mt8">
+                <span class="tally tally-lg" data-tally data-total="20" data-kept="20"></span>
+                <p class="eyebrow mt3">Twenty for twenty</p>
+              </div>
+              <p class="body mt8">Four weeks of walking in and choosing them first. Your profile
+                has moved — take a look at what shifted.</p>
+            </div>
+          </div>
+
+          <button class="bleed-cta bleed-cta-ink">
+            <span>See what changed</span><span>→</span>
+          </button>
+        </div>
+        <div class="home home-light"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <h2 class="group">Onboarding</h2>
+  <div class="rack">
+
+    <!-- ═══════════ 5 · QUIZ QUESTION ════════════ -->
+    <section class="slot">
+      <p class="slot-label"><b>Quiz</b><span>select_one · 9 of 17</span></p>
+      <div class="frame">
+        <div class="status">
+          <span class="status-time">9:41</span>
+          <span class="status-glyphs">
+            <span class="bar" style="height:5px"></span><span class="bar" style="height:7px"></span>
+            <span class="bar" style="height:9px"></span><span class="bar" style="height:11px"></span>
+            <span class="batt"><i></i></span>
+          </span>
+        </div>
+
+        <div class="screen">
+          <div class="band band-subtle band-tight strip">
+            <span class="eyebrow">← Back</span>
+            <span class="eyebrow">09 / 17</span>
+          </div>
+
+          <div class="band">
+            <span class="tally" data-tally data-total="17" data-kept="8" data-now="9"></span>
+            <h1 class="plate-title mt6" style="font-size:26px">When something is bothering
+              your partner, how often do you notice before they say so?</h1>
+            <p class="body mt3">Answer for the last month, not your best month.</p>
+          </div>
+
+          <button class="opt"><span class="mark"></span><span>Almost always</span></button>
+          <button class="opt"><span class="mark"></span><span>Often</span></button>
+          <button class="opt opt-on"><span class="mark"></span><span>Sometimes</span></button>
+          <button class="opt"><span class="mark"></span><span>Rarely — they usually have to tell me</span></button>
+
+          <button class="bleed-cta push">
+            <span>Continue</span><span>→</span>
+          </button>
+        </div>
+        <div class="home"></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ 6 · RESULTS ══════════════ -->
+    <section class="slot">
+      <p class="slot-label"><b>Results</b><span>full length · scrolls in app</span></p>
+      <div class="frame frame-tall">
+        <div class="status">
+          <span class="status-time">9:41</span>
+          <span class="status-glyphs">
+            <span class="bar" style="height:5px"></span><span class="bar" style="height:7px"></span>
+            <span class="bar" style="height:9px"></span><span class="bar" style="height:11px"></span>
+            <span class="batt"><i></i></span>
+          </span>
+        </div>
+
+        <div class="screen">
+          <div class="band">
+            <p class="eyebrow eyebrow-terra">Your reading</p>
+            <h1 class="plate-title mt3" style="font-size:40px;line-height:1.02">
+              Weakest<br>first
+            </h1>
+            <p class="body mt4">Six dimensions, ordered by your answers. The bottom two are what
+              your program is built to work on.</p>
+          </div>
+
+          <div class="rank band-subtle" style="padding-top:var(--s2);padding-bottom:var(--s2)">
+            <span class="eyebrow" style="font-size:10px">Rank</span>
+            <span class="eyebrow" style="font-size:10px">Dimension</span>
+            <span class="eyebrow" style="font-size:10px">Score / 100</span>
+          </div>
+          <div class="rank rank-ink" style="border-left-color:var(--d-curiosity)">
+            <span class="rank-n">01</span>
+            <span><span class="rank-name">Curiosity</span>
+              <span class="rank-tag">Your program starts here</span></span>
+            <span class="rank-v">38</span>
+          </div>
+          <div class="rank rank-ink" style="border-left-color:var(--d-presence)">
+            <span class="rank-n">02</span>
+            <span><span class="rank-name">Presence</span>
+              <span class="rank-tag">Your program starts here</span></span>
+            <span class="rank-v">42</span>
+          </div>
+          <div class="rank" style="border-left-color:var(--d-initiative)">
+            <span class="rank-n">03</span><span class="rank-name">Initiative</span>
+            <span class="rank-v">55</span>
+          </div>
+          <div class="rank" style="border-left-color:var(--d-reliability)">
+            <span class="rank-n">04</span><span class="rank-name">Reliability</span>
+            <span class="rank-v">60</span>
+          </div>
+          <div class="rank" style="border-left-color:var(--d-expression)">
+            <span class="rank-n">05</span><span class="rank-name">Expression</span>
+            <span class="rank-v">68</span>
+          </div>
+          <div class="rank" style="border-left-color:var(--d-resilience)">
+            <span class="rank-n">06</span><span class="rank-name">Resilience</span>
+            <span class="rank-v">71</span>
+          </div>
+
+          <div class="band band-subtle">
+            <p class="eyebrow">What that means</p>
+            <p class="body mt2" style="color:var(--ink)">Your answers suggest you’ve settled into
+              assumptions about who your partner is now, rather than who they’ve become.</p>
+          </div>
+
+          <div class="band">
+            <p class="eyebrow">Your program</p>
+            <h2 class="plate-title mt3" style="font-size:32px">Showing up fully</h2>
+            <p class="body mt3">Works Presence and Curiosity together — noticing them, then acting
+              on what you notice.</p>
+            <p class="eyebrow mt6">4 weeks · 20 daily actions · 5–15 min</p>
+            <div class="mt4">
+              <span class="tally" data-tally data-total="20" data-kept="0"></span>
+              <p class="eyebrow mt3">Twenty marks to make</p>
+            </div>
+          </div>
+
+          <button class="bleed-cta">
+            <span>Start this program</span><span>→</span>
+          </button>
+
+          <div class="alt">
+            <span>
+              <span class="eyebrow">Alternative</span>
+              <span class="alt-name">Getting through this</span>
+            </span>
+            <span>→</span>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div>
+    </section>
+
+    <!-- ══════════ 7 · PROGRAM OVERVIEW ══════════ -->
+    <section class="slot">
+      <p class="slot-label"><b>Program overview</b><span>before account creation</span></p>
+      <div class="frame">
+        <div class="status">
+          <span class="status-time">9:41</span>
+          <span class="status-glyphs">
+            <span class="bar" style="height:5px"></span><span class="bar" style="height:7px"></span>
+            <span class="bar" style="height:9px"></span><span class="bar" style="height:11px"></span>
+            <span class="batt"><i></i></span>
+          </span>
+        </div>
+
+        <div class="screen">
+          <div class="band band-ink">
+            <p class="eyebrow eyebrow-terra">Your program</p>
+            <h1 class="plate-title mt3" style="font-size:40px;line-height:1.02">Showing up<br>fully</h1>
+            <p class="body mt4">Four weeks. One action a day, five days a week, and two days off
+              because a habit you can’t miss isn’t a habit.</p>
+            <p class="eyebrow mt6">4 weeks · 20 daily actions · 5–15 min</p>
+          </div>
+
+          <div class="week">
+            <span class="rank-n">W1</span>
+            <span class="week-theme">Arriving</span>
+            <span class="tally" data-tally data-total="5" data-kept="0"></span>
+            <span class="week-out">Get the first two minutes of being home back.</span>
+          </div>
+          <div class="week">
+            <span class="rank-n">W2</span>
+            <span class="week-theme">Noticing</span>
+            <span class="tally" data-tally data-total="5" data-kept="0"></span>
+            <span class="week-out">Catch what’s off before you’re told about it.</span>
+          </div>
+          <div class="week">
+            <span class="rank-n">W3</span>
+            <span class="week-theme">Asking</span>
+            <span class="tally" data-tally data-total="5" data-kept="0"></span>
+            <span class="week-out">Questions you can’t already answer for them.</span>
+          </div>
+          <div class="week">
+            <span class="rank-n">W4</span>
+            <span class="week-theme">Keeping it</span>
+            <span class="tally" data-tally data-total="5" data-kept="0"></span>
+            <span class="week-out">Make it survive a bad week, not just a good one.</span>
+          </div>
+
+          <div class="band band-subtle">
+            <p class="eyebrow">First action, tomorrow</p>
+            <p class="body mt2" style="color:var(--ink)">Leave your phone in the hall when you
+              come home.</p>
+          </div>
+
+          <button class="bleed-cta push">
+            <span>Start week 1</span><span>→</span>
+          </button>
+        </div>
+        <div class="home"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <h2 class="group">Profile</h2>
+  <div class="rack">
+
+    <!-- ═══════════════ 8 · PROFILE ══════════════ -->
+    <section class="slot">
+      <p class="slot-label"><b>Profile</b><span>full length · scrolls in app</span></p>
+      <div class="frame frame-xl">
+        <div class="status">
+          <span class="status-time">9:41</span>
+          <span class="status-glyphs">
+            <span class="bar" style="height:5px"></span><span class="bar" style="height:7px"></span>
+            <span class="bar" style="height:9px"></span><span class="bar" style="height:11px"></span>
+            <span class="batt"><i></i></span>
+          </span>
+        </div>
+
+        <div class="screen">
+          <div class="band">
+            <div class="strip">
+              <span class="eyebrow">Current program</span>
+              <span class="pro">Pro</span>
+            </div>
+            <h1 class="plate-title mt3" style="font-size:32px">Showing up fully</h1>
+            <p class="eyebrow mt3">alex@example.com · Living together</p>
+          </div>
+
+          <div class="stats">
+            <span class="stat"><b>12</b><span class="eyebrow">Kept</span></span>
+            <span class="stat"><b>07</b><span class="eyebrow">Streak</span></span>
+            <span class="stat"><b>W3</b><span class="eyebrow">Week</span></span>
+          </div>
+
+          <div class="band">
+            <p class="eyebrow">Your shape</p>
+            <svg viewBox="-18 0 336 232" width="100%" style="display:block;margin-top:var(--s3)"
+                 role="img" aria-label="Radar chart. Presence 42, Expression 68, Initiative 55, Resilience 71, Curiosity 38, Reliability 60, each out of 100.">
+              <g fill="none" stroke="#E7E2D9" stroke-width="1">
+                <polygon points="150,32 217.5,71 217.5,149 150,188 82.5,149 82.5,71"/>
+                <polygon points="150,51.5 200.7,80.8 200.7,139.2 150,168.5 99.3,139.2 99.3,80.8"/>
+                <polygon points="150,71 183.8,90.5 183.8,129.5 150,149 116.2,129.5 116.2,90.5"/>
+                <polygon points="150,90.5 166.9,100.3 166.9,119.7 150,129.5 133.1,119.7 133.1,100.3"/>
+              </g>
+              <polygon points="150,77.2 195.9,83.5 187.2,131.5 150,165.4 124.4,124.8 109.5,86.6"
+                       fill="#2D4A3E" fill-opacity=".15" stroke="#2D4A3E" stroke-width="1.5"/>
+              <g stroke="none">
+                <circle cx="150" cy="77.2" r="3.5" fill="#C85A32"/>
+                <circle cx="195.9" cy="83.5" r="3.5" fill="#D97706"/>
+                <circle cx="187.2" cy="131.5" r="3.5" fill="#2D4A3E"/>
+                <circle cx="150" cy="165.4" r="3.5" fill="#4B5563"/>
+                <circle cx="124.4" cy="124.8" r="3.5" fill="#7C3AED"/>
+                <circle cx="109.5" cy="86.6" r="3.5" fill="#1E40AF"/>
+              </g>
+              <g font-family="'Geist Mono',monospace" font-size="9.5" letter-spacing="1.1" fill="#8C857B">
+                <text x="150" y="18" text-anchor="middle">PRESENCE 42</text>
+                <text x="226" y="62" text-anchor="start">EXPR 68</text>
+                <text x="226" y="163" text-anchor="start">INIT 55</text>
+                <text x="150" y="211" text-anchor="middle">RESILIENCE 71</text>
+                <text x="74" y="163" text-anchor="end">CURI 38</text>
+                <text x="74" y="62" text-anchor="end">RELI 60</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="rank" style="border-left-color:var(--d-resilience)">
+            <span class="rank-n">↑</span>
+            <span><span class="rank-name">Resilience</span>
+              <span class="rank-tag" style="color:var(--cypress)">Strongest</span></span>
+            <span class="rank-v">71</span>
+          </div>
+          <div class="rank" style="border-left-color:var(--d-curiosity)">
+            <span class="rank-n">↓</span>
+            <span><span class="rank-name">Curiosity</span>
+              <span class="rank-tag" style="color:var(--terra-text)">Where to grow</span></span>
+            <span class="rank-v">38</span>
+          </div>
+
+          <div class="band" style="border-bottom:0">
+            <div class="strip">
+              <span>
+                <span class="eyebrow">Daily reminder</span>
+                <span class="body" style="display:block;margin-top:var(--s1)">A nudge, with no
+                  mention of what it’s for.</span>
+              </span>
+              <button class="switch" role="switch" aria-checked="true"
+                      aria-label="Daily reminder"><i></i></button>
+            </div>
+          </div>
+          <div class="seg seg-light">
+            <button aria-pressed="false">08:00</button>
+            <button aria-pressed="true">19:30</button>
+            <button aria-pressed="false">21:00</button>
+          </div>
+
+          <div class="alt">
+            <span>
+              <span class="eyebrow">Account</span>
+              <span class="alt-name">Manage subscription</span>
+            </span>
+            <span>→</span>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+// The tally: twenty marks, grouped in fives the way anyone counts by hand.
+document.querySelectorAll('[data-tally]').forEach(el => {
+  const total = +el.dataset.total, kept = +el.dataset.kept;
+  const now = +el.dataset.now || 0, flare = +el.dataset.flare || 0;
+  let group;
+  for (let day = 1; day <= total; day++) {
+    if (day % 5 === 1) { group = document.createElement('span'); group.className = 'grp'; el.append(group); }
+    const mark = document.createElement('i');
+    if (flare && Math.ceil(day / 5) === flare) mark.className = 'flare';
+    else if (day <= kept) mark.className = 'kept';
+    else if (day === now) mark.className = 'now';
+    group.append(mark);
+  }
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', now
+    ? `${kept} of ${total} days kept. Day ${now} is today.`
+    : `${total} days, none kept yet.`);
+});
+</script>
+</body>
+</html>
