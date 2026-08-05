@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import type { CustomerInfo, PurchasesPackage } from "react-native-purchases";
 import RevenueCatUI from "react-native-purchases-ui";
@@ -18,6 +18,7 @@ import {
   useRestorePurchases,
 } from "@/hooks/use-subscription";
 import { usePaywallPage } from "@/hooks/use-pages";
+import { errorReason, track } from "@/utils/analytics";
 import { cn } from "@/utils/cn";
 import { mergePaywallPackages, type PaywallRow } from "@/utils/paywall/merge-packages";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
@@ -30,6 +31,12 @@ type PaywallScreenProps = {
    * there is nothing purchasable to hold anyone for.
    */
   dismissible?: boolean;
+  /**
+   * Which of the two mounts this is. Analytics only — the screen renders the
+   * same either way, but "asked after the free week's fifth action" and "blocked
+   * on day eight" convert nothing alike, and merging them hides both.
+   */
+  source: "week_one" | "gate";
   onDismiss: () => void;
 };
 
@@ -42,7 +49,7 @@ type PaywallScreenProps = {
  * and the hard gate in `AppShell` once the week is spent. They share the CMS
  * copy; the only difference is whether there is a way out.
  */
-export function PaywallScreen({ dismissible = false, onDismiss }: PaywallScreenProps) {
+export function PaywallScreen({ dismissible = false, source, onDismiss }: PaywallScreenProps) {
   const { data: page, isLoading: pageLoading } = usePaywallPage();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,33 +71,57 @@ export function PaywallScreen({ dismissible = false, onDismiss }: PaywallScreenP
   const selected: PurchasesPackage | undefined =
     rows.find((r) => r.pkg.identifier === selectedId)?.pkg ?? rows[0]?.pkg;
 
+  /** The user chose to leave, as opposed to the screen closing behind a purchase. */
+  const handleDismiss = useCallback(() => {
+    track("paywall_dismissed", { source, packages: rows.length });
+    onDismiss();
+  }, [source, rows.length, onDismiss]);
+
   const handlePurchase = useCallback(() => {
     if (!selected) {
-      onDismiss();
+      // The CTA on a screen with nothing to sell — a way out, not a purchase.
+      handleDismiss();
       return;
     }
     setError(null);
+    track("purchase_started", { source, package_id: selected.identifier });
     purchase.mutate(selected, {
       // The gate lifts itself once the entitlement lands, but the week-one
       // prompt is an overlay somebody has to close.
-      onSuccess: onDismiss,
+      onSuccess: () => {
+        track("purchase_completed", { source, package_id: selected.identifier });
+        onDismiss();
+      },
       onError: (e: any) => {
+        // Backing out of the store sheet is not a failure, but it is the single
+        // biggest bucket on any paywall and has to be countable separately.
+        track("purchase_failed", {
+          source,
+          package_id: selected.identifier,
+          reason: e?.userCancelled ? "cancelled" : errorReason(e),
+        });
         if (e?.userCancelled) return;
         setError(e?.message ?? Copy.paywall.purchaseError);
       },
     });
-  }, [selected, purchase, onDismiss]);
+  }, [selected, source, purchase, onDismiss, handleDismiss]);
 
   const handleRestore = useCallback(() => {
     setError(null);
     restore.mutate(undefined, {
       onSuccess: (wasPremium) => {
+        // `restored: false` is a real support signal — someone who believes they
+        // have paid and is still looking at the paywall.
+        track("restore_completed", { source, restored: wasPremium });
         if (wasPremium) onDismiss();
         else setError(Copy.paywall.restoreError);
       },
-      onError: (e: any) => setError(e?.message ?? Copy.paywall.purchaseError),
+      onError: (e: any) => {
+        track("restore_completed", { source, restored: false, reason: errorReason(e) });
+        setError(e?.message ?? Copy.paywall.purchaseError);
+      },
     });
-  }, [restore, onDismiss]);
+  }, [restore, source, onDismiss]);
 
   // The RevenueCat-hosted paywall reports the transaction; closing is left to
   // `onDismiss`, which also fires on a successful purchase.
@@ -112,23 +143,41 @@ export function PaywallScreen({ dismissible = false, onDismiss }: PaywallScreenP
   // A store that returns nothing — offline, or an offering nobody configured —
   // must not brick the app behind a screen with no buyable row on it.
   const showDismiss = dismissible || nothingToSell;
+  // Named once and used twice — the render branch below and the view event must
+  // never disagree about which screen the user was actually shown.
+  const hostedPaywall = Boolean(c?.useRevenueCatPaywall) && isRevenueCatConfigured;
+
+  // Deferred until both fetches have settled, because until then the screen has
+  // not decided which of the two paywalls it is or whether it has anything to
+  // sell — firing on mount would record every view as an empty authored one.
+  // `packages: 0` is the stranding case the dismiss escape hatch exists for.
+  const resolved = !pageLoading && !isLoading;
+  useEffect(() => {
+    if (!resolved) return;
+    track("paywall_viewed", {
+      source,
+      variant: hostedPaywall ? "revenuecat" : "authored",
+      packages: rows.length,
+      dismissible,
+    });
+  }, [resolved, source, dismissible, rows.length, hostedPaywall]);
 
   // `useRevenueCatPaywall` decides which of two entirely different screens this
   // is, so nothing may render until the document has answered — otherwise the
   // authored layout flashes for a frame before the hosted one replaces it.
   if (pageLoading) return null;
 
-  if (c?.useRevenueCatPaywall && isRevenueCatConfigured) {
+  if (hostedPaywall) {
     // A named offering must resolve before rendering, or the paywall flashes
     // the current one first. No id means "current", which it resolves itself.
-    if (c.offeringId && isLoading) return null;
+    if (c?.offeringId && isLoading) return null;
     return (
       <View className="flex-1">
         <RevenueCatUI.Paywall
           options={offering ? { offering } : undefined}
           onPurchaseCompleted={handleEntitled}
           onRestoreCompleted={handleEntitled}
-          onDismiss={onDismiss}
+          onDismiss={handleDismiss}
         />
       </View>
     );
@@ -288,7 +337,7 @@ export function PaywallScreen({ dismissible = false, onDismiss }: PaywallScreenP
             ) : null}
           </View>
           {showDismiss && !nothingToSell ? (
-            <Link onPress={onDismiss}>{c?.dismissLabel ?? Copy.paywall.dismissLabel}</Link>
+            <Link onPress={handleDismiss}>{c?.dismissLabel ?? Copy.paywall.dismissLabel}</Link>
           ) : null}
         </View>
       </FadeIn>

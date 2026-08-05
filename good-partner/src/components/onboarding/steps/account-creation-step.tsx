@@ -12,6 +12,7 @@ import { Motion } from '@/constants/motion'
 import { Colors } from '@/theme'
 import { useAuth } from '@/hooks/use-auth'
 import { useColorScheme } from '@/hooks/use-color-scheme'
+import { errorReason, track } from '@/utils/analytics'
 import { supabase } from '@/utils/supabase/client'
 import { saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
 import {
@@ -195,31 +196,47 @@ export function AccountCreationStepScreen({
           }
         }
 
-        // Cancelled — the user backed out, which is not a failure.
-        if (data === null) return
+        // Cancelled — the user backed out, which is not a failure. Still worth
+        // counting: a provider sheet everyone backs out of looks identical to
+        // one nobody taps unless this is recorded.
+        if (data === null) {
+          track('auth_failed', { method: kind, reason: 'cancelled' })
+          return
+        }
 
         const userId = data?.session?.user?.id
         if (!userId) {
           // Sign-up succeeded but Supabase is configured to require email
           // confirmation, so there is no session to continue with yet.
+          track('auth_failed', { method: kind, reason: 'confirmation_required' })
           showNotice('Check your email', 'Confirm your account from the email we sent, then sign in.')
           setIsSignInOverride(true)
           return
         }
 
+        // The intent, not a server fact: Supabase creates an account on a first
+        // OAuth sign-in either way, so `isSignIn` is the only honest signal for
+        // which question the user thought they were answering.
+        track(isSignIn ? 'signed_in' : 'signed_up', { method: kind })
+
         try {
           await syncAndAdvance(userId)
         } catch (e) {
+          // Authenticated but stranded — the quiz is in SQLite and not in
+          // Postgres. Distinct from a failed sign-in, and the more damaging of
+          // the two.
+          track('auth_failed', { method: kind, reason: 'sync_failed' })
           setRetryUserId(userId)
           showError(`You're signed in, but we couldn't save your progress. ${errorMessage(e)}`)
         }
       } catch (e) {
+        track('auth_failed', { method: kind, reason: errorReason(e) })
         showError(errorMessage(e))
       } finally {
         setPending(null)
       }
     },
-    [email, password, syncAndAdvance, showError, showNotice]
+    [email, password, isSignIn, syncAndAdvance, showError, showNotice]
   )
 
   const trimmedEmail = email.trim()

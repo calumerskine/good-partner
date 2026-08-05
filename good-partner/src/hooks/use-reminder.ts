@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { Copy } from "@/constants/copy";
+import { track } from "@/utils/analytics";
 import { useProfilePage } from "@/hooks/use-pages";
 import { useUserProgress } from "@/hooks/use-user-progress";
 import {
@@ -140,11 +141,17 @@ export function useReminder() {
   const setEnabled = useCallback(
     (next: boolean) => {
       if (!next) {
+        track("reminder_toggled", { enabled: false, granted: true });
         setDenied(false);
         persist({ ...settings, enabled: false });
         return;
       }
       void ensureNotificationPermission().then((granted) => {
+        // `granted: false` is the interesting row: the user asked for reminders
+        // and the OS said no, which leaves the switch visibly on under a blocked
+        // banner. Opting in and being refused is a different story from never
+        // opting in, and the two are indistinguishable without this.
+        track("reminder_toggled", { enabled: granted, granted });
         setDenied(!granted);
         if (granted) persist({ ...settings, enabled: true });
       });
@@ -153,7 +160,11 @@ export function useReminder() {
   );
 
   const setTime = useCallback(
-    (time: string) => persist({ ...settings, time }),
+    (time: string) => {
+      // A preset label, not a free-text time — see `reminderPresets`.
+      track("reminder_time_changed", { time });
+      persist({ ...settings, time });
+    },
     [persist, settings],
   );
 

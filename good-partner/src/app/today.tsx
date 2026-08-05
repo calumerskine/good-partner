@@ -20,6 +20,7 @@ import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
 import { useUserProgress } from "@/hooks/use-user-progress";
 import { Motion } from "@/constants/motion";
+import { errorReason, track } from "@/utils/analytics";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo, DAYS_PER_WEEK } from "@/utils/program/compute-day";
@@ -188,6 +189,16 @@ export default function TodayScreen() {
     },
     retry: 2,
     onSuccess: () => {
+      // The event the whole app exists to produce. Fired here rather than in the
+      // Button's onPress so a failed insert never counts as a kept day — and
+      // read off `progress`, which the optimistic bump below has not touched yet.
+      track("action_completed", {
+        program_id: progress?.programId ?? null,
+        day_number: (progress?.completedActions ?? 0) + 1,
+        week: currentDayInfo?.weekNumber ?? null,
+        streak_before: streak,
+        minutes: action?.estimatedMinutes ?? null,
+      });
       queryClient.setQueryData(userProgressQueryKey, (old: unknown) => {
         const prev = old as UserProgress | null | undefined;
         if (!prev) return prev as UserProgress | null;
@@ -204,7 +215,14 @@ export default function TodayScreen() {
       });
       setShowEvents(true);
     },
-    onError: () => {
+    onError: (e) => {
+      // Only after `retry: 2` has given up, so this counts users who genuinely
+      // could not log a day — not every flaky request.
+      track("action_complete_failed", {
+        program_id: progress?.programId ?? null,
+        day_number: (progress?.completedActions ?? 0) + 1,
+        reason: errorReason(e),
+      });
       queryClient.invalidateQueries({ queryKey: userProgressQueryKey });
     },
   });
@@ -503,7 +521,7 @@ export default function TodayScreen() {
           className="absolute inset-0"
         >
           <View className="flex-1 bg-canvas dark:bg-canvas-dark">
-            <PaywallScreen dismissible onDismiss={hidePaywall} />
+            <PaywallScreen dismissible source="week_one" onDismiss={hidePaywall} />
           </View>
         </FadeIn>
       )}

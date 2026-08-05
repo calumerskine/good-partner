@@ -10,13 +10,16 @@ import { useAuth } from '@/hooks/use-auth'
 import { StepScreen } from './step-registry'
 import { ProgressCtx } from './quiz-progress-context'
 import { flattenSteps, getStepId } from './flatten-steps'
+import { track } from '@/utils/analytics'
 import { calculateScores } from '@/utils/scoring/calculate-scores'
+import { weakestTwo } from '@/utils/scoring/weakest'
 import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
 import { userProgressQueryKey } from '@/utils/supabase/api/user-progress'
 import { supabase } from '@/utils/supabase/client'
 import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
 import type { OnboardingQuestion } from '@/utils/sanity/types/onboarding'
+import type { Program } from '@/utils/sanity/types/program'
 import type { TransitionDirection } from './step-types'
 
 type WizardProps = {
@@ -91,12 +94,26 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
         // state for a frame.
         await queryClient.invalidateQueries({ queryKey: userProgressQueryKey })
       }
+      // After the writes, so this only counts onboardings that actually landed
+      // in Postgres — a throw above leaves the user mid-flow, which is a drop,
+      // not a completion. Ids and dimension keys only; the answers themselves
+      // stay on the device.
+      const scores = answers.dimensionScores as Record<string, number> | undefined
+      const program = answers.selectedProgram as Program | null | undefined
+      track('onboarding_completed', {
+        weakest: scores ? (weakestTwo(scores, dimensions)[0]?.id ?? null) : null,
+        program_id: program?.programId ?? null,
+        relationship_state: (answers.relationship_state as string | null) ?? null,
+        living_situation: (answers.living_situation as string | null) ?? null,
+        signed_in: Boolean(userId),
+      })
+
       clearState()
       onComplete()
     } finally {
       completingRef.current = false
     }
-  }, [session, answers, clearState, onComplete, refreshProfile, queryClient])
+  }, [session, answers, dimensions, clearState, onComplete, refreshProfile, queryClient])
 
   // "Start" is the first quiz question, not index 1 — the account step itself
   // sits at index 1 in the live flow, so jumping there goes nowhere.
@@ -106,6 +123,39 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     setDirection('forward')
     setCurrentStep(idx)
   }, [steps])
+
+  // The onboarding funnel. Everything below is derived down to primitives on
+  // purpose: `steps` is a fresh array whenever the flow query settles, and an
+  // effect depending on it would re-fire and double-count the step the user is
+  // already sitting on.
+  const shownStep = steps[currentStep]
+  const stepId = shownStep ? getStepId(shownStep) : null
+  const stepType = shownStep?._type ?? null
+  const stepCount = steps.length
+
+  const startedRef = useRef(false)
+  useEffect(() => {
+    if (!hydrated || startedRef.current) return
+    startedRef.current = true
+    // "Resumed" is read off where hydration actually put us rather than off
+    // `savedState`, which can exist and still fail to resolve to a step — see
+    // the `findIndex` below.
+    track('onboarding_started', {
+      resumed: currentStep > (session ? 1 : 0),
+      signed_in: Boolean(session),
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot; reads the hydrated step, does not follow it
+  }, [hydrated])
+
+  useEffect(() => {
+    if (!hydrated || !stepId) return
+    track('onboarding_step_viewed', {
+      step_id: stepId,
+      step_type: stepType,
+      index: currentStep,
+      total: stepCount,
+    })
+  }, [hydrated, stepId, stepType, currentStep, stepCount])
 
   // One-shot hydration from the async flow + SQLite state. Adjusting state
   // during render (rather than in an effect) lets React re-render immediately

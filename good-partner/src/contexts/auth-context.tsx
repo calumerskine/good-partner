@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import type { ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import Purchases from 'react-native-purchases'
+import { identify, resetAnalytics } from '@/utils/analytics'
 import { supabase } from '@/utils/supabase/client'
 
 type AuthProfile = {
@@ -40,6 +41,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Keep RevenueCat's app user ID aligned with Supabase's, so entitlements
           // follow the account rather than the device. No-ops when unconfigured.
           Purchases.logIn(nextUserId).catch(() => {})
+          // Same id into PostHog, so a funnel and a subscription can be joined
+          // without either side holding an email. This is also the only place
+          // that runs on a *restored* session, which is what stitches the
+          // pre-signup anonymous events to the account on every later launch.
+          identify(nextUserId)
           try {
             const p = await fetchProfile(nextUserId)
             setProfile(p)
@@ -50,6 +56,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           currentUserId = null
           setProfile(null)
           Purchases.logOut().catch(() => {})
+          // Back to a fresh anonymous id — otherwise the next person to use the
+          // device is attributed to the account that just signed out.
+          resetAnalytics()
         }
 
         setIsLoading(false)

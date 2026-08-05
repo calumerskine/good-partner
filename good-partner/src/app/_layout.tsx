@@ -4,6 +4,7 @@ import { SQLiteProvider } from 'expo-sqlite'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useFonts } from 'expo-font'
 import { GoogleSignin } from '@react-native-google-signin/google-signin'
+import { PostHogProvider } from 'posthog-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon'
@@ -18,6 +19,7 @@ import { useAccess } from '@/hooks/use-access'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useAuth } from '@/hooks/use-auth'
 import { useReminder } from '@/hooks/use-reminder'
+import { posthog } from '@/utils/analytics'
 import { queryClient } from '@/utils/query-client'
 import { configureRevenueCat } from '@/utils/revenuecat'
 import { DB_NAME, migrateDbIfNeeded } from '@/utils/sqlite/client'
@@ -91,7 +93,7 @@ function AppShell() {
     <View className="flex-1">
       {onboardingComplete ? (
         locked ? (
-          <PaywallScreen onDismiss={() => setBypassedPaywall(true)} />
+          <PaywallScreen source="gate" onDismiss={() => setBypassedPaywall(true)} />
         ) : (
           <AppTabs />
         )
@@ -121,7 +123,7 @@ export default function TabLayout() {
   })
   if (!fontsLoaded) return null
 
-  return (
+  const app = (
     <SQLiteProvider databaseName={DB_NAME} onInit={migrateDbIfNeeded}>
       <QueryClientProvider client={queryClient}>
         <SanitySyncProvider>
@@ -133,4 +135,11 @@ export default function TabLayout() {
       </QueryClientProvider>
     </SQLiteProvider>
   )
+
+  // Wraps rather than replaces: the provider is what starts session replay and
+  // touch autocapture, and it must sit above everything it is meant to see. With
+  // no PostHog key the client is null and the app renders unwrapped — passing a
+  // null client would leave the provider trying to configure itself from
+  // nothing. Same degrade-to-nothing contract as RevenueCat.
+  return posthog ? <PostHogProvider client={posthog}>{app}</PostHogProvider> : app
 }

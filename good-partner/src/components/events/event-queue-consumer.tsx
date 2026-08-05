@@ -4,6 +4,7 @@ import { FadeIn } from '@/components/animation'
 import { ThemedText } from '@/components/themed-text'
 import { Motion } from '@/constants/motion'
 import { Copy } from '@/constants/copy'
+import { track } from '@/utils/analytics'
 import { useEventQueue, useAcknowledgeEvent } from '@/hooks/use-event-queue'
 import { useTodayPage } from '@/hooks/use-pages'
 import { useReduceMotion } from '@/hooks/use-reduce-motion'
@@ -34,6 +35,17 @@ export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
   useEffect(() => {
     if (done) onComplete()
   }, [done, onComplete])
+
+  // One per celebration actually put on screen, keyed on the head of the queue
+  // — which is also what decides what renders below. Day 5 enqueues two events,
+  // and counting them separately is the only way that day's double celebration
+  // (the case that has broken before) shows up as anything but one dismissal.
+  const headId = events[0]?.id ?? null
+  const headType = events[0]?.event_type ?? null
+  useEffect(() => {
+    if (!headId) return
+    track('celebration_shown', { event_type: headType })
+  }, [headId, headType])
 
   if (isLoading) {
     return (

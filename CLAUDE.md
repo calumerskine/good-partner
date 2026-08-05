@@ -160,7 +160,7 @@ Manual pass: `docs/release-smoke-checklist.md`.
 - **`npm run check`** runs every `*.check.mjs` through Node's built-in `--test` runner: `fill`,
   `compute-day`, `streak`, `reminder-dates` (+ `done-today`), `post-auth-route`,
   `calculate-scores`, `weakest`, `match-program`, `flatten-steps`, `ruler-ticks`,
-  `reveal-schedule`, `visual-style`, `tokens`. Node 24 strips types on import, so a
+  `reveal-schedule`, `visual-style`, `tokens`, `redact`. Node 24 strips types on import, so a
   check imports the real `.ts` module — no build step, no duplicated implementation. **The one
   constraint:** a module under check may only import `@/…` paths as `import type`, because Node
   cannot resolve the alias and type imports are erased before resolution. New checks are picked
@@ -364,6 +364,29 @@ Build config, environment, and store readiness.
       the Design System section below; the canvas is warm paper and the accent is the logo's
       indigo, so the mark no longer fights the theme. The three exploratory Today screens in
       `docs/design/concept-{1-overlap,2-logbook,3-nightfall}.html` are superseded.
+- [~] **Analytics:** (2026-08-05) PostHog, not Hotjar — Hotjar is browser-only and has no React
+      Native SDK, and after the Contentsquare merger completed in July 2025 it never will.
+      `posthog-react-native` covers the same ground (funnels, session replay, touch autocapture).
+      Client + event vocabulary in `src/utils/analytics/index.ts`, which degrades exactly like
+      `revenuecat.ts`: no `EXPO_PUBLIC_POSTHOG_KEY` and the client is null, every call a no-op, no
+      provider mounted. 17 events, one per user-visible moment across the six flows above —
+      identity in `auth-context.tsx` (same Supabase uuid RevenueCat gets), the onboarding funnel in
+      `wizard.tsx`, `action_completed` off the mutation's `onSuccess` so a failed insert never
+      counts as a kept day, `celebration_shown` per queue head so day 5's double still reads as
+      two, and `paywall_viewed`/`purchase_*` carrying `source` to keep the week-one prompt and the
+      day-8 gate apart.
+      **The trust boundary is `src/utils/analytics/redact.ts`** — events carry ids and shapes,
+      never content. It drops identity/free-text keys (`email`, `password`, `openText`,
+      `reflection`) and any string over 120 chars as the net under that denylist; session replay
+      masks all text inputs and images for the same reason (the account step's email field and the
+      quiz's open-text answer are on screen as plain text). Covered by `redact.check.mjs`, verified
+      to fail on a mutated denylist.
+      **Still open:** create the PostHog project and set the key (use a separate project per
+      environment rather than a debug flag), turn on "Record user sessions" in project settings,
+      and `pod install` — `posthog-react-native-session-replay` and `@posthog/react-native-plugin`
+      are autolinked native modules, so the JS bundle exports clean but replay needs a native
+      rebuild. Neither is an Expo config plugin; nothing goes in `app.json`.
+
 - [ ] **Supabase prod:** Create the production project, push migrations, re-review RLS, seed content-independent config.
 - [ ] **Sanity prod:** Confirm production dataset, CORS origins, and deploy the Studio.
 - [ ] **Store submission:** TestFlight + Play internal testing; store metadata, privacy labels, screenshots.
