@@ -6,10 +6,10 @@
     "@expo/ui": "~57.0.16",
     "@portabletext/react": "^8.0.1",
     "@posthog/react-native-plugin": "^2.5.2",
-    "@react-native-async-storage/async-storage": "3.1.1",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-google-signin/google-signin": "^16.1.5",
     "@sanity/client": "^8.5.0",
-    "@shopify/react-native-skia": "^2.11.2",
+    "@shopify/react-native-skia": "2.6.2",
     "@supabase/supabase-js": "^2.116.0",
     "@tanstack/react-query": "^5.102.8",
     "clsx": "^2.1.1",
@@ -38,20 +38,19 @@
     "moti": "^0.30.0",
     "nativewind": "^4.2.6",
     "posthog-react-native": "^4.67.2",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
-    "react-native": "0.87.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.3",
     "react-native-css": "^3.0.7",
-    "react-native-gesture-handler": "^3.2.1",
+    "react-native-gesture-handler": "~2.32.0",
     "react-native-purchases": "^10.9.0",
     "react-native-purchases-ui": "10.9.0",
-    "react-native-reanimated": "^4.6.0",
-    "react-native-safe-area-context": "^5.9.1",
-    "react-native-screens": "4.27.0",
-    "react-native-skia": "^0.0.1",
-    "react-native-svg": "15.15.5",
+    "react-native-reanimated": "4.5.1",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.0",
+    "react-native-svg": "15.15.4",
     "react-native-web": "~0.21.2",
-    "react-native-worklets": "0.12.1",
+    "react-native-worklets": "0.10.1",
     "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {
@@ -62,7 +61,7 @@
     "postcss": "^8.5.28",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.3",
-    "typescript": "~7.0.2"
+    "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
@@ -88,5 +87,8 @@
         "posthog-react-native-session-replay"
       ]
     }
-  }
+  },
+  "trustedDependencies": [
+    "@shopify/react-native-skia"
+  ]
 }
