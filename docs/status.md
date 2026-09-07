@@ -1,0 +1,153 @@
+---
+name: status
+description: What's implemented, what's not, and the phased finish-line plan to a shippable build. Read when asking "is X done?", picking up the next piece of work, or updating progress.
+---
+
+# Current Status & Progress
+
+## Implemented
+- [x] Expo Router file-based navigation + provider stack (SQLite / react-query / Auth)
+- [x] Supabase Auth (Apple / Google / Email) + `handle_new_user` profile auto-create trigger
+- [x] Onboarding wizard — Sanity-driven polymorphic steps, SQLite resume, scoring, spider graph
+- [x] Program matching / ranking from quiz dimension scores
+- [x] Today screen daily-action loop with optimistic "mark complete" mutation
+- [x] Supabase schema: profiles, user_programs, completions, event_queue + RLS + day-advance/event triggers
+- [x] Event queue consumer + per-event celebration screens
+- [x] Profile screen (dimension spider graph)
+
+## Not done / partial
+- [ ] **Rotate/revoke the leaked Sanity write token** in Sanity project settings (removed from source, but still live and still in local git history)
+- [x] ~~Verify the Google iOS client ID~~ — `iosUrlScheme` in `good-partner/app.json` is now the correct reversed form (`com.googleusercontent.apps.5682679949-…`), and the matching `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is set in `.env.local` (it was unset, so `GoogleSignin.configure()` was receiving `''`). Still unexercised on a device.
+- [x] ~~**Remove `ensureDevSession()`**~~ — deleted 2026-07-29 in `56159ca`. It signed in as the seeded `test@goodpartner.local` user whenever `fetchUserProgress()` ran with no session (`__DEV__`-only), which meant you could never see the signed-out app. The seeded user stays in `supabase/seed.sql` for `check:db` and manual poking; nothing signs in automatically any more.
+- [ ] **Runtime-verify auth persistence** — sign in → kill the app → confirm still authed. The code is in place but has never been exercised on a device. No longer blocked (see above); it is §2 of `docs/release-smoke-checklist.md`.
+- [ ] Paywall / subscriptions — UI-only, no IAP; `subscription_status` never written
+- [ ] Complete Sanity content seed (actions incomplete — see `good-partner/data/missing_actions_details.csv`). **Only programs 1–2 are published**; `rankPrograms` therefore always picks from two. Programs 3–8 do not exist as Sanity docs.
+- [ ] Programs tab/routes — screens exist but delisted from tabs; **reinstate or remove**. Both were restyled onto the editorial system on 2026-07-30 (and the detail screen's hardcoded intensity-colour table was replaced by `StatusBadge` + `config.badgeStyles`, so a tag no longer renders in two different colours depending on the screen), but nothing can still reach them. Decide before shipping: this is now ~330 lines that no user can see.
+- [x] ~~**Dead code:** `matchProgram`~~ — deleted (2026-07-30). `rankPrograms` is the only export and is now covered by `match-program.check.mjs`.
+- [~] EAS Build / release config — `good-partner/eas.json` is in place; `eas init` (needs an Expo login) still required before any build runs
+
+**Known asymmetry (by design, flagged not fixed):** the `process_action_completion_events` trigger emits *only* `program_complete` on the final day — no `action_complete` for the last action, and no 4th `week_complete`. Every other day emits `action_complete` (plus `week_complete` on multiples of 5). If the last day should also celebrate the action, change the `if new.day_number >= v_total_days` branch in the migration.
+
+---
+
+---
+
+# Finish Line Plan
+
+Sequential milestones to get to a shippable build. Check items off as completed.
+
+## Phase 1 — Foundation Fixes ✅ complete (2026-07-27)
+Broken dependencies, security, outdated config, type errors.
+
+Typecheck and lint both exit 0. Two items carry over into "Not done / partial" above because
+they need action outside the codebase: **rotating the Sanity token** and **verifying the
+Google iOS client ID**.
+
+- [x] **SECURITY:** Token removed from `good-partner/src/utils/sanity/client.ts`; client now reads `EXPO_PUBLIC_SANITY_*` env vars and uses `useCdn` with `perspective: 'published'`.
+      **⚠️ STILL REQUIRED: rotate/revoke the old `sk…` token in Sanity project settings.** It remains in local git history (introduced in `bee46bd`, removed in `49e0e84`); a history scrub was consciously declined — the repo has no remote, so revoking makes the copy inert.
+- [x] **Auth persistence:** Supabase client configured with AsyncStorage (`persistSession`, `autoRefreshToken`, `detectSessionInUrl` web-only) plus an `AppState` listener driving `startAutoRefresh`/`stopAutoRefresh`. *Not yet runtime-verified (sign-in → kill app → still authed).*
+- [x] **Typecheck clean:** `"typecheck": "tsc --noEmit"` added; `npx tsc --noEmit` exits 0.
+- [x] **Lint clean:** `npx expo lint` exits 0 (was 63 problems). Dev-only `console.log`s removed.
+- [x] **Config placeholders:** `iosUrlScheme` set in `good-partner/app.json`. **⚠️ Verify the value** — it is currently `com.pearprogramming.wingmanapp`, which is a bundle-id shape, not the `com.googleusercontent.apps.<id>` reversed client ID this plugin expects.
+- [x] **Studio schema:** `scoreBands` added to `appConfig` dimensions and deployed via `npx sanity schema deploy`.
+- [x] **Taxonomy fix:** Standardised on Supabase's `thriving/drifting/strained`. Sanity `action.relationshipStateTag` options and the app's `Action` type updated; all 104 existing actions are tagged `all`, so no content migration was needed.
+- [x] **DB types sync:** Verified against `supabase gen types typescript --local` (run against the live local stack) and the migration — all 4 tables, columns, nullability and optionality match. `database.ts` stays hand-written deliberately: generation widens check-constrained columns to `string` and `dimension_scores` to `Json`, losing the unions the app relies on. Added the FK `Relationships` metadata that was missing.
+- [x] **Orphan cleanup:** All listed experiments and `data/programs_full(old).ndjson` deleted; nothing referenced them.
+- [x] **Tech-debt note:** Decided — migrate to `@tanstack/react-query` right after Phase 1. Rationale + migration checklist in `good-partner/docs/decisions/0001-react-query-v3-vs-tanstack.md`. **Since done:** v5 is installed and every hook uses it; no `react-query` imports remain.
+
+## Phase 2 — Core Data Flows
+Hook Sanity GROQ queries and Supabase mutations fully into the screens with real content.
+
+Loop-first pass (2026-07-27): P1–P2 content + ranking + completion gate + SQL/trigger loop verified.
+Programs 3–8 and the Programs tab decision remain deferred.
+
+Audit + smoke test (2026-07-27) — both halves of the loop verified end to end:
+- **DB** (`supabase/loop_smoke_test.sql`): signup trigger → enroll → 20 completions. Asserts profile auto-create, the one-active-program index, duplicate-day rejection, `current_day` advance, 19 `action_complete` + 3 `week_complete` + 1 `program_complete`, status flip to `completed`, and the post-completion no-op. RLS: a second user sees 0 rows on all four tables, cannot forge a completion, cannot acknowledge someone else's events.
+- **Content** (live Sanity): P1/P2 are both 4 weeks × 5 days = 20, every week-referenced action id resolves to a real doc after the `action-` strip, day-1 actions have title + description, and no `relationshipStateTag` still carries a legacy `healthy`/`tension`/`crisis` value. 140 action docs; `config`, `todayPage`, `profilePage`, `onboardingFlow` all published.
+
+- [ ] **Programs surface decision:** Reinstate the Programs `NativeTabs.Trigger` in `app-tabs.tsx`, or delete `app/programs/*` if intentionally cut. *(Deferred — tab stays delisted.)*
+- [x] **Seed Sanity content (P1–P2):** Live programs 1–2 have machine `eligibilityCriteria` (`thriving`/`drifting`/`strained`), full 4×5 week action lists, and referenced actions resolve after `action-` strip; P1–P2 action tags remapped off `healthy`/`tension`/`crisis`. Schema options constrained + deployed. Local `programs_1,2.ndjson` synced. *(Still open: programs 3–8, curiosity coverage, broader catalog cleanup / `missing_actions_details.csv`.)*
+- [x] **GROQ typing pass (loop surfaces):** Programs + actions queries/types match Today/results; `Program.eligibilityCriteria` typed as relationship-state union; `rankPrograms` prefers eligible programs by state.
+- [x] **End-to-end loop:** Verified against real Sanity P1–P2 IDs + local Supabase: enroll → day-1 completion → `action_complete`; day 5 → `week_complete`; day 20 → `program_complete` + status `completed`. Fresh-user profile scores + enrollment path exercised in SQL. *(Device UI walkthrough of Wizard → celebration overlay still worth a quick manual pass.)*
+- [x] **Harden completion gate:** `AppShell` sets local `onboardingDone` from Wizard `onComplete` so tabs appear without relying solely on profile refetch.
+- [x] **State coverage:** Audited Today, Profile, Programs, onboarding steps and the event overlay (2026-07-27). Fixed:
+      - **`event-queue-consumer.tsx` — the loop was broken on every 5th day.** It kept a `currentIndex` *and* filtered acknowledged events out of the list, so dismissing advanced both: with 2 events (days 5/10/15 enqueue `action_complete` + `week_complete`) the index went 0→1 while the list shrank 2→1, hit `currentIndex >= events.length`, and rendered `null` inside Today's opaque `absolute inset-0` overlay — blank screen, no exit, `onComplete` never fired. The cursor is gone; the head of the filtered list is always next. An empty queue now calls `onComplete` instead of rendering nothing into that overlay, and a fetch error gets a way out.
+      - **Today:** removed two stray `console.log`s; `Day {dayInWeek} of {totalActions}` printed "Day 1 of 20" on day 6 (added `dayNumber` to `CurrentDayInfo`); a failed progress/programs fetch showed "No active program — complete onboarding", pushing users back through the wizard on a network blip — now a distinct error + retry.
+      - **Profile:** the error path was a bare `<ThemedText>` with no `Screen` wrapper (rendered under the status bar); no loading state for config/scores; null `dimension_scores` collapsed the spider graph to a dot with no explanation.
+      Left alone: onboarding steps already cover loading/error via `ScreenShell`; the paywall's silent-empty-on-RevenueCat-failure is the documented degraded path.
+- [x] **Profile validation:** Profile reads `profiles.dimension_scores` into `SpiderGraph`; seed + fresh-user rows carry real score maps for that path.
+
+## Phase 3 — Polish & Deployment
+Build config, environment, and store readiness.
+
+- [x] **Env management:** (2026-07-28) No code change needed — every key was already read from `process.env.EXPO_PUBLIC_*`, which is exactly what EAS injects, so there was nothing to "move". What was actually missing:
+      - **`good-partner/.env.example`** — the documented list of required vars (committed; `.env.local` stays gitignored and is *never* uploaded to an EAS build).
+      - **`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` was undocumented and unset**, so `GoogleSignin.configure()` in `app/_layout.tsx` was getting `''` — iOS Google sign-in could not have worked regardless of the scheme. Added to `.env.local`, derived from `iosUrlScheme` in `app.json` (which is now the correct `com.googleusercontent.apps.…` reversed form, so the Phase-1 ⚠️ on that is resolved).
+      - **No secret is bundled — verified, not assumed.** `npx expo export --platform ios` + `strings` over the Hermes bundle: the only inlined values are the Supabase URL, `sb_publishable_…` anon key, Sanity project id `vc59pevj`, and the Google client ID. No `service_role`, no JWT, no Sanity `sk…` token. All four are publishable by design (RLS on every table; Sanity read-only). Re-run that export+grep after adding any new var.
+      - **EAS secrets are not needed** and would be wrong here: `EXPO_PUBLIC_*` is inlined into the JS bundle by definition, so nothing marked secret can live there. Push the values as plain EAS env vars per environment: `eas env:push development --path .env.local` (likewise `preview` / `production` once those Supabase/Sanity/RevenueCat values exist).
+- [~] **Paywall:** RevenueCat (`react-native-purchases` + `react-native-purchases-ui` 10.4.4). Config lives in `src/utils/revenuecat.ts` (`configureRevenueCat()` — key select, `__DEV__` debug logging, and a `CustomerInfoUpdateListener` that mirrors renewals/expiries into Supabase); RC app user ID tied to the Supabase user in `auth-context.tsx`; offering/customer-info/purchase/restore via `hooks/use-subscription.ts`; `utils/supabase/api/subscription.ts` writes `subscription_status` / `subscription_expires_at`.
+      **The free first week (2026-08-05)** moved every sale out of onboarding. `paywall-step.tsx` is now the *trial* step — timeline, features, one CTA that only advances; its Sanity type keeps the name `paywallStep` so existing flow documents still resolve. The purchase screen is `components/paywall/paywall-screen.tsx`, driven by the new **`paywallPage`** singleton (`useRevenueCatPaywall` presents the RevenueCat dashboard paywall; otherwise the authored package list, merged with the live offering by `utils/paywall/merge-packages.ts`). Access is decided by `utils/paywall/access.ts` + `hooks/use-access.ts`.
+      **No migration was needed** — `profiles.created_at` and the `subscription_status` check constraint already carried everything; the clock the app actually reads is `auth.users.created_at` off the session, which costs no query. `syncSubscription` now writes `trial` (with `subscription_expires_at` set to the free week's end) instead of `free` for a user inside that week, so the row never says `free` for someone who has the whole app.
+      **Customer Center** (`RevenueCatUI.presentCustomerCenter()`) is a link at the bottom of the Profile screen, labelled by `profilePage.manageSubscriptionLabel`; a "Pro" pill shows there when the entitlement is active.
+      **Still open:** RevenueCat dashboard setup — monthly/yearly products, the *The Good Partner Pro* entitlement (set `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID` to its **identifier**, not its display name; code defaults to `premium`), and an offering — **an offering that returns no packages is now the one case that can strand a user**, so `PaywallScreen` lets them past it for the session rather than holding them at an unbuyable screen. (Onboarding no longer presents a paywall at all, so the dashboard paywall's close button is no longer load-bearing there.) Also: real `appl_…`/`goog_…` keys in place of the `test_…` sandbox key; `npx expo run:ios` (pods installed, never launched); a RevenueCat webhook so the status write isn't client-trusted; gating premium programs.
+- [x] **Daily reminders:** (2026-07-29) Local-only, opt-in, off by default — `expo-notifications` schedules a rolling 14-day window of one-shot `DATE` triggers, re-armed on every app open and whenever the progress query changes. No `device_tokens` table, no Edge Function, no APNs/FCM credentials: everything needed to decide whether to notify is already on-device in `progress.lastCompletedAt`. Pure window logic in `src/utils/notifications/reminder-dates.ts` (with a `.check.mjs`), all `expo-notifications` calls behind `src/utils/notifications/schedule.ts`, preference persisted in AsyncStorage and shared in-memory via the react-query cache (`reminderQueryKey`) so the two mount points — `AppShell` and the Profile card — cannot diverge, copy and preset times authored on Sanity's `profilePage`. Design: `docs/superpowers/specs/2026-07-29-daily-reminders-design.md`.
+      **Not covered — needs a server:** re-engaging users who have not opened the app in over two weeks (the window lapses), remotely changing reminder copy for already-scheduled notifications, and naming the day's action in the body (`current_day` advances on completion, not by date, so date→action is unknowable at schedule time).
+      **Sharp edge:** `applySync` cancels *every* scheduled notification in the app, not just reminders — correct today because this is the only scheduler in the tree, but it will silently eat the first server push or any second local notification someone adds later.
+- [~] **EAS Build:** `good-partner/eas.json` created with the three profiles — `development` (dev client, internal), `preview` (internal, Android APK), `production` (`autoIncrement`, `appVersionSource: "remote"`). No `channel` on any profile: `expo-updates` isn't installed, so channels would only produce warnings — add them alongside OTA updates if that lands. Each profile sets `environment`, so EAS pulls that environment's env vars at build time.
+      **Blocked on an Expo account (needs interactive login, can't be done from here):** run `eas login` then `eas init` to create the project and write `extra.eas.projectId` into `app.json` — `eas config`/`eas build` fail without it. Then `eas env:push development --path good-partner/.env.local` and `eas build --profile development --platform ios` for the first internal build.
+- [x] **Smoke-test suite:** (2026-07-30) Four tiers, zero new dependencies — see `docs/flows.md`
+      and `docs/commands.md`. Added `calculate-scores`, `match-program` and `flatten-steps` checks
+      (the three highest-consequence pure functions, all previously uncovered), `scripts/content.check.mjs`
+      against live Sanity, `npm run check` / `check:content` / `check:db` / `check:all`, and
+      `docs/release-smoke-checklist.md` for the device pass. `flattenSteps`/`getStepId` were extracted
+      from `wizard.tsx` into `components/onboarding/flatten-steps.ts` to make the resume contract
+      testable; dead `matchProgram` deleted. All tiers verified green, and each check verified to
+      *fail* on a mutated implementation.
+      **Not covered by design:** no component rendering (no `jest-expo`/`@testing-library/react-native`) —
+      the device checklist covers those flows instead. Onboarding's SQLite round trip, the celebration
+      overlay, permission dialogs and IAP stay manual.
+- [~] **Assets/identity:** (2026-07-30) The store-facing set is done and derived from the two
+      supplied logos — `assets/images/logo_full.png` (mark on the brand indigo field) and
+      `logo_min.png` (bare mark, transparent). Regenerated `icon.png` (1024, opaque — iOS rejects
+      alpha), `splash-icon.png`, `android-icon-foreground.png` (mark at 62%, inside the 66% safe
+      zone), `android-icon-monochrome.png` (alpha flattened to black, which is all Android's themed
+      icon reads) and `favicon.png`. `app.json`: display name is now **Good Partner**, splash is
+      `#F4F4FB` light / `#14132A` dark, the adaptive background is a flat `#F0F0FA` (the separate
+      background PNG is gone — the mark's deep petal disappears on an indigo field), notification
+      tint is `#6863CA`. Bundle IDs were already `com.goodpartner.app`.
+      **Removed:** every Expo template asset (`expo-logo`, `logo-glow`, `react-logo*`, `expo-badge*`,
+      `coin*`, `tutorial-web`, unused `tabIcons/`) and the `assets/expo.icon` Icon Composer bundle,
+      which still held the Expo symbol — `ios.icon` is unset, so iOS uses `icon.png`. That also made
+      `AnimatedIcon` dead (it rendered the Expo logo; only `AnimatedSplashOverlay` was ever
+      imported), so it is gone from both the native and `.web` variants.
+      **Still open:** an Icon Composer `.icon` bundle would give iOS 26 the tinted/clear variants —
+      optional polish, and it needs Icon Composer.app. The **palette clash is resolved** — see
+      `docs/design-system.md`; the canvas is warm paper and the accent is the logo's
+      indigo, so the mark no longer fights the theme. The three exploratory Today screens in
+      `docs/design/concept-{1-overlap,2-logbook,3-nightfall}.html` are superseded.
+- [~] **Analytics:** (2026-08-05) PostHog, not Hotjar — Hotjar is browser-only and has no React
+      Native SDK, and after the Contentsquare merger completed in July 2025 it never will.
+      `posthog-react-native` covers the same ground (funnels, session replay, touch autocapture).
+      Client + event vocabulary in `src/utils/analytics/index.ts`, which degrades exactly like
+      `revenuecat.ts`: no `EXPO_PUBLIC_POSTHOG_KEY` and the client is null, every call a no-op, no
+      provider mounted. 17 events, one per user-visible moment across the six flows above —
+      identity in `auth-context.tsx` (same Supabase uuid RevenueCat gets), the onboarding funnel in
+      `wizard.tsx`, `action_completed` off the mutation's `onSuccess` so a failed insert never
+      counts as a kept day, `celebration_shown` per queue head so day 5's double still reads as
+      two, and `paywall_viewed`/`purchase_*` carrying `source` to keep the week-one prompt and the
+      day-8 gate apart.
+      **The trust boundary is `src/utils/analytics/redact.ts`** — events carry ids and shapes,
+      never content. It drops identity/free-text keys (`email`, `password`, `openText`,
+      `reflection`) and any string over 120 chars as the net under that denylist; session replay
+      masks all text inputs and images for the same reason (the account step's email field and the
+      quiz's open-text answer are on screen as plain text). Covered by `redact.check.mjs`, verified
+      to fail on a mutated denylist.
+      **Still open:** create the PostHog project and set the key (use a separate project per
+      environment rather than a debug flag), turn on "Record user sessions" in project settings,
+      and `pod install` — `posthog-react-native-session-replay` and `@posthog/react-native-plugin`
+      are autolinked native modules, so the JS bundle exports clean but replay needs a native
+      rebuild. Neither is an Expo config plugin; nothing goes in `app.json`.
+
+- [ ] **Supabase prod:** Create the production project, push migrations, re-review RLS, seed content-independent config.
+- [ ] **Sanity prod:** Confirm production dataset, CORS origins, and deploy the Studio.
+- [ ] **Store submission:** TestFlight + Play internal testing; store metadata, privacy labels, screenshots.
