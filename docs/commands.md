@@ -10,7 +10,8 @@ description: Full command reference — app, the four check tiers (check / check
 
 **App (`good-partner/`)**
 - Dev server: `npx expo start`  (or `bun start`)
-- iOS / Android native run: `npx expo run:ios` / `npx expo run:android`
+- iOS / Android native run: `npx expo run:ios` / `npx expo run:android` (simulator; device signing is EAS's job)
+- iOS dev build on EAS (handles signing, push + Sign in with Apple): `bun run build:ios` — first time, register the phone with `eas device:create`. Then `bun start` and open the dev client.
 - Lint: `npm run lint`  (or `npx expo lint`)
 - Typecheck: `npm run typecheck`  (or `npx tsc --noEmit`)
 
