@@ -45,7 +45,7 @@ function Divider() {
   return (
     <View className="flex-row items-center gap-3 py-1">
       <View className="h-px flex-1 bg-border dark:bg-border-dark" />
-      <ThemedText type="labelMono" className="text-content-muted dark:text-content-muted-dark">
+      <ThemedText type="overline" className="text-content-muted dark:text-content-muted-dark">
         or
       </ThemedText>
       <View className="h-px flex-1 bg-border dark:bg-border-dark" />
@@ -266,13 +266,13 @@ export function AccountCreationStepScreen({
       showCta={false}
     >
       <FadeIn>
-        <ThemedText type="displaySerif">{s.title}</ThemedText>
+        <ThemedText type="display">{s.title}</ThemedText>
       </FadeIn>
 
       {s.subtitle ? (
         <FadeIn delay={Motion.stagger.base}>
           <ThemedText
-            type="bodySans"
+            type="body"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {s.subtitle}
@@ -281,7 +281,7 @@ export function AccountCreationStepScreen({
       ) : null}
 
       <FadeIn delay={Motion.stagger.base * (s.subtitle ? 2 : 1)}>
-        <View className="gap-3">
+        <View className="gap-4">
           {Platform.OS === 'ios' ? (
             <AppleButton
               onPress={() => handleAuth('apple', signInWithApple)}
@@ -305,7 +305,7 @@ export function AccountCreationStepScreen({
               {isSignIn ? 'Sign in with email' : 'Sign up with email'}
             </Button>
           ) : (
-            <View className="gap-3">
+            <View className="gap-4">
               <TextInput
                 value={email}
                 onChangeText={setEmail}
@@ -320,10 +320,7 @@ export function AccountCreationStepScreen({
                 submitBehavior="submit"
                 onFocus={() => setFocusedField('email')}
                 onBlur={() => setFocusedField(null)}
-                className={fieldClasses(
-                  focusedField === 'email',
-                  'font-gabarito',
-                )}
+                className={fieldClasses(focusedField === 'email')}
                 placeholderTextColor={placeholderColor}
               />
               <TextInput
@@ -338,10 +335,7 @@ export function AccountCreationStepScreen({
                 onSubmitEditing={submitEmail}
                 onFocus={() => setFocusedField('password')}
                 onBlur={() => setFocusedField(null)}
-                className={fieldClasses(
-                  focusedField === 'password',
-                  'font-gabarito',
-                )}
+                className={fieldClasses(focusedField === 'password')}
                 placeholderTextColor={placeholderColor}
               />
               <Button
@@ -364,7 +358,7 @@ export function AccountCreationStepScreen({
 
           {notice ? (
             <ThemedText
-              type="captionSans"
+              type="caption"
               role="alert"
               className="text-content-muted dark:text-content-muted-dark"
             >
@@ -375,7 +369,7 @@ export function AccountCreationStepScreen({
           {error ? (
             <View className="gap-1">
               <ThemedText
-                type="captionSans"
+                type="caption"
                 role="alert"
                 className="text-danger dark:text-danger-dark"
               >

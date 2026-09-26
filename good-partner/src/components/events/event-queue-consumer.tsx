@@ -59,13 +59,13 @@ export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
   if (isError) {
     const state = page?.celebrationErrorState
     return (
-      <View className="flex-1 justify-center gap-3 p-6">
-        <ThemedText type="headingSerif">
+      <View className="flex-1 justify-center gap-2 px-5 py-6">
+        <ThemedText type="heading">
           {state?.heading ?? Copy.celebration.errorState.heading}
         </ThemedText>
         {/* The only way out of the overlay — always rendered, CMS copy or not. */}
         <ThemedText
-          type="labelMono"
+          type="overline"
           onPress={onComplete}
           accessibilityRole="button"
           className="text-accent dark:text-accent-dark"

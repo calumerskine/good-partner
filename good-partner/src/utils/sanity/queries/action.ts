@@ -12,7 +12,7 @@ export const actionQuery = /* groq */ `
     relationshipStateTag,
     momentTag,
     intensityLevel,
-    visualStyle { accent, surfaceTint, headingFont }
+    visualStyle { accent, surfaceTint }
   }
 `;
 

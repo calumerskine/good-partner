@@ -17,7 +17,7 @@ function padId(programId: number) {
 }
 
 /**
- * One program as a ledger row — mono ordinal, serif name, mono meta. Locked
+ * One program as a ledger row — ordinal, name, meta. Locked
  * programs are dimmed rather than badged: an extra "LOCKED" tag on every row
  * but one is noise, and the dimming already says it.
  */
@@ -44,10 +44,10 @@ function ProgramRow({
       >
         {padId(program.programId)}
       </ThemedText>
-      <View className="flex-1 gap-1.5">
-        <ThemedText type="subheadSerif">{program.name}</ThemedText>
+      <View className="flex-1 gap-2">
+        <ThemedText type="subhead">{program.name}</ThemedText>
         <ThemedText
-          type="labelMono"
+          type="overline"
           className="text-content-muted dark:text-content-muted-dark"
         >
           {program.primaryDimension}
@@ -65,10 +65,10 @@ export default function ProgramsScreen() {
 
   if (isLoading) {
     return (
-      <Screen padding={{ top: 32, x: 24 }}>
+      <Screen padding={{ top: 32 }}>
         <View className="flex-1 items-center justify-center">
           <ThemedText
-            type="labelMono"
+            type="overline"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {Copy.chrome.loading}
@@ -106,19 +106,19 @@ export default function ProgramsScreen() {
   return (
     <Screen
       scroll
-      padding={{ top: 20, x: 24 }}
+      padding={{ top: 24 }}
       bottomInset={BottomTabInset}
-      contentContainerStyle={{ gap: 20, paddingBottom: 40 }}
+      contentContainerStyle={{ gap: 24, paddingBottom: 40 }}
       edges={["top", "left", "right", "bottom"]}
     >
       <View className="gap-2">
         <ThemedText
-          type="labelMono"
+          type="overline"
           className="text-content-muted dark:text-content-muted-dark"
         >
           Programs
         </ThemedText>
-        <ThemedText type="subheadSerif">
+        <ThemedText type="subhead">
           {programs.length} {programs.length === 1 ? "program" : "programs"}
         </ThemedText>
       </View>

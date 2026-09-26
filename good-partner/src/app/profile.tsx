@@ -50,9 +50,8 @@ function bandCopy(dimension: ScoredDimension): string | null {
 }
 
 /**
- * One figure of the standing head. Serif for the value — these are the same
- * numbers the ruler counts, so they read as the day numeral's siblings — and a
- * mono label under it, like a caption under a plate.
+ * One figure of the standing head: a bold value with an overline label under
+ * it, like a caption under a plate.
  */
 function Stat({
   value,
@@ -67,7 +66,7 @@ function Stat({
   return (
     <View className="flex-1 gap-1">
       <ThemedText
-        type="subheadSerif"
+        type="subhead"
         numberOfLines={1}
         className={
           emphasis ? "text-accent dark:text-accent-dark capitalize" : "capitalize"
@@ -76,7 +75,7 @@ function Stat({
         {value}
       </ThemedText>
       <ThemedText
-        type="labelMono"
+        type="overline"
         numberOfLines={1}
         className="text-content-muted dark:text-content-muted-dark"
       >
@@ -98,17 +97,17 @@ function Summary({
   return (
     <View className="gap-2">
       <ThemedText
-        type="labelMono"
+        type="overline"
         className="text-content-muted dark:text-content-muted-dark"
       >
         {eyebrow}
       </ThemedText>
-      <ThemedText type="subheadSerif" className="capitalize">
+      <ThemedText type="subhead" className="capitalize">
         {name}
       </ThemedText>
       {copy ? (
         <ThemedText
-          type="bodySans"
+          type="body"
           className="text-content-muted dark:text-content-muted-dark"
         >
           {copy}
@@ -141,10 +140,10 @@ export default function ProfileScreen() {
   // Bare text here had no safe-area inset and rendered under the status bar.
   if (page.isLoading || configLoading || profileLoading) {
     return (
-      <Screen padding={{ top: 32, x: 24 }}>
+      <Screen padding={{ top: 32 }}>
         <View className="flex-1 items-center justify-center">
           <ThemedText
-            type="labelMono"
+            type="overline"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {Copy.chrome.loading}
@@ -183,25 +182,25 @@ export default function ProfileScreen() {
   return (
     <Screen
       scroll
-      padding={{ top: 20, x: 24 }}
+      padding={{ top: 24 }}
       bottomInset={BottomTabInset}
       contentContainerStyle={{ gap: 24, paddingBottom: 40 }}
       edges={["top", "left", "right", "bottom"]}
     >
       {/* Masthead — the page's own name, the account it belongs to, and the
-          two standing facts (situation, plan) as mono marginalia. */}
+          two standing facts (situation, plan) as overline marginalia. */}
       <FadeIn>
         <View className="gap-2">
           <View className="flex-row items-center justify-between gap-3">
             <ThemedText
-              type="labelMono"
+              type="overline"
               className="text-content-muted dark:text-content-muted-dark"
             >
               {c.title}
             </ThemedText>
             {isPremium ? (
               <ThemedText
-                type="labelMono"
+                type="overline"
                 className="text-accent dark:text-accent-dark"
               >
                 {c.proLabel ?? Copy.profile.proLabel}
@@ -209,13 +208,13 @@ export default function ProfileScreen() {
             ) : null}
           </View>
           {email ? (
-            <ThemedText type="subheadSerif" numberOfLines={1}>
+            <ThemedText type="subhead" numberOfLines={1}>
               {email}
             </ThemedText>
           ) : null}
           {livingLabel ? (
             <ThemedText
-              type="labelMono"
+              type="overline"
               className="text-content-muted dark:text-content-muted-dark"
             >
               {livingLabel}
@@ -248,7 +247,7 @@ export default function ProfileScreen() {
       <Section label={c.chartTitle ?? Copy.profile.chartTitle}>
         {c.subtitle ? (
           <ThemedText
-            type="bodySans"
+            type="body"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {c.subtitle}
@@ -261,7 +260,7 @@ export default function ProfileScreen() {
           // Without this the graph collapses to a dot and reads as a rendering bug.
           <View className="items-center justify-center py-10">
             <ThemedText
-              type="bodySans"
+              type="body"
               className="text-center text-content-muted dark:text-content-muted-dark"
             >
               {c.noScoresState?.heading ?? Copy.profile.noScoresState.heading}

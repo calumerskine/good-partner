@@ -8,7 +8,7 @@ import type { StepScreenProps } from "../step-types";
 import type { Program, ProgramWeek } from "@/utils/sanity/types/program";
 
 /**
- * One week of the plan, as a ledger row: mono ordinal in the margin, serif
+ * One week of the plan, as a ledger row: ordinal in the margin, the
  * theme, the outcome under it, ruled off from the next.
  *
  * This replaced a timeline of dimension icons in circles joined by a track.
@@ -31,10 +31,10 @@ function WeekRow({ week, isLast }: { week: ProgramWeek; isLast: boolean }) {
       >
         {String(week.weekNumber).padStart(2, "0")}
       </ThemedText>
-      <View className="flex-1 gap-1.5">
-        <ThemedText type="subheadSerif">{week.theme}</ThemedText>
+      <View className="flex-1 gap-2">
+        <ThemedText type="subhead">{week.theme}</ThemedText>
         <ThemedText
-          type="captionSans"
+          type="caption"
           className="text-content-muted dark:text-content-muted-dark"
         >
           {week.outcome ?? week.primaryFocus}
@@ -83,7 +83,7 @@ export function ProgramOverviewStepScreen({
     >
       <FadeIn visible={visible}>
         <ThemedText
-          type="labelMono"
+          type="overline"
           className="text-content-muted dark:text-content-muted-dark"
         >
           {s.title}
@@ -91,13 +91,13 @@ export function ProgramOverviewStepScreen({
       </FadeIn>
       {selectedProgram ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
-          <ThemedText type="displaySerif">{selectedProgram.name}</ThemedText>
+          <ThemedText type="display">{selectedProgram.name}</ThemedText>
         </FadeIn>
       ) : null}
       {s.tagline ? (
         <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
           <ThemedText
-            type="bodySans"
+            type="body"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {s.tagline}
@@ -125,12 +125,12 @@ export function ProgramOverviewStepScreen({
           {/* Same accent-ruled aside as Today's "why this matters". */}
           <View className="gap-2 border-l-2 border-accent dark:border-accent-dark pl-4">
             <ThemedText
-              type="labelMono"
+              type="overline"
               className="text-content-muted dark:text-content-muted-dark"
             >
               Your first action
             </ThemedText>
-            <ThemedText type="bodySans">{s.firstActionPreview}</ThemedText>
+            <ThemedText type="body">{s.firstActionPreview}</ThemedText>
           </View>
         </FadeIn>
       ) : null}

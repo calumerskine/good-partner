@@ -6,7 +6,7 @@ import { cn } from "@/utils/cn";
 import { resolveVisualStyle, type VisualStyle } from "@/utils/theme/visual-style";
 
 type ActionCardProps = {
-  /** Small mono label above the title, e.g. "Today's action". */
+  /** Overline above the title, e.g. "Today's action". */
   eyebrow?: string;
   /** Pinned to the eyebrow's right — the duration, a status tag. */
   meta?: React.ReactNode;
@@ -14,20 +14,17 @@ type ActionCardProps = {
   body?: string;
   /** The "why this matters" note, set off by a rule in the accent colour. */
   aside?: { label?: string; body: string } | null;
-  /** The primary CTA. */
-  footer?: React.ReactNode;
   /** Per-item overrides authored in Sanity. */
   style?: VisualStyle | null;
   className?: string;
 };
 
 /**
- * The day's action, set as an editorial page rather than a boxed card: the
+ * The day's action, set as a page rather than a boxed card: the
  * title is the largest thing on the screen and everything else is a rule and
  * a label around it.
  *
- * With no tint authored it sits directly on the canvas — the CTA is then the
- * only filled shape, so the eye goes to the thing you have to do. A tinted
+ * With no tint authored it sits directly on the canvas. A tinted
  * item boxes itself instead, which is the exception an editor reaches for to
  * mark one action out from the others.
  */
@@ -37,7 +34,6 @@ export function ActionCard({
   title,
   body,
   aside,
-  footer,
   style,
   className,
 }: ActionCardProps) {
@@ -49,7 +45,7 @@ export function ActionCard({
   return (
     <View
       className={cn(
-        "gap-5",
+        "gap-6",
         tinted &&
           `rounded-card border border-border dark:border-border-dark p-5 ${visual.surfaceClass}`,
         className,
@@ -59,7 +55,7 @@ export function ActionCard({
         <View className="flex-row items-center justify-between gap-3">
           {eyebrow ? (
             <ThemedText
-              type="labelMono"
+              type="overline"
               className="flex-shrink text-content-muted dark:text-content-muted-dark"
             >
               {eyebrow}
@@ -71,10 +67,10 @@ export function ActionCard({
         </View>
       ) : null}
 
-      <View className="gap-3">
-        <ThemedText type={visual.headingType}>{title}</ThemedText>
+      <View className="gap-2">
+        <ThemedText type="heading">{title}</ThemedText>
         {body ? (
-          <ThemedText type="bodySans" className="text-content dark:text-content-dark">
+          <ThemedText type="body" className="text-content dark:text-content-dark">
             {body}
           </ThemedText>
         ) : null}
@@ -87,22 +83,20 @@ export function ActionCard({
         >
           {aside.label ? (
             <ThemedText
-              type="labelMono"
+              type="overline"
               className="text-content-muted dark:text-content-muted-dark"
             >
               {aside.label}
             </ThemedText>
           ) : null}
           <ThemedText
-            type="bodySans"
+            type="body"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {aside.body}
           </ThemedText>
         </View>
       ) : null}
-
-      {footer}
     </View>
   );
 }

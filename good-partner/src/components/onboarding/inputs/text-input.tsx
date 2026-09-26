@@ -18,7 +18,7 @@ export function TextInput({ value, onChange, placeholder }: Props) {
 
   return (
     <RNTextInput
-      className={fieldClasses(focused, "font-gabarito")}
+      className={fieldClasses(focused)}
       // The one field that isn't a single line — an open-text answer wants
       // room to write in, so it overrides the shared minimum.
       style={styles.input}

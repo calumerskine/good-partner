@@ -5,27 +5,14 @@
 @import "nativewind/theme";
 
 /* ─────────────────────────────────────────────────────────────────────────
-   Editorial design system.
-
-   Three type roles, never mixed within a role:
-     editorial (Instrument Serif) — emotional headlines, the day numeral
-     gabarito  (sans)             — body, UI, buttons
-     space-mono                   — data: day numbers, counters, tags
+   Design system. One typeface — the platform system font (SF Pro on iOS,
+   Roboto on Android) — with hierarchy carried by size and weight alone, so
+   there are no font tokens: `ThemedText` sets weight, never family.
 
    Hex values are mirrored in `src/theme/index.ts` for APIs that can't take a
    class (Skia, lucide, ActivityIndicator). Change both.
    ───────────────────────────────────────────────────────────────────────── */
 @theme {
-  --font-gabarito:            "Gabarito-Regular";
-  --font-gabarito-medium:     "Gabarito-Medium";
-  --font-gabarito-semi-bold:  "Gabarito-SemiBold";
-  --font-gabarito-bold:       "Gabarito-Bold";
-  --font-gabarito-extra-bold: "Gabarito-ExtraBold";
-  --font-gabarito-black:      "Gabarito-Black";
-  --font-space-mono:          "SpaceMono-Regular";
-  --font-editorial:           "InstrumentSerif-Regular";
-  --font-editorial-italic:    "InstrumentSerif-Italic";
-
   /* Warm paper canvas, pure white cards above it. Neutrals are a single warm
      family — no cool greys — so the indigo accent is the only cool note. */
   --color-canvas:        #F9F8F6;
@@ -50,6 +37,8 @@
   /* Validation errors only. The one red in the system — nothing else may reach
      for a raw `text-red-500`, which has no dark pair and no checked contrast. */
   --color-danger:        #DC2626;
+  /* Selection cards and text fields: a light neutral box on a 1px border. */
+  --color-card:          #F9F9F9;
 
   /* Warm deep slate — the paper turned down, not a different material. */
   --color-canvas-dark:        #171519;
@@ -69,6 +58,7 @@
   --color-success-soft-dark:  #0C2A20;
   /* #DC2626 is 3.1:1 on the dark canvas — lifted, like the accent. */
   --color-danger-dark:        #F87171;
+  --color-card-dark:          #1D1B21;
 
   --color-button-primary-fill:    var(--color-primary);
   --color-button-primary-fill-dark: var(--color-primary-dark);
@@ -97,20 +87,9 @@
   --spacing-xl: 32px;
   --spacing-2xl: 48px;
 
-  /* Editorial radii: crisp, near-square. Cards are separated by a hairline
-     border, never a drop shadow. */
+  /* `card` is the one shape for anything you press or type into: buttons,
+     selection cards, fields. `sm` is left for small marks (a checkbox). */
   --radius-sm:   4px;
-  --radius-card: 8px;
+  --radius-card: 12px;
   --radius-pill: 999px;
-}
-
-:root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif,
-    Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
 }

@@ -4,50 +4,40 @@ import { Text, type TextProps } from "react-native";
 const baseClasses = "text-content dark:text-content-dark";
 
 /**
- * Three roles, and the rule for choosing between them:
+ * One typeface — the system font, so SF Pro on iOS and Roboto on Android — and
+ * no `font-*` family class anywhere: hierarchy is size and weight alone.
  *
- *   editorial (serif) — the words a person feels: the action's name, a
- *     celebration, the day numeral. Single weight, display sizes only; it has
- *     no bold and thins out below ~20px.
- *   gabarito (sans)   — everything a person reads or operates.
- *   space-mono        — everything a person *counts*: day numbers, durations,
- *     status tags. Tabular by nature, so a column of them lines up.
- *
- * Serif line heights are tight (roughly 1.05×) on purpose — Instrument Serif
- * has short descenders and RN's default leading leaves it floating.
+ *   headings  — bold, tracked tight (negative letter-spacing grows with size).
+ *   body      — regular, 1.5 line height.
+ *   overline  — small uppercase label with slight positive tracking; the
+ *     section eyebrows, counters and tags.
  */
 const typeClasses = {
   /** Screen-opening headline. One per screen. */
-  displaySerif: "font-editorial text-[42px] leading-[44px] tracking-tight",
+  display: "text-[32px] leading-[38px] font-bold tracking-[-0.6px]",
   /** The card headline — the action's own name. */
-  headingSerif: "font-editorial text-[34px] leading-[36px] tracking-tight",
+  heading: "text-[26px] leading-[32px] font-bold tracking-[-0.4px]",
   /** The program's name — present, but never louder than the day's action. */
-  subheadSerif: "font-editorial text-[26px] leading-[30px] tracking-tight",
+  subhead: "text-xl leading-[26px] font-bold tracking-[-0.2px]",
   /** The day numeral. Its size is the whole point; nothing else competes. */
-  numeralSerif: "font-editorial text-[64px] leading-[64px] tracking-tight",
-  /**
-   * The one sans heading, for the CMS's serif-vs-sans override. Deliberately a
-   * step *below* `headingSerif`: a bold sans at 34px reads as a shout, where
-   * the serif at the same size reads as a title.
-   */
-  headingSans: "font-gabarito-bold text-[28px] leading-[34px] tracking-tight",
+  numeral: "text-[64px] leading-[68px] font-bold tracking-[-1.5px]",
 
-  bodySans: "font-gabarito text-base leading-6",
+  body: "text-base leading-6",
   /** Secondary copy: the sentence under a heading, a hint, an error. */
-  captionSans: "font-gabarito text-sm leading-5",
+  caption: "text-sm leading-[21px]",
   /** A name or a control's label — the thing you read *and* act on. */
-  labelSans: "font-gabarito-semi-bold text-[15px] leading-5",
+  label: "text-[15px] leading-[22px] font-semibold",
 
-  /** Data label: counters, durations, section eyebrows. */
-  labelMono: "font-space-mono text-[11px] leading-4 uppercase tracking-[1.6px]",
-  /** Difficulty / reflection tag. Same face as labelMono, heavier presence. */
-  statusBadge: "font-space-mono text-[11px] leading-4 uppercase tracking-[1.4px]",
-  /** Ledger row number — mono so the column of days aligns. */
-  ledgerNumber: "font-space-mono text-sm leading-5 tracking-tight",
+  /** Counters, durations, section eyebrows. */
+  overline: "text-xs leading-4 font-semibold uppercase tracking-[0.8px]",
+  /** Difficulty / reflection tag. Same shape as overline, heavier presence. */
+  statusBadge: "text-[11px] leading-4 font-bold uppercase tracking-[0.8px]",
+  /** Ledger row number — tabular figures so the column of days aligns. */
+  ledgerNumber: "text-sm leading-5 font-semibold tabular-nums",
 
-  button: "text-base font-gabarito-bold leading-5 tracking-[1.2px] uppercase",
+  button: "text-base leading-5 font-bold",
   /** Bare `<ThemedText>` — body copy, so an unstyled string is never orphaned. */
-  default: "font-gabarito text-base leading-6",
+  default: "text-base leading-6",
 } as const;
 
 export type TextVariant = keyof typeof typeClasses;

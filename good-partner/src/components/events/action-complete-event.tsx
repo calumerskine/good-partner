@@ -79,9 +79,9 @@ export function ActionCompleteEvent({
       }
       onDismiss={onDismiss}
     >
-      <View className="gap-3 border-t border-border dark:border-border-dark pt-5">
+      <View className="gap-2 border-t border-border dark:border-border-dark pt-6">
         <ThemedText
-          type="labelMono"
+          type="overline"
           className="text-content-muted dark:text-content-muted-dark"
         >
           {c?.reflectionPrompt ?? Copy.celebration.reflectionPrompt}

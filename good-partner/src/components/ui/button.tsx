@@ -17,11 +17,6 @@ type ButtonProps = {
   children: React.ReactNode;
   onPress: () => void;
   className?: string;
-  /**
-   * Extra classes for the label. Exists for Google's brand guidelines, which
-   * want the label in title case rather than the app's uppercase button style.
-   */
-  textClassName?: string;
   variant?: Variant;
   intent?: Intent;
   disabled?: boolean;
@@ -31,15 +26,14 @@ type ButtonProps = {
 };
 
 /**
- * Near-square, and taller than the usual 48 — this is the one filled shape on
- * an otherwise unboxed page, so it has to carry weight. Exported because
- * Apple's own sign-in button is a native component that cannot take a class
- * and still has to match the stack it sits in.
+ * Full width, 52px, 12px corners. Exported because Apple's own sign-in button
+ * is a native component that cannot take a class and still has to match the
+ * stack it sits in.
  */
-export const ButtonHeight = 56;
+export const ButtonHeight = 52;
 
 const baseButtonClasses =
-  "w-full min-h-[56px] rounded-sm flex-row items-center justify-center gap-2";
+  "w-full min-h-[52px] rounded-card px-4 flex-row items-center justify-center gap-2";
 
 /**
  * Press feedback lives here, not per intent, because it is the same gesture
@@ -101,7 +95,6 @@ export function Button({
   children,
   onPress,
   className,
-  textClassName,
   variant = "filled",
   intent = "primary",
   disabled = false,
@@ -170,7 +163,6 @@ export function Button({
           className={cn(
             "text-center",
             textStyles[intent][variant],
-            textClassName,
           )}
         >
           {children}

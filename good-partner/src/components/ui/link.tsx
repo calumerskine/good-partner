@@ -17,7 +17,7 @@ export function Link({ onPress, children, className }: LinkProps) {
       className={cn("items-center", className)}
     >
       <ThemedText
-        type="captionSans"
+        type="caption"
         className="underline text-content-muted dark:text-content-muted-dark"
       >
         {children}

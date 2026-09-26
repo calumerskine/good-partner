@@ -44,15 +44,15 @@ function WeekRow({
       >
         {String(week.weekNumber).padStart(2, "0")}
       </ThemedText>
-      <View className="flex-1 gap-1.5">
+      <View className="flex-1 gap-2">
         <View className="flex-row items-start justify-between gap-3">
-          <ThemedText type="subheadSerif" className="flex-1">
+          <ThemedText type="subhead" className="flex-1">
             {week.theme}
           </ThemedText>
           <StatusBadge value={week.intensityTarget} styles={badgeStyles} />
         </View>
         <ThemedText
-          type="captionSans"
+          type="caption"
           className="text-content-muted dark:text-content-muted-dark"
         >
           {week.outcome ?? week.primaryFocus}
@@ -71,10 +71,10 @@ export default function ProgramDetailScreen() {
 
   if (isLoading) {
     return (
-      <Screen padding={{ top: 32, x: 24 }}>
+      <Screen padding={{ top: 32 }}>
         <View className="flex-1 items-center justify-center">
           <ThemedText
-            type="labelMono"
+            type="overline"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {Copy.chrome.loading}
@@ -120,7 +120,7 @@ export default function ProgramDetailScreen() {
   return (
     <Screen
       scroll
-      padding={{ top: 20, x: 24 }}
+      padding={{ top: 24 }}
       contentContainerStyle={{ gap: 24, paddingBottom: 40 }}
       edges={["top", "left", "right", "bottom"]}
     >
@@ -131,7 +131,7 @@ export default function ProgramDetailScreen() {
         className="self-start active:opacity-70"
       >
         <ThemedText
-          type="labelMono"
+          type="overline"
           className="text-content-muted dark:text-content-muted-dark"
         >
           ← Programs
@@ -141,7 +141,7 @@ export default function ProgramDetailScreen() {
       <View className="gap-2">
         <View className="flex-row items-center justify-between gap-3">
           <ThemedText
-            type="labelMono"
+            type="overline"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {program.primaryDimension}
@@ -151,17 +151,17 @@ export default function ProgramDetailScreen() {
           </ThemedText>
           {isUnlocked ? null : (
             <ThemedText
-              type="labelMono"
+              type="overline"
               className="text-content-muted dark:text-content-muted-dark"
             >
               Locked
             </ThemedText>
           )}
         </View>
-        <ThemedText type="displaySerif">{program.name}</ThemedText>
+        <ThemedText type="display">{program.name}</ThemedText>
         {program.unlockCondition ? (
           <ThemedText
-            type="bodySans"
+            type="body"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {program.unlockCondition}
@@ -174,7 +174,7 @@ export default function ProgramDetailScreen() {
         meta={
           weeks.length > 0 ? (
             <ThemedText
-              type="labelMono"
+              type="overline"
               className="text-content-muted dark:text-content-muted-dark"
             >
               {weeks.length} {weeks.length === 1 ? "week" : "weeks"}
@@ -195,7 +195,7 @@ export default function ProgramDetailScreen() {
           </View>
         ) : (
           <ThemedText
-            type="bodySans"
+            type="body"
             className="text-content-muted dark:text-content-muted-dark"
           >
             No weeks added yet.

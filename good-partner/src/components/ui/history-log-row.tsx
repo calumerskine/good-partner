@@ -17,7 +17,7 @@ type HistoryLogRowProps = {
 /**
  * One line of the log: `07 │ Eye contact check-in │ INSIGHTFUL`.
  *
- * A ledger, not a list — mono step number, mono tag, a hairline between rows
+ * A ledger, not a list — step number, tag, a hairline between rows
  * and no bullets or checkmarks. The record is that the day happened; a row of
  * ticks would just repeat what the ruler already says.
  */
@@ -31,7 +31,7 @@ export function HistoryLogRow({
   return (
     <View
       className={cn(
-        "flex-row items-center gap-4 border-t border-border dark:border-border-dark py-3.5",
+        "flex-row items-center gap-4 border-t border-border dark:border-border-dark py-4",
         className,
       )}
     >
@@ -41,7 +41,7 @@ export function HistoryLogRow({
       >
         {step}
       </ThemedText>
-      <ThemedText type="bodySans" numberOfLines={1} className="flex-1">
+      <ThemedText type="body" numberOfLines={1} className="flex-1">
         {title}
       </ThemedText>
       <StatusBadge value={tag} styles={badgeStyles} />

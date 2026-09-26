@@ -31,8 +31,8 @@ export function AppleButton({ onPress, loading }: AppleButtonProps) {
         }
         // Apple's button sits directly above the Google one in the sign-in
         // stack, so it takes the system's height and radius rather than its
-        // own — 48px at r16 next to 56px at r4 read as two different systems.
-        cornerRadius={Radii.sm}
+        // own, or the two read as different systems.
+        cornerRadius={Radii.card}
         style={{ width: "100%", height: ButtonHeight }}
         onPress={onPress}
       />

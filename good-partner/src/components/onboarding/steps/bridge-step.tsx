@@ -108,7 +108,7 @@ export function BridgeStepScreen({
       {weakest ? (
         <FadeIn>
           <ThemedText
-            type="labelMono"
+            type="overline"
             className="text-accent dark:text-accent-dark"
           >
             {fill(step.contextLabel ?? Copy.bridge.contextLabel, vars)}
@@ -117,7 +117,7 @@ export function BridgeStepScreen({
       ) : null}
 
       <FadeIn delay={Motion.stagger.base}>
-        <ThemedText type="displaySerif">
+        <ThemedText type="display">
           {fill(step.title || Copy.bridge.title, vars)}
         </ThemedText>
       </FadeIn>
@@ -146,12 +146,12 @@ export function BridgeStepScreen({
           {/* Same accent-ruled aside as Today's "why this matters". */}
           <View className="gap-2 border-l-2 border-accent dark:border-accent-dark pl-4">
             <ThemedText
-              type="labelMono"
+              type="overline"
               className="text-content-muted dark:text-content-muted-dark"
             >
               {Copy.bridge.insightLabel}
             </ThemedText>
-            <ThemedText type="bodySans">
+            <ThemedText type="body">
               {fill(step.insight ?? Copy.bridge.insight, vars)}
             </ThemedText>
           </View>

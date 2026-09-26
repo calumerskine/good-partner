@@ -17,11 +17,7 @@ export function NumberInput({ value, onChange }: Props) {
 
   return (
     <TextInput
-      // Mono: this is a figure, and it belongs to the same role as the day
-      // numbers and durations everywhere else. Size is the field's, not the
-      // figure's — it was `text-2xl`, which turned "how long have you been
-      // together" into a display headline you typed into.
-      className={fieldClasses(focused, "font-space-mono")}
+      className={fieldClasses(focused, "tabular-nums")}
       keyboardType="numeric"
       value={value !== undefined ? String(value) : ""}
       onChangeText={(text) => {

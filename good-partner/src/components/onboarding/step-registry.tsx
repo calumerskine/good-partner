@@ -14,8 +14,8 @@ import { BridgeStepScreen } from './steps/bridge-step'
 function PlaceholderStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
   return (
     <ScreenShell onNext={onNext} onBack={onBack} isFirst={isFirst} isLast={isLast}>
-      <ThemedText type="headingSerif">Unknown Step</ThemedText>
-      <ThemedText type="captionSans">
+      <ThemedText type="heading">Unknown Step</ThemedText>
+      <ThemedText type="caption">
         [Unknown step type: {(step as any)._type}]
       </ThemedText>
     </ScreenShell>

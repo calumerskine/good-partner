@@ -34,7 +34,7 @@ export function Pill({
     <>
       {icon}
       <ThemedText
-        type="labelSans"
+        type="label"
         className={cn(
           "text-content-muted dark:text-content-muted-dark",
           // Tracks the ink fill, which inverts between schemes.

@@ -54,10 +54,10 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
       controlsConfig={s.controlsConfig}
     >
       <FadeIn visible={visible}>
-        <ThemedText type="displaySerif">{s.title ?? Copy.trial.title}</ThemedText>
+        <ThemedText type="display">{s.title ?? Copy.trial.title}</ThemedText>
       </FadeIn>
       <FadeIn visible={visible} delay={Motion.stagger.base}>
-        <ThemedText type="bodySans" className="text-content-muted dark:text-content-muted-dark">
+        <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
           {fill(s.subtitle ?? Copy.trial.subtitle, vars)}
         </ThemedText>
       </FadeIn>
@@ -70,8 +70,8 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
               one place `success` appeared outside a completion. */}
           <View className="border-t border-border dark:border-border-dark">
             {s.features.map((feature, index) => (
-              <View key={index} className="border-b border-border dark:border-border-dark py-3">
-                <ThemedText type="bodySans">{feature}</ThemedText>
+              <View key={index} className="border-b border-border dark:border-border-dark py-4">
+                <ThemedText type="body">{feature}</ThemedText>
               </View>
             ))}
           </View>
@@ -79,7 +79,7 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
       ) : null}
       <FadeIn visible={visible} delay={Motion.stagger.base * 4}>
         <ThemedText
-          type="captionSans"
+          type="caption"
           className="text-content-muted dark:text-content-muted-dark"
         >
           {fill(s.footnote ?? Copy.trial.footnote, vars)}

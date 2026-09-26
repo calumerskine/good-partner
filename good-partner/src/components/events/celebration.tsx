@@ -55,7 +55,15 @@ export function Celebration({
   const duration = reduceMotion ? 0 : Motion.duration.base;
 
   return (
-    <Screen padding={{ top: 32, x: 24, bottom: 24 }} background={background}>
+    <Screen
+      padding={{ top: 32 }}
+      background={background}
+      footer={
+        <FadeIn delay={step * 4} duration={duration}>
+          <Button onPress={onDismiss}>{cta}</Button>
+        </FadeIn>
+      }
+    >
       <View className="flex-1 justify-center gap-6">
         {visual ? (
           <FadeIn delay={0} duration={duration} slide={false}>
@@ -66,7 +74,7 @@ export function Celebration({
         {numeral ? (
           <FadeIn delay={step} duration={duration}>
             <ThemedText
-              type="numeralSerif"
+              type="numeral"
               className="text-accent dark:text-accent-dark"
             >
               {numeral}
@@ -75,11 +83,11 @@ export function Celebration({
         ) : null}
 
         <FadeIn delay={step * 2} duration={duration}>
-          <View className="gap-3">
-            <ThemedText type="displaySerif">{heading}</ThemedText>
+          <View className="gap-2">
+            <ThemedText type="display">{heading}</ThemedText>
             {body ? (
               <ThemedText
-                type="bodySans"
+                type="body"
                 className="text-content-muted dark:text-content-muted-dark"
               >
                 {body}
@@ -94,10 +102,6 @@ export function Celebration({
           </FadeIn>
         ) : null}
       </View>
-
-      <FadeIn delay={step * 4} duration={duration}>
-        <Button onPress={onDismiss}>{cta}</Button>
-      </FadeIn>
     </Screen>
   );
 }

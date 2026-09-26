@@ -165,12 +165,12 @@ export function QuizStepScreen({
         controlsConfig={step.controlsConfig}
       >
         <FadeIn visible={visible}>
-          <ThemedText type="displaySerif">{step.preamble.title}</ThemedText>
+          <ThemedText type="display">{step.preamble.title}</ThemedText>
         </FadeIn>
         {step.preamble.subtitle ? (
           <FadeIn visible={visible} delay={Motion.stagger.base}>
             <ThemedText
-              type="bodySans"
+              type="body"
               className="text-content-muted dark:text-content-muted-dark"
             >
               {step.preamble.subtitle}
@@ -179,9 +179,9 @@ export function QuizStepScreen({
         ) : null}
         {step.preamble.estimatedTime ? (
           <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
-            {/* A duration is something you count — mono, like every other. */}
+            {/* A duration is something you count — an overline, like every other. */}
             <ThemedText
-              type="labelMono"
+              type="overline"
               className="text-content-muted dark:text-content-muted-dark"
             >
               {step.preamble.estimatedTime}
@@ -205,12 +205,12 @@ export function QuizStepScreen({
     >
       {step.showProgressBar ? <ProgressBar /> : null}
       <FadeIn visible={visible}>
-        <ThemedText type="headingSerif">{question.title}</ThemedText>
+        <ThemedText type="heading">{question.title}</ThemedText>
       </FadeIn>
       {question.subtext ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
           <ThemedText
-            type="bodySans"
+            type="body"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {question.subtext}
@@ -225,7 +225,7 @@ export function QuizStepScreen({
           {renderQuestion(question, answers[question.key], handleAnswer)}
           {error ? (
             <ThemedText
-              type="captionSans"
+              type="caption"
               className="text-danger dark:text-danger-dark"
             >
               {error}

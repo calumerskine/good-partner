@@ -1,5 +1,5 @@
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Colors, Fonts } from "@/theme";
+import { Colors } from "@/theme";
 import { AppDimension } from "@/utils/sanity/types/app-config";
 import { StyleSheet, View } from "react-native";
 import { Canvas, Path, Skia } from "@shopify/react-native-skia";
@@ -338,19 +338,16 @@ const styles = StyleSheet.create({
     height: CHART_HEIGHT,
   },
   /**
-   * `labelMono` from ThemedText, as a raw style — these are absolutely
-   * positioned around the chart, so they cannot be `ThemedText`. They were the
-   * only text in the app rendering in the platform system font: a bare
-   * `fontWeight: "500"` with no family, which is San Francisco on iOS and
-   * Roboto on Android.
+   * `overline` from ThemedText, as a raw style — these are absolutely
+   * positioned around the chart, so they cannot be `ThemedText`.
    */
   label: {
     position: "absolute",
     width: 120,
-    fontFamily: Fonts.mono,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
-    letterSpacing: 1.6,
+    fontWeight: "600",
+    letterSpacing: 0.8,
     textTransform: "uppercase",
     textAlign: "center",
   },

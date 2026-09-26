@@ -21,7 +21,7 @@ function LoadingSkeleton() {
     <View className="flex-1 items-center justify-center gap-4 p-6">
       <ActivityIndicator size="large" />
       <ThemedText
-        type="labelMono"
+        type="overline"
         className="text-content-muted dark:text-content-muted-dark"
       >
         Loading your results…
@@ -57,7 +57,7 @@ function ScoreRow({
       accessibilityRole="text"
       accessibilityLabel={`${label}: ${score} out of ${maxScore}.`}
     >
-      <ThemedText type="labelSans" className="w-24">
+      <ThemedText type="label" className="w-24">
         {label}
       </ThemedText>
       <View className="flex-1 h-0.5 bg-track dark:bg-track-dark overflow-hidden">
@@ -191,12 +191,12 @@ export function ResultsStepScreen({
       controlsConfig={step.controlsConfig}
     >
       <FadeIn visible={visible}>
-        <ThemedText type="displaySerif">{step.title}</ThemedText>
+        <ThemedText type="display">{step.title}</ThemedText>
       </FadeIn>
       {step.subtitle ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
           <ThemedText
-            type="bodySans"
+            type="body"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {step.subtitle}
@@ -210,7 +210,7 @@ export function ResultsStepScreen({
         delay={Motion.stagger.base * (step.subtitle ? 2 : 1)}
       >
         <Section label="Your scores" className="gap-4 pt-6">
-          <View className="gap-3.5">
+          <View className="gap-4">
             {dimensions.map((d) => (
               <ScoreRow
                 key={d.id}
@@ -225,20 +225,20 @@ export function ResultsStepScreen({
             // like the "why this matters" aside on Today's action.
             <View className="mt-2 gap-2 border-l-2 border-accent dark:border-accent-dark pl-4">
               <ThemedText
-                type="labelMono"
+                type="overline"
                 className="text-content-muted dark:text-content-muted-dark"
               >
                 Where to start
               </ThemedText>
-              <ThemedText type="bodySans">
+              <ThemedText type="body">
                 {weakest[0].name} ({weakest[0].score}) and {weakest[1].name} (
                 {weakest[1].score}) are your lowest scores.{" "}
-                <ThemedText type="labelSans">{recommended.name}</ThemedText> is
+                <ThemedText type="label">{recommended.name}</ThemedText> is
                 the program built around them.
               </ThemedText>
               {weakestCopy ? (
                 <ThemedText
-                  type="captionSans"
+                  type="caption"
                   className="text-content-muted dark:text-content-muted-dark"
                 >
                   {scoreSentence(weakest[0].name, weakestCopy)}
@@ -253,7 +253,7 @@ export function ResultsStepScreen({
         visible={visible}
         delay={Motion.stagger.base * (step.subtitle ? 3 : 2)}
       >
-        <Section label="Your program" className="gap-5 pt-6">
+        <Section label="Your program" className="gap-4 pt-6">
           {programsLoading ? (
             <ActivityIndicator />
           ) : (
@@ -266,10 +266,10 @@ export function ResultsStepScreen({
                 <Surface
                   key={program._id}
                   emphasized={isBestMatch}
-                  className={isBestMatch ? "gap-5 p-6" : "gap-4 p-5"}
+                  className="gap-4"
                 >
                   <ThemedText
-                    type="labelMono"
+                    type="overline"
                     className={
                       isBestMatch
                         ? "text-accent dark:text-accent-dark"
@@ -280,7 +280,7 @@ export function ResultsStepScreen({
                   </ThemedText>
                   <View className="gap-2">
                     <ThemedText
-                      type="subheadSerif"
+                      type="subhead"
                       className={
                         isBestMatch
                           ? undefined
@@ -290,14 +290,14 @@ export function ResultsStepScreen({
                       {program.name}
                     </ThemedText>
                     <ThemedText
-                      type="captionSans"
+                      type="caption"
                       className="text-content-muted dark:text-content-muted-dark"
                     >
                       {matchReason(program, dimensions, weakest)}
                     </ThemedText>
                   </View>
                   <ThemedText
-                    type="labelMono"
+                    type="overline"
                     className="text-content-muted dark:text-content-muted-dark"
                   >
                     {programLength(program)}

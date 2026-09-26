@@ -20,6 +20,7 @@ import {
 import { usePaywallPage } from "@/hooks/use-pages";
 import { errorReason, track } from "@/utils/analytics";
 import { cn } from "@/utils/cn";
+import { cardClasses } from "@/components/ui/card";
 import { mergePaywallPackages, type PaywallRow } from "@/utils/paywall/merge-packages";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
 import { syncSubscription } from "@/utils/supabase/api/subscription";
@@ -186,13 +187,36 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
   return (
     <Screen
       scroll
-      padding={{ top: 32, x: 24 }}
-      contentContainerStyle={{ gap: 24, paddingBottom: 40 }}
+      padding={{ top: 32 }}
+      contentContainerStyle={{ gap: 24, paddingBottom: 24 }}
+      footer={
+        <FadeIn delay={Motion.stagger.base * 4}>
+          <View className="gap-2">
+            <Button
+              onPress={handlePurchase}
+              // Disabled while the offering is in flight: with no row resolved yet
+              // the CTA would fall through to "dismiss" and wave the gate away.
+              disabled={isLoading}
+              loading={purchase.isPending || restore.isPending}
+            >
+              {nothingToSell
+                ? (c?.noOfferingState?.cta ?? Copy.paywall.noOfferingState.cta)
+                : (c?.ctaLabel ?? Copy.paywall.ctaLabel)}
+            </Button>
+            <ThemedText
+              type="caption"
+              className="text-center text-content-muted dark:text-content-muted-dark"
+            >
+              {c?.footnote ?? Copy.paywall.footnote}
+            </ThemedText>
+          </View>
+        </FadeIn>
+      }
     >
       <FadeIn>
         <View className="gap-2">
-          <ThemedText type="displaySerif">{c?.title ?? Copy.paywall.title}</ThemedText>
-          <ThemedText type="bodySans" className="text-content-muted dark:text-content-muted-dark">
+          <ThemedText type="display">{c?.title ?? Copy.paywall.title}</ThemedText>
+          <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
             {c?.subtitle ?? Copy.paywall.subtitle}
           </ThemedText>
         </View>
@@ -210,8 +234,8 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
               one place `success` appeared outside a completion. */}
           <View className="border-t border-border dark:border-border-dark">
             {c.features.map((feature, index) => (
-              <View key={index} className="border-b border-border dark:border-border-dark py-3">
-                <ThemedText type="bodySans">{feature}</ThemedText>
+              <View key={index} className="border-b border-border dark:border-border-dark py-4">
+                <ThemedText type="body">{feature}</ThemedText>
               </View>
             ))}
           </View>
@@ -221,16 +245,16 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
       <FadeIn delay={Motion.stagger.base * 3}>
         <View className="gap-2">
           {isLoading ? (
-            <ThemedText type="labelMono" className="text-content-muted dark:text-content-muted-dark">
+            <ThemedText type="overline" className="text-content-muted dark:text-content-muted-dark">
               {Copy.paywall.loadingPlans}
             </ThemedText>
           ) : nothingToSell ? (
             <View className="gap-2">
-              <ThemedText type="bodySans">
+              <ThemedText type="body">
                 {c?.noOfferingState?.heading ?? Copy.paywall.noOfferingState.heading}
               </ThemedText>
               <ThemedText
-                type="captionSans"
+                type="caption"
                 className="text-content-muted dark:text-content-muted-dark"
               >
                 {c?.noOfferingState?.body ?? Copy.paywall.noOfferingState.body}
@@ -245,20 +269,17 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
                 accessibilityState={{ selected: row.pkg.identifier === selected?.identifier }}
                 accessibilityLabel={`${row.title}, ${row.priceString}`}
                 className={cn(
-                  // Same selection language as the quiz options: the border goes
-                  // to ink, nothing else changes.
-                  "gap-2 rounded-sm border px-4 py-4 active:opacity-70",
-                  row.pkg.identifier === selected?.identifier
-                    ? "border-content dark:border-content-dark bg-canvas-subtle dark:bg-canvas-subtle-dark"
-                    : "border-border dark:border-border-dark",
+                  // Same selection card as the quiz options.
+                  cardClasses(row.pkg.identifier === selected?.identifier),
+                  "gap-2 active:opacity-70",
                 )}
               >
                 <View className="flex-row items-start justify-between gap-3">
                   <View className="flex-1 gap-1">
-                    <ThemedText type="labelSans">{row.title}</ThemedText>
+                    <ThemedText type="label">{row.title}</ThemedText>
                     {row.subtitle ? (
                       <ThemedText
-                        type="captionSans"
+                        type="caption"
                         className="text-content-muted dark:text-content-muted-dark"
                       >
                         {row.subtitle}
@@ -278,7 +299,7 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
                 {row.features.map((feature, index) => (
                   <ThemedText
                     key={index}
-                    type="captionSans"
+                    type="caption"
                     className="text-content-muted dark:text-content-muted-dark"
                   >
                     {feature}
@@ -288,7 +309,7 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
             ))
           )}
           {error ? (
-            <ThemedText type="captionSans" className="text-danger dark:text-danger-dark">
+            <ThemedText type="caption" className="text-danger dark:text-danger-dark">
               {error}
             </ThemedText>
           ) : null}
@@ -296,29 +317,7 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
       </FadeIn>
 
       <FadeIn delay={Motion.stagger.base * 4}>
-        <View className="gap-3">
-          <Button
-            onPress={handlePurchase}
-            // Disabled while the offering is in flight: with no row resolved yet
-            // the CTA would fall through to "dismiss" and wave the gate away.
-            disabled={isLoading}
-            loading={purchase.isPending || restore.isPending}
-          >
-            {nothingToSell
-              ? (c?.noOfferingState?.cta ?? Copy.paywall.noOfferingState.cta)
-              : (c?.ctaLabel ?? Copy.paywall.ctaLabel)}
-          </Button>
-          <ThemedText
-            type="captionSans"
-            className="text-center text-content-muted dark:text-content-muted-dark"
-          >
-            {c?.footnote ?? Copy.paywall.footnote}
-          </ThemedText>
-        </View>
-      </FadeIn>
-
-      <FadeIn delay={Motion.stagger.base * 5}>
-        <View className="gap-3">
+        <View className="gap-4">
           {isRevenueCatConfigured ? (
             <Link onPress={handleRestore}>{c?.restoreLabel ?? Copy.paywall.restoreLabel}</Link>
           ) : null}

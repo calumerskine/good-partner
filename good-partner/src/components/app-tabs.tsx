@@ -2,7 +2,7 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { Copy } from "@/constants/copy";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Colors, Fonts } from "@/theme";
+import { Colors } from "@/theme";
 
 export default function AppTabs() {
   // AppShell blocks on this query before mounting tabs, so it is already
@@ -20,10 +20,6 @@ export default function AppTabs() {
      * system-blue tint, under an app whose canvas is warm paper and whose only
      * cool note is the indigo accent. The bar is now that same paper, closed by
      * a hairline rule (`shadowColor` is the rule, not a drop shadow).
-     *
-     * Selected is ink rather than the accent: the accent is reserved for
-     * progress and status, and selection everywhere else in the app is marked
-     * by going to ink.
      */
     <NativeTabs
       backgroundColor={c.canvas}
@@ -35,8 +31,8 @@ export default function AppTabs() {
       iconColor={{ default: c.contentMuted, selected: c.content }}
       tintColor={c.content}
       labelStyle={{
-        default: { fontFamily: Fonts.sans, fontSize: 11, color: c.contentMuted },
-        selected: { fontFamily: Fonts.sansBold, fontSize: 11, color: c.content },
+        default: { fontSize: 11, fontWeight: "500", color: c.contentMuted },
+        selected: { fontSize: 11, fontWeight: "700", color: c.content },
       }}
       // Android only, and the reason the bar looked untouched there: the
       // Material defaults are a tinted pill behind the icon and a purple ripple.

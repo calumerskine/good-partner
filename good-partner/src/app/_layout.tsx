@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { SQLiteProvider } from 'expo-sqlite'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { useFonts } from 'expo-font'
 import { GoogleSignin } from '@react-native-google-signin/google-signin'
 import { PostHogProvider } from 'posthog-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -44,7 +43,7 @@ function DevCaptureButton({ onPress }: { onPress: () => void }) {
       className="absolute right-3 z-50 rounded-sm bg-content px-2 py-1 dark:bg-content-dark"
       style={{ top: insets.top + 4 }}
     >
-      <ThemedText type="labelMono" className="text-canvas dark:text-canvas-dark">
+      <ThemedText type="overline" className="text-canvas dark:text-canvas-dark">
         UI
       </ThemedText>
     </Pressable>
@@ -110,19 +109,6 @@ function AppShell() {
 }
 
 export default function TabLayout() {
-  const [fontsLoaded] = useFonts({
-    'Gabarito-Regular': require('@/assets/fonts/Gabarito-Regular.ttf'),
-    'Gabarito-Medium': require('@/assets/fonts/Gabarito-Medium.ttf'),
-    'Gabarito-SemiBold': require('@/assets/fonts/Gabarito-SemiBold.ttf'),
-    'Gabarito-Bold': require('@/assets/fonts/Gabarito-Bold.ttf'),
-    'Gabarito-ExtraBold': require('@/assets/fonts/Gabarito-ExtraBold.ttf'),
-    'Gabarito-Black': require('@/assets/fonts/Gabarito-Black.ttf'),
-    'SpaceMono-Regular': require('@/assets/fonts/SpaceMono-Regular.ttf'),
-    'InstrumentSerif-Regular': require('@/assets/fonts/InstrumentSerif-Regular.ttf'),
-    'InstrumentSerif-Italic': require('@/assets/fonts/InstrumentSerif-Italic.ttf'),
-  })
-  if (!fontsLoaded) return null
-
   const app = (
     <SQLiteProvider databaseName={DB_NAME} onInit={migrateDbIfNeeded}>
       <QueryClientProvider client={queryClient}>

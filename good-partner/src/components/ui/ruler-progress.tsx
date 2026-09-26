@@ -33,9 +33,9 @@ type RulerProgressProps = {
   variant?: ProgressStyle;
   /** Which `Colors` entry marks the current step. */
   accentToken?: ColorToken;
-  /** Mono caption beside the numeral, e.g. "of twenty · 5 min". */
+  /** Caption beside the numeral, e.g. "of twenty · 5 min". */
   label?: string;
-  /** Mono caption pinned right, e.g. the week's theme. */
+  /** Caption pinned right, e.g. the week's theme. */
   meta?: string;
   className?: string;
   /** Set only by celebration screens. Absent on Today, where the ruler is a
@@ -195,7 +195,7 @@ export function RulerProgress({
 
   return (
     <View
-      className={cn("gap-3", className)}
+      className={cn("gap-4", className)}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: totalSteps, now: currentStep }}
     >
@@ -258,12 +258,12 @@ export function RulerProgress({
       ) : null}
 
       <View className="flex-row items-baseline gap-3">
-        <ThemedText type="numeralSerif" style={{ color: accent }}>
+        <ThemedText type="numeral" style={{ color: accent }}>
           {numeral}
         </ThemedText>
         {label ? (
           <ThemedText
-            type="labelMono"
+            type="overline"
             className="flex-shrink text-content-muted dark:text-content-muted-dark"
             numberOfLines={1}
           >
@@ -272,7 +272,7 @@ export function RulerProgress({
         ) : null}
         {meta ? (
           <ThemedText
-            type="labelMono"
+            type="overline"
             numberOfLines={1}
             className="ml-auto flex-shrink text-content-muted dark:text-content-muted-dark"
           >

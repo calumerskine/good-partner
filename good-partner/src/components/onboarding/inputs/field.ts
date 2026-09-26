@@ -1,26 +1,20 @@
 import { cn } from "@/utils/cn";
+import { cardClasses } from "@/components/ui/card";
 
 /**
- * The one text-field box in the app. There were three — the quiz's text field
- * (`py-4`), its number field (`text-2xl py-6`, a 24px figure in a box half
- * again as tall as its neighbours) and the sign-up fields (`py-3.5`) — so the
- * field moved and resized as you walked through onboarding.
+ * The one text-field box in the app, used by the quiz's text and number fields
+ * and the sign-up fields. The box is `cardClasses`, so focus reads the same as
+ * a selected option: the border thickens to the accent.
  *
- * Size and box live here; the caller supplies only the *face*, because that
- * genuinely differs: a figure is mono, everything else is sans. Nothing else
- * about a field is a per-screen decision.
- *
- * `focused` takes the border to ink — the same signal a selected option row
- * uses, so "this one is active" looks the same whether you tapped it or typed
- * in it.
+ * Height matches the 52px button, so a field and the CTA under it line up.
+ * `face` is the one per-field difference: the number field wants tabular figures.
  */
-export function fieldClasses(focused: boolean, face: string) {
+export function fieldClasses(focused: boolean, face?: string) {
   return cn(
+    cardClasses(focused),
+    // 14 + 24 + 14 = 52; the active border's extra pixel comes out of padding.
+    focused ? "py-[13px]" : "py-[14px]",
+    "text-base leading-6 min-h-[52px] text-content dark:text-content-dark",
     face,
-    "text-base leading-6 min-h-[56px] rounded-sm border px-4 py-4",
-    "bg-canvas dark:bg-canvas-dark text-content dark:text-content-dark",
-    focused
-      ? "border-content dark:border-content-dark"
-      : "border-border dark:border-border-dark",
   );
 }

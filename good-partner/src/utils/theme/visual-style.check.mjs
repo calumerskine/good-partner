@@ -9,7 +9,6 @@ import {
 test("an empty document gets the house style", () => {
   const s = resolveVisualStyle(undefined);
   assert.equal(s.accentToken, "accent");
-  assert.equal(s.headingType, "headingSerif");
   assert.equal(s.surfaceClass, "bg-surface dark:bg-surface-dark");
 });
 
@@ -17,10 +16,8 @@ test("authored values are applied", () => {
   const s = resolveVisualStyle({
     accent: "emerald",
     surfaceTint: "warm",
-    headingFont: "sans",
   });
   assert.equal(s.accentToken, "success");
-  assert.equal(s.headingType, "headingSans");
   assert.match(s.surfaceClass, /canvas-subtle/);
 });
 
@@ -30,10 +27,8 @@ test("garbage from the CMS falls back instead of leaking through", () => {
   const s = resolveVisualStyle({
     accent: "#ff00ff",
     surfaceTint: "neon",
-    headingFont: "comic",
   });
   assert.equal(s.accentToken, "accent");
-  assert.equal(s.headingType, "headingSerif");
   assert.ok(!/undefined/.test(s.accentTextClass + s.surfaceClass));
 });
 

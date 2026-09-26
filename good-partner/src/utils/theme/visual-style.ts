@@ -22,9 +22,6 @@ export type AccentName = (typeof AccentNames)[number];
 export const TintNames = ["none", "indigo", "warm"] as const;
 export type TintName = (typeof TintNames)[number];
 
-export const HeadingFonts = ["serif", "sans"] as const;
-export type HeadingFont = (typeof HeadingFonts)[number];
-
 export const ProgressStyles = ["ruler", "dots", "minimalBar"] as const;
 export type ProgressStyle = (typeof ProgressStyles)[number];
 
@@ -35,7 +32,6 @@ export type BadgeVariant = (typeof BadgeVariants)[number];
 export type VisualStyle = {
   accent?: AccentName;
   surfaceTint?: TintName;
-  headingFont?: HeadingFont;
 };
 
 export type ResolvedVisualStyle = {
@@ -43,8 +39,6 @@ export type ResolvedVisualStyle = {
   accentToken: ColorToken;
   accentTextClass: string;
   surfaceClass: string;
-  /** Feeds straight into `<ThemedText type=…>`. */
-  headingType: "headingSerif" | "headingSans";
 };
 
 const ACCENT_TOKEN: Record<AccentName, ColorToken> = {
@@ -95,13 +89,11 @@ export function resolveVisualStyle(
 ): ResolvedVisualStyle {
   const accent = oneOf(AccentNames, style?.accent, "indigo");
   const tint = oneOf(TintNames, style?.surfaceTint, "none");
-  const heading = oneOf(HeadingFonts, style?.headingFont, "serif");
 
   return {
     accentToken: ACCENT_TOKEN[accent],
     accentTextClass: ACCENT_TEXT[accent],
     surfaceClass: TINT_SURFACE[tint],
-    headingType: heading === "serif" ? "headingSerif" : "headingSans",
   };
 }
 

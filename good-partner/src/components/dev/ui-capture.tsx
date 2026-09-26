@@ -207,7 +207,7 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
   if (flow.isLoading || config.isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-canvas dark:bg-canvas-dark">
-        <ThemedText type="labelMono">Loading capture catalog…</ThemedText>
+        <ThemedText type="overline">Loading capture catalog…</ThemedText>
       </View>
     );
   }
@@ -261,7 +261,7 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
           className="absolute left-3 rounded-sm bg-canvas/90 px-2 py-1 dark:bg-canvas-dark/90"
           style={{ top: insets.top + 4, zIndex: 100 }}
         >
-          <ThemedText type="labelMono">← {active.id}</ThemedText>
+          <ThemedText type="overline">← {active.id}</ThemedText>
         </Pressable>
       </View>
     );
@@ -274,13 +274,13 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
       style={{ paddingTop: insets.top + 8 }}
     >
       <View className="flex-row items-center justify-between px-6 pb-4">
-        <ThemedText type="headingSerif">UI capture</ThemedText>
+        <ThemedText type="heading">UI capture</ThemedText>
         <Pressable accessibilityLabel="Close capture" onPress={onClose}>
-          <ThemedText type="labelMono">Close</ThemedText>
+          <ThemedText type="overline">Close</ThemedText>
         </Pressable>
       </View>
       <ThemedText
-        type="captionSans"
+        type="caption"
         className="px-6 pb-4 text-content-muted dark:text-content-muted-dark"
       >
         One of each unique layout. Quiz duplicates skipped.
@@ -294,10 +294,10 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
             onPress={() => setActiveId(item.id)}
             className="border-b border-border dark:border-border-dark px-6 py-4 active:opacity-70"
           >
-            <ThemedText type="labelMono" className="text-content-muted dark:text-content-muted-dark">
+            <ThemedText type="overline" className="text-content-muted dark:text-content-muted-dark">
               {item.id}
             </ThemedText>
-            <ThemedText type="bodySans">{item.label}</ThemedText>
+            <ThemedText type="body">{item.label}</ThemedText>
           </Pressable>
         ))}
       </ScrollView>

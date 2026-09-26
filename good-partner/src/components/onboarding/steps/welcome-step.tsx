@@ -22,12 +22,12 @@ export function WelcomeStepScreen({ step, onNext, onBack, isFirst, isLast, onSki
   return (
     <ScreenShell onNext={handleNext} onBack={onBack} isFirst={isFirst} isLast={isLast} nextLabel={s.ctaText} controlsConfig={s.controlsConfig}>
       <FadeIn visible={visible}>
-        <ThemedText type="displaySerif">{s.title}</ThemedText>
+        <ThemedText type="display">{s.title}</ThemedText>
       </FadeIn>
       {s.subtitle ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
           <ThemedText
-            type="bodySans"
+            type="body"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {s.subtitle}

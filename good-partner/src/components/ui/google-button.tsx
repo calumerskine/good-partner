@@ -35,7 +35,6 @@ export function GoogleButton({ onPress, loading }: GoogleButtonProps) {
     <Button
       variant="outline"
       intent="neutral"
-      textClassName="normal-case"
       icon={<GoogleMark />}
       loading={loading}
       onPress={onPress}

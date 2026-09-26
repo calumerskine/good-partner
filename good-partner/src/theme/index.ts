@@ -54,6 +54,9 @@ export type ColorToken = keyof (typeof Colors)["light"];
 export const AccentTokens = ["accent", "content", "success", "contentMuted"] as const;
 export type AccentToken = (typeof AccentTokens)[number];
 
+/** Horizontal margin of every screen, applied by `Screen` unless overridden. */
+export const ScreenGutter = 20;
+
 /** 8px spatial grid. Mirrors `--spacing-*`; use classes where you can. */
 export const Spacing = {
   xs: 4,
@@ -64,23 +67,9 @@ export const Spacing = {
   "2xl": 48,
 } as const;
 
-/** Mirrors `--radius-*`. Near-square: this is an editorial layout, not a card UI. */
+/** Mirrors `--radius-*`. */
 export const Radii = {
   sm: 4,
-  card: 8,
+  card: 12,
   pill: 999,
 } as const;
-
-/**
- * Type roles. `ThemedText` owns the class strings; these are the raw values for
- * the same places `Colors` exists for. Serif is display-only — it is a
- * single-weight face and falls apart below ~20px.
- */
-export const Fonts = {
-  editorial: "InstrumentSerif-Regular",
-  editorialItalic: "InstrumentSerif-Italic",
-  sans: "Gabarito-Regular",
-  sansBold: "Gabarito-Bold",
-  mono: "SpaceMono-Regular",
-} as const;
-

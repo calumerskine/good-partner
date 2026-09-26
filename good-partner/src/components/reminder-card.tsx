@@ -38,7 +38,7 @@ export function ReminderCard({ page }: { page: ProfilePage }) {
     <Section label={page.reminderTitle ?? Copy.profile.reminderTitle}>
       <View className="flex-row items-start gap-4">
         <ThemedText
-          type="bodySans"
+          type="body"
           className="flex-1 text-content-muted dark:text-content-muted-dark"
         >
           {page.reminderSubtitle ?? Copy.profile.reminderSubtitle}
@@ -54,7 +54,7 @@ export function ReminderCard({ page }: { page: ProfilePage }) {
       {denied ? (
         <View className="gap-2">
           <ThemedText
-            type="captionSans"
+            type="caption"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {deniedState.heading || Copy.profile.reminderDeniedState.heading}

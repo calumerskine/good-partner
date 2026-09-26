@@ -244,10 +244,10 @@ export default function TodayScreen() {
 
   if (page.isLoading || isLoading) {
     return (
-      <Screen padding={{ top: 32, x: 24 }}>
+      <Screen padding={{ top: 32 }}>
         <View className="flex-1 items-center justify-center">
           <ThemedText
-            type="labelMono"
+            type="overline"
             className="text-content-muted dark:text-content-muted-dark"
           >
             {Copy.chrome.loading}
@@ -298,9 +298,39 @@ export default function TodayScreen() {
     <View className="flex-1">
       <Screen
         scroll
-        padding={{ top: 20, x: 24 }}
+        padding={{ top: 24 }}
         bottomInset={BottomTabInset}
-        contentContainerStyle={{ gap: 28, paddingBottom: 40 }}
+        contentContainerStyle={{ gap: 32, paddingBottom: 32 }}
+        // The day's action is the screen's one job, so its CTA is pinned.
+        footer={
+          !isProgramComplete && !doneToday && action ? (
+            <FadeIn
+              delay={firstRun ? FirstRunDelay.cta : 0}
+              className="gap-2"
+            >
+              <Button
+                onPress={() => {
+                  tapped.current = true;
+                  haptics.press();
+                  completeAction.mutate();
+                }}
+                loading={completeAction.isPending}
+              >
+                {firstRunCopy
+                  ? (c?.firstRunCta ?? Copy.today.firstRunCta)
+                  : (c?.completeCta ?? Copy.today.completeCta)}
+              </Button>
+              {firstRunCopy ? (
+                <ThemedText
+                  type="caption"
+                  className="text-content-muted dark:text-content-muted-dark"
+                >
+                  {c?.firstRunCaption ?? Copy.today.firstRunCaption}
+                </ThemedText>
+              ) : null}
+            </FadeIn>
+          ) : null
+        }
       >
         {/* Masthead. Two facts — where you are, how long you've kept it up —
             with the program's name under them as a standing head. */}
@@ -308,14 +338,14 @@ export default function TodayScreen() {
           <View className="gap-2">
             <View className="flex-row items-center justify-between gap-3">
               <ThemedText
-                type="labelMono"
+                type="overline"
                 className="text-content-muted dark:text-content-muted-dark"
               >
                 {c?.title ?? Copy.today.title}
               </ThemedText>
               {streak > 0 ? (
                 <ThemedText
-                  type="labelMono"
+                  type="overline"
                   className="text-accent dark:text-accent-dark"
                 >
                   {fill(c?.streakLabel ?? Copy.today.streakLabel, {
@@ -324,7 +354,7 @@ export default function TodayScreen() {
                 </ThemedText>
               ) : null}
             </View>
-            <ThemedText type="subheadSerif">
+            <ThemedText type="subhead">
               {program?.name ?? progress.programName}
             </ThemedText>
           </View>
@@ -362,13 +392,13 @@ export default function TodayScreen() {
 
         <FadeIn delay={firstRun ? FirstRunDelay.card : 0}>
           {isProgramComplete ? (
-            <View className="gap-3">
-              <ThemedText type="headingSerif">
+            <View className="gap-2">
+              <ThemedText type="heading">
                 {c?.programCompleteState?.heading ??
                   Copy.today.programCompleteState.heading}
               </ThemedText>
               <ThemedText
-                type="bodySans"
+                type="body"
                 className="text-content-muted dark:text-content-muted-dark"
               >
                 {fill(
@@ -385,13 +415,13 @@ export default function TodayScreen() {
             // Done: the action text has served its purpose. Repeating it under
             // a "complete" badge is noise — the ruler already shows the mark.
             <View className="gap-2">
-              <ThemedText type="headingSerif">
+              <ThemedText type="heading">
                 {fill(c?.doneTodayHeading ?? Copy.today.doneTodayHeading, {
                   day: shownDay,
                 })}
               </ThemedText>
               <ThemedText
-                type="labelMono"
+                type="overline"
                 className="text-content-muted dark:text-content-muted-dark"
               >
                 {fill(c?.doneTodayBody ?? Copy.today.doneTodayBody, {
@@ -429,40 +459,13 @@ export default function TodayScreen() {
                   : null
               }
               style={action.visualStyle}
-              footer={
-                <FadeIn
-                  delay={firstRun ? FirstRunDelay.cta : 0}
-                  className="gap-3"
-                >
-                  <Button
-                    onPress={() => {
-                      tapped.current = true;
-                      haptics.press();
-                      completeAction.mutate();
-                    }}
-                    loading={completeAction.isPending}
-                  >
-                    {firstRunCopy
-                      ? (c?.firstRunCta ?? Copy.today.firstRunCta)
-                      : (c?.completeCta ?? Copy.today.completeCta)}
-                  </Button>
-                  {firstRunCopy ? (
-                    <ThemedText
-                      type="captionSans"
-                      className="text-content-muted dark:text-content-muted-dark"
-                    >
-                      {c?.firstRunCaption ?? Copy.today.firstRunCaption}
-                    </ThemedText>
-                  ) : null}
-                </FadeIn>
-              }
             />
           ) : (
             // Both branches used to differ only for our benefit; one of them
             // told the user to "check Sanity". Same user-facing copy either
             // way now.
             <ThemedText
-              type="bodySans"
+              type="body"
               className="text-content-muted dark:text-content-muted-dark"
             >
               {c?.noActionState?.heading ?? Copy.today.noActionState.heading}
@@ -475,7 +478,7 @@ export default function TodayScreen() {
         {log.length > 1 ? (
           <View>
             <ThemedText
-              type="labelMono"
+              type="overline"
               className="pb-2 text-content-muted dark:text-content-muted-dark"
             >
               {fill(c?.historyLabel ?? Copy.today.historyLabel, {
