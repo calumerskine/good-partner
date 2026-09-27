@@ -15,6 +15,7 @@
  */
 import {getCliClient} from 'sanity/cli'
 import {Copy} from '../../good-partner/src/constants/copy'
+import {pinDecision} from './pin-decision'
 
 const client = getCliClient()
 
@@ -30,34 +31,26 @@ const keyed = <T extends object>(rows: readonly T[], key: (r: T) => string) =>
 async function pinSingletonIds() {
   let ok = true
   for (const type of SINGLETON_TYPES) {
-    const docs: {_id: string}[] = await client.fetch(`*[_type == $type]{_id}`, {type})
-    if (docs.some((d) => d._id === type)) {
+    const ids: string[] = await client.fetch(`*[_type == $type]._id`, {type})
+    const decision = pinDecision(type, ids)
+    if (decision.action === 'refuse') {
+      console.log(`${type}: ${decision.reason}, then re-run`)
+      ok = false
+    } else if (decision.action === 'done') {
       console.log(`${type}: already pinned`)
-      continue
-    }
-    if (docs.some((d) => d._id.startsWith('drafts.'))) {
-      console.log(`${type}: has an unpublished draft — publish or discard it in the Studio, then re-run`)
-      ok = false
-      continue
-    }
-    if (docs.length > 1) {
-      console.log(`${type}: ${docs.length} documents — delete the extras by hand, then re-run`)
-      ok = false
-      continue
-    }
-    if (docs.length === 0) {
+    } else if (decision.action === 'create') {
       await client.createIfNotExists({_id: type, _type: type})
       console.log(`${type}: created empty`)
-      continue
+    } else {
+      const doc = (await client.getDocument(decision.from))!
+      const content = Object.fromEntries(Object.entries(doc).filter(([k]) => !k.startsWith('_')))
+      await client
+        .transaction()
+        .createIfNotExists({...content, _id: type, _type: type})
+        .delete(doc._id)
+        .commit()
+      console.log(`${type}: moved ${doc._id} → ${type}`)
     }
-    const doc = (await client.getDocument(docs[0]._id))!
-    const content = Object.fromEntries(Object.entries(doc).filter(([k]) => !k.startsWith('_')))
-    await client
-      .transaction()
-      .createIfNotExists({...content, _id: type, _type: type})
-      .delete(doc._id)
-      .commit()
-    console.log(`${type}: moved ${doc._id} → ${type}`)
   }
   return ok
 }
