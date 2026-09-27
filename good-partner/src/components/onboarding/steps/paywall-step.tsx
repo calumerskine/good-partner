@@ -1,5 +1,3 @@
-import { useCallback, useState } from "react";
-import { View } from "react-native";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { PaywallTimeline } from "@/components/paywall/paywall-timeline";
@@ -8,6 +6,8 @@ import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { fill } from "@/utils/fill";
 import { TRIAL_DAYS } from "@/utils/paywall/access";
+import { useCallback, useState } from "react";
+import { View } from "react-native";
 import type { StepScreenProps } from "../step-types";
 
 /**
@@ -19,7 +19,13 @@ import type { StepScreenProps } from "../step-types";
  * would be asked for money, laid out so the seventh day is visible from the
  * first. The screen that takes money is `PaywallScreen`, after week one.
  */
-export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
+export function PaywallStepScreen({
+  step,
+  onNext,
+  onBack,
+  isFirst,
+  isLast,
+}: StepScreenProps) {
   const [visible, setVisible] = useState(true);
 
   const advance = useCallback(() => {
@@ -57,7 +63,10 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
         <ThemedText type="display">{s.title ?? Copy.trial.title}</ThemedText>
       </FadeIn>
       <FadeIn visible={visible} delay={Motion.stagger.base}>
-        <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
+        <ThemedText
+          type="body"
+          className="text-content-muted dark:text-content-muted-dark"
+        >
           {fill(s.subtitle ?? Copy.trial.subtitle, vars)}
         </ThemedText>
       </FadeIn>
@@ -70,7 +79,10 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
               one place `success` appeared outside a completion. */}
           <View className="border-t border-border dark:border-border-dark">
             {s.features.map((feature, index) => (
-              <View key={index} className="border-b border-border dark:border-border-dark py-4">
+              <View
+                key={index}
+                className="border-b border-border dark:border-border-dark py-4"
+              >
                 <ThemedText type="body">{feature}</ThemedText>
               </View>
             ))}
@@ -82,7 +94,7 @@ export function PaywallStepScreen({ step, onNext, onBack, isFirst, isLast }: Ste
           type="caption"
           className="text-content-muted dark:text-content-muted-dark"
         >
-          {fill(s.footnote ?? Copy.trial.footnote, vars)}
+          {fill(s.footnote, vars)}
         </ThemedText>
       </FadeIn>
     </ScreenShell>

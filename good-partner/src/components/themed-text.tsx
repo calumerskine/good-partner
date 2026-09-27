@@ -24,16 +24,16 @@ const typeClasses = {
 
   body: "text-base leading-6",
   /** Secondary copy: the sentence under a heading, a hint, an error. */
-  caption: "text-sm leading-[21px]",
+  caption: "text-[14px] leading-[21px]",
   /** A name or a control's label — the thing you read *and* act on. */
   label: "text-[15px] leading-[22px] font-semibold",
 
   /** Counters, durations, section eyebrows. */
-  overline: "text-xs leading-4 font-semibold uppercase tracking-[0.8px]",
+  overline: "text-[12px] leading-4 font-semibold uppercase tracking-[0.8px]",
   /** Difficulty / reflection tag. Same shape as overline, heavier presence. */
-  statusBadge: "text-[11px] leading-4 font-bold uppercase tracking-[0.8px]",
+  statusBadge: "text-[12px] leading-4 font-bold uppercase tracking-[0.8px]",
   /** Ledger row number — tabular figures so the column of days aligns. */
-  ledgerNumber: "text-sm leading-5 font-semibold tabular-nums",
+  ledgerNumber: "text-[14px] leading-5 font-semibold tabular-nums",
 
   button: "text-base leading-5 font-bold",
   /** Bare `<ThemedText>` — body copy, so an unstyled string is never orphaned. */

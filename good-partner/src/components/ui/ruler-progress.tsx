@@ -1,15 +1,3 @@
-import { useEffect } from "react";
-import { View } from "react-native";
-import Animated, {
-  interpolateColor,
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withSequence,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
 import { ThemedText } from "@/components/themed-text";
 import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -23,6 +11,18 @@ import {
 } from "@/utils/program/reveal-schedule";
 import { rulerTicks } from "@/utils/program/ruler-ticks";
 import type { ProgressStyle } from "@/utils/theme/visual-style";
+import { useEffect } from "react";
+import { View } from "react-native";
+import Animated, {
+  interpolateColor,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 
 type RulerProgressProps = {
   /** 1-based day being shown. */
@@ -264,7 +264,7 @@ export function RulerProgress({
         {label ? (
           <ThemedText
             type="overline"
-            className="flex-shrink text-content-muted dark:text-content-muted-dark"
+            className="shrink-0 text-content-muted dark:text-content-muted-dark"
             numberOfLines={1}
           >
             {label}
@@ -274,7 +274,7 @@ export function RulerProgress({
           <ThemedText
             type="overline"
             numberOfLines={1}
-            className="ml-auto flex-shrink text-content-muted dark:text-content-muted-dark"
+            className="ml-auto shrink-0 text-content-muted dark:text-content-muted-dark"
           >
             {meta}
           </ThemedText>

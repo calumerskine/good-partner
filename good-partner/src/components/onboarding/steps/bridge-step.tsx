@@ -1,5 +1,3 @@
-import { useCallback, useState } from "react";
-import { Alert, View } from "react-native";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
@@ -14,9 +12,11 @@ import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import { programLength } from "@/utils/program/program-length";
-import { weakestTwo } from "@/utils/scoring/weakest";
-import type { StepScreenProps } from "../step-types";
 import type { Program } from "@/utils/sanity/types/program";
+import { weakestTwo } from "@/utils/scoring/weakest";
+import { useCallback, useState } from "react";
+import { Alert, View } from "react-native";
+import type { StepScreenProps } from "../step-types";
 
 /**
  * The last onboarding screen, and the one press that writes `user_programs`.
@@ -38,8 +38,7 @@ export function BridgeStepScreen({
 }: StepScreenProps) {
   const selectedProgram = answers.selectedProgram as Program | null | undefined;
   const dimensionScores = answers.dimensionScores as
-    | Record<string, number>
-    | undefined;
+    Record<string, number> | undefined;
 
   const config = useAppConfig();
 
@@ -165,7 +164,10 @@ export function BridgeStepScreen({
       {action ? (
         <FadeIn delay={Motion.stagger.base * 4}>
           <ActionCard
-            eyebrow={fill(step.actionEyebrow ?? Copy.bridge.actionEyebrow, vars)}
+            eyebrow={fill(
+              step.actionEyebrow ?? Copy.bridge.actionEyebrow,
+              vars,
+            )}
             meta={
               <StatusBadge
                 value={action.intensityLevel}

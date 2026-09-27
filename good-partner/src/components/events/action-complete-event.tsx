@@ -1,17 +1,17 @@
-import { useCallback, useState } from "react";
-import { View } from "react-native";
-import { useMutation } from "@tanstack/react-query";
-import { RulerProgress } from "@/components/ui/ruler-progress";
 import { ThemedText } from "@/components/themed-text";
 import { Pill } from "@/components/ui/pill";
+import { RulerProgress } from "@/components/ui/ruler-progress";
 import { Copy } from "@/constants/copy";
-import { useUserProgress } from "@/hooks/use-user-progress";
 import { useTodayPage } from "@/hooks/use-pages";
+import { useUserProgress } from "@/hooks/use-user-progress";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
+import type { ReflectionValue } from "@/utils/sanity/types/pages";
 import { saveReflection } from "@/utils/supabase/api/completions";
 import type { ActionCompletePayload } from "@/utils/supabase/types/event-queue";
-import type { ReflectionValue } from "@/utils/sanity/types/pages";
+import { useMutation } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import { View } from "react-native";
 import { Celebration } from "./celebration";
 import type { EventScreenProps } from "./event-screen-props";
 

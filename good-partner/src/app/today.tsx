@@ -10,36 +10,39 @@ import { HistoryLogRow } from "@/components/ui/history-log-row";
 import { RulerProgress } from "@/components/ui/ruler-progress";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Copy } from "@/constants/copy";
-import { BottomTabInset } from "@/theme";
+import { Motion } from "@/constants/motion";
 import { useAccess } from "@/hooks/use-access";
 import { useAction, useActionTitles } from "@/hooks/use-action";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useCompletedActions } from "@/hooks/use-completions";
-import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { useUserProgress } from "@/hooks/use-user-progress";
-import { Motion } from "@/constants/motion";
+import { BottomTabInset } from "@/theme";
 import { errorReason, track } from "@/utils/analytics";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
-import { computeCurrentDayInfo, DAYS_PER_WEEK } from "@/utils/program/compute-day";
-import { isRevenueCatConfigured } from "@/utils/revenuecat";
-import { computeStreak } from "@/utils/program/streak";
-import { isTodaysActionDone } from "@/utils/program/done-today";
-import { programsQueryKey } from "@/utils/sanity/api/programs";
 import {
-  resolveProgressStyle,
-  resolveVisualStyle,
-} from "@/utils/theme/visual-style";
+  computeCurrentDayInfo,
+  DAYS_PER_WEEK,
+} from "@/utils/program/compute-day";
+import { isTodaysActionDone } from "@/utils/program/done-today";
+import { computeStreak } from "@/utils/program/streak";
+import { isRevenueCatConfigured } from "@/utils/revenuecat";
+import { programsQueryKey } from "@/utils/sanity/api/programs";
 import { completedActionsQueryKey } from "@/utils/supabase/api/completions";
 import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
 import { userProgressQueryKey } from "@/utils/supabase/api/user-progress";
 import { supabase } from "@/utils/supabase/client";
 import type { UserProgress } from "@/utils/supabase/types/user-progress";
+import {
+  resolveProgressStyle,
+  resolveVisualStyle,
+} from "@/utils/theme/visual-style";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 /** Zero-pads a day against the program's length, so the log's numbers line up. */
 function padStep(day: number, total: number) {
@@ -304,10 +307,7 @@ export default function TodayScreen() {
         // The day's action is the screen's one job, so its CTA is pinned.
         footer={
           !isProgramComplete && !doneToday && action ? (
-            <FadeIn
-              delay={firstRun ? FirstRunDelay.cta : 0}
-              className="gap-2"
-            >
+            <FadeIn delay={firstRun ? FirstRunDelay.cta : 0} className="gap-2">
               <Button
                 onPress={() => {
                   tapped.current = true;
@@ -461,9 +461,6 @@ export default function TodayScreen() {
               style={action.visualStyle}
             />
           ) : (
-            // Both branches used to differ only for our benefit; one of them
-            // told the user to "check Sanity". Same user-facing copy either
-            // way now.
             <ThemedText
               type="body"
               className="text-content-muted dark:text-content-muted-dark"
@@ -524,7 +521,11 @@ export default function TodayScreen() {
           className="absolute inset-0"
         >
           <View className="flex-1 bg-canvas dark:bg-canvas-dark">
-            <PaywallScreen dismissible source="week_one" onDismiss={hidePaywall} />
+            <PaywallScreen
+              dismissible
+              source="week_one"
+              onDismiss={hidePaywall}
+            />
           </View>
         </FadeIn>
       )}

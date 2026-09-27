@@ -1,5 +1,3 @@
-import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
@@ -8,13 +6,15 @@ import { Section } from "@/components/ui/section";
 import { Surface } from "@/components/ui/surface";
 import { Motion } from "@/constants/motion";
 import { usePrograms } from "@/hooks/use-programs";
-import { calculateScores } from "@/utils/scoring/calculate-scores";
 import { programLength } from "@/utils/program/program-length";
+import type { AppDimension, ScoreBand } from "@/utils/sanity/types/app-config";
+import type { Program } from "@/utils/sanity/types/program";
+import { calculateScores } from "@/utils/scoring/calculate-scores";
 import { rankPrograms } from "@/utils/scoring/match-program";
 import { weakestTwo } from "@/utils/scoring/weakest";
+import { useCallback, useMemo, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
 import type { StepScreenProps } from "../step-types";
-import type { Program } from "@/utils/sanity/types/program";
-import type { AppDimension, ScoreBand } from "@/utils/sanity/types/app-config";
 
 function LoadingSkeleton() {
   return (
@@ -123,8 +123,10 @@ export function ResultsStepScreen({
   const dimensionScores = useMemo(() => {
     const saved = answers.dimensionScores as Record<string, number> | undefined;
     if (saved) return saved;
-    const recomputed = calculateScores({ questions: allQuestions, answers })
-      .dimensionScores;
+    const recomputed = calculateScores({
+      questions: allQuestions,
+      answers,
+    }).dimensionScores;
     return Object.keys(recomputed).length > 0 ? recomputed : undefined;
   }, [answers, allQuestions]);
 
@@ -223,7 +225,7 @@ export function ResultsStepScreen({
           {weakest.length === 2 && recommended ? (
             // Set as a note rather than a card: an accent rule down the side,
             // like the "why this matters" aside on Today's action.
-            <View className="mt-2 gap-2 border-l-2 border-accent dark:border-accent-dark pl-4">
+            <View className="mt-6 gap-4 border-l-2 border-accent dark:border-accent-dark pl-4">
               <ThemedText
                 type="overline"
                 className="text-content-muted dark:text-content-muted-dark"
@@ -233,8 +235,8 @@ export function ResultsStepScreen({
               <ThemedText type="body">
                 {weakest[0].name} ({weakest[0].score}) and {weakest[1].name} (
                 {weakest[1].score}) are your lowest scores.{" "}
-                <ThemedText type="label">{recommended.name}</ThemedText> is
-                the program built around them.
+                <ThemedText type="label">{recommended.name}</ThemedText> is the
+                program built around them.
               </ThemedText>
               {weakestCopy ? (
                 <ThemedText

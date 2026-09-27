@@ -32,7 +32,7 @@ export const Copy = {
     title: "Your first week is on us",
     subtitle: "Start your {days}-day free trial. Cancel anytime.",
     ctaLabel: "Start my free week",
-    footnote: "No card today. Nothing happens if you do nothing.",
+    footnote: "No card needed today.",
     timeline: [
       {
         label: "Today",
@@ -41,8 +41,8 @@ export const Copy = {
       },
       {
         label: "Day 5",
-        title: "Week one lands",
-        body: "Five actions kept. You'll see what a week of this does.",
+        title: "Week one complete",
+        body: "Five actions kept. Your first week is done.",
       },
       {
         label: "Day {days}",
