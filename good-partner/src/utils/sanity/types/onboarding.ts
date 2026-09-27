@@ -75,6 +75,8 @@ export type ResultsStep = {
   /** Screen-reader label per score. Variables: {label}, {score}, {max}. */
   scoreA11yLabel?: string;
   whereToStartLabel?: string;
+  /** Variables: {dimension} (lower-cased), {copy} (the score band's fragment). */
+  scoreSentence?: string;
   /** Variables: {first}, {firstScore}, {second}, {secondScore}, {program}. */
   whereToStartBody?: string;
   programsLabel?: string;

@@ -38,8 +38,8 @@ function getScoreCopy(score: number, bands?: ScoreBand[]): string | undefined {
 }
 
 /** Score bands read as sentence fragments ("suggests you're often…"). */
-function scoreSentence(name: string, copy: string) {
-  return `Your ${name.toLowerCase()} score ${copy}`;
+function scoreSentence(template: string, name: string, copy: string) {
+  return fill(template, { dimension: name.toLowerCase(), copy });
 }
 
 /** One score, one line: name — rule — figure. */
@@ -291,7 +291,11 @@ export function ResultsStepScreen({
                   type="caption"
                   className="text-content-muted dark:text-content-muted-dark"
                 >
-                  {scoreSentence(weakest[0].name, weakestCopy)}
+                  {scoreSentence(
+                    step.scoreSentence ?? r.scoreSentence,
+                    weakest[0].name,
+                    weakestCopy,
+                  )}
                 </ThemedText>
               ) : null}
             </View>

@@ -26,6 +26,7 @@ export const onboardingFlowQuery = /* groq */ `
       scoresLabel,
       scoreA11yLabel,
       whereToStartLabel,
+      scoreSentence,
       whereToStartBody,
       programsLabel,
       bestMatchLabel,

@@ -295,7 +295,7 @@ check(true, 'one figure per screen')
 
 const STEP_FIELDS = {
   welcomeStep: ['signInPrompt'],
-  resultsStep: ['loadingLabel', 'scoresLabel', 'scoreA11yLabel', 'whereToStartLabel', 'whereToStartBody', 'programsLabel', 'bestMatchLabel', 'alternativeLabel', 'chooseCta', 'previewCta', 'matchReasonWeakest', 'matchReasonDefault'],
+  resultsStep: ['loadingLabel', 'scoresLabel', 'scoreA11yLabel', 'whereToStartLabel', 'scoreSentence', 'whereToStartBody', 'programsLabel', 'bestMatchLabel', 'alternativeLabel', 'chooseCta', 'previewCta', 'matchReasonWeakest', 'matchReasonDefault'],
   programOverviewStep: ['firstActionLabel'],
   accountCreationStep: ['dividerLabel', 'emailSignUpCta', 'emailSignInCta', 'emailPlaceholder', 'passwordPlaceholder', 'createAccountCta', 'signInCta', 'toSignInLink', 'toSignUpLink', 'googleCta', 'connectionError', 'syncFailedMessage', 'retryFailedMessage', 'saveFailedMessage', 'confirmEmailState'],
   bridgeStep: ['insightLabel'],

@@ -9,9 +9,11 @@ import { StepScreen } from "@/components/onboarding/step-registry";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { customerInfoQueryKey, offeringQueryKey } from "@/hooks/use-subscription";
 import { ENTITLEMENT_ID } from "@/utils/supabase/api/subscription";
+import { appConfigQueryKey } from "@/utils/sanity/api/app-config";
 import { paywallPageQueryKey, profilePageQueryKey } from "@/utils/sanity/api/pages";
 import { programsQueryKey } from "@/utils/sanity/api/programs";
-import type { AppDimension } from "@/utils/sanity/types/app-config";
+import type { AppConfig, AppDimension } from "@/utils/sanity/types/app-config";
+import type { ProgressStyle } from "@/utils/theme/visual-style";
 import type {
   OnboardingQuestion,
   OnboardingStep,
@@ -117,6 +119,12 @@ function seedToday(
   qc.setQueryData(userProgressQueryKey, { ...progress, ...patch });
   qc.setQueryData(completedActionsQueryKey(program.programId), completions);
   qc.setQueryData(eventQueueQueryKey, []);
+}
+
+function withProgressStyle(qc: QueryClient, style: ProgressStyle) {
+  qc.setQueryData(appConfigQueryKey, (config: AppConfig | undefined) =>
+    config ? { ...config, progressStyle: style } : config,
+  );
 }
 
 function mockEvent(
@@ -227,6 +235,10 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       qc.setQueryData(userProgressQueryKey, null),
     ),
     today("first-run", "First run · day 1", (qc) => seedToday(qc, program, "first-run")),
+    today("first-run-dots", "First run · dots style", (qc) => {
+      seedToday(qc, program, "first-run");
+      withProgressStyle(qc, "dots");
+    }),
     today("mid-program", "Mid-program · streak + log", (qc) =>
       seedToday(qc, program, "mid-program"),
     ),
@@ -255,6 +267,16 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
     celebration("program", "Program", "program_complete", (qc) =>
       seedToday(qc, program, "program-complete"),
     ),
+    // The reveal animates only on the ruler; these prove the other two styles
+    // still settle (haptic, CTA) and read well. `config.progressStyle` is global.
+    celebration("program-dots", "Program · dots style", "program_complete", (qc) => {
+      seedToday(qc, program, "program-complete");
+      withProgressStyle(qc, "dots");
+    }),
+    celebration("week-bar", "Week · minimal bar style", "week_complete", (qc) => {
+      seedToday(qc, program, "done-today", { completedActions: 5, currentDay: 6 });
+      withProgressStyle(qc, "minimalBar");
+    }),
     {
       id: "celebration.error",
       group: "Celebrations",

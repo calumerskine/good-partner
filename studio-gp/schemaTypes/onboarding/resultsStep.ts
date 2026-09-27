@@ -48,6 +48,14 @@ export const resultsStep = defineType({
       initialValue: 'Where to start',
     }),
     defineField({
+      name: 'scoreSentence',
+      title: 'Lowest-Score Sentence',
+      description:
+        "Under the where-to-start note. Variables: {dimension} (lower-cased), {copy} — the score band's fragment from App Config.",
+      type: 'string',
+      initialValue: 'Your {dimension} score {copy}',
+    }),
+    defineField({
       name: 'whereToStartBody',
       title: 'Where-To-Start Sentence',
       type: 'text',

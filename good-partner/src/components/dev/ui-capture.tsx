@@ -145,49 +145,53 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
   if (active && index !== null) {
     const isEnd = index === scenarios.length - 1;
     const code = `${String(index + 1).padStart(2, "0")}-${active.id}`;
-    const chip = "rounded-sm bg-canvas/90 px-2 py-1 dark:bg-canvas-dark/90";
     return (
       <View
         className="flex-1 bg-canvas dark:bg-canvas-dark"
         testID={`ui-capture-${active.id}`}
       >
         <ScenarioView key={active.id} scenario={active} />
+        {/* Gallery chrome lives in the home-indicator band, so it never covers
+            the screen it is inspecting. Not the status bar: iOS keeps taps there. */}
         <View
-          className="absolute left-3 right-3 flex-row items-center gap-2"
-          style={{ top: insets.top + 4, zIndex: 100 }}
+          className="absolute left-0 right-0 flex-row items-center justify-center gap-4"
+          style={{ bottom: 0, height: Math.max(insets.bottom, 24), zIndex: 100 }}
         >
           <Pressable
             accessibilityLabel="Back to capture list"
             onPress={() => setIndex(null)}
-            className={chip}
+            hitSlop={8}
           >
-            <ThemedText type="overline">✕</ThemedText>
+            <ThemedText type="caption">✕</ThemedText>
           </Pressable>
           <Pressable
             accessibilityLabel="Previous state"
             disabled={index === 0}
             onPress={() => setIndex(index - 1)}
-            className={chip}
+            hitSlop={8}
           >
-            <ThemedText type="overline">‹</ThemedText>
+            <ThemedText type="caption">‹</ThemedText>
           </Pressable>
-          <View className={chip}>
-            <ThemedText type="caption" testID="ui-capture-current" numberOfLines={1}>
-              {code}
-            </ThemedText>
-          </View>
+          <ThemedText
+            type="caption"
+            testID="ui-capture-current"
+            numberOfLines={1}
+            className="text-content-muted dark:text-content-muted-dark"
+          >
+            {code}
+          </ThemedText>
           {isEnd ? (
-            <View testID="ui-capture-end" className={chip}>
-              <ThemedText type="overline">end</ThemedText>
-            </View>
+            <ThemedText type="caption" testID="ui-capture-end">
+              end
+            </ThemedText>
           ) : (
             <Pressable
               accessibilityLabel="Next state"
               testID="ui-capture-next"
               onPress={() => setIndex(index + 1)}
-              className={chip}
+              hitSlop={8}
             >
-              <ThemedText type="overline">›</ThemedText>
+              <ThemedText type="caption">›</ThemedText>
             </Pressable>
           )}
         </View>

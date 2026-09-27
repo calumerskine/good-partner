@@ -48,6 +48,7 @@ export const Copy = {
     scoresLabel: "Your scores",
     scoreA11yLabel: "{label}: {score} out of {max}.",
     whereToStartLabel: "Where to start",
+    scoreSentence: "Your {dimension} score {copy}",
     whereToStartBody:
       "{first} ({firstScore}) and {second} ({secondScore}) are your lowest scores. {program} is the program built around them.",
     programsLabel: "Your program",

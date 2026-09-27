@@ -23,7 +23,9 @@ appId: com.goodpartner.app
 - tapOn:
     id: "ui-capture-item-.*"
     index: 0
+# `times` is a ceiling, not the count: the loop ends at the end marker.
 - repeat:
+    times: 100
     while:
       notVisible:
         id: "ui-capture-end"
