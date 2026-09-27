@@ -10,7 +10,7 @@
  * switch is not — see `capture-client.ts`.
  */
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Appearance,
   Pressable,
@@ -121,16 +121,15 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
     return [...groups].map(([title, data]) => ({ title, data }));
   }, [scenarios]);
 
+  // However the gallery goes away, the app goes back to the system theme.
+  useEffect(() => () => Appearance.setColorScheme("unspecified"), []);
+
   const cycleTheme = () => {
     const next = (theme + 1) % THEMES.length;
     setTheme(next);
     Appearance.setColorScheme(THEMES[next].value);
   };
 
-  const close = () => {
-    Appearance.setColorScheme("unspecified");
-    onClose();
-  };
 
   if (loading) {
     return (
@@ -211,7 +210,7 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
           <Pressable accessibilityLabel="Cycle theme" onPress={cycleTheme}>
             <ThemedText type="overline">Theme: {THEMES[theme].label}</ThemedText>
           </Pressable>
-          <Pressable accessibilityLabel="Close capture" onPress={close}>
+          <Pressable accessibilityLabel="Close capture" onPress={onClose}>
             <ThemedText type="overline">Close</ThemedText>
           </Pressable>
         </View>

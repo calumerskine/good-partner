@@ -52,7 +52,6 @@ export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center">
-        {/* Not CMS-driven: this renders while the CMS fetch is itself in flight. */}
         <ThemedText>{chrome.loading}</ThemedText>
       </View>
     )

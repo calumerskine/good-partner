@@ -189,7 +189,12 @@ export function AccountCreationStepScreen({
           showError(fill(a.syncFailedMessage, { error: errorMessage(e, a.connectionError) }))
         }
       })
-      .catch(() => setError(`${chrome.genericError.heading}. ${chrome.genericError.body}`))
+      .catch(() =>
+        setError(
+          // The heading may already end in punctuation; never print "..".
+          `${chrome.genericError.heading.replace(/[.!?…]+$/, '')}. ${chrome.genericError.body}`,
+        ),
+      )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot on mount
   }, [])
 

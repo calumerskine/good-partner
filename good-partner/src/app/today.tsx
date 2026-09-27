@@ -376,11 +376,17 @@ export default function TodayScreen() {
             totalSteps={progress.totalActions}
             accentToken={visual.accentToken}
             // No `day`: the numeral beside this caption already is the day.
-            label={fill(c?.stepCaption ?? Copy.today.stepCaption, {
-              total: progress.totalActions,
-              minutes: action?.estimatedMinutes ?? 0,
-            })}
-            meta={currentDayInfo?.weekTheme}
+            // Nothing beside it once the program is done — the minutes and the
+            // week theme belong to an action that is no longer on offer.
+            label={
+              isProgramComplete
+                ? undefined
+                : fill(c?.stepCaption ?? Copy.today.stepCaption, {
+                    total: progress.totalActions,
+                    minutes: action?.estimatedMinutes ?? 0,
+                  })
+            }
+            meta={isProgramComplete ? undefined : currentDayInfo?.weekTheme}
             reveal={revealing ? { kind: "all" } : undefined}
             onRevealSettled={revealing ? handleRevealSettled : undefined}
           />

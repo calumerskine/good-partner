@@ -1,4 +1,5 @@
-# Walks the __DEV__ UI capture gallery and screenshots every screen state.
+# Walks the __DEV__ UI capture gallery and screenshots every screen state, in
+# light and in dark.
 # Requires the debug "UI" chip (AppShell) — opened by scripts/capture-ui.sh.
 #
 # Id-agnostic: it opens the first entry and presses "next" until the gallery
@@ -20,25 +21,14 @@ appId: com.goodpartner.app
     timeout: 15000
 - takeScreenshot: ${OUT}/00-index
 
-- tapOn:
-    id: "ui-capture-item-.*"
-    index: 0
-# `times` is a ceiling, not the count: the loop ends at the end marker.
-- repeat:
-    times: 100
-    while:
-      notVisible:
-        id: "ui-capture-end"
-    commands:
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - copyTextFrom:
-          id: "ui-capture-current"
-      - takeScreenshot: ${OUT}/${maestro.copiedText}
-      - tapOn:
-          id: "ui-capture-next"
-- waitForAnimationToEnd:
-    timeout: 4000
-- copyTextFrom:
-    id: "ui-capture-current"
-- takeScreenshot: ${OUT}/${maestro.copiedText}
+# Light pass, then dark. The header's theme button cycles System → Light → Dark.
+- tapOn: "Cycle theme"
+- runFlow:
+    file: capture-loop.yaml
+    env:
+      PREFIX: ""
+- tapOn: "Cycle theme"
+- runFlow:
+    file: capture-loop.yaml
+    env:
+      PREFIX: "dark-"

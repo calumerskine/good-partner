@@ -11,6 +11,7 @@ import { appConfigQuery } from '../src/utils/sanity/queries/app-config.ts'
 import { onboardingFlowQuery } from '../src/utils/sanity/queries/onboarding.ts'
 import { programsQuery } from '../src/utils/sanity/queries/programs.ts'
 import { paywallPageQuery, profilePageQuery, todayPageQuery } from '../src/utils/sanity/queries/pages.ts'
+import { filled } from '../src/utils/content/filled.ts'
 import { restatedFigures } from '../src/utils/content/one-figure.ts'
 
 const RELATIONSHIP_STATES = ['thriving', 'drifting', 'strained']
@@ -282,7 +283,7 @@ const REQUIRED = {
 }
 for (const [name, [doc, fields]] of Object.entries(REQUIRED)) {
   check(doc != null, `${name}: no published document — the screen renders from local fallbacks`)
-  for (const f of fields) check(doc?.[f] != null, `${name}.${f} is empty — renders from local fallback`)
+  for (const f of fields) check(filled(doc?.[f]), `${name}.${f} is empty — renders from local fallback`)
 }
 check(
   ['ruler', 'dots', 'minimalBar'].includes(config?.progressStyle),
@@ -301,9 +302,9 @@ const STEP_FIELDS = {
   bridgeStep: ['insightLabel'],
 }
 for (const step of onboardingFlow?.steps ?? []) {
-  for (const f of STEP_FIELDS[step._type] ?? []) check(step[f] != null, `onboardingFlow ${step._type}.${f} is empty`)
+  for (const f of STEP_FIELDS[step._type] ?? []) check(filled(step[f]), `onboardingFlow ${step._type}.${f} is empty`)
 }
-check(onboardingFlow?.quizMessages != null, 'onboardingFlow.quizMessages is empty')
+check(filled(onboardingFlow?.quizMessages), 'onboardingFlow.quizMessages is empty or half-filled')
 
 // --- report ------------------------------------------------------------------
 

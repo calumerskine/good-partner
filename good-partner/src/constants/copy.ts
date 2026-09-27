@@ -184,6 +184,7 @@ export const Copy = {
     },
   },
   profile: {
+    title: "Profile",
     proLabel: "Pro",
     livingSituationLabels: {
       cohabitants: "Living together",

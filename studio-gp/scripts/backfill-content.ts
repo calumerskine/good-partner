@@ -197,7 +197,7 @@ async function main() {
 
   const p = Copy.profile
   await backfillPage('profilePage', {
-    title: 'Profile',
+    title: p.title,
     proLabel: p.proLabel,
     livingSituationLabels: p.livingSituationLabels,
     statActionsLabel: p.statActionsLabel,
@@ -212,7 +212,10 @@ async function main() {
     errorState: state(p.errorState),
     reminderTitle: p.reminderTitle,
     reminderSubtitle: p.reminderSubtitle,
-    reminderPresets: keyed(p.reminderPresets, (r) => r.time.replace(':', '')),
+    reminderPresets: keyed(p.reminderPresets, (r) => r.time.replace(':', '')).map((r) => ({
+      _type: 'object',
+      ...r,
+    })),
     reminderNotificationTitle: p.reminderNotificationTitle,
     reminderNotificationBody: p.reminderNotificationBody,
     reminderDeniedState: state(p.reminderDeniedState),

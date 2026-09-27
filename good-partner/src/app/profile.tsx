@@ -201,7 +201,7 @@ export default function ProfileScreen() {
               type="overline"
               className="text-content-muted dark:text-content-muted-dark"
             >
-              {c.title}
+              {c.title ?? Copy.profile.title}
             </ThemedText>
             {isPremium ? (
               <ThemedText
