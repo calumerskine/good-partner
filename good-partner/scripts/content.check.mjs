@@ -11,6 +11,7 @@ import { appConfigQuery } from '../src/utils/sanity/queries/app-config.ts'
 import { onboardingFlowQuery } from '../src/utils/sanity/queries/onboarding.ts'
 import { programsQuery } from '../src/utils/sanity/queries/programs.ts'
 import { paywallPageQuery, profilePageQuery, todayPageQuery } from '../src/utils/sanity/queries/pages.ts'
+import { restatedFigures } from '../src/utils/content/one-figure.ts'
 
 const RELATIONSHIP_STATES = ['thriving', 'drifting', 'strained']
 const LEGACY_STATES = ['healthy', 'tension', 'crisis']
@@ -289,10 +290,8 @@ check(
 )
 
 // One figure per screen: the ruler numeral already shows these.
-check(!/\{day\}/.test(todayPage?.actionCompleteState?.heading ?? ''), 'todayPage.actionCompleteState.heading repeats {day} — the ruler numeral already shows it')
-check(!/\{day\}/.test(todayPage?.doneTodayHeading ?? ''), 'todayPage.doneTodayHeading repeats {day} — the ruler numeral already shows it')
-check(!/\{days\}/.test(todayPage?.weekCompleteState?.body ?? ''), 'todayPage.weekCompleteState.body repeats {days} — the ruler numeral already shows it')
-check(!/\{total\}/.test(todayPage?.programCompleteState?.body ?? ''), 'todayPage.programCompleteState.body repeats {total} — the ruler numeral already shows it')
+for (const problem of restatedFigures(todayPage)) check(false, problem)
+check(true, 'one figure per screen')
 
 const STEP_FIELDS = {
   welcomeStep: ['signInPrompt'],

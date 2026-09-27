@@ -375,8 +375,8 @@ export default function TodayScreen() {
             currentStep={shownDay}
             totalSteps={progress.totalActions}
             accentToken={visual.accentToken}
+            // No `day`: the numeral beside this caption already is the day.
             label={fill(c?.stepCaption ?? Copy.today.stepCaption, {
-              day: shownDay,
               total: progress.totalActions,
               minutes: action?.estimatedMinutes ?? 0,
             })}

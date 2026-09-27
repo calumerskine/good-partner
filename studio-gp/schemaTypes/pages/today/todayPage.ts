@@ -32,7 +32,7 @@ export const todayPage = defineType({
       name: 'stepCaption',
       title: 'Step Caption',
       description:
-        'Mono caption beside the day numeral. Variables: {day}, {total}, {minutes}. ' +
+        'Mono caption beside the day numeral, which already shows the day. Variables: {total}, {minutes}. ' +
         'e.g. "of {total} · {minutes} min"',
       type: 'string',
       initialValue: 'of {total} · {minutes} min',
