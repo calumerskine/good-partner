@@ -7,16 +7,11 @@ import { Motion } from "@/constants/motion";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 
 type CelebrationProps = {
-  /** The mark being made — the ruler. Sits above the numeral because the
-   *  numeral is a caption on it, not the other way round. */
+  /** The ruler. Its numeral is the screen's one figure — the copy below must
+   *  never restate it. */
   visual?: React.ReactNode;
   /** Rendered behind everything, pointer-events off. The program wash. */
   background?: React.ReactNode;
-  /**
-   * The figure earned. Omitted for the program itself, which has no ordinal —
-   * there it is the count of days, which the tier supplies itself.
-   */
-  numeral?: string;
   heading: string;
   body?: string;
   /** Anything between the copy and the CTA — the reflection picker. */
@@ -28,10 +23,9 @@ type CelebrationProps = {
 /**
  * The shell every celebration screen uses.
  *
- * The mark of the moment is the numeral in the accent — the same figure the
- * ruler on Today counts to, at display size. The soft-tinted circle with a
- * trophy in it that used to sit here is app-chrome from a different system:
- * it says "achievement unlocked" where this says "day nine".
+ * The mark of the moment is the ruler's numeral in the accent — the same
+ * figure Today counts to. It appears once: a second numeral, or a heading that
+ * repeats it, is the "20 / 20" bug this shell used to invite.
  *
  * Everything arrives in reading order rather than at once, so the screen
  * composes itself in front of the user instead of appearing fully formed. The
@@ -41,7 +35,6 @@ type CelebrationProps = {
 export function Celebration({
   visual,
   background,
-  numeral,
   heading,
   body,
   children,
@@ -68,17 +61,6 @@ export function Celebration({
         {visual ? (
           <FadeIn delay={0} duration={duration} slide={false}>
             {visual}
-          </FadeIn>
-        ) : null}
-
-        {numeral ? (
-          <FadeIn delay={step} duration={duration}>
-            <ThemedText
-              type="numeral"
-              className="text-accent dark:text-accent-dark"
-            >
-              {numeral}
-            </ThemedText>
           </FadeIn>
         ) : null}
 

@@ -59,10 +59,9 @@ export function ProgramCompleteEvent({ event, onDismiss }: EventScreenProps) {
   const vars = { program: programName };
 
   return (
-    // The numeral is the count of days kept — the quantity that finishing *is*.
-    // It used to be omitted on the grounds that the program has no ordinal,
-    // which is still true; the figure here is a total, not a position.
-    // Always the last event the trigger emits, so the CTA is never "Continue".
+    // The figure is the count of days kept, drawn by the ruler as it fills —
+    // once, not again beside it. Always the last event the trigger emits, so
+    // the CTA is never "Continue".
     <Celebration
       background={<ProgramWash />}
       visual={
@@ -70,12 +69,12 @@ export function ProgramCompleteEvent({ event, onDismiss }: EventScreenProps) {
           <RulerProgress
             currentStep={total}
             totalSteps={total}
+            numeral={count}
             reveal={{ kind: "all" }}
             onRevealSettled={onSettled}
           />
         ) : null
       }
-      numeral={progress ? String(count) : undefined}
       heading={fill(
         state?.heading ?? Copy.celebration.programComplete.heading,
         vars,

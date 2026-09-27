@@ -77,7 +77,7 @@ export const Copy = {
     actionTitle: "Today's action",
     completeCta: "Mark as done",
     rationaleLabel: "Why this matters",
-    doneTodayHeading: "Day {day}, kept",
+    doneTodayHeading: "Kept for today",
     doneTodayBody: "Day {day} opens tomorrow",
     historyLabel: "Kept so far",
     historyRowLabel: "Day {day}",
@@ -111,12 +111,12 @@ export const Copy = {
       { value: "challenging", label: "Challenging" },
     ],
     actionComplete: {
-      heading: "Day {day} done",
+      heading: "Another day kept",
       body: "That's one more day of showing up for them.",
     },
     weekComplete: {
       heading: "Week {week} complete",
-      body: "{days} days running on {program}. Consistency is the whole trick.",
+      body: "{program}, one week deeper. Consistency is the whole trick.",
     },
     programComplete: {
       heading: "{program} complete",

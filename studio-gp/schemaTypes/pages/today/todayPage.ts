@@ -94,7 +94,7 @@ export const todayPage = defineType({
     defineField({
       name: 'doneTodayHeading',
       title: 'Done-For-Today Heading',
-      description: 'Variable: {day}',
+      description: 'The ruler above already shows the day — do not repeat {day} here. Variable: {day}',
       type: 'string',
       initialValue: 'Day {day} complete',
       group: 'progress',
@@ -169,14 +169,14 @@ export const todayPage = defineType({
     defineField({
       name: 'actionCompleteState',
       title: 'Action Complete Screen',
-      description: 'Variable in heading and body: {day}',
+      description: 'The ruler numeral shows the day. The heading must not repeat it. Variable: {day}',
       type: 'screenState',
       group: 'celebration',
     }),
     defineField({
       name: 'weekCompleteState',
       title: 'Week Complete Screen',
-      description: 'Variables: {week}, {program}, {days} — use {days}, do not write "five"',
+      description: 'The ruler numeral shows days kept — do not repeat {days}. Variables: {week}, {program}, {days}',
       type: 'screenState',
       group: 'celebration',
     }),

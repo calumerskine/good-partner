@@ -41,7 +41,6 @@ export function WeekCompleteEvent({ event, onDismiss, isLast }: EventScreenProps
           />
         ) : null
       }
-      numeral={String(weekNumber)}
       heading={fill(state?.heading ?? Copy.celebration.weekComplete.heading, vars)}
       body={fill(state?.body ?? Copy.celebration.weekComplete.body, vars)}
       cta={
