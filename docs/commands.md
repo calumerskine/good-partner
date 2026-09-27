@@ -32,13 +32,16 @@ Manual pass: `docs/release-smoke-checklist.md`.
 - **`npm run check`** runs every `*.check.mjs` through Node's built-in `--test` runner: `fill`,
   `compute-day`, `streak`, `reminder-dates` (+ `done-today`), `post-auth-route`,
   `calculate-scores`, `weakest`, `match-program`, `flatten-steps`, `ruler-ticks`,
-  `reveal-schedule`, `visual-style`, `tokens`, `redact`. Node 24 strips types on import, so a
+  `reveal-schedule`, `visual-style`, `tokens`, `redact`, `capture-fixtures`, `capture-client`. Node 24 strips types on import, so a
   check imports the real `.ts` module — no build step, no duplicated implementation. **The one
   constraint:** a module under check may only import `@/…` paths as `import type`, because Node
   cannot resolve the alias and type imports are erased before resolution. New checks are picked
   up by the glob; no registration.
 - **`npm run check:content`** (`scripts/content.check.mjs`) asserts against the **live published
-  dataset** what Phase 2 verified by hand: the four singletons are published, every program's
+  dataset** what Phase 2 verified by hand: the five singletons are published **with every copy
+  field populated** (an empty field means copy an editor can neither see nor change — seed it with
+  `studio-gp/scripts/backfill-content.ts`), `config.progressStyle` is valid, no celebration or
+  done-today copy restates the number the ruler already shows, every program's
   weeks hold exactly 5 resolvable actions, day-1 actions have title + description, no legacy
   `healthy`/`tension`/`crisis` tags, and the onboardingFlow ↔ `calculate-scores` bridge (every
   scored question has a real dimension, exactly one blindspot and one open-text question, every
@@ -48,6 +51,15 @@ Manual pass: `docs/release-smoke-checklist.md`.
   `utils/sanity/client.ts` reads `__DEV__`. Reports every failure in one run, then exits 1.
   **Deliberately excluded from `npm run check`** so an offline run stays green — run it before any
   build and after any content edit.
+- **UI capture** (`npm run capture:ui`, needs a booted simulator, Metro and Maestro) opens the
+  `__DEV__` "UI" gallery and screenshots every entry in `src/components/dev/capture-scenarios.tsx`
+  into `docs/design/screenshots/` as `NN-<id>.png`. Each entry is a *state* (Today first-run /
+  mid-streak / done / failed…), rendered from fixture user data over live CMS copy in a sandboxed
+  QueryClient that blocks writes. Add a state by adding a scenario — the Maestro flow is
+  id-agnostic. The gallery's header cycles System / Light / Dark.
+- **Lint caveat (2026-09-27):** `npm run lint` crashes — `eslint` 10 is installed but
+  `eslint-plugin-react` (via `eslint-config-expo`) supports ≤ 9. Until the dependency is pinned
+  back to `eslint@^9`, lint with eslint 9 against the project config.
 - **`npm run check:db`** wraps `supabase/loop_smoke_test.sql` in a transaction and rolls back — it
   leaves no rows behind.
 
