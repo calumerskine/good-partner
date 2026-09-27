@@ -10,7 +10,7 @@ import { createClient } from '@sanity/client'
 import { appConfigQuery } from '../src/utils/sanity/queries/app-config.ts'
 import { onboardingFlowQuery } from '../src/utils/sanity/queries/onboarding.ts'
 import { programsQuery } from '../src/utils/sanity/queries/programs.ts'
-import { profilePageQuery, todayPageQuery } from '../src/utils/sanity/queries/pages.ts'
+import { paywallPageQuery, profilePageQuery, todayPageQuery } from '../src/utils/sanity/queries/pages.ts'
 
 const RELATIONSHIP_STATES = ['thriving', 'drifting', 'strained']
 const LEGACY_STATES = ['healthy', 'tension', 'crisis']
@@ -40,20 +40,19 @@ const check = (ok, message) => {
   if (!ok) problems.push(message)
 }
 
-const [config, onboardingFlow, programs, todayPage, profilePage, actionIds] = await Promise.all([
+const [config, onboardingFlow, programs, todayPage, profilePage, paywallPage, actionIds] = await Promise.all([
   client.fetch(appConfigQuery),
   client.fetch(onboardingFlowQuery),
   client.fetch(programsQuery),
   client.fetch(todayPageQuery),
   client.fetch(profilePageQuery),
+  client.fetch(paywallPageQuery),
   client.fetch(`*[_type == "action"].actionId`),
 ])
 
 // --- the singletons every screen reads --------------------------------------
 
 check(!!config, 'config is missing or unpublished — the app has no dimensions or tab labels')
-check(!!todayPage, 'todayPage is missing or unpublished — Today falls back to hardcoded copy')
-check(!!profilePage, 'profilePage is missing or unpublished — Profile and reminders lose copy')
 check(!!onboardingFlow, 'onboardingFlow is missing or unpublished — onboarding cannot render')
 check(programs?.length > 0, 'no published programs — no user can be matched to anything')
 
@@ -268,6 +267,43 @@ if (bridgeSteps.length === 1) {
     'bridgeStep has showControls: false — its CTA is the only way to finish onboarding',
   )
 }
+
+// --- every CMS field is populated -------------------------------------------
+// `src/constants/copy.ts` is a fallback, not the source: an empty field here is
+// copy an editor cannot see or change. `studio-gp/scripts/backfill-content.ts`
+// seeds all of these.
+
+const REQUIRED = {
+  config: [config?.chrome, ['todayTabLabel', 'profileTabLabel', 'retryCta', 'loadingLabel', 'genericErrorState', 'programLengthLabel', 'continueCta', 'finishCta', 'backCta']],
+  todayPage: [todayPage, ['title', 'streakLabel', 'stepCaption', 'actionTitle', 'completeCta', 'rationaleLabel', 'doneTodayHeading', 'doneTodayBody', 'historyLabel', 'historyRowLabel', 'focusLabel', 'firstRunCta', 'firstRunCaption', 'reflectionPrompt', 'celebrationContinueCta', 'celebrationFinalCta', 'programCompleteState', 'actionCompleteState', 'weekCompleteState', 'programCompleteEventState', 'celebrationErrorState', 'errorState', 'noProgramState', 'noActionState']],
+  profilePage: [profilePage, ['title', 'proLabel', 'livingSituationLabels', 'statActionsLabel', 'statStreakLabel', 'statFocusLabel', 'statEmptyValue', 'chartTitle', 'strengthLabel', 'focusLabel', 'manageSubscriptionLabel', 'noScoresState', 'errorState', 'reminderTitle', 'reminderSubtitle', 'reminderPresets', 'reminderNotificationTitle', 'reminderNotificationBody', 'reminderDeniedState']],
+  paywallPage: [paywallPage, ['title', 'subtitle', 'ctaLabel', 'footnote', 'restoreLabel', 'dismissLabel', 'termsLabel', 'privacyLabel', 'noOfferingState', 'loadingPlansLabel', 'purchaseErrorMessage', 'restoreErrorMessage']],
+}
+for (const [name, [doc, fields]] of Object.entries(REQUIRED)) {
+  check(doc != null, `${name}: no published document — the screen renders from local fallbacks`)
+  for (const f of fields) check(doc?.[f] != null, `${name}.${f} is empty — renders from local fallback`)
+}
+check(
+  ['ruler', 'dots', 'minimalBar'].includes(config?.progressStyle),
+  `config.progressStyle is "${config?.progressStyle}" — expected ruler | dots | minimalBar`,
+)
+
+// One figure per screen: the ruler numeral already shows these.
+check(!/\{day\}/.test(todayPage?.actionCompleteState?.heading ?? ''), 'todayPage.actionCompleteState.heading repeats {day} — the ruler numeral already shows it')
+check(!/\{day\}/.test(todayPage?.doneTodayHeading ?? ''), 'todayPage.doneTodayHeading repeats {day} — the ruler numeral already shows it')
+check(!/\{days\}/.test(todayPage?.weekCompleteState?.body ?? ''), 'todayPage.weekCompleteState.body repeats {days} — the ruler numeral already shows it')
+
+const STEP_FIELDS = {
+  welcomeStep: ['signInPrompt'],
+  resultsStep: ['loadingLabel', 'scoresLabel', 'scoreA11yLabel', 'whereToStartLabel', 'whereToStartBody', 'programsLabel', 'bestMatchLabel', 'alternativeLabel', 'chooseCta', 'previewCta', 'matchReasonWeakest', 'matchReasonDefault'],
+  programOverviewStep: ['firstActionLabel'],
+  accountCreationStep: ['dividerLabel', 'emailSignUpCta', 'emailSignInCta', 'emailPlaceholder', 'passwordPlaceholder', 'createAccountCta', 'signInCta', 'toSignInLink', 'toSignUpLink', 'googleCta', 'connectionError', 'syncFailedMessage', 'retryFailedMessage', 'saveFailedMessage', 'confirmEmailState'],
+  bridgeStep: ['insightLabel'],
+}
+for (const step of onboardingFlow?.steps ?? []) {
+  for (const f of STEP_FIELDS[step._type] ?? []) check(step[f] != null, `onboardingFlow ${step._type}.${f} is empty`)
+}
+check(onboardingFlow?.quizMessages != null, 'onboardingFlow.quizMessages is empty')
 
 // --- report ------------------------------------------------------------------
 
