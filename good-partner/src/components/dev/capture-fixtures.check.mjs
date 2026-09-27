@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { todayFixture } from './capture-fixtures.ts'
+import { captureAnswers, todayFixture } from './capture-fixtures.ts'
 import { isTodaysActionDone } from '../../utils/program/done-today.ts'
 import { computeStreak } from '../../utils/program/streak.ts'
 
@@ -39,3 +39,14 @@ const early = new Date(2026, 8, 27, 6)
 assert.equal(isTodaysActionDone(todayFixture('done-today', program, early).progress.lastCompletedAt, early), true, 'done: holds before 09:00')
 
 console.log('capture-fixtures: checks passed')
+
+// The account step syncs quiz answers to Supabase on mount when a session
+// exists — its fixture must carry none, or capturing it writes real rows.
+{
+  const quiz = captureAnswers(program, 'quizStep')
+  assert.ok(quiz.dimensionScores && quiz.selectedProgram, 'other steps get the full fixture')
+  const account = captureAnswers(program, 'accountCreationStep')
+  assert.equal(account.dimensionScores, undefined, 'account step: no scores to save')
+  assert.equal(account.selectedProgram, undefined, 'account step: no program to enrol in')
+  console.log('capture-fixtures: account answers checks passed')
+}

@@ -73,6 +73,29 @@ export const FIXTURE_SCORES = {
   reliability: 60,
 };
 
+/**
+ * Onboarding answers for a step capture. The account step is the exception: on
+ * mount with a session it syncs any quiz answers straight to Supabase
+ * (`saveOnboardingAnswers`, `enrollInProgram` — not mutations, so the sandbox
+ * cannot block them). Without scores or a program it has nothing to save.
+ */
+export function captureAnswers(program: Program | null, stepType: string) {
+  const answers: Record<string, unknown> = {
+    living_situation: "cohabitants",
+    relationship_state: "drifting",
+    relationship_age_months: 18,
+    dimensionScores: FIXTURE_SCORES,
+    selectedProgram: program,
+    blind_spot: "curiosity",
+    open_text: "More presence, fewer phones at dinner.",
+  };
+  if (stepType === "accountCreationStep") {
+    delete answers.dimensionScores;
+    delete answers.selectedProgram;
+  }
+  return answers;
+}
+
 /** Just the fields `mergePaywallPackages` and the paywall rows read. */
 export function fakeOffering() {
   const pkg = (identifier: string, title: string, priceString: string) => ({

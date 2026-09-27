@@ -14,8 +14,10 @@ export type CaptureContent = [QueryKey, unknown][];
  * - Every mutation throws before its `mutationFn` runs, so "Mark as done",
  *   a reflection pill or "Purchase" in the gallery can never write.
  *
- * ponytail: the reminder switch writes AsyncStorage directly, not through a
- * mutation, so toggling it in a capture changes the device's real preference.
+ * Not covered, because they are not mutations: the Profile reminder switch
+ * writes the device's real AsyncStorage preference and reschedules its real
+ * notifications. Direct Supabase calls are kept out by the fixtures instead —
+ * see `captureAnswers` and the paywall seeds in `capture-scenarios.tsx`.
  */
 export function createCaptureClient(
   content: CaptureContent,

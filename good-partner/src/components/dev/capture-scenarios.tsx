@@ -9,7 +9,7 @@ import { StepScreen } from "@/components/onboarding/step-registry";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { customerInfoQueryKey, offeringQueryKey } from "@/hooks/use-subscription";
 import { ENTITLEMENT_ID } from "@/utils/supabase/api/subscription";
-import { profilePageQueryKey } from "@/utils/sanity/api/pages";
+import { paywallPageQueryKey, profilePageQueryKey } from "@/utils/sanity/api/pages";
 import { programsQueryKey } from "@/utils/sanity/api/programs";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 import type {
@@ -26,6 +26,7 @@ import type { UserProgress } from "@/utils/supabase/types/user-progress";
 import { failed, pending } from "./capture-client";
 import {
   FIXTURE_SCORES,
+  captureAnswers,
   fakeOffering,
   todayFixture,
   type TodayKind,
@@ -146,15 +147,6 @@ function mockEvent(
 /** Every state the gallery can show, in reading order. */
 export function buildScenarios(ctx: ScenarioContext): Scenario[] {
   const { program, userId } = ctx;
-  const fixtureAnswers = {
-    living_situation: "cohabitants",
-    relationship_state: "drifting",
-    relationship_age_months: 18,
-    dimensionScores: FIXTURE_SCORES,
-    selectedProgram: program,
-    blind_spot: "curiosity",
-    open_text: "More presence, fewer phones at dinner.",
-  };
 
   const onboarding: Scenario[] = pickUniqueSteps(ctx.steps).map((item) => ({
     id: `onboarding.${item.id}`,
@@ -165,7 +157,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
         step={item.step}
         dimensions={ctx.dimensions}
         allQuestions={ctx.allQuestions}
-        answers={fixtureAnswers}
+        answers={captureAnswers(program, item.step._type)}
         onAnswer={noop}
         onNext={noop}
         onBack={noop}
@@ -219,6 +211,12 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
 
   // `useOffering` keys on the page's offering id, so seed the key it will read.
   const offeringKey = [...offeringQueryKey, ctx.paywallPage?.offeringId ?? "current"];
+  // Always the in-app layout: the RevenueCat-hosted paywall syncs the
+  // subscription to Supabase directly on entitlement — a write no sandbox sees.
+  const seedPaywall = (qc: QueryClient, offering: unknown) => {
+    qc.setQueryData(paywallPageQueryKey, { ...ctx.paywallPage, useRevenueCatPaywall: false });
+    qc.setQueryData(offeringKey, offering);
+  };
 
   return [
     ...onboarding,
@@ -307,21 +305,21 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       id: "paywall.prompt",
       group: "Paywall",
       label: "Week-one prompt (dismissible)",
-      seed: (qc) => qc.setQueryData(offeringKey, fakeOffering()),
+      seed: (qc) => seedPaywall(qc, fakeOffering()),
       render: () => <PaywallScreen dismissible source="week_one" onDismiss={noop} />,
     },
     {
       id: "paywall.gate",
       group: "Paywall",
       label: "Hard gate",
-      seed: (qc) => qc.setQueryData(offeringKey, fakeOffering()),
+      seed: (qc) => seedPaywall(qc, fakeOffering()),
       render: () => <PaywallScreen source="gate" onDismiss={noop} />,
     },
     {
       id: "paywall.nothing-to-sell",
       group: "Paywall",
       label: "Nothing to sell",
-      seed: (qc) => qc.setQueryData(offeringKey, { availablePackages: [] }),
+      seed: (qc) => seedPaywall(qc, { availablePackages: [] }),
       render: () => <PaywallScreen dismissible source="week_one" onDismiss={noop} />,
     },
   ];

@@ -6,7 +6,8 @@
  * Each entry renders the real screen inside its own throwaway QueryClient:
  * real CMS content (copied from the live cache) under fixture user state, so
  * Today can be shown on day one, mid-streak, done, or failed — whatever your
- * own account happens to be in. Writes are blocked; see `capture-client.ts`.
+ * own account happens to be in. Database writes are blocked; the reminder
+ * switch is not — see `capture-client.ts`.
  */
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -215,8 +216,8 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
         type="caption"
         className="px-6 pb-4 text-content-muted dark:text-content-muted-dark"
       >
-        Every state of every screen. Live CMS copy, fixture user data, writes
-        blocked. {scenarios.length} states.
+        Every state of every screen. Live CMS copy, fixture user data, database
+        writes blocked. {scenarios.length} states.
       </ThemedText>
       <SectionList
         sections={sections}
