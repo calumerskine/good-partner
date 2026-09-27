@@ -4,6 +4,10 @@
 # Pre-monorepo safety archive of the original per-package .git directories
 .backup-pre-monorepo/
 
+# Sanity dataset exports taken before content migrations (restore with
+# `npx sanity dataset import <file> production --replace` from studio-gp/)
+.backup-sanity/
+
 # macOS
 .DS_Store
 
