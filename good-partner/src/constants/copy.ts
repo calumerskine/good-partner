@@ -8,9 +8,7 @@
  *
  * `Copy.chrome` mirrors `config.chrome`, which loads before any screen renders,
  * so every string here is CMS-driven after boot. The only local-only UI is the
- * root "Failed to load app config" screen, which renders because config failed. `Copy.paywall.loadingPlans` and the two
- * purchase error strings are the same case — the store, not the CMS, decides
- * when they appear.
+ * root "Failed to load app config" screen, which renders because config failed.
  */
 export const Copy = {
   chrome: {

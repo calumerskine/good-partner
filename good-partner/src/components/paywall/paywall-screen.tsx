@@ -52,6 +52,7 @@ type PaywallScreenProps = {
  */
 export function PaywallScreen({ dismissible = false, source, onDismiss }: PaywallScreenProps) {
   const { data: page, isLoading: pageLoading } = usePaywallPage();
+  const purchaseError = page?.purchaseErrorMessage ?? Copy.paywall.purchaseError;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -102,10 +103,10 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
           reason: e?.userCancelled ? "cancelled" : errorReason(e),
         });
         if (e?.userCancelled) return;
-        setError(e?.message ?? Copy.paywall.purchaseError);
+        setError(e?.message ?? purchaseError);
       },
     });
-  }, [selected, source, purchase, onDismiss, handleDismiss]);
+  }, [selected, source, purchase, onDismiss, handleDismiss, purchaseError]);
 
   const handleRestore = useCallback(() => {
     setError(null);
@@ -115,14 +116,14 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
         // have paid and is still looking at the paywall.
         track("restore_completed", { source, restored: wasPremium });
         if (wasPremium) onDismiss();
-        else setError(Copy.paywall.restoreError);
+        else setError(page?.restoreErrorMessage ?? Copy.paywall.restoreError);
       },
       onError: (e: any) => {
         track("restore_completed", { source, restored: false, reason: errorReason(e) });
-        setError(e?.message ?? Copy.paywall.purchaseError);
+        setError(e?.message ?? purchaseError);
       },
     });
-  }, [restore, source, onDismiss]);
+  }, [restore, source, onDismiss, purchaseError, page?.restoreErrorMessage]);
 
   // The RevenueCat-hosted paywall reports the transaction; closing is left to
   // `onDismiss`, which also fires on a successful purchase.
@@ -246,7 +247,7 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
         <View className="gap-2">
           {isLoading ? (
             <ThemedText type="overline" className="text-content-muted dark:text-content-muted-dark">
-              {Copy.paywall.loadingPlans}
+              {c?.loadingPlansLabel ?? Copy.paywall.loadingPlans}
             </ThemedText>
           ) : nothingToSell ? (
             <View className="gap-2">

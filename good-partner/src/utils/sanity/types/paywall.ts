@@ -34,6 +34,9 @@ export type PaywallPage = {
   packages?: PaywallPackage[];
   ctaLabel?: string;
   noOfferingState?: ScreenState;
+  loadingPlansLabel?: string;
+  purchaseErrorMessage?: string;
+  restoreErrorMessage?: string;
   footnote?: string;
   restoreLabel?: string;
   dismissLabel?: string;

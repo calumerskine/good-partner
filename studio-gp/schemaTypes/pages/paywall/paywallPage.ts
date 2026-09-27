@@ -99,6 +99,29 @@ export const paywallPage = defineType({
       type: 'screenState',
       group: 'plans',
     }),
+    defineField({
+      name: 'loadingPlansLabel',
+      title: 'Loading Plans',
+      description: 'While the store fetches prices.',
+      type: 'string',
+      initialValue: 'Loading plans…',
+      group: 'plans',
+    }),
+    defineField({
+      name: 'purchaseErrorMessage',
+      title: 'Purchase Failed',
+      description: "Shown when the store gives no message of its own.",
+      type: 'string',
+      initialValue: 'Purchase failed. Please try again.',
+      group: 'plans',
+    }),
+    defineField({
+      name: 'restoreErrorMessage',
+      title: 'Nothing To Restore',
+      type: 'string',
+      initialValue: 'No previous purchase found.',
+      group: 'plans',
+    }),
 
     // ── Footer ──────────────────────────────────────────────────────
     defineField({
