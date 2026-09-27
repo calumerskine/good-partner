@@ -132,20 +132,20 @@ export const configSchemaTypes = [
         name: 'progressStyle',
         title: 'Progress Display',
         description:
-          'How every progress ruler in the app is drawn — Today, the first-run bridge and ' +
-          'every celebration. The ruler marks one tick per day, taller on week ends, and is ' +
-          'the only style that animates on a celebration. Dots and the bar drop the week ' +
-          'structure — reach for them only if the ruler crowds on a long program.',
+          'How every progress mark in the app is drawn — Today, the first-run bridge and ' +
+          'every celebration. Dots (the default) mark one dot per day. The ruler adds the ' +
+          'week structure — taller ticks on week ends — and is the only style that animates ' +
+          'on a celebration. The bar is the quietest.',
         type: 'string',
         options: {
           list: [
-            {title: 'Ruler — a tick per day (default)', value: 'ruler'},
-            {title: 'Dots', value: 'dots'},
+            {title: 'Dots — one per day (default)', value: 'dots'},
+            {title: 'Ruler — a tick per day, weeks marked', value: 'ruler'},
             {title: 'Minimal bar', value: 'minimalBar'},
           ],
           layout: 'radio',
         },
-        initialValue: 'ruler',
+        initialValue: 'dots',
         group: 'appearance',
       }),
       defineField({

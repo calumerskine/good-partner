@@ -235,9 +235,9 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       qc.setQueryData(userProgressQueryKey, null),
     ),
     today("first-run", "First run · day 1", (qc) => seedToday(qc, program, "first-run")),
-    today("first-run-dots", "First run · dots style", (qc) => {
+    today("first-run-ruler", "First run · ruler style (animated draw)", (qc) => {
       seedToday(qc, program, "first-run");
-      withProgressStyle(qc, "dots");
+      withProgressStyle(qc, "ruler");
     }),
     today("mid-program", "Mid-program · streak + log", (qc) =>
       seedToday(qc, program, "mid-program"),
@@ -267,11 +267,11 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
     celebration("program", "Program", "program_complete", (qc) =>
       seedToday(qc, program, "program-complete"),
     ),
-    // The reveal animates only on the ruler; these prove the other two styles
-    // still settle (haptic, CTA) and read well. `config.progressStyle` is global.
-    celebration("program-dots", "Program · dots style", "program_complete", (qc) => {
+    // `config.progressStyle` is global and dots by default. The ruler is the
+    // only style with a reveal animation; these show the other two in place.
+    celebration("program-ruler", "Program · ruler style (animated draw)", "program_complete", (qc) => {
       seedToday(qc, program, "program-complete");
-      withProgressStyle(qc, "dots");
+      withProgressStyle(qc, "ruler");
     }),
     celebration("week-bar", "Week · minimal bar style", "week_complete", (qc) => {
       seedToday(qc, program, "done-today", { completedActions: 5, currentDay: 6 });

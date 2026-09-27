@@ -40,11 +40,11 @@ test("every resolved class pair carries a dark variant", () => {
   }
 });
 
-test("progress style falls back to the ruler", () => {
-  assert.equal(resolveProgressStyle("dots"), "dots");
+test("progress style falls back to dots", () => {
+  assert.equal(resolveProgressStyle("ruler"), "ruler");
   assert.equal(resolveProgressStyle("minimalBar"), "minimalBar");
-  assert.equal(resolveProgressStyle(undefined), "ruler");
-  assert.equal(resolveProgressStyle("spiral"), "ruler");
+  assert.equal(resolveProgressStyle(undefined), "dots");
+  assert.equal(resolveProgressStyle("spiral"), "dots");
 });
 
 test("a mapped badge uses its authored label, tone and shape", () => {

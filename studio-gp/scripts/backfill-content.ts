@@ -60,7 +60,7 @@ async function moveProgressStyle() {
   const today: {progressStyle?: string} | null = await client.fetch(
     `*[_id == "todayPage"][0]{progressStyle}`,
   )
-  const style = today?.progressStyle ?? 'ruler'
+  const style = today?.progressStyle ?? 'dots'
   await client.patch('config').setIfMissing({progressStyle: style}).commit()
   await client
     .patch('todayPage')

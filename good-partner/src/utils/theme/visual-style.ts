@@ -98,7 +98,7 @@ export function resolveVisualStyle(
 }
 
 export function resolveProgressStyle(value: string | undefined | null) {
-  return oneOf(ProgressStyles, value ?? undefined, "ruler");
+  return oneOf(ProgressStyles, value ?? undefined, "dots");
 }
 
 /** How one tag value (`easy`, `insightful`, …) should be drawn. */
