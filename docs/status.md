@@ -17,13 +17,14 @@ description: What's implemented, what's not, and the phased finish-line plan to 
 - [x] **CMS completeness (2026-09-27):** every user-visible string on a reachable screen has a
       Sanity field (onboarding steps, account creation, paywall store messages, global
       `config.chrome`), `copy.ts` is fallback only, and `check:content` fails on any empty field.
-      `progressStyle` moved from `todayPage` to `config` (Appearance group) and every ruler honours
-      it. Rule: **one figure per screen** — the ruler's numeral; celebrations and Today's done /
+      `progressStyle` moved from `todayPage` to `config` (Appearance group), defaults to **dots**,
+      and every progress mark honours it (only the ruler style animates a reveal). Rule: **one figure per screen** — the ruler's numeral; celebrations and Today's done /
       complete copy never restate it (guarded in `check:content`). Studio pins `config`,
       `onboardingFlow` and the three page docs as singletons. UI capture renders every screen
       state from fixtures. Plan: `docs/superpowers/plans/2026-09-27-cms-completeness-and-capture-states.md`.
-      **Pending:** running `studio-gp/scripts/backfill-content.ts` against production (pins IDs,
-      seeds fields, creates `paywallPage`, deletes the orphan `brandTheme`), then `sanity deploy`.
+      **Pending (needs the owner to run):** `studio-gp/scripts/backfill-content.ts` against
+      production (pins IDs, seeds fields, creates `paywallPage`, deletes the orphan `brandTheme`),
+      then `npx sanity deploy`. Pre-run backup: `.backup-sanity/production-backup-2026-09-27.tar.gz`.
 
 ## Not done / partial
 - [ ] **Rotate/revoke the leaked Sanity write token** in Sanity project settings (removed from source, but still live and still in local git history)

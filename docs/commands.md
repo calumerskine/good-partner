@@ -32,7 +32,7 @@ Manual pass: `docs/release-smoke-checklist.md`.
 - **`npm run check`** runs every `*.check.mjs` through Node's built-in `--test` runner: `fill`,
   `compute-day`, `streak`, `reminder-dates` (+ `done-today`), `post-auth-route`,
   `calculate-scores`, `weakest`, `match-program`, `flatten-steps`, `ruler-ticks`,
-  `reveal-schedule`, `visual-style`, `tokens`, `redact`, `capture-fixtures`, `capture-client`. Node 24 strips types on import, so a
+  `reveal-schedule`, `visual-style`, `tokens`, `redact`, `capture-fixtures`, `capture-client`, `one-figure`, `filled`. Node 24 strips types on import, so a
   check imports the real `.ts` module — no build step, no duplicated implementation. **The one
   constraint:** a module under check may only import `@/…` paths as `import type`, because Node
   cannot resolve the alias and type imports are erased before resolution. New checks are picked
@@ -56,7 +56,11 @@ Manual pass: `docs/release-smoke-checklist.md`.
   into `docs/design/screenshots/` as `NN-<id>.png`. Each entry is a *state* (Today first-run /
   mid-streak / done / failed…), rendered from fixture user data over live CMS copy in a sandboxed
   QueryClient that blocks writes. Add a state by adding a scenario — the Maestro flow is
-  id-agnostic. The gallery's header cycles System / Light / Dark.
+  id-agnostic, and runs twice — light, then dark (`dark-NN-<id>.png`). The gallery's header
+  cycles System / Light / Dark.
+- **Studio migration check:** `cd studio-gp && node --test scripts/pin-decision.check.mjs` covers
+  the singleton-ID decision in `scripts/backfill-content.ts`. Export a backup first
+  (`npx sanity dataset export production ../.backup-sanity/<date>.tar.gz`) before running the backfill.
 - **Lint caveat (2026-09-27):** `npm run lint` crashes — `eslint` 10 is installed but
   `eslint-plugin-react` (via `eslint-config-expo`) supports ≤ 9. Until the dependency is pinned
   back to `eslint@^9`, lint with eslint 9 against the project config.
