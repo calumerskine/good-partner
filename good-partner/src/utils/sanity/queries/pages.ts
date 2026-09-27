@@ -47,15 +47,11 @@ export const paywallPageQuery = /* groq */ `
 export const todayPageQuery = /* groq */ `
   *[_type == "todayPage"][0] {
     title,
-    subtitle,
-    dayCounterLabel,
     streakLabel,
-    progressStyle,
     stepCaption,
     actionTitle,
     completeCta,
     rationaleLabel,
-    durationLabel,
     doneTodayHeading,
     doneTodayBody,
     historyLabel,

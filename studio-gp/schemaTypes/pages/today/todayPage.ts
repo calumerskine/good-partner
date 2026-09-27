@@ -14,26 +14,10 @@ export const todayPage = defineType({
   ],
   fields: [
     // ── Header ──────────────────────────────────────────────────────
-    // title/subtitle were already selected by the app's GROQ query but had no
-    // schema fields, so they always came back null.
     defineField({
       name: 'title',
       title: 'Eyebrow',
       type: 'string',
-      group: 'header',
-    }),
-    defineField({
-      name: 'subtitle',
-      title: 'Subtitle',
-      type: 'string',
-      group: 'header',
-    }),
-    defineField({
-      name: 'dayCounterLabel',
-      title: 'Day Counter',
-      description: 'Variables: {day}, {total}',
-      type: 'string',
-      initialValue: 'Day {day} of {total}',
       group: 'header',
     }),
     defineField({
@@ -42,24 +26,6 @@ export const todayPage = defineType({
       description: 'Variable: {days}. Hidden when the streak is 0.',
       type: 'string',
       initialValue: '{days} day streak',
-      group: 'header',
-    }),
-    defineField({
-      name: 'progressStyle',
-      title: 'Progress Display',
-      description:
-        'The ruler marks one tick per day, taller on week ends. Dots and the bar drop ' +
-        'the week structure — reach for them only if the ruler crowds on a long program.',
-      type: 'string',
-      options: {
-        list: [
-          {title: 'Ruler — a tick per day (default)', value: 'ruler'},
-          {title: 'Dots', value: 'dots'},
-          {title: 'Minimal bar', value: 'minimalBar'},
-        ],
-        layout: 'radio',
-      },
-      initialValue: 'ruler',
       group: 'header',
     }),
     defineField({
@@ -95,14 +61,6 @@ export const todayPage = defineType({
       description: 'Above the action\'s "why", e.g. "Why this matters"',
       type: 'string',
       initialValue: 'Why this matters',
-      group: 'action',
-    }),
-    defineField({
-      name: 'durationLabel',
-      title: 'Duration Pill',
-      description: 'Variable: {minutes}',
-      type: 'string',
-      initialValue: '{minutes} mins',
       group: 'action',
     }),
 

@@ -1,4 +1,5 @@
 import { ThemedText } from "@/components/themed-text";
+import { useAppConfig } from "@/hooks/use-app-config";
 import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
@@ -10,7 +11,7 @@ import {
   type RevealEntry,
 } from "@/utils/program/reveal-schedule";
 import { rulerTicks } from "@/utils/program/ruler-ticks";
-import type { ProgressStyle } from "@/utils/theme/visual-style";
+import { resolveProgressStyle } from "@/utils/theme/visual-style";
 import { useEffect } from "react";
 import { View } from "react-native";
 import Animated, {
@@ -30,7 +31,8 @@ type RulerProgressProps = {
   totalSteps: number;
   /** Days per week — every Nth tick is drawn taller. */
   weekLength?: number;
-  variant?: ProgressStyle;
+  /** Replaces the figure — the program-complete count-up. Padded like the default. */
+  numeral?: number;
   /** Which `Colors` entry marks the current step. */
   accentToken?: ColorToken;
   /** Caption beside the numeral, e.g. "of twenty · 5 min". */
@@ -168,7 +170,7 @@ export function RulerProgress({
   currentStep,
   totalSteps,
   weekLength = 5,
-  variant = "dots",
+  numeral,
   accentToken = "accent",
   label,
   meta,
@@ -176,6 +178,10 @@ export function RulerProgress({
   reveal,
   onRevealSettled,
 }: RulerProgressProps) {
+  // Global, not per-page: one look for every ruler in the app. Config is
+  // loaded before the shell renders, so this never waits on a fetch.
+  const { data: config } = useAppConfig();
+  const variant = resolveProgressStyle(config?.progressStyle);
   const scheme = useColorScheme();
   const c = Colors[scheme === "dark" ? "dark" : "light"];
   const accent = c[accentToken];
@@ -185,10 +191,18 @@ export function RulerProgress({
   const schedule = reveal ? revealSchedule(ticks, reveal, weekLength) : [];
   const lastRevealedDay = schedule.at(-1)?.day;
 
+  // Only the ruler animates a reveal. Dots and the bar still owe the caller its
+  // settle callback — Today closes its first-run latch on it, and every
+  // celebration fires its haptic from it.
+  const settleNow = reveal !== undefined && variant !== "ruler";
+  useEffect(() => {
+    if (settleNow) onRevealSettled?.();
+  }, [settleNow, onRevealSettled]);
+
   const tickColor = { past: c.content, current: accent, future: c.border };
 
-  // Pad against the widest step so the numeral never reflows: "08", not "8".
-  const numeral = String(Math.max(currentStep, 0)).padStart(
+  // Pad against the widest step so the figure never reflows: "08", not "8".
+  const figure = String(Math.max(numeral ?? currentStep, 0)).padStart(
     String(Math.max(totalSteps, 1)).length,
     "0",
   );
@@ -259,7 +273,7 @@ export function RulerProgress({
 
       <View className="flex-row items-baseline gap-3">
         <ThemedText type="numeral" style={{ color: accent }}>
-          {numeral}
+          {figure}
         </ThemedText>
         {label ? (
           <ThemedText

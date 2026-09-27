@@ -36,10 +36,7 @@ import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
 import { userProgressQueryKey } from "@/utils/supabase/api/user-progress";
 import { supabase } from "@/utils/supabase/client";
 import type { UserProgress } from "@/utils/supabase/types/user-progress";
-import {
-  resolveProgressStyle,
-  resolveVisualStyle,
-} from "@/utils/theme/visual-style";
+import { resolveVisualStyle } from "@/utils/theme/visual-style";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
@@ -230,10 +227,9 @@ export default function TodayScreen() {
     },
   });
 
-  // Both resolvers are total — an unset or unrecognised CMS value gives the
-  // house style, so these are safe to compute before the data has arrived.
+  // The resolver is total — an unset or unrecognised CMS value gives the
+  // house style, so this is safe to compute before the data has arrived.
   const visual = resolveVisualStyle(action?.visualStyle);
-  const progressStyle = resolveProgressStyle(c?.progressStyle);
 
   // Undefined when the action's tag matches no configured dimension, which is
   // the signal to fall back to the ordinary eyebrow — a raw id or a literal
@@ -377,7 +373,6 @@ export default function TodayScreen() {
           <RulerProgress
             currentStep={shownDay}
             totalSteps={progress.totalActions}
-            variant={progressStyle}
             accentToken={visual.accentToken}
             label={fill(c?.stepCaption ?? Copy.today.stepCaption, {
               day: shownDay,

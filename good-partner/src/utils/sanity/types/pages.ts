@@ -25,16 +25,11 @@ export type ScreenState = {
  */
 export type TodayPage = {
   title?: string;
-  subtitle?: string;
-  dayCounterLabel?: string;
   streakLabel?: string;
-  /** `ruler` | `dots` | `minimalBar` — validated by `resolveProgressStyle`. */
-  progressStyle?: string;
   stepCaption?: string;
   actionTitle?: string;
   completeCta?: string;
   rationaleLabel?: string;
-  durationLabel?: string;
   doneTodayHeading?: string;
   doneTodayBody?: string;
   historyLabel?: string;

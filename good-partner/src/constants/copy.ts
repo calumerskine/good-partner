@@ -72,13 +72,11 @@ export const Copy = {
   },
   today: {
     title: "Today",
-    dayCounterLabel: "Day {day} of {total}",
     stepCaption: "of {total} · {minutes} min",
     streakLabel: "{days} days running",
     actionTitle: "Today's action",
     completeCta: "Mark as done",
     rationaleLabel: "Why this matters",
-    durationLabel: "{minutes} min",
     doneTodayHeading: "Day {day}, kept",
     doneTodayBody: "Day {day} opens tomorrow",
     historyLabel: "Kept so far",

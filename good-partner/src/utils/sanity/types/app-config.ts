@@ -28,5 +28,7 @@ export type AppConfig = {
   dimensions: AppDimension[]
   /** Tag value → look. Consumed through `resolveBadge`, never read directly. */
   badgeStyles?: BadgeStyle[]
+  /** `ruler` | `dots` | `minimalBar` — validated by `resolveProgressStyle`. */
+  progressStyle?: string
   chrome?: AppChrome
 }

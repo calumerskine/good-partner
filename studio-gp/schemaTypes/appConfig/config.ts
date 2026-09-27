@@ -5,12 +5,18 @@ export const configSchemaTypes = [
     name: 'config',
     title: 'Config',
     type: 'document',
+    groups: [
+      {name: 'content', title: 'Dimensions', default: true},
+      {name: 'appearance', title: 'Appearance'},
+      {name: 'copy', title: 'Global Copy'},
+    ],
     fields: [
       defineField({
         name: 'title',
         title: 'Title',
         type: 'string',
         initialValue: 'App Config',
+        group: 'content',
       }),
       defineField({
         name: 'dimensions',
@@ -58,6 +64,7 @@ export const configSchemaTypes = [
           },
         ],
         validation: (Rule) => Rule.max(6).min(6),
+        group: 'content',
       }),
       defineField({
         name: 'badgeStyles',
@@ -119,6 +126,27 @@ export const configSchemaTypes = [
             preview: {select: {title: 'label', subtitle: 'value'}},
           },
         ],
+        group: 'appearance',
+      }),
+      defineField({
+        name: 'progressStyle',
+        title: 'Progress Display',
+        description:
+          'How every progress ruler in the app is drawn — Today, the first-run bridge and ' +
+          'every celebration. The ruler marks one tick per day, taller on week ends, and is ' +
+          'the only style that animates on a celebration. Dots and the bar drop the week ' +
+          'structure — reach for them only if the ruler crowds on a long program.',
+        type: 'string',
+        options: {
+          list: [
+            {title: 'Ruler — a tick per day (default)', value: 'ruler'},
+            {title: 'Dots', value: 'dots'},
+            {title: 'Minimal bar', value: 'minimalBar'},
+          ],
+          layout: 'radio',
+        },
+        initialValue: 'ruler',
+        group: 'appearance',
       }),
       defineField({
         name: 'chrome',
@@ -128,6 +156,7 @@ export const configSchemaTypes = [
           'Loaded at app start, so these are free of an extra fetch. Tab icons are bundled ' +
           'assets resolved at build time and are not editable here.',
         options: {collapsible: true, collapsed: true},
+        group: 'copy',
         fields: [
           defineField({
             name: 'todayTabLabel',
