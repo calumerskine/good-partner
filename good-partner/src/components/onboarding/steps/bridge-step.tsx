@@ -149,7 +149,7 @@ export function BridgeStepScreen({
               type="overline"
               className="text-content-muted dark:text-content-muted-dark"
             >
-              {Copy.bridge.insightLabel}
+              {step.insightLabel ?? Copy.bridge.insightLabel}
             </ThemedText>
             <ThemedText type="body">
               {fill(step.insight ?? Copy.bridge.insight, vars)}

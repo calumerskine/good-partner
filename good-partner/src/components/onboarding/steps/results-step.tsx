@@ -16,9 +16,10 @@ import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import type { StepScreenProps } from "../step-types";
 import { useChrome } from "@/hooks/use-app-config";
+import { Copy } from "@/constants/copy";
 import { fill } from "@/utils/fill";
 
-function LoadingSkeleton() {
+function LoadingSkeleton({ label }: { label: string }) {
   return (
     <View className="flex-1 items-center justify-center gap-4 p-6">
       <ActivityIndicator size="large" />
@@ -26,7 +27,7 @@ function LoadingSkeleton() {
         type="overline"
         className="text-content-muted dark:text-content-muted-dark"
       >
-        Loading your results…
+        {label}
       </ThemedText>
     </View>
   );
@@ -46,10 +47,13 @@ function ScoreRow({
   label,
   score,
   maxScore = 100,
+  a11yTemplate,
 }: {
   label: string;
   score: number;
   maxScore?: number;
+  /** Variables: {label}, {score}, {max}. */
+  a11yTemplate: string;
 }) {
   const pct = Math.min(score / maxScore, 1);
   return (
@@ -57,7 +61,7 @@ function ScoreRow({
       className="flex-row items-center gap-4"
       accessible
       accessibilityRole="text"
-      accessibilityLabel={`${label}: ${score} out of ${maxScore}.`}
+      accessibilityLabel={fill(a11yTemplate, { label, score, max: maxScore })}
     >
       <ThemedText type="label" className="w-24">
         {label}
@@ -92,13 +96,48 @@ function matchReason(
   program: Program,
   dimensions: AppDimension[],
   weakest: { id: string }[],
+  templates: { weakest: string; fallback: string },
 ) {
   const primary = nameOf(dimensions, program.primaryDimension);
   const supporting = nameOf(dimensions, program.supportingDimension);
   const hitsWeakest = weakest.some((w) => w.id === program.primaryDimension);
-  return hitsWeakest
-    ? `Works ${primary}, your lowest score, with ${supporting}.`
-    : `Built around ${primary} and ${supporting}.`;
+  return fill(hitsWeakest ? templates.weakest : templates.fallback, {
+    primary,
+    supporting,
+  });
+}
+
+/**
+ * "Presence (42) and Curiosity (38) are your lowest scores. **Reset** is…" —
+ * CMS-authored, with the program name set in bold. `fill` leaves the unknown
+ * `{program}` in place, which is what we split on.
+ */
+function WhereToStart({
+  template,
+  weakest,
+  program,
+}: {
+  template: string;
+  weakest: { name: string; score: number }[];
+  program: string;
+}) {
+  const [lead, ...rest] = fill(template, {
+    first: weakest[0].name,
+    firstScore: weakest[0].score,
+    second: weakest[1].name,
+    secondScore: weakest[1].score,
+  }).split("{program}");
+  return (
+    <ThemedText type="body">
+      {lead}
+      {rest.length ? (
+        <>
+          <ThemedText type="label">{program}</ThemedText>
+          {rest.join(program)}
+        </>
+      ) : null}
+    </ThemedText>
+  );
 }
 
 export function ResultsStepScreen({
@@ -174,7 +213,13 @@ export function ResultsStepScreen({
   }, [onBack]);
 
   if (step._type !== "resultsStep") return null;
-  if (!dimensionScores) return <LoadingSkeleton />;
+  const r = Copy.results;
+  if (!dimensionScores)
+    return <LoadingSkeleton label={step.loadingLabel ?? r.loadingLabel} />;
+  const reasons = {
+    weakest: step.matchReasonWeakest ?? r.matchReasonWeakest,
+    fallback: step.matchReasonDefault ?? r.matchReasonDefault,
+  };
 
   // Two, not three: the third card was a second identical "Alternative" that
   // only added scroll. Bump it back if the catalog ever justifies a shortlist.
@@ -214,13 +259,14 @@ export function ResultsStepScreen({
         visible={visible}
         delay={Motion.stagger.base * (step.subtitle ? 2 : 1)}
       >
-        <Section label="Your scores" className="gap-4 pt-6">
+        <Section label={step.scoresLabel ?? r.scoresLabel} className="gap-4 pt-6">
           <View className="gap-4">
             {dimensions.map((d) => (
               <ScoreRow
                 key={d.id}
                 label={d.name}
                 score={dimensionScores[d.id] ?? 0}
+                a11yTemplate={step.scoreA11yLabel ?? r.scoreA11yLabel}
               />
             ))}
           </View>
@@ -233,14 +279,13 @@ export function ResultsStepScreen({
                 type="overline"
                 className="text-content-muted dark:text-content-muted-dark"
               >
-                Where to start
+                {step.whereToStartLabel ?? r.whereToStartLabel}
               </ThemedText>
-              <ThemedText type="body">
-                {weakest[0].name} ({weakest[0].score}) and {weakest[1].name} (
-                {weakest[1].score}) are your lowest scores.{" "}
-                <ThemedText type="label">{recommended.name}</ThemedText> is the
-                program built around them.
-              </ThemedText>
+              <WhereToStart
+                template={step.whereToStartBody ?? r.whereToStartBody}
+                weakest={weakest}
+                program={recommended.name}
+              />
               {weakestCopy ? (
                 <ThemedText
                   type="caption"
@@ -258,7 +303,7 @@ export function ResultsStepScreen({
         visible={visible}
         delay={Motion.stagger.base * (step.subtitle ? 3 : 2)}
       >
-        <Section label="Your program" className="gap-4 pt-6">
+        <Section label={step.programsLabel ?? r.programsLabel} className="gap-4 pt-6">
           {programsLoading ? (
             <ActivityIndicator />
           ) : (
@@ -281,7 +326,9 @@ export function ResultsStepScreen({
                         : "text-content-muted dark:text-content-muted-dark"
                     }
                   >
-                    {isBestMatch ? "Best match" : "Alternative"}
+                    {isBestMatch
+                      ? (step.bestMatchLabel ?? r.bestMatchLabel)
+                      : (step.alternativeLabel ?? r.alternativeLabel)}
                   </ThemedText>
                   <View className="gap-2">
                     <ThemedText
@@ -298,7 +345,7 @@ export function ResultsStepScreen({
                       type="caption"
                       className="text-content-muted dark:text-content-muted-dark"
                     >
-                      {matchReason(program, dimensions, weakest)}
+                      {matchReason(program, dimensions, weakest, reasons)}
                     </ThemedText>
                   </View>
                   <ThemedText
@@ -313,7 +360,9 @@ export function ResultsStepScreen({
                     onPress={() => handleSelectProgram(program)}
                   >
                     {programCard?.ctaLabel ??
-                      (isBestMatch ? "Choose this program" : "Preview")}
+                      (isBestMatch
+                        ? (step.chooseCta ?? r.chooseCta)
+                        : (step.previewCta ?? r.previewCta))}
                   </Button>
                 </Surface>
               );

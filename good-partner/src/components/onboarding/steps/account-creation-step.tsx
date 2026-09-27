@@ -8,7 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Link } from '@/components/ui/link'
 import { AppleButton } from '@/components/ui/apple-button'
 import { GoogleButton } from '@/components/ui/google-button'
+import { Copy } from '@/constants/copy'
 import { Motion } from '@/constants/motion'
+import { useChrome } from '@/hooks/use-app-config'
+import { fill } from '@/utils/fill'
 import { Colors } from '@/theme'
 import { useAuth } from '@/hooks/use-auth'
 import { useColorScheme } from '@/hooks/use-color-scheme'
@@ -33,20 +36,44 @@ type Pending = 'apple' | 'google' | 'email' | 'retry' | null
 const EMAIL_RE = /^\S+@\S+\.\S+$/
 const MIN_PASSWORD = 6
 
-function errorMessage(e: unknown): string {
+function errorMessage(e: unknown, connectionError: string): string {
   const msg = e instanceof Error ? e.message : ''
   if (!msg || /network|fetch|abort|timed? ?out/i.test(msg)) {
-    return 'Connection problem. Check your network and try again.'
+    return connectionError
   }
   return msg
 }
 
-function Divider() {
+/** Every string on this screen, CMS first, field by field. */
+function accountCopy(step: StepScreenProps['step']) {
+  const s = step._type === 'accountCreationStep' ? step : undefined
+  const c = Copy.account
+  return {
+    dividerLabel: s?.dividerLabel ?? c.dividerLabel,
+    emailSignUpCta: s?.emailSignUpCta ?? c.emailSignUpCta,
+    emailSignInCta: s?.emailSignInCta ?? c.emailSignInCta,
+    emailPlaceholder: s?.emailPlaceholder ?? c.emailPlaceholder,
+    passwordPlaceholder: fill(s?.passwordPlaceholder ?? c.passwordPlaceholder, { min: MIN_PASSWORD }),
+    createAccountCta: s?.createAccountCta ?? c.createAccountCta,
+    signInCta: s?.signInCta ?? c.signInCta,
+    toSignInLink: s?.toSignInLink ?? c.toSignInLink,
+    toSignUpLink: s?.toSignUpLink ?? c.toSignUpLink,
+    googleCta: s?.googleCta ?? c.googleCta,
+    connectionError: s?.connectionError ?? c.connectionError,
+    syncFailedMessage: s?.syncFailedMessage ?? c.syncFailedMessage,
+    retryFailedMessage: s?.retryFailedMessage ?? c.retryFailedMessage,
+    saveFailedMessage: s?.saveFailedMessage ?? c.saveFailedMessage,
+    confirmEmailHeading: s?.confirmEmailState?.heading ?? c.confirmEmailState.heading,
+    confirmEmailBody: s?.confirmEmailState?.body ?? c.confirmEmailState.body,
+  }
+}
+
+function Divider({ label }: { label: string }) {
   return (
     <View className="flex-row items-center gap-3 py-1">
       <View className="h-px flex-1 bg-border dark:bg-border-dark" />
       <ThemedText type="overline" className="text-content-muted dark:text-content-muted-dark">
-        or
+        {label}
       </ThemedText>
       <View className="h-px flex-1 bg-border dark:bg-border-dark" />
     </View>
@@ -63,6 +90,8 @@ export function AccountCreationStepScreen({
   isFirst,
   isLast,
 }: StepScreenProps) {
+  const chrome = useChrome()
+  const a = accountCopy(step)
   const { refreshProfile } = useAuth()
   const scheme = useColorScheme()
   const placeholderColor =
@@ -93,8 +122,8 @@ export function AccountCreationStepScreen({
   // on exactly the paths that can fail — mirror it into an alert.
   const showError = useCallback((message: string) => {
     setError(message)
-    Alert.alert('Something went wrong', message)
-  }, [])
+    Alert.alert(chrome.genericError.heading, message)
+  }, [chrome.genericError.heading])
 
   const showNotice = useCallback((title: string, message: string) => {
     setNotice(message)
@@ -157,10 +186,10 @@ export function AccountCreationStepScreen({
           await syncRef.current(session.user.id)
         } catch (e) {
           setRetryUserId(session.user.id)
-          showError(`We found your account but couldn't sync your progress. ${errorMessage(e)}`)
+          showError(fill(a.syncFailedMessage, { error: errorMessage(e, a.connectionError) }))
         }
       })
-      .catch(() => setError('Something went wrong. Please try again.'))
+      .catch(() => setError(`${chrome.genericError.heading}. ${chrome.genericError.body}`))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot on mount
   }, [])
 
@@ -171,11 +200,11 @@ export function AccountCreationStepScreen({
     try {
       await syncAndAdvance(retryUserId)
     } catch (e) {
-      showError(`Couldn't save your progress. ${errorMessage(e)}`)
+      showError(fill(a.retryFailedMessage, { error: errorMessage(e, a.connectionError) }))
     } finally {
       setPending(null)
     }
-  }, [retryUserId, syncAndAdvance, showError])
+  }, [retryUserId, syncAndAdvance, showError, a.retryFailedMessage, a.connectionError])
 
   const handleAuth = useCallback(
     async (kind: Pending, authFn: () => Promise<AuthResult>) => {
@@ -209,7 +238,7 @@ export function AccountCreationStepScreen({
           // Sign-up succeeded but Supabase is configured to require email
           // confirmation, so there is no session to continue with yet.
           track('auth_failed', { method: kind, reason: 'confirmation_required' })
-          showNotice('Check your email', 'Confirm your account from the email we sent, then sign in.')
+          showNotice(a.confirmEmailHeading, a.confirmEmailBody)
           setIsSignInOverride(true)
           return
         }
@@ -227,16 +256,16 @@ export function AccountCreationStepScreen({
           // the two.
           track('auth_failed', { method: kind, reason: 'sync_failed' })
           setRetryUserId(userId)
-          showError(`You're signed in, but we couldn't save your progress. ${errorMessage(e)}`)
+          showError(fill(a.saveFailedMessage, { error: errorMessage(e, a.connectionError) }))
         }
       } catch (e) {
         track('auth_failed', { method: kind, reason: errorReason(e) })
-        showError(errorMessage(e))
+        showError(errorMessage(e, a.connectionError))
       } finally {
         setPending(null)
       }
     },
-    [email, password, isSignIn, syncAndAdvance, showError, showNotice]
+    [email, password, isSignIn, syncAndAdvance, showError, showNotice, a]
   )
 
   const trimmedEmail = email.trim()
@@ -290,11 +319,12 @@ export function AccountCreationStepScreen({
           ) : null}
 
           <GoogleButton
+            label={a.googleCta}
             onPress={() => handleAuth('google', signInWithGoogle)}
             loading={pending === 'google'}
           />
 
-          <Divider />
+          <Divider label={a.dividerLabel} />
 
           {!emailExpanded ? (
             <Button
@@ -302,14 +332,14 @@ export function AccountCreationStepScreen({
               intent="neutral"
               onPress={() => setEmailExpanded(true)}
             >
-              {isSignIn ? 'Sign in with email' : 'Sign up with email'}
+              {isSignIn ? a.emailSignInCta : a.emailSignUpCta}
             </Button>
           ) : (
             <View className="gap-4">
               <TextInput
                 value={email}
                 onChangeText={setEmail}
-                placeholder="Email"
+                placeholder={a.emailPlaceholder}
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
@@ -327,7 +357,7 @@ export function AccountCreationStepScreen({
                 ref={passwordRef}
                 value={password}
                 onChangeText={setPassword}
-                placeholder={`Password (${MIN_PASSWORD}+ characters)`}
+                placeholder={a.passwordPlaceholder}
                 secureTextEntry
                 autoComplete={isSignIn ? 'current-password' : 'new-password'}
                 textContentType={isSignIn ? 'password' : 'newPassword'}
@@ -345,13 +375,11 @@ export function AccountCreationStepScreen({
                 loading={pending === 'email'}
                 onPress={submitEmail}
               >
-                {isSignIn ? 'Sign in' : 'Create account'}
+                {isSignIn ? a.signInCta : a.createAccountCta}
               </Button>
 
               <Link onPress={() => setIsSignInOverride(!isSignIn)}>
-                {isSignIn
-                  ? "Don't have an account? Sign up"
-                  : 'Already have an account? Sign in'}
+                {isSignIn ? a.toSignUpLink : a.toSignInLink}
               </Link>
             </View>
           )}
@@ -382,7 +410,7 @@ export function AccountCreationStepScreen({
                   loading={pending === 'retry'}
                   onPress={handleRetry}
                 >
-                  Try again
+                  {chrome.retry}
                 </Button>
               ) : null}
             </View>

@@ -7,9 +7,10 @@ import { fieldClasses } from "./field";
 type Props = {
   value: number | undefined;
   onChange: (value: number) => void;
+  placeholder?: string;
 };
 
-export function NumberInput({ value, onChange }: Props) {
+export function NumberInput({ value, onChange, placeholder }: Props) {
   const scheme = useColorScheme();
   const [focused, setFocused] = useState(false);
   const placeholderColor =
@@ -30,7 +31,7 @@ export function NumberInput({ value, onChange }: Props) {
       }}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      placeholder="Enter a number"
+      placeholder={placeholder}
       placeholderTextColor={placeholderColor}
     />
   );

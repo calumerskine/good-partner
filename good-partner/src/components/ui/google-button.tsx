@@ -26,11 +26,12 @@ function GoogleMark() {
 }
 
 type GoogleButtonProps = {
+  label: string;
   onPress: () => void;
   loading?: boolean;
 };
 
-export function GoogleButton({ onPress, loading }: GoogleButtonProps) {
+export function GoogleButton({ label, onPress, loading }: GoogleButtonProps) {
   return (
     <Button
       variant="outline"
@@ -39,7 +40,7 @@ export function GoogleButton({ onPress, loading }: GoogleButtonProps) {
       loading={loading}
       onPress={onPress}
     >
-      Sign in with Google
+      {label}
     </Button>
   );
 }

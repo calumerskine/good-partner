@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
+import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import type { StepScreenProps } from "../step-types";
 import type { Program, ProgramWeek } from "@/utils/sanity/types/program";
@@ -128,7 +129,7 @@ export function ProgramOverviewStepScreen({
               type="overline"
               className="text-content-muted dark:text-content-muted-dark"
             >
-              Your first action
+              {s.firstActionLabel ?? Copy.overview.firstActionLabel}
             </ThemedText>
             <ThemedText type="body">{s.firstActionPreview}</ThemedText>
           </View>

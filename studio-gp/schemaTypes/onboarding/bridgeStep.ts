@@ -34,7 +34,8 @@ export const bridgeStep = defineType({
     defineField({
       name: 'actionEyebrow',
       title: 'Action Eyebrow',
-      description: 'Label above the day-one action preview, shown beside {action}. No tokens in this field itself.',
+      description:
+        'Label above the day-one action preview, shown beside {action}. No tokens in this field itself.',
       type: 'string',
       initialValue: 'Day 01',
     }),
@@ -44,6 +45,12 @@ export const bridgeStep = defineType({
       description: 'Completes onboarding and enrolls the user. No tokens.',
       type: 'string',
       initialValue: 'Commit to day 1',
+    }),
+    defineField({
+      name: 'insightLabel',
+      title: 'Insight Eyebrow',
+      type: 'string',
+      initialValue: 'Why this one',
     }),
     defineField({
       name: 'controlsConfig',

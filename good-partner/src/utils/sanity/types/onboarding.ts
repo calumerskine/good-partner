@@ -39,6 +39,7 @@ export type WelcomeStep = {
   title: string;
   subtitle?: string;
   ctaText: string;
+  signInPrompt?: string;
   controlsConfig?: ControlsConfig;
 };
 
@@ -69,6 +70,21 @@ export type ResultsStep = {
     _key: string;
     ctaLabel: string;
   }[];
+  loadingLabel?: string;
+  scoresLabel?: string;
+  /** Screen-reader label per score. Variables: {label}, {score}, {max}. */
+  scoreA11yLabel?: string;
+  whereToStartLabel?: string;
+  /** Variables: {first}, {firstScore}, {second}, {secondScore}, {program}. */
+  whereToStartBody?: string;
+  programsLabel?: string;
+  bestMatchLabel?: string;
+  alternativeLabel?: string;
+  chooseCta?: string;
+  previewCta?: string;
+  /** Variables: {primary}, {supporting}. */
+  matchReasonWeakest?: string;
+  matchReasonDefault?: string;
   controlsConfig?: ControlsConfig;
 };
 
@@ -80,6 +96,7 @@ export type ProgramOverviewStep = {
   freeWeekCta: string;
   backCtaLabel?: string;
   firstActionPreview?: string;
+  firstActionLabel?: string;
   controlsConfig?: ControlsConfig;
 };
 
@@ -88,6 +105,23 @@ export type AccountCreationStep = {
   _key: string;
   title: string;
   subtitle?: string;
+  dividerLabel?: string;
+  emailSignUpCta?: string;
+  emailSignInCta?: string;
+  emailPlaceholder?: string;
+  /** Variable: {min}. */
+  passwordPlaceholder?: string;
+  createAccountCta?: string;
+  signInCta?: string;
+  toSignInLink?: string;
+  toSignUpLink?: string;
+  googleCta?: string;
+  connectionError?: string;
+  /** Variable: {error} — the underlying message. */
+  syncFailedMessage?: string;
+  retryFailedMessage?: string;
+  saveFailedMessage?: string;
+  confirmEmailState?: { heading?: string; body?: string };
   controlsConfig?: ControlsConfig;
 };
 
@@ -117,6 +151,7 @@ export type BridgeStep = {
   title: string;
   insight?: string;
   actionEyebrow?: string;
+  insightLabel?: string;
   ctaLabel?: string;
   controlsConfig?: ControlsConfig;
 };
@@ -134,4 +169,11 @@ export type OnboardingFlow = {
   _id: string;
   title: string;
   steps: OnboardingStep[];
+  quizMessages?: {
+    selectOneError?: string;
+    selectManyError?: string;
+    numberError?: string;
+    textError?: string;
+    numberPlaceholder?: string;
+  };
 };

@@ -7,9 +7,26 @@ export const programOverviewStep = defineType({
   fields: [
     defineField({name: 'title', title: 'Title', type: 'string'}),
     defineField({name: 'tagline', title: 'Tagline', type: 'string'}),
-    defineField({name: 'freeWeekCta', title: 'Free Week CTA', type: 'string', description: 'e.g. "Create account & start Week 1"'}),
-    defineField({name: 'backCtaLabel', title: 'Back CTA Label', type: 'string', description: 'e.g. "Browse all programs" — shown as back button. Superseded by controlsConfig.backLabel.'}),
+    defineField({
+      name: 'freeWeekCta',
+      title: 'Free Week CTA',
+      type: 'string',
+      description: 'e.g. "Create account & start Week 1"',
+    }),
+    defineField({
+      name: 'backCtaLabel',
+      title: 'Back CTA Label',
+      type: 'string',
+      description:
+        'e.g. "Browse all programs" — shown as back button. Superseded by controlsConfig.backLabel.',
+    }),
     defineField({name: 'firstActionPreview', title: 'First Action Preview', type: 'string'}),
+    defineField({
+      name: 'firstActionLabel',
+      title: 'First Action Label',
+      type: 'string',
+      initialValue: 'Your first action',
+    }),
     defineField({
       name: 'controlsConfig',
       title: 'Controls',

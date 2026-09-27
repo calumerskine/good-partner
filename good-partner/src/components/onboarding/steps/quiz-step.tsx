@@ -4,7 +4,9 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { FadeIn } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
+import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
+import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
 import { useProgressWidth } from "../quiz-progress-context";
 import { SelectOneInput } from "../inputs/select-one-input";
 import { SelectManyInput } from "../inputs/select-many-input";
@@ -13,27 +15,35 @@ import { TextInput } from "../inputs/text-input";
 import type { StepScreenProps } from "../step-types";
 import type { OnboardingQuestion } from "@/utils/sanity/types/onboarding";
 
+type QuizMessages = {
+  selectOneError: string;
+  selectManyError: string;
+  numberError: string;
+  textError: string;
+};
+
 function validateAnswer(
   question: OnboardingQuestion,
   value: any,
+  messages: QuizMessages,
 ): string | null {
   switch (question.type) {
     case "select_one":
       return typeof value === "string" && value.length > 0
         ? null
-        : "Please select an option.";
+        : messages.selectOneError;
     case "select_many":
       return Array.isArray(value) && value.length > 0
         ? null
-        : "Please select at least one option.";
+        : messages.selectManyError;
     case "number":
       return typeof value === "number" && isFinite(value)
         ? null
-        : "Please enter a number.";
+        : messages.numberError;
     case "text":
       return typeof value === "string" && value.trim().length > 0
         ? null
-        : "Please enter a response.";
+        : messages.textError;
     default:
       return null;
   }
@@ -43,6 +53,7 @@ function renderQuestion(
   question: OnboardingQuestion,
   value: any,
   onChange: (v: any) => void,
+  numberPlaceholder: string,
 ) {
   switch (question.type) {
     case "select_one":
@@ -62,7 +73,13 @@ function renderQuestion(
         />
       );
     case "number":
-      return <NumberInput value={value} onChange={onChange} />;
+      return (
+        <NumberInput
+          value={value}
+          onChange={onChange}
+          placeholder={question.placeholder ?? numberPlaceholder}
+        />
+      );
     case "text":
       return (
         <TextInput
@@ -112,6 +129,11 @@ export function QuizStepScreen({
   // unconditional — an early return here would change hook order between renders.
   const isQuizStep = step._type === "quizStep";
 
+  // Flow-level, not per step: the same five strings on every quiz screen.
+  const quizCopy = useOnboardingFlow().data?.quizMessages;
+  const numberPlaceholder =
+    quizCopy?.numberPlaceholder ?? Copy.quiz.numberPlaceholder;
+
   const [showPreamble, setShowPreamble] = useState(
     isQuizStep && !!step.preamble,
   );
@@ -136,14 +158,23 @@ export function QuizStepScreen({
 
   const handleNext = useCallback(() => {
     if (!question) return;
-    const validationError = validateAnswer(question, answers[question.key]);
+    const validationError = validateAnswer(
+      question,
+      answers[question.key],
+      {
+        selectOneError: quizCopy?.selectOneError ?? Copy.quiz.selectOneError,
+        selectManyError: quizCopy?.selectManyError ?? Copy.quiz.selectManyError,
+        numberError: quizCopy?.numberError ?? Copy.quiz.numberError,
+        textError: quizCopy?.textError ?? Copy.quiz.textError,
+      },
+    );
     if (validationError) {
       setError(validationError);
       return;
     }
     setVisible(false);
     setTimeout(onNext, Motion.duration.base);
-  }, [question, answers, onNext]);
+  }, [question, answers, onNext, quizCopy]);
 
   const handleBack = useCallback(() => {
     if (!onBack) return;
@@ -222,7 +253,12 @@ export function QuizStepScreen({
         delay={question.subtext ? Motion.stagger.base * 2 : Motion.stagger.base}
       >
         <View style={{ gap: 8 }}>
-          {renderQuestion(question, answers[question.key], handleAnswer)}
+          {renderQuestion(
+            question,
+            answers[question.key],
+            handleAnswer,
+            numberPlaceholder,
+          )}
           {error ? (
             <ThemedText
               type="caption"

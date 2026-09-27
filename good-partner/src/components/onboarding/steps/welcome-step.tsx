@@ -3,6 +3,7 @@ import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { Link } from '@/components/ui/link'
 import { ThemedText } from '@/components/themed-text'
+import { Copy } from '@/constants/copy'
 import { Motion } from '@/constants/motion'
 import type { StepScreenProps } from '../step-types'
 
@@ -37,7 +38,7 @@ export function WelcomeStepScreen({ step, onNext, onBack, isFirst, isLast, onSki
       {onSkipToSignIn ? (
         <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
           <Link onPress={onSkipToSignIn} className="items-start pt-2">
-            Already have an account? Sign in
+            {s.signInPrompt ?? Copy.welcome.signInPrompt}
           </Link>
         </FadeIn>
       ) : null}

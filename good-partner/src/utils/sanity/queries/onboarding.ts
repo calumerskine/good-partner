@@ -9,6 +9,7 @@ export const onboardingFlowQuery = /* groq */ `
       subtitle,
       // WelcomeStep
       ctaText,
+      signInPrompt,
       // QuizStep
       preamble { title, subtitle, estimatedTime, ctaText },
       showPreamble,
@@ -21,14 +22,42 @@ export const onboardingFlowQuery = /* groq */ `
       // ResultsStep
       aiAnalysisEnabled,
       programCards[] { _key, ctaLabel },
+      loadingLabel,
+      scoresLabel,
+      scoreA11yLabel,
+      whereToStartLabel,
+      whereToStartBody,
+      programsLabel,
+      bestMatchLabel,
+      alternativeLabel,
+      chooseCta,
+      previewCta,
+      matchReasonWeakest,
+      matchReasonDefault,
       // ProgramOverviewStep
       tagline,
       freeWeekCta,
       backCtaLabel,
       firstActionPreview,
+      firstActionLabel,
       // ControlsConfig (all step types)
       controlsConfig { showControls, showBack, backLabel, ctaLabel },
-      // AccountCreationStep (no new fields)
+      // AccountCreationStep
+      dividerLabel,
+      emailSignUpCta,
+      emailSignInCta,
+      emailPlaceholder,
+      passwordPlaceholder,
+      createAccountCta,
+      signInCta,
+      toSignInLink,
+      toSignUpLink,
+      googleCta,
+      connectionError,
+      syncFailedMessage,
+      retryFailedMessage,
+      saveFailedMessage,
+      confirmEmailState { heading, body },
       // PaywallStep — the trial promise. Nothing purchasable: see paywallPage.
       trialDays,
       timeline[] { _key, label, title, body },
@@ -38,7 +67,9 @@ export const onboardingFlowQuery = /* groq */ `
       // BridgeStep
       contextLabel,
       insight,
-      actionEyebrow
-    }
+      actionEyebrow,
+      insightLabel
+    },
+    quizMessages { selectOneError, selectManyError, numberError, textError, numberPlaceholder }
   }
 `

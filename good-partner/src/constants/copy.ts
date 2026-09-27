@@ -1,8 +1,10 @@
 /**
  * Local fallbacks for CMS-driven copy. Every string here has a matching field
  * on the `config`, `todayPage`, `profilePage` or `paywallPage` singleton in
- * Sanity (or, for `trial`, on the flow's paywall step) — this is what renders
- * when the field is empty or the fetch failed.
+ * Sanity, or on the onboarding flow (`welcome`, `quiz`, `results`, `overview`,
+ * `account`, `bridge`, `trial` — per step) — this is what renders when the
+ * field is empty or the fetch failed. `scripts/backfill-content.ts` in the
+ * Studio seeds the CMS from these values.
  *
  * `Copy.chrome` mirrors `config.chrome`, which loads before any screen renders,
  * so every string here is CMS-driven after boot. The only local-only UI is the
@@ -33,9 +35,54 @@ export const Copy = {
       "{dimension} was your lowest score at {score}. {program} opens on it — day one is {minutes} minutes.",
     actionEyebrow: "Day 01",
     ctaLabel: "Commit to day 1",
-    /** The one string here with no Sanity field — the insight aside's eyebrow.
-     *  Task 3 authored no field for it; add one before making it editable. */
     insightLabel: "Why this one",
+  },
+  welcome: { signInPrompt: "Already have an account? Sign in" },
+  quiz: {
+    selectOneError: "Please select an option.",
+    selectManyError: "Please select at least one option.",
+    numberError: "Please enter a number.",
+    textError: "Please enter a response.",
+    numberPlaceholder: "Enter a number",
+  },
+  results: {
+    loadingLabel: "Loading your results…",
+    scoresLabel: "Your scores",
+    scoreA11yLabel: "{label}: {score} out of {max}.",
+    whereToStartLabel: "Where to start",
+    whereToStartBody:
+      "{first} ({firstScore}) and {second} ({secondScore}) are your lowest scores. {program} is the program built around them.",
+    programsLabel: "Your program",
+    bestMatchLabel: "Best match",
+    alternativeLabel: "Alternative",
+    chooseCta: "Choose this program",
+    previewCta: "Preview",
+    matchReasonWeakest: "Works {primary}, your lowest score, with {supporting}.",
+    matchReasonDefault: "Built around {primary} and {supporting}.",
+  },
+  overview: { firstActionLabel: "Your first action" },
+  account: {
+    dividerLabel: "or",
+    emailSignUpCta: "Sign up with email",
+    emailSignInCta: "Sign in with email",
+    emailPlaceholder: "Email",
+    passwordPlaceholder: "Password ({min}+ characters)",
+    createAccountCta: "Create account",
+    signInCta: "Sign in",
+    toSignInLink: "Already have an account? Sign in",
+    toSignUpLink: "Don't have an account? Sign up",
+    googleCta: "Sign in with Google",
+    connectionError: "Connection problem. Check your network and try again.",
+    syncFailedMessage:
+      "We found your account but couldn't sync your progress. {error}",
+    retryFailedMessage:
+      "Couldn't save your progress. {error}",
+    saveFailedMessage:
+      "You're signed in, but we couldn't save your progress. {error}",
+    confirmEmailState: {
+      heading: "Check your email",
+      body: "Confirm your account from the email we sent, then sign in.",
+    },
   },
   /** The onboarding step. Promises the free week; sells nothing. */
   trial: {

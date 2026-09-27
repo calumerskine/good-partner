@@ -25,5 +25,45 @@ export const onboardingFlow = defineType({
         {type: 'bridgeStep'},
       ],
     }),
+    defineField({
+      name: 'quizMessages',
+      title: 'Quiz Messages',
+      description:
+        "Shown on every quiz step. A question's own placeholder wins over numberPlaceholder.",
+      type: 'object',
+      options: {collapsible: true, collapsed: true},
+      fields: [
+        defineField({
+          name: 'selectOneError',
+          title: 'Select-One Error',
+          type: 'string',
+          initialValue: 'Please select an option.',
+        }),
+        defineField({
+          name: 'selectManyError',
+          title: 'Select-Many Error',
+          type: 'string',
+          initialValue: 'Please select at least one option.',
+        }),
+        defineField({
+          name: 'numberError',
+          title: 'Number Error',
+          type: 'string',
+          initialValue: 'Please enter a number.',
+        }),
+        defineField({
+          name: 'textError',
+          title: 'Text Error',
+          type: 'string',
+          initialValue: 'Please enter a response.',
+        }),
+        defineField({
+          name: 'numberPlaceholder',
+          title: 'Number Placeholder',
+          type: 'string',
+          initialValue: 'Enter a number',
+        }),
+      ],
+    }),
   ],
 })

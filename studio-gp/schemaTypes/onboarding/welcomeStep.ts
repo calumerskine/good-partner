@@ -9,6 +9,12 @@ export const welcomeStep = defineType({
     defineField({name: 'subtitle', title: 'Subtitle', type: 'string'}),
     defineField({name: 'ctaText', title: 'CTA Text', type: 'string'}),
     defineField({
+      name: 'signInPrompt',
+      title: 'Sign-In Link',
+      type: 'string',
+      initialValue: 'Already have an account? Sign in',
+    }),
+    defineField({
       name: 'controlsConfig',
       title: 'Controls',
       type: 'controlsConfig',
