@@ -21,6 +21,7 @@ import type { AppDimension } from '@/utils/sanity/types/app-config'
 import type { OnboardingQuestion } from '@/utils/sanity/types/onboarding'
 import type { Program } from '@/utils/sanity/types/program'
 import type { TransitionDirection } from './step-types'
+import { useChrome } from '@/hooks/use-app-config'
 
 type WizardProps = {
   dimensions: AppDimension[]
@@ -29,6 +30,7 @@ type WizardProps = {
 }
 
 export function Wizard({ dimensions, onComplete, session }: WizardProps) {
+  const chrome = useChrome()
   const { data: flow, isLoading: flowLoading, isError, error } = useOnboardingFlow()
   const { state: savedState, isLoading: stateLoading, saveState, clearState, error: sqliteError } = useOnboardingState()
 
@@ -181,7 +183,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   if (flowLoading || stateLoading || !hydrated) {
     return (
       <View className="flex-1 items-center justify-center p-6">
-        <ThemedText>Loading…</ThemedText>
+        <ThemedText>{chrome.loading}</ThemedText>
       </View>
     )
   }
@@ -190,7 +192,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     return (
       <View className="flex-1 items-center justify-center p-6">
         <ThemedText>
-          {sqliteError?.message ?? (error instanceof Error ? error.message : 'Failed to load onboarding flow')}
+          {sqliteError?.message ?? (error instanceof Error ? error.message : chrome.genericError.heading)}
         </ThemedText>
       </View>
     )
@@ -239,8 +241,8 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     if (next >= steps.length) {
       handleComplete().catch((e) =>
         Alert.alert(
-          'Something went wrong',
-          e instanceof Error ? e.message : 'Please try again.'
+          chrome.genericError.heading,
+          e instanceof Error ? e.message : chrome.genericError.body
         )
       )
       return

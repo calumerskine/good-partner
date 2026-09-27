@@ -1,6 +1,7 @@
 import { Button } from "../ui/button";
 import { Screen } from "@/components/screen";
 import type { ControlsConfig } from "@/utils/sanity/types/onboarding";
+import { useChrome } from "@/hooks/use-app-config";
 
 type ScreenShellProps = {
   children: React.ReactNode;
@@ -33,10 +34,11 @@ export function ScreenShell({
   controlsConfig,
   showCta = true,
 }: ScreenShellProps) {
+  const chrome = useChrome();
   const showControls = controlsConfig?.showControls ?? true;
   const showBackBtn = controlsConfig?.showBack === true ? !!onBack : false;
-  const ctaLabel = controlsConfig?.ctaLabel ?? nextLabel ?? (isLast ? "Get Started" : "Continue");
-  const backBtnLabel = controlsConfig?.backLabel ?? backLabel ?? "Back";
+  const ctaLabel = controlsConfig?.ctaLabel ?? nextLabel ?? (isLast ? chrome.finishCta : chrome.continueCta);
+  const backBtnLabel = controlsConfig?.backLabel ?? backLabel ?? chrome.backCta;
 
   const controls =
     showControls && (showBackBtn || showCta) ? (

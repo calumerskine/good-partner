@@ -9,6 +9,7 @@ import { Motion } from "@/constants/motion";
 import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { ThemedText } from "../themed-text";
+import { useChrome } from "@/hooks/use-app-config";
 
 type Variant = "filled" | "outline" | "text";
 type Intent = "primary" | "destructive" | "neutral";
@@ -102,6 +103,7 @@ export function Button({
   icon,
   iconPosition = "left",
 }: ButtonProps) {
+  const chrome = useChrome();
   const scheme = useColorScheme();
   const isDisabled = disabled || loading;
 
@@ -173,7 +175,7 @@ export function Button({
         <View
           className="absolute inset-0 items-center justify-center"
           accessibilityLiveRegion="polite"
-          accessibilityLabel="Loading"
+          accessibilityLabel={chrome.loading}
         >
           <ActivityIndicator color={loaderColor} />
         </View>

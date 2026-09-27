@@ -9,12 +9,14 @@ import { useEventQueue, useAcknowledgeEvent } from '@/hooks/use-event-queue'
 import { useTodayPage } from '@/hooks/use-pages'
 import { useReduceMotion } from '@/hooks/use-reduce-motion'
 import { EventScreen } from './event-registry'
+import { useChrome } from '@/hooks/use-app-config'
 
 type EventQueueConsumerProps = {
   onComplete: () => void
 }
 
 export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
+  const chrome = useChrome()
   const { data: serverEvents, isLoading, isError } = useEventQueue()
   const [acknowledgedIds, setAcknowledgedIds] = useState<Set<string>>(new Set())
   const acknowledge = useAcknowledgeEvent()
@@ -51,7 +53,7 @@ export function EventQueueConsumer({ onComplete }: EventQueueConsumerProps) {
     return (
       <View className="flex-1 items-center justify-center">
         {/* Not CMS-driven: this renders while the CMS fetch is itself in flight. */}
-        <ThemedText>{Copy.chrome.loading}</ThemedText>
+        <ThemedText>{chrome.loading}</ThemedText>
       </View>
     )
   }

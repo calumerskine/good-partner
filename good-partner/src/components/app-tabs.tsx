@@ -1,14 +1,12 @@
 import { NativeTabs } from "expo-router/unstable-native-tabs";
-import { Copy } from "@/constants/copy";
-import { useAppConfig } from "@/hooks/use-app-config";
+import { useChrome } from "@/hooks/use-app-config";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Colors } from "@/theme";
 
 export default function AppTabs() {
   // AppShell blocks on this query before mounting tabs, so it is already
   // resolved here — the fallbacks only cover an outright fetch failure.
-  const { data: config } = useAppConfig();
-  const chrome = config?.chrome;
+  const chrome = useChrome();
 
   // The bar is native, so none of this can come from a class name.
   const scheme = useColorScheme();
@@ -46,7 +44,7 @@ export default function AppTabs() {
           renderingMode="template"
         />
         <NativeTabs.Trigger.Label>
-          {chrome?.todayTabLabel ?? Copy.chrome.todayTabLabel}
+          {chrome.todayTab}
         </NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
@@ -56,7 +54,7 @@ export default function AppTabs() {
           renderingMode="template"
         />
         <NativeTabs.Trigger.Label>
-          {chrome?.profileTabLabel ?? Copy.chrome.profileTabLabel}
+          {chrome.profileTab}
         </NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>

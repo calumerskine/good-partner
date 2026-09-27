@@ -9,7 +9,7 @@ import { Section } from "@/components/ui/section";
 import { StateView } from "@/components/state-view";
 import { Copy } from "@/constants/copy";
 import { BottomTabInset } from "@/theme";
-import { useAppConfig } from "@/hooks/use-app-config";
+import { useAppConfig, useChrome } from "@/hooks/use-app-config";
 import { useAuth } from "@/hooks/use-auth";
 import { useCompletedActions } from "@/hooks/use-completions";
 import { useIsPremium } from "@/hooks/use-subscription";
@@ -118,6 +118,7 @@ function Summary({
 }
 
 export default function ProfileScreen() {
+  const chrome = useChrome();
   const page = useProfilePage();
   const { data: config, isLoading: configLoading } = useAppConfig();
   const { session } = useAuth();
@@ -146,7 +147,7 @@ export default function ProfileScreen() {
             type="overline"
             className="text-content-muted dark:text-content-muted-dark"
           >
-            {Copy.chrome.loading}
+            {chrome.loading}
           </ThemedText>
         </View>
       </Screen>

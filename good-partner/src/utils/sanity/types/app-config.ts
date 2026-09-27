@@ -1,3 +1,4 @@
+import type { ScreenState } from '@/utils/sanity/types/pages'
 import type { BadgeStyle } from '@/utils/theme/visual-style'
 
 export type ScoreBand = {
@@ -20,6 +21,12 @@ export type AppChrome = {
   todayTabLabel?: string
   profileTabLabel?: string
   retryCta?: string
+  loadingLabel?: string
+  genericErrorState?: ScreenState
+  programLengthLabel?: string
+  continueCta?: string
+  finishCta?: string
+  backCta?: string
 }
 
 export type AppConfig = {

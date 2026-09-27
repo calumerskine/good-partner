@@ -13,7 +13,7 @@ import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useAccess } from "@/hooks/use-access";
 import { useAction, useActionTitles } from "@/hooks/use-action";
-import { useAppConfig } from "@/hooks/use-app-config";
+import { useAppConfig, useChrome } from "@/hooks/use-app-config";
 import { useCompletedActions } from "@/hooks/use-completions";
 import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
@@ -62,6 +62,7 @@ const FirstRunDelay = {
 } as const;
 
 export default function TodayScreen() {
+  const chrome = useChrome();
   const page = useTodayPage();
   const c = page.data;
   const config = useAppConfig();
@@ -249,7 +250,7 @@ export default function TodayScreen() {
             type="overline"
             className="text-content-muted dark:text-content-muted-dark"
           >
-            {Copy.chrome.loading}
+            {chrome.loading}
           </ThemedText>
         </View>
       </Screen>

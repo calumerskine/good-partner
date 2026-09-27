@@ -3,15 +3,17 @@
 import type { Program } from "@/utils/sanity/types/program";
 
 /**
- * "4 weeks · 20 daily actions". Shared by the results step and the first-run
- * bridge so the two screens cannot describe the same program differently.
+ * Weeks and daily actions in a program — the variables for the CMS
+ * `chrome.programLengthLabel` template. Shared by the results step and the
+ * first-run bridge so the two screens cannot count the same program differently.
  *
- * Counts the real `actions` arrays rather than assuming five a week, which is
- * what the ruler's `weeks * 5` does — `check:content` asserts every week holds
- * exactly five, so the two agree on any published program.
+ * ponytail: the template has no plural form, so a one-week program reads
+ * "1 weeks". Every published program is four weeks; add a singular field if
+ * that ever changes.
  */
-export function programLength(program: Program) {
-  const weeks = program.weeks.length;
-  const actions = program.weeks.reduce((n, w) => n + (w.actions?.length ?? 0), 0);
-  return `${weeks} ${weeks === 1 ? "week" : "weeks"} · ${actions} daily actions`;
+export function programCounts(program: Program) {
+  return {
+    weeks: program.weeks.length,
+    actions: program.weeks.reduce((n, w) => n + (w.actions?.length ?? 0), 0),
+  };
 }

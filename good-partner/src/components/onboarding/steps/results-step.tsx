@@ -6,7 +6,7 @@ import { Section } from "@/components/ui/section";
 import { Surface } from "@/components/ui/surface";
 import { Motion } from "@/constants/motion";
 import { usePrograms } from "@/hooks/use-programs";
-import { programLength } from "@/utils/program/program-length";
+import { programCounts } from "@/utils/program/program-length";
 import type { AppDimension, ScoreBand } from "@/utils/sanity/types/app-config";
 import type { Program } from "@/utils/sanity/types/program";
 import { calculateScores } from "@/utils/scoring/calculate-scores";
@@ -15,6 +15,8 @@ import { weakestTwo } from "@/utils/scoring/weakest";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import type { StepScreenProps } from "../step-types";
+import { useChrome } from "@/hooks/use-app-config";
+import { fill } from "@/utils/fill";
 
 function LoadingSkeleton() {
   return (
@@ -110,6 +112,7 @@ export function ResultsStepScreen({
   isFirst,
   isLast,
 }: StepScreenProps) {
+  const chrome = useChrome();
   const [visible, setVisible] = useState(true);
   const { data: programs, isLoading: programsLoading } = usePrograms();
 
@@ -302,7 +305,7 @@ export function ResultsStepScreen({
                     type="overline"
                     className="text-content-muted dark:text-content-muted-dark"
                   >
-                    {programLength(program)}
+                    {fill(chrome.programLength, programCounts(program))}
                   </ThemedText>
                   <Button
                     variant={isBestMatch ? "filled" : "text"}

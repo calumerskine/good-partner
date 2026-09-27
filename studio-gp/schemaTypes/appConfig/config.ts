@@ -153,8 +153,8 @@ export const configSchemaTypes = [
         title: 'Navigation & Global Copy',
         type: 'object',
         description:
-          'Loaded at app start, so these are free of an extra fetch. Tab icons are bundled ' +
-          'assets resolved at build time and are not editable here.',
+          'Loaded before any screen renders, so every field here is free of an extra fetch ' +
+          'and of a loading flash. Tab icons are bundled assets and are not editable here.',
         options: {collapsible: true, collapsed: true},
         group: 'copy',
         fields: [
@@ -177,6 +177,29 @@ export const configSchemaTypes = [
             type: 'string',
             initialValue: 'Try again',
           }),
+          defineField({name: 'loadingLabel', title: 'Loading', type: 'string', initialValue: 'Loading…'}),
+          defineField({
+            name: 'genericErrorState',
+            title: 'Generic Error',
+            description: 'Any failure with no copy of its own — sign-in, starting the program.',
+            type: 'screenState',
+          }),
+          defineField({
+            name: 'programLengthLabel',
+            title: 'Program Length',
+            description: 'Variables: {weeks}, {actions}. On the results and first-run screens.',
+            type: 'string',
+            initialValue: '{weeks} weeks · {actions} daily actions',
+          }),
+          defineField({name: 'continueCta', title: 'Onboarding "Continue"', type: 'string', initialValue: 'Continue'}),
+          defineField({
+            name: 'finishCta',
+            title: 'Onboarding Last-Step CTA',
+            description: 'Used when a step sets no CTA of its own.',
+            type: 'string',
+            initialValue: 'Get started',
+          }),
+          defineField({name: 'backCta', title: 'Onboarding "Back"', type: 'string', initialValue: 'Back'}),
         ],
       }),
     ],

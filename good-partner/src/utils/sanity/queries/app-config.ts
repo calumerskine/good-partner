@@ -16,6 +16,16 @@ export const appConfigQuery = /* groq */ `
     },
     badgeStyles[] { value, label, tone, variant, uppercase },
     progressStyle,
-    chrome { todayTabLabel, profileTabLabel, retryCta }
+    chrome {
+      todayTabLabel,
+      profileTabLabel,
+      retryCta,
+      loadingLabel,
+      genericErrorState { heading, body, cta },
+      programLengthLabel,
+      continueCta,
+      finishCta,
+      backCta
+    }
   }
 `

@@ -4,8 +4,9 @@
  * Sanity (or, for `trial`, on the flow's paywall step) — this is what renders
  * when the field is empty or the fetch failed.
  *
- * `Copy.chrome.loading` is deliberately not CMS-driven: it renders while the
- * CMS fetch is still in flight. `Copy.paywall.loadingPlans` and the two
+ * `Copy.chrome` mirrors `config.chrome`, which loads before any screen renders,
+ * so every string here is CMS-driven after boot. The only local-only UI is the
+ * root "Failed to load app config" screen, which renders because config failed. `Copy.paywall.loadingPlans` and the two
  * purchase error strings are the same case — the store, not the CMS, decides
  * when they appear.
  */
@@ -15,6 +16,15 @@ export const Copy = {
     profileTabLabel: "Profile",
     retryCta: "Try again",
     loading: "Loading…",
+    genericErrorState: {
+      heading: "Something went wrong",
+      body: "Please try again.",
+      cta: "Try again",
+    },
+    programLengthLabel: "{weeks} weeks · {actions} daily actions",
+    continueCta: "Continue",
+    finishCta: "Get started",
+    backCta: "Back",
   },
   bridge: {
     contextLabel: "Targeting {dimension}",

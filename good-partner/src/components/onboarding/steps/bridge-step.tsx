@@ -7,11 +7,11 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useAction } from "@/hooks/use-action";
-import { useAppConfig } from "@/hooks/use-app-config";
+import { useAppConfig, useChrome } from "@/hooks/use-app-config";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
-import { programLength } from "@/utils/program/program-length";
+import { programCounts } from "@/utils/program/program-length";
 import type { Program } from "@/utils/sanity/types/program";
 import { weakestTwo } from "@/utils/scoring/weakest";
 import { useCallback, useState } from "react";
@@ -36,6 +36,7 @@ export function BridgeStepScreen({
   isFirst,
   isLast,
 }: StepScreenProps) {
+  const chrome = useChrome();
   const selectedProgram = answers.selectedProgram as Program | null | undefined;
   const dimensionScores = answers.dimensionScores as
     Record<string, number> | undefined;
@@ -64,12 +65,12 @@ export function BridgeStepScreen({
       // wizard's own `handleNext` path wraps it in an Alert.
       setCommitting(false);
       Alert.alert(
-        "Something went wrong",
-        e instanceof Error ? e.message : "Please try again.",
+        chrome.genericError.heading,
+        e instanceof Error ? e.message : chrome.genericError.body,
       );
     }
     // Not cleared on success: the wizard unmounts.
-  }, [committing, onComplete]);
+  }, [committing, onComplete, chrome.genericError.heading, chrome.genericError.body]);
 
   // Hooks must run before any early return, or the hook order changes between
   // renders when the step type does.
@@ -131,7 +132,7 @@ export function BridgeStepScreen({
             currentStep={0}
             totalSteps={days}
             accentToken="contentMuted"
-            label={programLength(selectedProgram)}
+            label={fill(chrome.programLength, programCounts(selectedProgram))}
           />
         </FadeIn>
       ) : null}
