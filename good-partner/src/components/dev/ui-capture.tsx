@@ -1,202 +1,137 @@
 /**
- * __DEV__ gallery of unique app layouts for redesign screenshots.
- * Open via the __DEV__ "UI" chip (top-right), then run scripts/capture-ui.sh.
+ * __DEV__ gallery of every screen *state*, for finding style gaps and usability
+ * problems fast. Open via the __DEV__ "UI" chip (top-right); screenshot the lot
+ * with scripts/capture-ui.sh.
  *
- * Dedupes quiz layouts to one of each input type (+ preamble). Live tab
- * screens (Today / Profile / Programs) render the real route components.
+ * Each entry renders the real screen inside its own throwaway QueryClient:
+ * real CMS content (copied from the live cache) under fixture user state, so
+ * Today can be shown on day one, mid-streak, done, or failed — whatever your
+ * own account happens to be in. Writes are blocked; see `capture-client.ts`.
  */
+import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import {
+  Appearance,
+  Pressable,
+  SectionList,
+  View,
+  type ColorSchemeName,
+} from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import TodayScreen from "@/app/today";
-import ProfileScreen from "@/app/profile";
-import ProgramsScreen from "@/app/programs/index";
-import { StepScreen } from "@/components/onboarding/step-registry";
 import { ProgressCtx } from "@/components/onboarding/quiz-progress-context";
-import { flattenSteps } from "@/components/onboarding/flatten-steps";
-import { EventScreen } from "@/components/events/event-registry";
 import { ThemedText } from "@/components/themed-text";
 import { useAppConfig } from "@/hooks/use-app-config";
+import { useAuth } from "@/hooks/use-auth";
 import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
+import { usePaywallPage, useProfilePage, useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
-import type { OnboardingStep } from "@/utils/sanity/types/onboarding";
-import type { EventQueueItem } from "@/utils/supabase/types/event-queue";
-import { FIXTURE_SCORES } from "./capture-fixtures";
+import { appConfigQueryKey } from "@/utils/sanity/api/app-config";
+import { onboardingFlowQueryKey } from "@/utils/sanity/api/onboarding-steps";
+import {
+  paywallPageQueryKey,
+  profilePageQueryKey,
+  todayPageQueryKey,
+} from "@/utils/sanity/api/pages";
+import { programsQueryKey } from "@/utils/sanity/api/programs";
+import { createCaptureClient, type CaptureContent } from "./capture-client";
+import { buildScenarios, type Scenario } from "./capture-scenarios";
 
-type CaptureItem = {
-  id: string;
-  label: string;
-  kind: "step" | "route" | "event";
-  step?: OnboardingStep;
-  route?: "today" | "profile" | "programs";
-  eventType?: EventQueueItem["event_type"];
-};
+const CONTENT_KEYS = [
+  appConfigQueryKey,
+  programsQueryKey,
+  onboardingFlowQueryKey,
+  todayPageQueryKey,
+  profilePageQueryKey,
+  paywallPageQueryKey,
+];
 
-const noop = () => {};
-const asyncNoop = async () => {};
+const THEMES: { label: string; value: ColorSchemeName }[] = [
+  { label: "System", value: "unspecified" },
+  { label: "Light", value: "light" },
+  { label: "Dark", value: "dark" },
+];
 
-function pickUniqueSteps(steps: OnboardingStep[]): CaptureItem[] {
-  const flat = flattenSteps(steps, false);
-  const items: CaptureItem[] = [];
-  const seenQuiz = new Set<string>();
-
-  for (const step of flat) {
-    if (step._type === "quizStep") {
-      const q = step.questions[0];
-      if (!q) continue;
-      if (step.preamble) {
-        items.push({
-          id: "quiz-preamble",
-          label: "Quiz · preamble",
-          kind: "step",
-          step,
-        });
-      }
-      const key = q.type;
-      if (seenQuiz.has(key)) continue;
-      seenQuiz.add(key);
-      items.push({
-        id: `quiz-${key}`,
-        label: `Quiz · ${key}`,
-        kind: "step",
-        step: { ...step, preamble: undefined },
-      });
-      continue;
-    }
-    items.push({
-      id: step._type,
-      label: step._type.replace(/Step$/, "").replace(/([A-Z])/g, " $1").trim(),
-      kind: "step",
-      step,
-    });
-  }
-
-  // select_many exists in code but not in live content — one fixture so the
-  // layout is still on the contact sheet.
-  if (!seenQuiz.has("select_many")) {
-    const donor = flat.find(
-      (s) => s._type === "quizStep" && s.questions[0]?.type === "select_one",
-    );
-    if (donor && donor._type === "quizStep") {
-      const q = donor.questions[0];
-      items.splice(
-        items.findIndex((i) => i.id === "quiz-select_one") + 1,
-        0,
-        {
-          id: "quiz-select_many",
-          label: "Quiz · select_many",
-          kind: "step",
-          step: {
-            ...donor,
-            preamble: undefined,
-            questions: [
-              {
-                ...q,
-                key: "fixture_select_many",
-                type: "select_many",
-                title: "Which of these matter most to you right now?",
-              },
-            ],
-          },
-        },
-      );
-    }
-  }
-
-  return items;
-}
-
-function mockEvent(type: EventQueueItem["event_type"]): EventQueueItem {
-  const base = {
-    id: `capture-${type}`,
-    user_id: "capture",
-    created_at: new Date().toISOString(),
-    processed_at: null,
-  };
-  if (type === "action_complete") {
-    return {
-      ...base,
-      event_type: type,
-      payload: { program_id: 1, day_number: 3, action_id: "action-1" },
-    };
-  }
-  if (type === "week_complete") {
-    return {
-      ...base,
-      event_type: type,
-      payload: { program_name: "Showing up fully", week_number: 1 },
-    };
-  }
-  return {
-    ...base,
-    event_type: type,
-    payload: { program_name: "Showing up fully" },
-  };
+/** One scenario in its own sandbox. Keyed by id, so each open is a fresh world. */
+function ScenarioView({ scenario }: { scenario: Scenario }) {
+  const live = useQueryClient();
+  // Read the live cache here, at open time, not in the gallery's render: the
+  // React Compiler memoizes anything derived only from the stable `live`
+  // client, which froze the copy before the slower documents had loaded.
+  const [qc] = useState(() =>
+    createCaptureClient(
+      CONTENT_KEYS.map((key): CaptureContent[number] => [key, live.getQueryData(key)]),
+      scenario.seed,
+    ),
+  );
+  const progressWidth = useSharedValue(35);
+  return (
+    <QueryClientProvider client={qc}>
+      <ProgressCtx.Provider value={progressWidth}>
+        {scenario.render()}
+      </ProgressCtx.Provider>
+    </QueryClientProvider>
+  );
 }
 
 export function UiCapture({ onClose }: { onClose: () => void }) {
   const insets = useSafeAreaInsets();
+  const { session } = useAuth();
+  // Mounted for their side effect: the six CMS documents every sandbox copies.
   const flow = useOnboardingFlow();
   const config = useAppConfig();
   const programs = usePrograms();
-  const progressWidth = useSharedValue(35);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const todayPage = useTodayPage();
+  const profilePage = useProfilePage();
+  const paywallPage = usePaywallPage();
+  const [index, setIndex] = useState<number | null>(null);
+  const [theme, setTheme] = useState(0);
 
-  const catalog = useMemo(() => {
-    const steps = pickUniqueSteps(flow.data?.steps ?? []);
-    const routes: CaptureItem[] = [
-      { id: "today", label: "Today", kind: "route", route: "today" },
-      { id: "profile", label: "Profile", kind: "route", route: "profile" },
-      {
-        id: "programs",
-        label: "Programs (delisted)",
-        kind: "route",
-        route: "programs",
-      },
-    ];
-    const events: CaptureItem[] = [
-      {
-        id: "event-action",
-        label: "Celebration · action",
-        kind: "event",
-        eventType: "action_complete",
-      },
-      {
-        id: "event-week",
-        label: "Celebration · week",
-        kind: "event",
-        eventType: "week_complete",
-      },
-      {
-        id: "event-program",
-        label: "Celebration · program",
-        kind: "event",
-        eventType: "program_complete",
-      },
-    ];
-    return [...steps, ...routes, ...events];
-  }, [flow.data?.steps]);
+  const loading = [flow, config, programs, todayPage, profilePage, paywallPage].some(
+    (q) => q.isLoading,
+  );
 
-  const active = catalog.find((c) => c.id === activeId) ?? null;
-  const selectedProgram = programs.data?.[0] ?? null;
-  const dimensions = config.data?.dimensions ?? [];
-  const allQuestions =
-    flow.data?.steps.flatMap((s) =>
-      s._type === "quizStep" ? (s.questions ?? []) : [],
-    ) ?? [];
+  const scenarios = useMemo(
+    () =>
+      loading
+        ? []
+        : buildScenarios({
+            steps: flow.data?.steps ?? [],
+            program: programs.data?.[0] ?? null,
+            dimensions: config.data?.dimensions ?? [],
+            allQuestions:
+              flow.data?.steps.flatMap((s) =>
+                s._type === "quizStep" ? (s.questions ?? []) : [],
+              ) ?? [],
+            paywallPage: paywallPage.data,
+            userId: session?.user?.id,
+          }),
+    [loading, flow.data, programs.data, config.data, paywallPage.data, session?.user?.id],
+  );
 
-  const fixtureAnswers = {
-    living_situation: "cohabitants",
-    relationship_state: "drifting",
-    relationship_age_months: 18,
-    dimensionScores: FIXTURE_SCORES,
-    selectedProgram,
-    blind_spot: "curiosity",
-    open_text: "More presence, fewer phones at dinner.",
+  const sections = useMemo(() => {
+    const groups = new Map<string, { scenario: Scenario; index: number }[]>();
+    scenarios.forEach((scenario, i) => {
+      groups.set(scenario.group, [
+        ...(groups.get(scenario.group) ?? []),
+        { scenario, index: i },
+      ]);
+    });
+    return [...groups].map(([title, data]) => ({ title, data }));
+  }, [scenarios]);
+
+  const cycleTheme = () => {
+    const next = (theme + 1) % THEMES.length;
+    setTheme(next);
+    Appearance.setColorScheme(THEMES[next].value);
   };
 
-  if (flow.isLoading || config.isLoading) {
+  const close = () => {
+    Appearance.setColorScheme("unspecified");
+    onClose();
+  };
+
+  if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-canvas dark:bg-canvas-dark">
         <ThemedText type="overline">Loading capture catalog…</ThemedText>
@@ -204,57 +139,57 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
     );
   }
 
-  if (active) {
+  const active = index === null ? null : scenarios[index];
+
+  if (active && index !== null) {
+    const isEnd = index === scenarios.length - 1;
+    const code = `${String(index + 1).padStart(2, "0")}-${active.id}`;
+    const chip = "rounded-sm bg-canvas/90 px-2 py-1 dark:bg-canvas-dark/90";
     return (
       <View
         className="flex-1 bg-canvas dark:bg-canvas-dark"
         testID={`ui-capture-${active.id}`}
       >
-        <View className="flex-1">
-          {active.kind === "step" && active.step ? (
-            <ProgressCtx.Provider value={progressWidth}>
-              <StepScreen
-                step={active.step}
-                dimensions={dimensions}
-                allQuestions={allQuestions}
-                answers={fixtureAnswers}
-                onAnswer={noop}
-                onNext={noop}
-                onBack={noop}
-                onComplete={asyncNoop}
-                onSkipToSignIn={noop}
-                isFirst={false}
-                isLast={false}
-                transitionDirection="forward"
-              />
-            </ProgressCtx.Provider>
-          ) : null}
-          {active.kind === "route" && active.route === "today" ? (
-            <TodayScreen />
-          ) : null}
-          {active.kind === "route" && active.route === "profile" ? (
-            <ProfileScreen />
-          ) : null}
-          {active.kind === "route" && active.route === "programs" ? (
-            <ProgramsScreen />
-          ) : null}
-          {active.kind === "event" && active.eventType ? (
-            <EventScreen
-              event={mockEvent(active.eventType)}
-              onDismiss={noop}
-              isLast
-            />
-          ) : null}
-        </View>
-        {/* Absolute so RevenueCat / celebrations cannot cover the escape hatch. */}
-        <Pressable
-          accessibilityLabel="Back to capture list"
-          onPress={() => setActiveId(null)}
-          className="absolute left-3 rounded-sm bg-canvas/90 px-2 py-1 dark:bg-canvas-dark/90"
+        <ScenarioView key={active.id} scenario={active} />
+        <View
+          className="absolute left-3 right-3 flex-row items-center gap-2"
           style={{ top: insets.top + 4, zIndex: 100 }}
         >
-          <ThemedText type="overline">← {active.id}</ThemedText>
-        </Pressable>
+          <Pressable
+            accessibilityLabel="Back to capture list"
+            onPress={() => setIndex(null)}
+            className={chip}
+          >
+            <ThemedText type="overline">✕</ThemedText>
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Previous state"
+            disabled={index === 0}
+            onPress={() => setIndex(index - 1)}
+            className={chip}
+          >
+            <ThemedText type="overline">‹</ThemedText>
+          </Pressable>
+          <View className={chip}>
+            <ThemedText type="caption" testID="ui-capture-current" numberOfLines={1}>
+              {code}
+            </ThemedText>
+          </View>
+          {isEnd ? (
+            <View testID="ui-capture-end" className={chip}>
+              <ThemedText type="overline">end</ThemedText>
+            </View>
+          ) : (
+            <Pressable
+              accessibilityLabel="Next state"
+              testID="ui-capture-next"
+              onPress={() => setIndex(index + 1)}
+              className={chip}
+            >
+              <ThemedText type="overline">›</ThemedText>
+            </Pressable>
+          )}
+        </View>
       </View>
     );
   }
@@ -267,32 +202,49 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
     >
       <View className="flex-row items-center justify-between px-6 pb-4">
         <ThemedText type="heading">UI capture</ThemedText>
-        <Pressable accessibilityLabel="Close capture" onPress={onClose}>
-          <ThemedText type="overline">Close</ThemedText>
-        </Pressable>
+        <View className="flex-row items-center gap-5">
+          <Pressable accessibilityLabel="Cycle theme" onPress={cycleTheme}>
+            <ThemedText type="overline">Theme: {THEMES[theme].label}</ThemedText>
+          </Pressable>
+          <Pressable accessibilityLabel="Close capture" onPress={close}>
+            <ThemedText type="overline">Close</ThemedText>
+          </Pressable>
+        </View>
       </View>
       <ThemedText
         type="caption"
         className="px-6 pb-4 text-content-muted dark:text-content-muted-dark"
       >
-        One of each unique layout. Quiz duplicates skipped.
+        Every state of every screen. Live CMS copy, fixture user data, writes
+        blocked. {scenarios.length} states.
       </ThemedText>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
-        {catalog.map((item) => (
+      <SectionList
+        sections={sections}
+        keyExtractor={(item) => item.scenario.id}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        stickySectionHeadersEnabled
+        renderSectionHeader={({ section }) => (
+          <View className="bg-canvas-subtle px-6 py-2 dark:bg-canvas-subtle-dark">
+            <ThemedText type="overline">{section.title}</ThemedText>
+          </View>
+        )}
+        renderItem={({ item }) => (
           <Pressable
-            key={item.id}
-            accessibilityLabel={item.id}
-            testID={`ui-capture-item-${item.id}`}
-            onPress={() => setActiveId(item.id)}
-            className="border-b border-border dark:border-border-dark px-6 py-4 active:opacity-70"
+            accessibilityLabel={item.scenario.id}
+            testID={`ui-capture-item-${item.scenario.id}`}
+            onPress={() => setIndex(item.index)}
+            className="border-b border-border px-6 py-4 active:opacity-70 dark:border-border-dark"
           >
-            <ThemedText type="overline" className="text-content-muted dark:text-content-muted-dark">
-              {item.id}
+            <ThemedText
+              type="overline"
+              className="text-content-muted dark:text-content-muted-dark"
+            >
+              {item.scenario.id}
             </ThemedText>
-            <ThemedText type="body">{item.label}</ThemedText>
+            <ThemedText type="body">{item.scenario.label}</ThemedText>
           </Pressable>
-        ))}
-      </ScrollView>
+        )}
+      />
     </View>
   );
 }

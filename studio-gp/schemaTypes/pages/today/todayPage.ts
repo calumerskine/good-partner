@@ -126,7 +126,9 @@ export const todayPage = defineType({
     defineField({
       name: 'programCompleteState',
       title: 'Program Finished Card',
-      description: 'Card on Today once every day is done. Variables in body: {total}, {program}',
+      description:
+        'Card on Today once every day is done. The ruler numeral above already shows the ' +
+        'total — do not repeat {total}. Variables in body: {total}, {program}',
       type: 'screenState',
       group: 'progress',
     }),

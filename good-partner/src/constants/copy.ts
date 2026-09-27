@@ -138,7 +138,7 @@ export const Copy = {
     historyRowLabel: "Day {day}",
     programCompleteState: {
       heading: "Program complete",
-      body: "You finished all {total} days of {program}. That's {total} days of showing up.",
+      body: "Every day of {program}, kept. That's what showing up looks like.",
     },
     errorState: {
       heading: "Couldn't load today's action.",

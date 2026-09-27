@@ -29,6 +29,10 @@ type ProfileRow = {
   living_situation: LivingSituation | null;
 };
 
+/** Exported for the __DEV__ capture gallery, which seeds this row. */
+export const profileRowQueryKey = (userId: string | undefined) =>
+  ["profile-row", userId] as const;
+
 async function fetchProfileRow(userId: string): Promise<ProfileRow | null> {
   const { data } = await supabase
     .from("profiles")
@@ -124,7 +128,7 @@ export default function ProfileScreen() {
   const { session } = useAuth();
 
   const { data: profileRow, isLoading: profileLoading } = useQuery({
-    queryKey: ["profile-row", session?.user?.id],
+    queryKey: profileRowQueryKey(session?.user?.id),
     queryFn: () => fetchProfileRow(session!.user!.id),
     enabled: !!session?.user?.id,
   });

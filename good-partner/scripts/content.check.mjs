@@ -292,6 +292,7 @@ check(
 check(!/\{day\}/.test(todayPage?.actionCompleteState?.heading ?? ''), 'todayPage.actionCompleteState.heading repeats {day} — the ruler numeral already shows it')
 check(!/\{day\}/.test(todayPage?.doneTodayHeading ?? ''), 'todayPage.doneTodayHeading repeats {day} — the ruler numeral already shows it')
 check(!/\{days\}/.test(todayPage?.weekCompleteState?.body ?? ''), 'todayPage.weekCompleteState.body repeats {days} — the ruler numeral already shows it')
+check(!/\{total\}/.test(todayPage?.programCompleteState?.body ?? ''), 'todayPage.programCompleteState.body repeats {total} — the ruler numeral already shows it')
 
 const STEP_FIELDS = {
   welcomeStep: ['signInPrompt'],
