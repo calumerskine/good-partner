@@ -22,6 +22,7 @@ import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
 import { usePrograms } from "@/hooks/use-programs";
 import type { OnboardingStep } from "@/utils/sanity/types/onboarding";
 import type { EventQueueItem } from "@/utils/supabase/types/event-queue";
+import { FIXTURE_SCORES } from "./capture-fixtures";
 
 type CaptureItem = {
   id: string;
@@ -34,15 +35,6 @@ type CaptureItem = {
 
 const noop = () => {};
 const asyncNoop = async () => {};
-
-const FIXTURE_SCORES = {
-  presence: 42,
-  expression: 68,
-  initiative: 55,
-  resilience: 71,
-  curiosity: 38,
-  reliability: 60,
-};
 
 function pickUniqueSteps(steps: OnboardingStep[]): CaptureItem[] {
   const flat = flattenSteps(steps, false);
