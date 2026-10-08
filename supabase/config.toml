@@ -412,3 +412,32 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 # declarative_schema_path = "./database"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+# Hosted project (preview + production share it until launch). Overrides the local values
+# above for `supabase config push`; run `supabase config diff` first.
+[remotes.production]
+project_id = "lnqlcvijfccdikyojdct"
+
+[remotes.production.auth]
+site_url = "https://www.bethegoodpartner.com"
+additional_redirect_urls = ["goodpartner://"]
+
+[remotes.production.auth.external.google]
+enabled = true
+# Native ID-token flow: the iOS client ID (reverse of `iosUrlScheme` in app.json). No secret needed.
+client_id = "5682679949-5re3mpoa581di3rf57mos5g1cmti3bil.apps.googleusercontent.com"
+secret = ""
+skip_nonce_check = true
+
+# Pinned to the hosted values so a push doesn't overwrite them with local dev defaults.
+[remotes.production.auth.email]
+max_frequency = "1m0s"
+otp_length = 8
+
+[remotes.production.auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[remotes.production.db.pooler]
+default_pool_size = 15
+max_client_conn = 200
