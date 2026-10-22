@@ -12,6 +12,14 @@ description: Full command reference — app, the four check tiers (check / check
 - Dev server: `npx expo start`  (or `bun start`)
 - iOS / Android native run: `npx expo run:ios` / `npx expo run:android` (simulator; device signing is EAS's job)
 - iOS dev build on EAS (handles signing, push + Sign in with Apple): `bun run build:ios` — first time, register the phone with `eas device:create`. Then `bun start` and open the dev client.
+- TestFlight build: `npm run testflight` — `production` profile build (build number auto-increments
+  remotely) with `--auto-submit` to App Store Connect. The **first** run is interactive (Apple ID +
+  2FA): EAS creates the App Store Connect app record if missing and stores an ASC API key, so later
+  runs need no login. The build appears under TestFlight after Apple's processing (~10–30 min).
+  Inviting by email: **internal** testers (≤100) must be App Store Connect users and get builds with
+  no review; **external** testers (any email, ≤10,000) go in a TestFlight group and each new
+  *version* passes Beta App Review once — that needs test information, a privacy policy URL and a
+  demo sign-in for the reviewer. Run `npm run check:all` and push `production` env vars first.
 - Lint: `npm run lint`  (or `npx expo lint`)
 - Typecheck: `npm run typecheck`  (or `npx tsc --noEmit`)
 

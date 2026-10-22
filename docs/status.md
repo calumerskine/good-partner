@@ -163,4 +163,5 @@ Build config, environment, and store readiness.
 
 - [ ] **Supabase prod:** Create the production project, push migrations, re-review RLS, seed content-independent config.
 - [ ] **Sanity prod:** Confirm production dataset, CORS origins, and deploy the Studio.
-- [ ] **Store submission:** TestFlight + Play internal testing; store metadata, privacy labels, screenshots.
+- [~] **Store submission:** TestFlight + Play internal testing; store metadata, privacy labels, screenshots.
+      (2026-10-22) iOS: `npm run testflight` (production build + `--auto-submit`) added; first run needs the interactive Apple login. Tester groups live in App Store Connect — see `docs/commands.md`.

@@ -70,6 +70,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "build:ios": "eas build --profile development --platform ios",
+    "testflight": "eas build --platform ios --profile production --auto-submit",
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
