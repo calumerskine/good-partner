@@ -1,0 +1,83 @@
+/* Palette alternatives page. Shape and type come from ledge.css (v2 direction);
+   colour comes from the scoped variables palettes.js writes for .pal-A / .pal-B / .pal-C. */
+
+.prow { display: grid; grid-template-columns: 340px 390px 390px; gap: 24px; align-items: start; margin: 28px 0 56px; }
+.pinfo { position: sticky; top: 12px; background: var(--canvas); }
+.pinfo .rules { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font: 400 14px/20px Gabarito; color: var(--content); }
+.psw { display: flex; flex-direction: column; align-items: center; gap: 2px; } .psw i { width: 36px; height: 36px; border-radius: 10px; outline: 1px solid rgb(0 0 0 / .08); } .psw small { font: 10px/12px ui-monospace, Menlo, monospace; color: var(--muted); }
+.dimgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; } .dimgrid span { height: 22px; border-radius: 6px; }
+.pal .phone { background: var(--canvas); }
+
+.pinfo .besttag { position: static; box-shadow: none; }
+/* B: tinted week cards, all at one lightness, edged and slabbed in their own deeper shade. */
+.wk-tint { display: flex; gap: 14px; padding: 16px 18px; border-radius: 20px; background: var(--d-tint); color: var(--d-ink); border: 2px solid var(--d-edge); box-shadow: 0 6px 0 var(--d-edge); margin-bottom: 6px; }
+.wk-tint .t-caption { color: var(--d-ink); } .wk-tint .effort { color: var(--d-ink); } .wk-tint .effort .bars i { background: var(--d-edge); } .wk-tint .effort .bars i.on { background: var(--d-ink); }
+.wk-num { font: 900 40px/40px Gabarito; letter-spacing: -1px; min-width: 28px; }
+.pal-B .hero-frame { box-shadow: 0 6px 0 var(--indigo-soft-ledge); margin-bottom: 6px; }
+/* Category comparison strip */
+.catgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 16px 0 8px; }
+.catcard { display: flex; flex-direction: column; gap: 12px; text-align: left; padding: 18px; border-radius: 22px; border: 2px solid var(--border-strong); background: #fff; color: var(--content); font: inherit; cursor: pointer; }
+.catcard.on { border: 3px solid #6265ED; box-shadow: 0 6px 0 #C5CEFF; }
+.catcard .toks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 6px; }
+.catcard .tokname { display: flex; flex-direction: column; align-items: center; gap: 4px; } .catcard .tokname small { font: 500 12px/14px Gabarito; color: var(--muted); }
+.catcard .minibars { display: flex; flex-direction: column; gap: 5px; } .catcard .minibars .sbar { height: 9px; background: #EEF0F5; }
+.catcard .tints { display: flex; flex-wrap: wrap; gap: 6px; } .catcard .tints span { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px 4px 7px; border-radius: 999px; background: var(--d-tint); color: var(--d-ink); border: 2px solid var(--d-edge); font: 600 12px/14px Gabarito; } .catcard .tints svg.i { width: 13px; height: 13px; }
+.simrow { display: grid; grid-template-columns: 52px repeat(6, 1fr); gap: 4px; align-items: center; } .simrow small { font: 11px/12px ui-monospace, Menlo, monospace; color: var(--muted); } .simrow i { height: 16px; border-radius: 5px; }
+@media (max-width: 1250px) { .catgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* D: navy anchor card. Indigo keeps the tag and the button label, so action still reads as indigo. */
+.hero-navy { background: var(--navy); box-shadow: 0 8px 0 var(--navy-ledge); }
+.hero-navy .besttag { background: var(--indigo-face); color: #fff; }
+.hero-navy .tok { box-shadow: 0 0 0 2px var(--navy), 0 0 0 4px rgb(255 255 255 / .9); }
+.hero-navy .metax, .hero-navy .t-body { color: var(--navy-muted); }
+.pal-D .t-display, .pal-D .t-heading { letter-spacing: -1px; }
+
+/* ── New ideas from the second reference pass ───────────────────────────── */
+/* Category cards: each colour with its pair figure */
+.catcard .pairs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.catcard .pairs span { position: relative; overflow: hidden; height: 26px; border-radius: 7px; background: var(--d-face); }
+.catcard .pairs i { position: absolute; right: -7px; bottom: -9px; width: 24px; height: 24px; border-radius: 999px; background: var(--d-pair); }
+.pinfo header small { font: 600 12px/16px Gabarito; color: var(--accent); }
+
+/* E: apricot stage, iris type on it */
+.pal-E .stage, .pal-E .stage .t-display, .pal-E .stage .t-heading, .pal-E .stage .t-subhead, .pal-E .stage .starthere,
+.pal-E .stage .srow.low .sname, .pal-E .stage .iconbtn { color: var(--stage-ink); }
+.pal-E .stage .tok { box-shadow: 0 0 0 2px var(--stage-ink); }
+
+/* F: the program's own stage, coloured by its lead dimension, with one figure in the pair colour */
+.dimstage { position: relative; overflow: hidden; background: var(--d-face); color: var(--d-deep); }
+.dimstage > :not(i) { position: relative; }
+.dimstage .t-display, .dimstage .t-heading, .dimstage .t-subhead, .dimstage .metax, .dimstage .stage-muted, .dimstage .muted { color: var(--d-deep) !important; }
+.dimstage .t-display { color: var(--d-pair) !important; }
+.dimstage .iconbtn { background: rgb(255 255 255 / .5); color: var(--d-deep); }
+.dimstage .minitrack > i { background: rgb(0 0 0 / .14); }
+.dimstage .tok { box-shadow: 0 0 0 3px #fff; }
+.dimstage .pfig { width: 230px; height: 230px; right: -80px; top: -70px; bottom: auto; background: var(--d-pair); }
+.dimstage .pfig2 { width: 54px; height: 54px; right: 120px; top: 30px; background: #fff; opacity: .9; }
+.hero-poster .hp-band { position: relative; overflow: hidden; height: 64px; margin: -26px -20px 0; border-radius: 19px 19px 0 0; background: var(--d-face); }
+.hero-poster .hp-band .pfig { width: 120px; height: 120px; right: -24px; bottom: -64px; background: var(--d-pair); }
+.hero-poster .hrow { position: relative; z-index: 1; margin-top: -30px; } .hero-poster .hrow .tok { box-shadow: 0 0 0 3px var(--card); }
+
+/* G: the program path as one sweep of slanted bands */
+.bands { display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
+.band-o { display: flex; gap: 14px; padding: 20px 18px; background: var(--d-face); color: var(--d-deep); transform: rotate(var(--tilt)); border-radius: 4px; }
+.band-o .t-caption, .band-o .t-label, .band-o .effort { color: var(--d-deep); }
+.band-o .effort .bars i { background: rgb(0 0 0 / .16); } .band-o .effort .bars i.on { background: var(--d-deep); }
+.pal-G .t-display { letter-spacing: -1.5px; }
+
+/* H and I: options drawn only from one reference, which has no white. Their paper colour (--rim, set per option
+   in palettes.js: cream for H, ice for I) stands in wherever white would show. */
+.pal-H .stage, .pal-I .stage { --stage-ink: var(--rim); --stage-rim: color-mix(in srgb, var(--rim) 85%, transparent); }
+.pal-H .besttag, .pal-I .besttag { color: var(--rim); }
+.pal-H .dimstage .t-display, .pal-I .dimstage .t-display { color: var(--d-deep) !important; } /* the shape colour is a figure, never type */
+.pal-H .dimstage .pfig2, .pal-I .dimstage .pfig2 { background: var(--rim); }
+.pal-H .dimstage .tok, .pal-H .hero-poster .hrow .tok, .pal-I .dimstage .tok, .pal-I .hero-poster .hrow .tok { box-shadow: 0 0 0 3px var(--rim); }
+.pal-H .dimstage .iconbtn, .pal-I .dimstage .iconbtn { background: color-mix(in srgb, var(--rim) 50%, transparent); }
+.pal-H .t-display, .pal-I .t-display { letter-spacing: -1.5px; }
+/* On the brand stage every bar gets the same rim as the tokens: H's stage is cobalt (Reliability's face), and on I's
+   purple stage Orchid and Forest bars would sink into the track. */
+.pal-H .stage:not(.dimstage) .sbar i, .pal-I .stage:not(.dimstage) .sbar i { box-shadow: inset 0 0 0 2px var(--rim); }
+/* J: the lavender action carries a black label, so the best-match tag on it does too. */
+.pal-J .besttag { color: #141414; }
+.pal-J .dimstage .t-display { color: var(--d-deep) !important; }
+.pal-J .t-display { letter-spacing: -1.5px; }

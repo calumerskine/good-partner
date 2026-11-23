@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledge · Palette exploration</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="ledge.css">
+<link rel="stylesheet" href="palettes.css">
+</head>
+<body data-theme="light" data-label="deep" data-dir="v2">
+<main style="padding:24px 32px 120px;max-width:1400px">
+  <p class="t-overline muted"><a href="index.html" class="link">← Design system</a></p>
+  <h1 class="part" style="margin-top:12px">Palette exploration</h1>
+  <p class="lede"><b>Decided:</b> D · Blush &amp; navy in J · Category tiles colours. This page is kept as the record of how that was chosen; the system itself is on the <a class="link" href="index.html">design system page</a>.</p>
+  <p class="lede">Ten ways colour could work, each applied to the same two screens with the same primitives. The Ledge reference now uses <b>D · Blush &amp; navy</b> for structure in <b>J · Category tiles</b> colours: blush paper, navy ink, one navy anchor card a screen, a lavender action with a black label, leaf-mint done, the <b>Category tiles</b> dimension set, and C's navy night screen kept for welcome and program complete only. C + F (Arcade night with the poster stage) was the earlier pick. <b>E to J</b> came from six references. Every option but H, I and J keeps periwinkle <code>#6265ED</code> as the only action colour (white label 4.56:1); H and I use only the colours in their reference, so H acts in charcoal, I in navy (the reference's nearest to periwinkle) and J in lavender with a black label. Difficulty is a three-bar effort meter everywhere.</p>
+  <p class="lede"><a class="link" href="#opt-A">A · Paper &amp; ink</a> &nbsp; <a class="link" href="#opt-B">B · Sherbet on cream</a> &nbsp; <a class="link" href="#opt-C">C · Arcade night</a> &nbsp; <a class="link" href="#opt-D">D · Blush &amp; navy</a> &nbsp; <a class="link" href="#opt-E">E · Iris &amp; apricot</a> &nbsp; <a class="link" href="#opt-F">F · Poster stage</a> &nbsp; <a class="link" href="#opt-G">G · Orchard</a> &nbsp; <a class="link" href="#opt-H">H · Six panels</a> &nbsp; <a class="link" href="#opt-I">I · Shape cards</a> &nbsp; <a class="link" href="#opt-J">J · Category tiles</a></p>
+  <h2 class="sec" style="margin-top:20px">Category colours</h2>
+  <p class="lede">The six dimension colours, twelve ways. The first six are new: <b>Poster</b> (now in the reference), <b>Six panels</b> (the exact colours of the six-panel poster, used by H), <b>Shape cards</b> (only colours from the flash-card sheet, used by I), <b>Category tiles</b> (only colours from the category-tile sheet, used by J) and two sampled straight from the references. Each face is picked at its own natural lightness, because forcing one lightness on all six is what turned the earlier yellow mustard and the teal cyan. The strip under the chips shows each colour with its partner: for Poster, the <b>secondary</b> that draws icons and type on it; for the others, a figure colour. Click a set to apply it to every option below. The two simulated rows show the set as someone with deuteranopia or protanopia sees it. Icons and names always back the colour up, but the set should still work without them. ΔE is OKLab ×100, and anything under 5 is flagged. The last line checks each set against the two brand colours, so no dimension can be mistaken for "act" or "done".</p>
+  <div id="cat-root"></div>
+  <h2 class="sec">Applied</h2>
+  <div id="pal-root"></div>
+</main>
+<script src="tokens.js"></script>
+<script src="parts.js"></script>
+<script src="screens.js"></script>
+<script src="palettes.js"></script>
+<script>
+  const draw = () => { applyPal(); document.getElementById("cat-root").innerHTML = renderCats(); document.getElementById("pal-root").innerHTML = renderPalettes(); };
+  draw();
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-cat]"); if (c) { CAT = c.dataset.cat; history.replaceState(null, "", "#cat=" + CAT); return draw(); }
+    const pick = e.target.closest("[data-group] > *"); if (pick) [...pick.parentElement.children].forEach((c) => c.classList.toggle("selected", c === pick)); });
+</script>
+</body>
+</html>

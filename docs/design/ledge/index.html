@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledge · Design system</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="ledge.css">
+</head>
+<body data-theme="light" data-label="deep" data-dir="v2">
+<div class="layout">
+  <nav class="side">
+    <a class="brand" href="index.html" data-home>Ledge</a>
+    <div class="note">The Good Partner design system</div>
+    <h4>Foundations</h4>
+    <a href="#f-colour">Colour</a><a href="#f-type">Type</a><a href="#f-shape">Shape, depth, spacing</a><a href="#f-motion">Motion and haptics</a>
+    <h4>Primitives</h4>
+    <div id="nav-prims"></div>
+    <h4>Screens</h4>
+    <a href="#sc-onboarding">Onboarding</a><a href="#sc-welcome">Welcome tempo</a><a href="#sc-paywall">Paywall</a><a href="#sc-today">Today</a><a href="#sc-celebrations">Celebrations</a><a href="#sc-profile">Profile</a>
+    <h4>Motion</h4>
+    <a href="effects.html">Effects</a><a href="feel/README.md">Motion docs</a>
+    <h4>Reference</h4>
+    <a href="handover.md">Design rules</a><a href="#questions">Open questions</a>
+  </nav>
+  <main>
+    <div class="toolbar">
+      <div class="grp"><span class="t-overline muted">Theme</span><button data-set="theme:light">Light</button><button data-set="theme:dark">Dark</button></div>
+      <div class="grp"><span class="t-overline muted">Dimension</span><span id="dims"></span></div>
+    </div>
+    <p class="lede" style="margin-top:20px">Every screen, state and primitive, built from the app's tokens. Press the pieces; switch theme and dimension. Motion lives on the <a class="link" href="effects.html">effects page</a>.</p>
+    <div id="foundations-root"></div>
+    <div id="primitives-root"></div>
+    <div id="screens-root"></div>
+    <div id="questions-root"></div>
+  </main>
+</div>
+<script src="tokens.js"></script>
+<script src="parts.js"></script>
+<script src="system.js"></script>
+<script src="screens.js"></script>
+<script src="screens-v2.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -69,9 +69,9 @@ Manual pass: `docs/release-smoke-checklist.md`.
 - **Studio migration check:** `cd studio-gp && node --test scripts/pin-decision.check.mjs` covers
   the singleton-ID decision in `scripts/backfill-content.ts`. Export a backup first
   (`npx sanity dataset export production ../.backup-sanity/<date>.tar.gz`) before running the backfill.
-- **Lint caveat (2026-09-27):** `npm run lint` crashes — `eslint` 10 is installed but
-  `eslint-plugin-react` (via `eslint-config-expo`) supports ≤ 9. Until the dependency is pinned
-  back to `eslint@^9`, lint with eslint 9 against the project config.
+- **ESLint is pinned to `^9` on purpose.** `eslint-plugin-react` (via `eslint-config-expo`)
+  supports ≤ 9; on ESLint 10 every file crashes in `react/display-name`
+  (`getFilename is not a function`). Do not bump it until that plugin supports 10.
 - **`npm run check:db`** wraps `supabase/loop_smoke_test.sql` in a transaction and rolls back — it
   leaves no rows behind.
 

@@ -1,0 +1,129 @@
+/* Toybox: page furniture and the stage the pieces play on.
+   Loaded after ledge.css and effects.css (which supplies the toolbar, strip, phone frame and haptic badge styles).
+   Nothing here restyles a Ledge primitive: it only adds the physical props (slot, shadow, odometer, confetti) and the stage layout. */
+
+.tbxpitch { max-width: 78ch; font: 500 16px/23px Gabarito; margin: 28px 0 6px; }
+.tbxpitch b { font-weight: 800; }
+.tbxlegend { display: flex; flex-wrap: wrap; gap: 8px 18px; font: 500 13px/18px Gabarito; color: var(--muted); margin: 6px 0 0; }
+.tbxlegend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; background: var(--indigo-face); vertical-align: -1px; }
+.tbxlegend span:nth-child(2)::before { background: var(--green-face); }
+.tbxlegend span:nth-child(3)::before { background: var(--content); }
+.tbxlegend span:nth-child(4)::before { background: var(--presence-face, #71E1F9); }
+.tbxlegend span:nth-child(5)::before { background: var(--expression-face, #F91548); }
+
+.tbxsec { margin-top: 48px; scroll-margin-top: 70px; }
+.tbxsec > header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid var(--border-strong); padding-bottom: 8px; margin-bottom: 14px; }
+.tbxsec h2 { font: 800 28px/34px Gabarito; margin: 0; }
+.tbxsec h2 small { font: 500 14px/20px Gabarito; color: var(--muted); margin-left: 10px; }
+.tbxsay { font: 500 15px/21px Gabarito; max-width: 90ch; margin: 0 0 14px; }
+.tbxpair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+@media (max-width: 1000px) { .tbxpair { grid-template-columns: 1fr; } }
+.tbxcard { padding: 18px 20px 20px; gap: 12px; display: flex; flex-direction: column; min-width: 0; }
+.tbxcard > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tbxcard h3 { font: 800 19px/24px Gabarito; margin: 0; }
+.tbxcard h3 small { font: 700 11px/14px Gabarito; letter-spacing: .6px; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--canvas-subtle); margin-left: 8px; vertical-align: 2px; color: var(--content); }
+.tbxcard h3 small.bold { background: var(--indigo-face); color: var(--indigo-on); }
+.tbxcard .kn { font: 500 13px/18px Gabarito; color: var(--muted); }
+.tbxcard .kn b { color: var(--content); }
+.tbxnote { font: 400 13px/18px Gabarito; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.tbxnote b { color: var(--content); font-weight: 700; }
+.tbxpick { margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: var(--indigo-soft); border-left: 5px solid var(--indigo-face); font: 500 14px/20px Gabarito; max-width: 90ch; }
+.tbxpick b { font-weight: 800; }
+.tbxctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tbxctl .hint { font: 500 12px/16px Gabarito; color: var(--muted); }
+.tbxwrap { position: relative; width: 304px; margin: 0 auto; }
+.tbxwrap .hapbadge { right: -6px; top: 56px; }
+.tbxstrip { min-width: 0; }
+.tbxstrip .hint { font: 500 12px/16px Gabarito; color: var(--muted); }
+.fxbar .tbxttl { font: 800 18px/22px Gabarito; margin-right: 6px; }
+
+/* ── the stage: a phone whose body is a play tray ──────────────────────────────── */
+.tbxp { overflow: hidden; }
+.tbxp .tb { display: flex; align-items: center; gap: 14px; padding: 16px 20px 0; min-height: 60px; position: relative; z-index: 6; background: var(--canvas); }
+.tbxp .tb[hidden], .tbxp .tabsx[hidden], .tbxp .foot[hidden] { display: none; }
+.tbxp .body { flex: 1; padding: 0; display: block; position: relative; overflow: hidden; min-height: 0; gap: 0; }
+.tbxp .tray { display: flex; flex-direction: column; gap: 22px; padding: 16px 20px 22px; min-height: 100%; position: relative; }
+.tbxp .tray.mid { justify-content: center; }
+.tbxp .tray.out { position: absolute; left: 0; right: 0; pointer-events: none; min-height: 0; }
+.tbxp .foot { position: relative; z-index: 6; background: var(--canvas); padding: 14px 20px 14px; gap: 6px; }
+.tbxp .foot .hint { min-height: 18px; }
+.tbxp .tabsx { position: relative; z-index: 6; }
+.tbxp .fxl { position: absolute; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
+.tbxp .fxl > * { position: absolute; left: 0; top: 0; }
+.tbxp .tb .qbar i { transform-origin: left; }
+.tbxp .tray > *, .tbxp .pcont > * { flex: none; }
+.tbxp .tray > .pcont { display: flex; flex-direction: column; gap: 12px; }
+.tbxp .tray > .pcont.row { flex-direction: row; justify-content: space-between; align-items: flex-end; }
+.tbxp .tray > .pcont.row > * { width: auto; }
+.tbxp .tray > .pcont.row .streak { width: auto; flex: none; }
+.tbxp .pcont > .wt { width: 100%; }
+.tbxp .tray.tight { gap: 16px; }
+.tbxp .boxy { display: block; }
+.tbxp .tray .center { text-align: center; }
+.tbxp .tab { cursor: pointer; }
+
+/* Reduce Motion form: the stage just swaps; nothing here animates by itself. */
+.fxrm .tbxp .toy { transition: none; }
+
+/* ── props ───────────────────────────────────────────────────────────────────── */
+/* The toaster slot: a recessed bar the dealt card pops out of. Present only while the deal plays. */
+.slot2 { position: relative; display: grid; }
+.slot2 > * { grid-area: 1 / 1; }
+.slot2.toast { clip-path: inset(-260px -40px 0 -40px); }
+.slot2 .slotbar { grid-area: auto; position: absolute; left: 2%; right: 2%; bottom: -7px; height: 15px; border-radius: 999px; background: var(--navy); box-shadow: inset 0 4px 0 rgb(0 0 0 / .4), 0 2px 0 var(--card-ledge); opacity: 0; z-index: 3; transform-origin: 50% 50%; }
+.slot2 .keptslot { align-self: start; visibility: hidden; }
+.slot2.kept { display: block; }
+.slot2.kept .keptslot { visibility: visible; }
+.slot2.kept .deal { display: none; }
+.keptslot .card-flat { margin: 0; }
+
+/* The week tile that turns into the kept tile: a lavender cover over a mint tile. */
+.flipcell { display: grid; position: relative; }
+.flipcell > * { grid-area: 1 / 1; }
+.flipcell .kp { visibility: hidden; }
+.flipcell.landed .kp { visibility: visible; }
+.flipcell.landed .cv { visibility: hidden; }
+.flipcell .tile-piece.today > .face { box-shadow: inset 0 3px 0 rgb(255 255 255 / .22), 0 0 0 3px var(--canvas), 0 0 0 6px var(--indigo-face); }
+
+/* The plunger button: the charge fills the face, the label turns into a read. */
+.btn.plunge > .face { overflow: hidden; }
+.btn .chg { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: rgb(38 44 70 / .17); transform: scaleX(0); transform-origin: left; border-radius: inherit; pointer-events: none; }
+.btn .lblrow { position: relative; display: flex; align-items: center; gap: 10px; }
+.btn .cpips { display: inline-flex; gap: 4px; }
+.btn .cpips i { width: 9px; height: 14px; border-radius: 3px; background: rgb(38 44 70 / .22); }
+.btn .cpips i.on { background: var(--navy); }
+.btn .cpips[hidden] { display: none; }
+
+/* Celebration props */
+.tbxp .celwrap { padding: 4px 0 10px; position: relative; }
+.tbxp .tshadow { position: absolute; left: 50%; bottom: 0; width: 120px; height: 16px; margin-left: -60px; border-radius: 50%; background: var(--content); opacity: 0; filter: blur(5px); }
+.tbxp .shock { position: absolute; border-radius: 999px; border: 5px solid var(--d-figure); opacity: 0; pointer-events: none; }
+.tbxp .odo { display: inline-flex; align-self: center; align-items: center; gap: 10px; padding: 6px 16px 6px 14px; border-radius: 18px; background: var(--navy); color: #fff; box-shadow: 0 6px 0 var(--stage-2); }
+.tbxp .odo .odl { font: 800 13px/16px Gabarito; letter-spacing: 1.2px; text-transform: uppercase; color: var(--stage-muted); }
+.tbxp .odo .odw { display: block; width: 26px; height: 42px; overflow: hidden; border-radius: 8px; background: var(--stage-2); position: relative; }
+.tbxp .odo .odc { display: flex; flex-direction: column; will-change: transform; }
+.tbxp .odo .odc span { flex: none; height: 42px; display: grid; place-items: center; font: 900 32px/1 Gabarito; }
+.tbxp .odo .odw::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 8px 8px -6px rgb(0 0 0 / .45), inset 0 -8px 8px -6px rgb(0 0 0 / .45); pointer-events: none; }
+.tbxp .cf { position: absolute; left: 0; top: 0; width: 14px; height: 14px; will-change: transform; }
+.tbxp .cf.c { border-radius: 999px; }
+.tbxp .cf.q { border-radius: 4px; }
+.tbxp .cf.r { border-radius: 999px; background: none !important; border: 4px solid; }
+.tbxp .ghost { position: absolute; left: 0; top: 0; z-index: 3; will-change: transform; }
+.tbxp .ball { width: 26px; height: 26px; border-radius: 999px; background: var(--indigo-face); box-shadow: inset 0 3px 0 rgb(255 255 255 / .3), 0 3px 0 var(--indigo-ledge); display: grid; place-items: center; color: #fff; }
+.tbxp .ball::after { content: ""; width: 9px; height: 9px; border-radius: 999px; background: #fff; }
+.tbxp .boopable { cursor: pointer; }
+
+/* Mini click-through chrome */
+.tbxsteps { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; font: 600 11px/14px Gabarito; }
+.tbxsteps li { padding: 3px 9px; border-radius: 999px; background: var(--canvas-subtle); color: var(--muted); }
+.tbxsteps li.on { background: var(--indigo-face); color: var(--indigo-on); }
+.tbxsteps li.done { background: var(--green-face); color: var(--green-on); }
+.tbxkeys { font: 500 12px/16px Gabarito; color: var(--muted); }
+
+.tbxesc table.esc { width: 100%; border-collapse: collapse; font: 500 13px/18px Gabarito; }
+.tbxesc table.esc th, .tbxesc table.esc td { text-align: left; padding: 8px 10px; border-top: 1.5px solid var(--border); vertical-align: top; }
+.tbxesc table.esc thead th { border-top: 0; font-weight: 800; }
+.tbxesc table.esc tbody th { color: var(--muted); font-weight: 700; white-space: nowrap; }
+
+/* link back to the chosen effects page */
+a.back { font: 500 13px/18px Gabarito; color: var(--accent); text-decoration: none; margin-left: 10px; }

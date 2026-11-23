@@ -1,0 +1,202 @@
+/* Effects catalogue page. Page furniture and the few overrides the playable stages need.
+   Every effect renders on the real ledge.css primitives; nothing here redefines a token or a primitive's look.
+   Overrides are scoped to .fx (a card) so the reference pages are untouched. */
+
+body { --k: 1; --eo: cubic-bezier(.33, 1, .68, 1); --ei: cubic-bezier(.32, 0, .67, 0); }
+.fxpage { max-width: 1280px; margin: 0 auto; padding: 0 24px 120px; }
+.fxbar { padding: 10px 24px; }
+.fxbar .grp { gap: 6px; }
+.fxbar b.ttl { font: 800 18px/22px Gabarito; margin-right: 6px; }
+.fxbar a.back { font: 500 13px/18px Gabarito; color: var(--accent); text-decoration: none; margin-right: 10px; }
+.fxbar .jump a { font: 500 13px/18px Gabarito; color: var(--muted); text-decoration: none; padding: 2px 6px; }
+.fxbar .jump a:hover { color: var(--accent); }
+.fxbar .dimbtn i { display: inline-block; width: 10px; height: 10px; border-radius: 999px; margin-right: 6px; vertical-align: -1px; }
+.fxbar button[aria-pressed="true"] { background: var(--content); color: var(--canvas); border-color: var(--content); }
+.fxbar button.act { background: var(--indigo-face); color: var(--indigo-on); border-color: var(--indigo-ledge); }
+
+.intro { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); margin: 24px 0 8px; }
+.intro .panel { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; font: 400 14px/20px Gabarito; }
+.intro h3 { font: 700 15px/20px Gabarito; }
+.intro ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.intro .muted { color: var(--muted); }
+@media (max-width: 900px) { .intro { grid-template-columns: 1fr; } }
+
+.fxsec { margin-top: 44px; scroll-margin-top: 70px; }
+.fxsec > header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid var(--border-strong); padding-bottom: 8px; margin-bottom: 18px; }
+.fxsec h2 { font: 800 28px/34px Gabarito; margin: 0; }
+.fxsec h2 small { font: 500 14px/20px Gabarito; color: var(--muted); margin-left: 10px; }
+.fxgrid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+
+.fxcard { padding: 20px 22px; gap: 14px; }
+.fxhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.fxname { font: 700 18px/24px ui-monospace, Menlo, monospace; }
+.tier, .sig { display: inline-block; font: 700 11px/14px Gabarito; letter-spacing: .6px; padding: 2px 8px; border-radius: 999px; background: var(--canvas-subtle); color: var(--content); }
+.tier.T3, .tier.T4 { background: var(--indigo-face); color: var(--indigo-on); }
+.sig { background: var(--green-face); color: var(--green-on); }
+.sig.nat { background: transparent; outline: 1.5px dashed var(--border-strong); color: var(--muted); }
+.says { font: 500 15px/21px Gabarito; max-width: 70ch; }
+.fxrp { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 6px 14px 6px 11px; border-radius: 999px; border: 2px solid var(--border-strong); background: var(--canvas); color: var(--content); font: 600 13px/18px Gabarito; cursor: pointer; }
+.fxrp:hover { border-color: var(--indigo-face); color: var(--accent); }
+.fxrp svg.i { width: 14px; height: 14px; }
+
+.fxbody { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 22px; align-items: start; }
+.fxleft { display: flex; flex-direction: column; gap: 10px; min-width: 0; width: 390px; max-width: 100%; position: relative; }
+.fxleft.ph { width: 304px; }
+@media (max-width: 900px) { .fxbody { grid-template-columns: 1fr; } .fxleft { width: 100%; } }
+.fxopts { display: flex; flex-wrap: wrap; gap: 6px; }
+.fxopts:empty { display: none; }
+.fxopts button { font: 500 12px/16px Gabarito; padding: 3px 10px; border-radius: 999px; border: 1.5px solid var(--border-strong); background: var(--canvas); color: var(--content); cursor: pointer; }
+.fxopts button.on { background: var(--content); color: var(--canvas); border-color: var(--content); }
+.fxopts input[type=range] { width: 100%; accent-color: var(--indigo-face); }
+.fxopts .rng { display: flex; gap: 8px; align-items: center; width: 100%; font: 12px/16px ui-monospace, Menlo, monospace; color: var(--muted); }
+.hapbadge { position: absolute; right: 10px; top: 10px; z-index: 30; pointer-events: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.hapbadge span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--content); color: var(--canvas); font: 700 12px/16px ui-monospace, Menlo, monospace; animation: hapIn 900ms ease-out both; }
+.hapbadge span::before { content: ""; width: 8px; height: 8px; background: currentColor; transform: rotate(45deg); border-radius: 2px; }
+@keyframes hapIn { 0% { opacity: 0; transform: scale(.8); } 12% { opacity: 1; transform: scale(1.06); } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Stages ------------------------------------------------------------ */
+.fxstage { position: relative; width: 100%; padding: 20px; border-radius: 24px; background: var(--canvas); outline: 1px solid var(--border-strong); overflow: hidden; display: flex; flex-direction: column; gap: 14px; color: var(--content); }
+.fxstage.stage { margin: 0; padding: 20px; border-radius: 24px; gap: 14px; background: var(--stage); color: #fff; outline-color: var(--stage-track); }
+.fxstage .stage { margin: 0; }
+.fxstage .plabel { font: 500 12px/16px Gabarito; color: var(--muted); }
+.fxstage.stage .plabel { color: var(--stage-muted); }
+.fxstage code { background: var(--canvas-subtle); }
+.fxstage.stage code { background: var(--stage-2); color: #fff; }
+.pcells { display: flex; flex-wrap: wrap; gap: 16px 18px; align-items: flex-start; }
+.pcell { display: flex; flex-direction: column; gap: 6px; width: calc(50% - 9px); min-width: 0; }
+.pcell.full { width: 100%; }
+.pcell .ledge { width: 100%; }
+.pcell .ledge.pillx, .pcell .ledge.iconx, .pcell .ledge.streak { width: auto; align-self: flex-start; }
+.pcell .tile-piece { width: 64px; }
+.ledge.pillx { width: auto; --r: 999px; }
+.ledge.pillx > .face { padding: 8px 14px; }
+.ledge.pillx.selected { --facebg: var(--card); --faceborder: var(--indigo-face); --slab: var(--indigo-face); }
+.ledge.pillx.selected > .face { color: var(--indigo-ink); font-weight: 600; }
+.ledge.iconx { width: 48px; }
+.ledge.iconx > .face { display: grid; place-items: center; width: 44px; height: 44px; }
+.iconbtn.flatx { transition: none; }
+
+/* Overrides so the catalogue's own timings drive the primitives, not the reference's CSS approximations. */
+.fx .ledge > .face { transition: none; }
+.fx .ledge:active > .face { transform: none; }
+.fx .ledge.selected:active > .face { transform: none; }
+.fx .flip { transition: none; }
+.fx .option.selected .marker, body[data-dir="v2"] .fx .option.selected .marker { animation: none; }
+.fx .option .marker.unfill { transition: background-color calc(150ms * var(--k)) var(--eo), border-color calc(150ms * var(--k)) var(--eo); }
+.fx .field { transition: border-color calc(150ms * var(--k)) var(--eo); }
+.fx .ledge.btn { transition: opacity calc(150ms * var(--k)) var(--eo); }
+.fx .btn > .face > span { transition: opacity calc(150ms * var(--k)) var(--eo); }
+.fx .btn > .face::after, .fx .btn.loading > .face::after { content: ""; position: absolute; width: 20px; height: 20px; border-radius: 999px; border: 3px solid currentColor; border-right-color: transparent; opacity: 0; transition: opacity calc(150ms * var(--k)) var(--eo); animation: spin calc(800ms * var(--k)) linear infinite; animation-play-state: paused; }
+.fx .btn.loading > .face::after { opacity: 1; animation-play-state: running; }
+.fx .btn.loading > .face > span { opacity: 0; }
+.fx .switch { transition: background-color calc(200ms * var(--k)) var(--eo); }
+.fx .switch::after { right: auto; left: 2px; transition: transform calc(200ms * var(--k)) var(--eo); }
+.fx .switch:not(.off)::after { transform: translateX(20px); }
+.fx .switch { cursor: pointer; }
+.fxrm .fx .field, .fxrm .fx .switch, .fxrm .fx .switch::after, .fxrm .fx .ledge.btn, .fxrm .fx .btn > .face > span, .fxrm .fx .btn > .face::after, .fxrm .fx .option .marker.unfill { transition: none; }
+
+/* A few shared little pieces */
+.xwrap { overflow: hidden; height: 0; }
+.xin { padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.fmsg { display: flex; align-items: center; gap: 8px; color: var(--danger); font: 500 14px/20px Gabarito; }
+.fmsg svg.i { width: 18px; height: 18px; flex: none; }
+.notice { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 2px solid var(--danger); background: var(--card); color: var(--danger); font: 500 14px/20px Gabarito; }
+.notice svg.i { width: 20px; height: 20px; flex: none; }
+.chipnote { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--green-face); color: var(--green-on); font: 700 13px/16px Gabarito; align-self: flex-start; }
+.hint { font: 500 12px/16px Gabarito; color: var(--muted); }
+.fxstage.stage .hint { color: var(--stage-muted); }
+.steps { position: relative; }
+.fsb { position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 26px; font: 700 14px/18px Gabarito; color: var(--content); z-index: 40; pointer-events: none; }
+.fsb.light { color: #fff; }
+.fxstage .fsb { top: 8px; }
+.flipcell { display: grid; perspective: 700px; }
+.flipcell > * { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pulsering { position: absolute; inset: -6px; border: 3px solid var(--indigo-face); border-radius: 20px; opacity: 0; pointer-events: none; }
+.ovl { position: absolute; inset: 0; z-index: 10; background: var(--canvas); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.nightov { position: absolute; inset: 0; z-index: 10; background: var(--stage); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 20px; }
+.roll { position: relative; display: inline-block; height: 20px; min-width: 12px; overflow: hidden; vertical-align: top; }
+.roll > span { display: block; height: 20px; font: 900 20px/20px Gabarito; }
+.roll > span + span { position: absolute; left: 0; top: 0; }
+.layers { display: grid; }
+.layers > * { grid-area: 1 / 1; }
+.fxstage .skel { background: var(--canvas-subtle); }
+.fxstage .srow .sval { text-align: right; }
+.fxstage .card-flat { background: var(--card); }
+.fxstage.stage .card-flat { background: var(--stage-2); }
+.wamb { position: absolute; inset: 0; pointer-events: none; }
+.wfig { position: absolute; left: 50%; top: 50%; }
+.wfig.c { border-radius: 999px; }
+.wfig.s { border-radius: 26%; }
+
+/* Phone frames (composites): a real 390x844 phone scaled down, using the real phone() markup. */
+.fxphone { --sc: .78; position: relative; width: calc(390px * var(--sc)); height: calc(844px * var(--sc)); border-radius: calc(44px * var(--sc)); overflow: hidden; outline: 1px solid var(--border-strong); }
+.fxphone-in { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform: scale(var(--sc)); transform-origin: 0 0; }
+.fxphone .shot { width: 390px; }
+.fxphone .shot > header { display: none; }
+.fxphone .phone { height: 844px; min-height: 0; outline: 0; border-radius: 0; }
+.fxphone .phone.stagephone .body > .stage { background: transparent; }
+.fxphone .phone.stagephone .foot { background: transparent; }
+.fxphone .confetti { z-index: 0; }
+.fxphone .stage > :not(.confetti), .fxphone .body > .stack, .fxphone .body > .celwrap { position: relative; z-index: 1; }
+.fxphone .phone.stagephone .board .t-caption { color: var(--stage-muted); }
+.fxphone .fsb { top: 16px; padding: 0 30px; }
+.fxphone .wart { height: 300px; }
+.fxphone .wlogo { position: relative; z-index: 2; }
+.fxphone .phone .body.mid { justify-content: center; }
+
+/* Timeline strip ----------------------------------------------------- */
+.fxinfo { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.strip { position: relative; padding: 2px 0 0; font: 11px/14px ui-monospace, Menlo, monospace; color: var(--muted); user-select: none; touch-action: none; }
+.strip.scrub { cursor: ew-resize; }
+.strip .cap { display: flex; justify-content: space-between; font: 600 11px/14px Gabarito; letter-spacing: .6px; text-transform: uppercase; margin-bottom: 4px; }
+.strip .plot { position: relative; }
+.strip .hapl { position: relative; height: 20px; }
+.strip .lane { position: relative; height: 18px; }
+.strip .bar { position: absolute; top: 4px; height: 10px; border-radius: 5px; background: var(--indigo-face); min-width: 3px; }
+.strip .bar.wait { background: var(--border-strong); }
+.strip .bar.inst { width: 3px !important; border-radius: 2px; background: var(--content); }
+.strip .lbl { position: absolute; top: 1px; white-space: nowrap; color: var(--content); font-size: 11px; }
+.strip .lbl em { font-style: normal; color: var(--muted); }
+.strip .lbl.r { transform: translateX(-100%); text-align: right; }
+.strip .hap { position: absolute; top: 2px; display: flex; align-items: center; gap: 5px; color: var(--content); font-weight: 700; white-space: nowrap; transform: translateX(-5px); }
+.strip .hg { width: 9px; height: 9px; transform: rotate(45deg); background: var(--content); border-radius: 2px; box-shadow: 0 0 0 2px var(--canvas), 0 0 0 3px var(--content); flex: none; margin: 0 2px 0 1px; }
+.strip .hap.done .hg { background: var(--indigo-face); box-shadow: 0 0 0 2px var(--canvas), 0 0 0 3px var(--indigo-face); }
+.strip .hap.hit .hg { animation: hapflash 520ms ease-out; }
+@keyframes hapflash { 0% { transform: rotate(45deg) scale(1); } 25% { transform: rotate(45deg) scale(2); } 100% { transform: rotate(45deg) scale(1); } }
+.strip .axis { position: relative; height: 16px; border-top: 1.5px solid var(--border-strong); margin-top: 2px; }
+.strip .axis i { position: absolute; top: 0; width: 1px; height: 5px; background: var(--border-strong); }
+.strip .axis b { position: absolute; top: 5px; font-weight: 500; transform: translateX(-50%); }
+.strip .axis b:first-of-type { transform: none; }
+.strip .head { position: absolute; top: 0; bottom: 16px; width: 2px; margin-left: -1px; background: var(--danger); pointer-events: none; z-index: 2; }
+.strip .head::before { content: ""; position: absolute; top: -3px; left: -3px; width: 8px; height: 8px; border-radius: 999px; background: var(--danger); }
+.toks { display: flex; flex-wrap: wrap; gap: 6px; }
+.tk { display: inline-flex; gap: 6px; align-items: center; font: 11.5px/16px ui-monospace, Menlo, monospace; padding: 2px 8px; border-radius: 8px; background: var(--canvas-subtle); color: var(--muted); }
+.tk b { color: var(--content); font-weight: 700; }
+.tk.hp { background: transparent; outline: 1.5px solid var(--content); }
+.tk.hp .hg { width: 8px; height: 8px; transform: rotate(45deg); background: var(--content); border-radius: 2px; margin: 0 2px; }
+.tk.hp b { color: var(--content); }
+.rmnote, .honest { font: 400 13px/18px Gabarito; color: var(--muted); }
+.rmnote b { color: var(--content); }
+.honest { padding: 8px 12px; border-left: 4px solid var(--orange-face); background: var(--canvas-subtle); border-radius: 0 10px 10px 0; color: var(--content); }
+.honest:empty, .rmnote:empty { display: none; }
+.sticky-note { font: 500 13px/18px Gabarito; color: var(--muted); }
+
+body.fxrm .fxbar #rm { background: var(--content); color: var(--canvas); }
+.fxboard .board { gap: 6px; } .fxboard .board .tile-piece > .face { height: 36px; } .fxboard .board .t-caption { color: var(--stage-muted); }
+.fx .celring { display: block; }
+
+/* welcome-ambient: the chosen come-and-go field and glow (ledge.css). Held still until the card plays; tempo scales with speed. */
+.fx .wf.wf-life { animation-duration: calc(var(--life) * var(--k)); }
+.fx .wglow { animation-duration: calc(14s * var(--k)); }
+.fx:not(.live) .wf, .fx:not(.live) .wglow { animation-play-state: paused; }
+.fxrm .fx .wf, .fxrm .fx .wglow { animation: none !important; }
+.fxrm .fx .wf.wf-life { opacity: 1; }
+.fxstage .srow.pre .lowstar, .fxphone .srow.pre .lowstar { display: none; }
+.fxstage .srow.low.pre, .fxphone .srow.low.pre { background: transparent; }
+.fxstage .srow.pre .sname, .fxphone .srow.pre .sname { font-weight: 500 !important; }
+.fxstage .srow { grid-template-columns: 28px 112px 1fr 28px; }
+.fxsmall { font: 600 13px/18px Gabarito; padding: 6px 12px; border-radius: 999px; border: 2px solid var(--border-strong); background: var(--canvas); color: var(--content); cursor: pointer; align-self: flex-start; }
+.strip .plot { margin: 0 12px 0 10px; }
+.strip .cap { margin-left: 0; }
+.strip .lbl.in { color: #141414; padding-left: 6px; }
+.strip .lbl.in em { color: #2b2b3d; }

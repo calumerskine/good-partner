@@ -1,0 +1,229 @@
+// Parts — one function per primitive, returning HTML. Screens and the system pages compose these,
+// so a change to a primitive here shows up everywhere it is used, as it will in the app.
+
+const ICONS = {
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+  anchor: '<circle cx="12" cy="5" r="3"/><line x1="12" y1="22" x2="12" y2="8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/>',
+  circle: '<circle cx="12" cy="12" r="9"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  pair: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
+  flip: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+};
+ICONS.star = '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>';
+ICONS.chev = '<polyline points="9 18 15 12 9 6"/>';
+ICONS.cal = ICONS.calendar;
+ICONS.lock = '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
+ICONS.back = '<polyline points="15 18 9 12 15 6"/>';
+ICONS.mail = '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>';
+
+// v2 icons: Phosphor (MIT, phosphor-react-native in the app). Bold weight for UI, Fill for the six
+// dimension glyphs, the star and the sparkle. Chunky and rounded, so they hold up next to Gabarito Black
+// and the slabs. viewBox 256. The two-shapes mark ("pair") stays our own drawing.
+const ICONS_PH = {
+  leaf: "<path d=\"M223.45,40.07a8,8,0,0,0-7.52-7.52C139.8,28.08,78.82,51,52.82,94a87.09,87.09,0,0,0-12.76,49A101.72,101.72,0,0,0,46.7,175.2a4,4,0,0,0,6.61,1.43l85-86.3a8,8,0,0,1,11.32,11.32L56.74,195.94,42.55,210.13a8.2,8.2,0,0,0-.6,11.1,8,8,0,0,0,11.71.43l16.79-16.79c14.14,6.84,28.41,10.57,42.56,11.07q1.67.06,3.33.06A86.93,86.93,0,0,0,162,203.18C205,177.18,227.93,116.21,223.45,40.07Z\"/>",
+  heart: "<path d=\"M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z\"/>",
+  zap: "<path d=\"M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z\"/>",
+  shield: "<path d=\"M224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Z\"/>",
+  compass: "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm51.58,57.79-32,64a4.08,4.08,0,0,1-1.79,1.79l-64,32a4,4,0,0,1-5.37-5.37l32-64a4.08,4.08,0,0,1,1.79-1.79l64-32A4,4,0,0,1,179.58,81.79Z\"/>",
+  anchor: "<path d=\"M224,144c0,38.11-27.67,45.66-49.9,51.72C149.77,202.36,136,207.31,136,232a8,8,0,0,1-16,0c0-24.69-13.77-29.64-38.1-36.28C59.67,189.66,32,182.11,32,144a8,8,0,0,1,16,0c0,24.69,13.77,29.64,38.1,36.28,11.36,3.1,24.12,6.6,33.9,14.34V128H88a8,8,0,0,1,0-16h32V82.83a28,28,0,1,1,16,0V112h32a8,8,0,0,1,0,16H136v66.62c9.78-7.74,22.54-11.24,33.9-14.34C194.23,173.64,208,168.69,208,144a8,8,0,0,1,16,0Z\"/>",
+  circle: "<path d=\"M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Z\"/>",
+  calendar: "<path d=\"M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Z\"/>",
+  user: "<path d=\"M234.38,210a123.36,123.36,0,0,0-60.78-53.23,76,76,0,1,0-91.2,0A123.36,123.36,0,0,0,21.62,210a12,12,0,1,0,20.77,12c18.12-31.32,50.12-50,85.61-50s67.49,18.69,85.61,50a12,12,0,0,0,20.77-12ZM76,96a52,52,0,1,1,52,52A52.06,52.06,0,0,1,76,96Z\"/>",
+  check: "<path d=\"M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z\"/>",
+  flip: "<path d=\"M88,108H40A12,12,0,0,1,28,96V48a12,12,0,0,1,24,0V67l7.8-7.8A99.42,99.42,0,0,1,130,29.94h.56a99.38,99.38,0,0,1,69.87,28.47,12,12,0,0,1-16.78,17.16,76,76,0,0,0-106.84.63L69,84H88a12,12,0,0,1,0,24Zm128,40H168a12,12,0,0,0,0,24h19l-7.8,7.8a75.55,75.55,0,0,1-53.32,22.26h-.43a75.49,75.49,0,0,1-53.09-21.63,12,12,0,0,0-16.78,17.16,99.38,99.38,0,0,0,69.87,28.47H126a99.42,99.42,0,0,0,70.16-29.29L204,189v19a12,12,0,0,0,24,0V160A12,12,0,0,0,216,148Z\"/>",
+  clock: "<path d=\"M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm68-84a12,12,0,0,1-12,12H128a12,12,0,0,1-12-12V72a12,12,0,0,1,24,0v44h44A12,12,0,0,1,196,128Z\"/>",
+  star: "<path d=\"M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z\"/>",
+  chev: "<path d=\"M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z\"/>",
+  lock: "<path d=\"M208,76H180V56A52,52,0,0,0,76,56V76H48A20,20,0,0,0,28,96V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V96A20,20,0,0,0,208,76ZM100,56a28,28,0,0,1,56,0V76H100ZM204,204H52V100H204Z\"/>",
+  back: "<path d=\"M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z\"/>",
+  mail: "<path d=\"M224,44H32A12,12,0,0,0,20,56V192a20,20,0,0,0,20,20H216a20,20,0,0,0,20-20V56A12,12,0,0,0,224,44ZM193.15,68,128,127.72,62.85,68ZM44,188V83.28l75.89,69.57a12,12,0,0,0,16.22,0L212,83.28V188Z\"/>",
+  x: "<path d=\"M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z\"/>",
+  warn: "<path d=\"M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm-12-80V80a12,12,0,0,1,24,0v52a12,12,0,0,1-24,0Zm28,40a16,16,0,1,1-16-16A16,16,0,0,1,144,172Z\"/>",
+  offline: "<path d=\"M216.88,207.93a12,12,0,1,1-17.76,16.14L147.78,167.6a56.06,56.06,0,0,0-52.71,7.1,12,12,0,0,1-14.14-19.4,79.35,79.35,0,0,1,41.92-15.12L103.51,118.9a104.18,104.18,0,0,0-40.06,19.55,12,12,0,0,1-14.9-18.81A128.46,128.46,0,0,1,85.61,99.21l-17.31-19a151.14,151.14,0,0,0-36.68,22.28A12,12,0,1,1,16.39,83.91a175.52,175.52,0,0,1,35-22.38L39.12,48.07A12,12,0,1,1,56.88,31.93ZM128,188a16,16,0,1,0,16,16A16,16,0,0,0,128,188Zm64.55-49.55a12,12,0,0,0,14.9-18.81A127.27,127.27,0,0,0,170,99.05a12,12,0,0,0-7.87,22.67A103.62,103.62,0,0,1,192.55,138.45Zm47.06-54.54A176.33,176.33,0,0,0,128,44c-3.94,0-7.93.13-11.86.39a12,12,0,1,0,1.59,24c3.4-.23,6.86-.34,10.27-.34a152.24,152.24,0,0,1,96.38,34.46,12,12,0,1,0,15.23-18.55Z\"/>",
+  sparkle: "<path d=\"M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z\"/>",
+  bell: "<path d=\"M225.29,165.93C216.61,151,212,129.57,212,104a84,84,0,0,0-168,0c0,25.58-4.59,47-13.27,61.93A20.08,20.08,0,0,0,30.66,186,19.77,19.77,0,0,0,48,196H84.18a44,44,0,0,0,87.64,0H208a19.77,19.77,0,0,0,17.31-10A20.08,20.08,0,0,0,225.29,165.93ZM128,212a20,20,0,0,1-19.6-16h39.2A20,20,0,0,1,128,212ZM54.66,172C63.51,154,68,131.14,68,104a60,60,0,0,1,120,0c0,27.13,4.48,50,13.33,68Z\"/>",
+  trophy: "<path d=\"M232,64H208V48a8,8,0,0,0-8-8H56a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80V96a40,40,0,0,0,40,40h3.65A80.13,80.13,0,0,0,120,191.61V216H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V191.58c31.94-3.23,58.44-25.64,68.08-55.58H208a40,40,0,0,0,40-40V80A16,16,0,0,0,232,64ZM48,120A24,24,0,0,1,24,96V80H48v32q0,4,.39,8ZM232,96a24,24,0,0,1-24,24h-.5a81.81,81.81,0,0,0,.5-8.9V80h24Z\"/>",
+  retry: "<path d=\"M244,56v48a12,12,0,0,1-12,12H184a12,12,0,1,1,0-24H201.1l-19-17.38c-.13-.12-.26-.24-.38-.37A76,76,0,1,0,127,204h1a75.53,75.53,0,0,0,52.15-20.72,12,12,0,0,1,16.49,17.45A99.45,99.45,0,0,1,128,228h-1.37A100,100,0,1,1,198.51,57.06L220,76.72V56a12,12,0,0,1,24,0Z\"/>",
+  calfill: "<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,48H48V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24Z\"/>",
+  userfill: "<path d=\"M230.93,220a8,8,0,0,1-6.93,4H32a8,8,0,0,1-6.92-12c15.23-26.33,38.7-45.21,66.09-54.16a72,72,0,1,1,73.66,0c27.39,8.95,50.86,27.83,66.09,54.16A8,8,0,0,1,230.93,220Z\"/>",
+  pair: '<circle cx="96" cy="128" r="60" fill="none" stroke="currentColor" stroke-width="24"/><circle cx="160" cy="128" r="60" fill="none" stroke="currentColor" stroke-width="24"/>',
+};
+ICONS_PH.cal = ICONS_PH.calendar;
+const icon = (n) => (typeof isV2 === "function" && isV2() && ICONS_PH[n] ? `<svg class="i ph" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${ICONS_PH[n]}</svg>`
+  : `<svg class="i" viewBox="0 0 24 24">${ICONS[n] ?? ICONS.circle}</svg>`);
+
+/** Button, filled. opts: hue, cls ("disabled" | "loading"), */
+const btn = (label, hue = "indigo", cls = "") => `<button class="ledge solid r-button btn hue-${hue} ${cls}"><span class="face t-button"><span>${label}</span></span></button>`;
+const btnOutline = (label, lead = "") => `<button class="btn-outline t-button">${lead}${label}</button>`;
+const btnText = (label, cls = "") => `<button class="btn-text t-button ${cls}">${label}</button>`;
+const btnApple = () => `<button class="btn-apple"><span style="font-size:20px;line-height:1;margin-top:-3px">&#xF8FF;</span>Sign in with Apple</button>`;
+const googleG = `<svg viewBox="0 0 24 24" width="18" height="18"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.500-.2-2.200H12v4.200h5.900c-.3 1.400-1 2.500-2.200 3.300v2.700h3.500c2.100-1.900 3.300-4.700 3.300-8z"/><path fill="#34A853" d="M12 23c3 0 5.500-1 7.300-2.700l-3.500-2.700c-1 .7-2.300 1.100-3.800 1.100-2.900 0-5.300-1.900-6.200-4.500H2.100v2.800C3.900 20.500 7.700 23 12 23z"/><path fill="#FBBC05" d="M5.800 14.100c-.2-.7-.4-1.400-.4-2.100s.1-1.400.4-2.100V7.100H2.100C1.400 8.600 1 10.200 1 12s.4 3.400 1.100 4.900l3.700-2.800z"/><path fill="#EA4335" d="M12 5.400c1.600 0 3.100.6 4.200 1.600l3.100-3.100C17.500 2.100 15 1 12 1 7.700 1 3.900 3.500 2.100 7.100l3.700 2.800c.9-2.600 3.300-4.500 6.200-4.500z"/></svg>`;
+const link = (label) => `<button class="link">${label}</button>`;
+
+/** DimensionChip — hue + icon + name; never colour alone. */
+const chip = (d) => isV2() && d ? `<span class="chip2">${tokenX(d, 22)}${d.name}</span>` : d ? `<span class="chip hue-${d.hue} t-overline">${icon(d.icon)}${d.name}</span>` : `<span class="chip hue-gray t-overline">${icon("circle")}Unknown</span>`;
+const medal = (d) => `<div class="medal hue-${d.hue}">${icon(d.icon)}</div>`;
+
+/** OptionRow — kind: "radio" | "check" */
+const option = (label, sel = false, kind = "radio") => `<button class="ledge soft option hue-gray ${sel ? "selected" : ""}" data-kind="${kind}"><span class="face"><span class="marker ${kind === "check" ? "box" : ""}">${icon("check")}</span><span class="t-body">${label}</span></span></button>`;
+const field = (placeholder, cls = "", value = "") => `<input class="field ${cls}" placeholder="${placeholder}" value="${value}">`;
+const textarea = (placeholder, cls = "") => `<textarea class="field ${cls}" rows="4" placeholder="${placeholder}"></textarea>`;
+
+/** Surface — a static ledge card. opts: hue, pad, extra face style, outer cls/style */
+const surface = (inner, { hue = "gray", pad = 16, gap = 8, face = "", cls = "", style = "" } = {}) =>
+  `<div class="ledge soft static d-card hue-${hue} ${hue === "gray" ? "bordered" : ""} ${cls}" style="${style}"><div class="face" style="padding:${pad}px;display:flex;flex-direction:column;gap:${gap}px;color:var(--content);${face}">${inner}</div></div>`;
+
+const badge = (label, tone = "indigo", variant = "bare") => `<span class="badge t-badge tone-${tone} ${variant}">${label}</span>`;
+const pill = (label, sel = false) => `<button class="pill t-label ${sel ? "selected" : ""}">${label}</button>`;
+const seq = (n, total) => Array.from({ length: total }, (_, i) => `<i class="${i < n - 1 ? "past" : i === n - 1 ? "now" : ""}"></i>`).join("");
+/** Progress marks. n = current day (0 → nothing started; total+1 → all kept). */
+const dots = (n, total = 20) => `<div class="dots">${seq(n, total)}</div>`;
+const ruler = (n, total = 20) => `<div class="ruler">${seq(n, total)}</div>`;
+const bar = (pct, fillVar) => `<div class="bar" ${fillVar ? `style="--fill:var(${fillVar})"` : ""}><i style="width:${pct}%"></i></div>`;
+const section = (label, inner, meta = "") => `<div class="stack g12">${label || meta ? `<div class="between"><span class="t-overline muted">${label}</span>${meta}</div>` : ""}${inner}</div>`;
+const star = () => `<svg class="star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+const tabbar = (active = "today") => `<div class="tabbar"><div class="tab ${active === "today" ? "on" : ""}"><div class="tile">${icon("calendar")}</div>Today</div><div class="tab ${active === "profile" ? "on" : ""}"><div class="tile">${icon("user")}</div>Profile</div></div>`;
+
+/** ActionCard — the day's action as a dimension-coloured ledge card. */
+const actionCard = ({ d, eyebrow = "Today's action", meta, title, body, aside, hue }) => {
+  const h = hue ?? d?.hue ?? "gray";
+  return surface(
+    `<div class="between"><span class="t-overline ink">${eyebrow}</span>${meta ?? chip(d)}</div>
+     <div class="stack"><div class="t-heading">${title}</div><div class="t-body">${body}</div></div>
+     ${aside ? `<div class="aside ink"><span class="t-overline">${aside[0]}</span><span class="t-caption">${aside[1]}</span></div>` : ""}`,
+    { hue: h, pad: 24, gap: 20 });
+};
+
+/** Radar chart of the six dimension scores. */
+function spider(dimsList, size = 300) {
+  const c = size / 2, R = size * 0.3, pt = (i, r) => { const a = -Math.PI / 2 + (i * Math.PI) / 3; return [c + r * Math.cos(a), c + r * Math.sin(a)]; };
+  const ring = (f) => dimsList.map((_, i) => pt(i, R * f).join(",")).join(" ");
+  const poly = dimsList.map((d, i) => pt(i, (R * d.score) / 100).join(",")).join(" ");
+  const labels = dimsList.map((d, i) => { const [x, y] = pt(i, R + 26); return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" style="font:600 11px Gabarito;letter-spacing:.8px;fill:var(--spider-label, var(--muted))">${isV2() ? d.name : d.name.toUpperCase()}</text>`; }).join("");
+  const spokes = dimsList.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="var(--spider-line, var(--border))" stroke-width="2"/>`; }).join("");
+  const verts = dimsList.map((d, i) => { const [x, y] = pt(i, (R * d.score) / 100); return `<circle cx="${x}" cy="${y}" r="6" fill="var(--${d.hue}-face)" stroke="var(--spider-bg, var(--canvas))" stroke-width="2"/>`; }).join("");
+  return `<svg viewBox="0 0 ${size} ${size}" width="100%" style="max-width:${size}px;align-self:center"><polygon points="${ring(1)}" fill="none" stroke="var(--spider-line, var(--border))" stroke-width="2"/><polygon points="${ring(0.5)}" fill="none" stroke="var(--spider-line, var(--border))" stroke-width="2"/>${spokes}<polygon points="${poly}" fill="var(--indigo-face)" fill-opacity=".3" stroke="var(--spider-stroke, var(--indigo-ledge))" stroke-width="3" stroke-linejoin="round"/>${verts}${labels}</svg>`;
+}
+
+const confetti = (n = 46) => `<div class="confetti">${Array.from({ length: n }, (_, i) => { const h = DIMS[i % 6].hue; const x = (i * 37) % 100, y = (i * 53) % 34, r = (i * 47) % 180; return `<i style="left:${x}%;top:${y}%;background:var(--${h}-face);transform:rotate(${r}deg)"></i>`; }).join("")}</div>`;
+
+/** Phone frame. opts: foot (html), tabs ("today" | "profile"), mid (centre body), cls, bg */
+const phone = (id, file, body, { foot = "", tabs = "", mid = false, cls = "", pre = "", anim = "" } = {}) =>
+  `<div class="shot" id="s-${id.replace(/[^a-z0-9]+/gi, "-")}"><header><b>${id}</b><small>${file}</small></header>
+   <div class="phone ${tabs ? "tabs" : ""} ${cls}">${pre}<div class="body ${mid ? "mid" : ""} ${anim === "cel" ? "cel" : ""}" ${anim ? `data-anim="${anim}"` : ""}>${body}</div>${foot ? `<div class="foot">${foot}</div>` : ""}${tabs ? tabbar(tabs) : ""}</div></div>`;
+
+/** A primitive's spec card. */
+const spec = (name, file, inner, note = "") => `<div class="spec" id="p-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}"><header><b>${name}</b><small>${file}</small></header>${inner}${note ? `<p class="note">${note}</p>` : ""}</div>`;
+
+
+// ── Direction v2 ("Tabletop") parts ─────────────────────────────────────
+// Days are tiles on a board. A tile you have earned or can act on is a piece (it presses:
+// tap a kept day to see what you did); a day you cannot reach yet lies flat.
+const tile = (n, state) => {
+  if (state === "kept" || state === "just") return `<button class="ledge solid d-sm hue-green tile-piece ${state === "just" ? "just" : ""}" ${state === "just" ? 'data-anim="pop"' : ""} aria-label="Day ${n}, kept"><span class="face">${icon("check")}</span></button>`;
+  if (state === "today") return `<button class="ledge solid d-sm hue-indigo tile-piece today" aria-label="Day ${n}, today" aria-current="date"><span class="face">${n}</span></button>`;
+  if (state === "next") return `<span class="tile-flat socket" aria-label="Day ${n}, opens tomorrow">${n}</span>`;
+  return `<span class="tile-flat">${n}</span>`;
+};
+const tileState = (n, day, kept) => (n < day ? "kept" : n === day ? (kept ? "just" : "today") : n === day + 1 && kept ? "next" : "future");
+
+/** The current week as five tiles. day: 1–20 (21 = all kept). opts.kept: today is already done. */
+const weekTrack = (day, { kept = false, caption = "" } = {}) => {
+  const wk = Math.min(4, Math.ceil(Math.min(day, 20) / 5)), first = (wk - 1) * 5 + 1;
+  const pips = Array.from({ length: 4 }, (_, i) => `<i class="${i + 1 < wk ? "done" : i + 1 === wk ? "now" : ""}"></i>`).join("");
+  return `<div class="stack g12"><div class="wt">${Array.from({ length: 5 }, (_, i) => tile(first + i, tileState(first + i, day, kept))).join("")}</div>
+    <div class="between"><span class="t-caption muted">${caption || `Week ${wk} of 4`}</span><span class="pips" aria-label="Week ${wk} of 4">${pips}</span></div></div>`;
+};
+/** The whole program: four rows of five. Shown at program end and on the program screen. */
+const board = (day, kept = false) => `<div class="board">${[1, 2, 3, 4].map((w) => `<span class="t-caption muted">W${w}</span>${Array.from({ length: 5 }, (_, i) => { const n = (w - 1) * 5 + i + 1; return tile(n, tileState(n, day, kept)); }).join("")}`).join("")}</div>`;
+
+/** The day's action, dealt as a card. Tap flips to why it works. */
+const dealtCard = (d, a, { minutes = 5, flipped = false } = {}) => {
+  if (isV2()) return dealtCardV2(d, a, { minutes, flipped });
+  // v1: the band is the dimension's face.
+  const band = (right) => `<span class="band dim-${d.id}">${isV2() ? `<span class="bandicon">${icon(d.icon)}</span>` : `<span class="token">${icon(d.icon)}</span>`}<span class="t-label">${d.name}</span><span class="grow"></span>${right}</span>`;
+  return `<div class="deal ${flipped ? "flipped" : ""}" data-anim="deal"><div class="flip">
+    <button class="ledge solid d-card hue-${d.hue} card-piece front" data-flip aria-label="${a.title}. Tap for why this works.">
+      <span class="face">${band(`<span class="t-caption hrow" style="gap:4px">${icon("clock")}${minutes} min</span>`)}
+        <span class="cbody"><span class="t-heading">${a.title}</span><span class="t-body">${a.body}</span><span class="fliphint t-label">${icon("flip")}Why this works</span></span></span></button>
+    <button class="ledge solid d-card hue-${d.hue} card-piece back" data-flip aria-label="Why this works. Tap to flip back.">
+      <span class="face">${band("")}
+        <span class="cbody"><span class="t-subhead">Why this works</span><span class="t-body">${a.why}</span><span class="fliphint t-label">${icon("flip")}Back to the action</span></span></span></button>
+  </div></div>`;
+};
+
+/** The day number — the Today screen's one big figure. */
+const dayNumeral = (n, label = "") => `<div class="stack g4">${label ? `<span class="t-label muted">${label}</span>` : ""}<div class="dayno"><span class="dayword">Day</span><span class="t-numeral">${n}</span></div></div>`;
+/** The streak, as a small piece carrying the two-shapes mark. */
+const streakPiece = (n) => `<button class="ledge soft bordered d-sm r-pill hue-indigo streak" aria-label="${n} day streak"><span class="face">${icon("pair")}<b>${n}</b><span>day streak</span></span></button>`;
+const skel = (w, h, r = 12) => `<span class="skel" style="width:${w};height:${h}px;border-radius:${r}px"></span>`;
+
+// ── Shared by the v2 screens and palettes.html ────────────────────────────
+const LVL = { Easy: 1, Moderate: 2, Vulnerable: 3, Challenging: 3 };
+const tokenX = (d, size = 32, label = "") => `<span class="tok dim-${d.id}" style="--s:${size}px" aria-hidden="true">${label || icon(d.icon)}</span>`;
+const effort = (lvl) => `<span class="effort" aria-label="Effort: ${lvl}"><span class="bars">${[1, 2, 3].map((i) => `<i class="${i <= LVL[lvl] ? "on" : ""}"></i>`).join("")}</span>${lvl}</span>`;
+const bestTag = () => `<span class="besttag">${icon("star")}Best match</span>`;
+const dimLabel = (d) => `<span class="dimlabel dim-${d.id}"><i></i>${d.name}</span>`;
+const meta = () => `<span class="metax">${icon("cal")}4 weeks</span><span class="metax">${icon("check")}20 daily actions</span>`;
+const scoreRows = (lowIds, stage = false) => DIMS.map((d) => { const low = lowIds.includes(d.id);
+  return `<div class="srow ${low ? "low" : ""}">${tokenX(d, 28)}<span class="t-label sname">${d.name}${low ? `<span class="lowstar" aria-label="Start here">${icon("star")}</span>` : ""}</span><span class="sbar dim-${d.id}"><i style="width:${d.score}%"></i></span><span class="t-ledger sval">${d.score}</span></div>`; }).join("");
+const altRow = (o) => `<button class="ledge soft bordered hue-gray altrow"><span class="face">${tokenX(dimById("resilience"), 36)}<span class="grow stack g4"><span class="t-label">Getting through this</span><span class="t-caption muted">Or start with Resilience and Expression</span></span>${icon("chev")}</span></button>`;
+
+
+// ── v2 screen kit ─────────────────────────────────────────────────────────
+/** The stage: deep indigo, full-bleed at the top of a screen. Big moments sit on it. */
+const stage = (inner, cls = "") => `<div class="stage ${cls}">${inner}</div>`;
+const table = (inner) => `<div class="on-table">${inner}</div>`;
+/** Back lives top-left as an icon, so the footer holds one action. */
+const iconBack = () => `<button class="iconbtn" aria-label="Back">${icon("back")}</button>`;
+/** Quiz progress: back + a chunky bar. */
+const quizTop = (pct) => `<div class="hrow" style="gap:14px">${iconBack()}<div class="qbar grow"><i style="width:${pct}%"></i></div></div>`;
+/** A reflection the user chose ("How did that feel?") — words, never colour-coded. */
+const feel = (w) => `<span class="feel">${w}</span>`;
+const historyV2 = (rows) => section("Kept so far", `<div class="card-flat hist">${rows.map(([n, t, w]) => `<div class="hrow"><span class="t-ledger muted">${n}</span><span class="t-body grow ell">${t}</span>${feel(w)}</div>`).join("")}</div>`);
+/** A check list on the stage or the table. */
+const ticks = (items) => `<div class="stack g12">${items.map((t) => `<div class="hrow"><span class="tickdot">${icon("check")}</span><span class="t-body">${t}</span></div>`).join("")}</div>`;
+const statTiles = (v) => `<div class="stats">${v.map(([val, l, tok]) => `<div class="stat">${tok ?? `<b>${val}</b>`}<span>${l}</span></div>`).join("")}</div>`;
+const keptCard = (title, body) => `<div class="card-flat hrow" style="gap:16px"><span class="token-lg hue-green" aria-hidden="true">${icon("check")}</span><div class="stack g4"><div class="t-heading">${title}</div><div class="t-body muted">${body}</div></div></div>`;
+
+
+// ── v2: states, the kept-day sheet, celebrations ─────────────────────────────
+/** The two-shapes mark, large: the illustration for every empty, error and offline state. */
+const markArt = (kind = "") => `<div class="markart ${kind}" aria-hidden="true"><i></i><i></i>${kind ? `<span class="markbadge">${icon(kind === "offline" ? "offline" : kind === "error" ? "warn" : "sparkle")}</span>` : ""}</div>`;
+/** StateView: mark, one line of copy (plus an optional second), one action. Empty, error, offline. */
+const stateView = (kind, title, line, action) => `<div class="stateview">${markArt(kind)}<div class="stack g4"><div class="t-heading">${title}</div>${line ? `<div class="t-body muted">${line}</div>` : ""}</div>${action || ""}</div>`;
+/** A dimension's tile, as on the sheet: its colour as ground, its shape in the figure colour, the glyph in black or white. */
+const dimTile = (d, size = 220, { anim = false } = {}) => `<div class="dtile dim-${d.id}" style="--t:${size}px" ${anim ? 'data-anim="celebrate"' : ""}><i class="dfig"></i><i class="dfig2"></i><span class="dglyph">${icon(d.icon)}</span><i class="dring"></i></div>`;
+/** Kept-day review: tapping a kept tile opens this sheet. Read-only. */
+const keptSheet = (d, { day, title, feelWord, date }) => `<div class="sheet-scrim"></div><div class="sheet" role="dialog" aria-label="Day ${day}"><i class="grabber"></i>
+  <div class="between"><span class="t-overline muted">Day ${day} · ${date}</span><button class="iconbtn" aria-label="Close">${icon("x")}</button></div>
+  <div class="hrow" style="gap:14px;align-items:flex-start">${tokenX(d, 44)}<div class="stack g4"><div class="t-heading">${title}</div><span class="dimlabel dim-${d.id}"><i></i>${d.name}</span></div></div>
+  <div class="card-flat stack g4" style="background:var(--canvas)"><span class="t-caption muted">How it felt</span><span class="t-label">${feelWord}</span></div>
+  <span class="hrow t-caption muted" style="gap:6px"><span class="tickdot sm">${icon("check")}</span>Kept</span></div>`;
+/** Replay control for the reference only: re-runs a celebration's sequence. */
+const replay = () => `<button class="replay" data-replay>${icon("retry")}Replay</button>`;
+
+/** DealtCard, v2 (chosen 2026-11-23, option D). Front: the day's action as Today's one navy anchor, its
+ *  dimension a disc breaking the top-right corner. Back: "why this works" on a white card with a spine in the
+ *  dimension's colour, framed and slabbed in navy so both sides read as one object. */
+const dealtCardV2 = (d, a, { minutes = 5, flipped = false } = {}) => {
+  const meta = `<span class="t-caption hrow" style="gap:4px">${icon("clock")}${minutes} min</span>`;
+  return `<div class="deal ${flipped ? "flipped" : ""}" data-anim="deal"><div class="flip">
+    <button class="ledge solid d-card hue-gray card-piece front dealt-navy dim-${d.id}" data-flip aria-label="${a.title}. Tap for why this works."><span class="face"><i class="afig"></i><span class="cbody">
+      <span class="hrow" style="gap:10px">${tokenX(d, 36)}<span class="t-label">${d.name}</span></span>
+      <span class="t-heading">${a.title}</span><span class="t-body">${a.body}</span>
+      <span class="between altfoot"><span class="fliphint t-label">${icon("flip")}Why this works</span>${meta}</span></span></span></button>
+    <button class="ledge solid d-card hue-gray card-piece back dealt-spine dim-${d.id}" data-flip aria-label="Why this works. Tap to flip back."><span class="face"><span class="cbody">
+      <span class="hrow" style="gap:10px">${tokenX(d, 28)}<span class="t-label muted">Why this works</span></span>
+      <span class="whyline">${a.why}</span>
+      <span class="t-caption muted">${d.name} · ${a.title}</span>
+      <span class="fliphint t-label">${icon("flip")}Back to the action</span></span></span></button>
+  </div></div>`;
+};

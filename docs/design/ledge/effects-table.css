@@ -1,0 +1,153 @@
+/* The Table inside the effects catalogue. Everything is scoped to .tx (a table stage) or .tx-* (its card furniture), so the
+   catalogue's own cards and the reference pages are untouched. Colours are Ledge tokens only. Nothing restyles a primitive: these rules place and move them. */
+
+/* ── the stage: a 390 x 844 phone drawn at the catalogue's 304 px, with a world, an overlay and a HUD ── */
+.tx.tstage { position: relative; width: calc(390px * var(--s)); height: calc(844px * var(--s)); flex: none; }
+.tx .tphone.phone { position: absolute; left: 0; top: 0; width: 390px; height: 844px; min-height: 0; padding-top: 0; transform: scale(var(--s)); transform-origin: 0 0; isolation: isolate; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.tx .dusk { position: absolute; inset: 0; background: var(--stage); opacity: 0; z-index: 0; pointer-events: none; }
+.tx .world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; z-index: 1; }
+.tx .region { position: absolute; width: 390px; height: 844px; padding-top: 52px; display: flex; flex-direction: column; }
+.tx .region > .body { z-index: 2; }
+.tx .rfx { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
+.tx .tfx { position: absolute; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; }
+.tx .tfx > * { pointer-events: none; }
+.tx .hud-top { position: absolute; left: 0; right: 0; top: 0; height: 56px; z-index: 12; pointer-events: none; }
+.tx .hud-top > * { pointer-events: auto; }
+.tx .hud-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; padding: 14px 20px 22px; display: flex; flex-direction: column; gap: 8px; background: var(--canvas); }
+.tx .hud-foot::before { content: ""; position: absolute; left: 0; right: 0; top: -22px; height: 22px; background: linear-gradient(to bottom, transparent, var(--canvas)); pointer-events: none; }
+.tx .hud-foot:empty { display: none; }
+.tx .tphone.tabs .hud-foot { bottom: 99px; padding-bottom: 14px; }
+.tx .hud-tabs { position: absolute; left: 0; right: 0; bottom: 0; z-index: 12; }
+.tx .hud-tabs .tabbar { padding-bottom: 22px; }
+.tx .hud-tabs .tab { cursor: pointer; }
+.tx .hud-tabs .tab.on .tile { background: var(--indigo-face); color: var(--indigo-on); }
+/* at night the HUD sits on navy too */
+.tx .tphone.isnight .hud-foot { background: var(--stage); }
+.tx .tphone.isnight .hud-foot::before { background: linear-gradient(to bottom, transparent, var(--stage)); }
+
+/* ── Today on the table ── */
+.tx .mast { position: relative; z-index: 2; }
+.tx .cardslot { position: relative; z-index: 4; min-height: 320px; }
+.tx .nt { position: relative; transform-origin: 50% 60%; }
+.tx .pivot { position: relative; transform-origin: 50% 50%; transform-style: preserve-3d; will-change: transform; }
+.tx .pivot > .deal { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.tx .cardback { position: absolute; inset: 0 0 10px 0; border-radius: 20px; background: var(--indigo-soft); border: 2px solid var(--indigo-soft-ledge); box-shadow: 0 10px 0 var(--indigo-soft-ledge); transform: rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; display: grid; place-items: center; }
+.tx .dkmark { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); width: 24px; height: 24px; color: var(--indigo-face); display: grid; place-items: center; }
+.tx .dkmark svg { width: 100%; height: 100%; }
+.tx .dkmark.big { position: static; transform: none; width: 96px; height: 96px; }
+.tx .cshadow { position: absolute; left: 0; right: 0; top: 0; bottom: 8px; border-radius: 22px; background: #262C46; opacity: .16; filter: blur(5px); transform: translateY(6px); z-index: -1; pointer-events: none; }
+body[data-theme="dark"] .tx .cshadow { background: #000; opacity: .5; }
+.tx .deck { position: absolute; right: -34px; top: -166px; width: 150px; height: 210px; transform: rotate(9deg); z-index: 3; pointer-events: none; }
+.tx .dk { position: absolute; inset: 0; border-radius: 22px; background: var(--indigo-soft); border: 2px solid var(--indigo-soft-ledge); box-shadow: 0 5px 0 var(--indigo-soft-ledge); transform: translate(calc(var(--i) * -3px), calc(var(--i) * 3px)); }
+.tx .dkcount { position: absolute; left: 12px; top: calc(100% + 12px); transform: rotate(-9deg); font: 800 13px/16px Gabarito; padding: 1px 10px; border-radius: 999px; background: var(--card); border: 2px solid var(--border-strong); color: var(--content); white-space: nowrap; }
+.tx .dkcount::after { content: " left"; font-weight: 500; color: var(--muted); }
+.tx .ring { position: absolute; border-radius: 50%; pointer-events: none; }
+.tx .ring.dust { border: 3px solid var(--border-strong); opacity: 0; z-index: -1; }
+.tx .ring.shock { border: 4px solid var(--green-face); border-radius: 18px; }
+.tx .troll { display: inline-block; position: relative; height: 1.15em; overflow: hidden; vertical-align: bottom; line-height: 1.15em; }
+.tx .troll .trl { display: block; }
+.tx .streak b { display: inline-flex; } .tx .streak b .troll { height: 20px; line-height: 20px; }
+
+/* ── the stamp ── */
+.tx .mintface { position: absolute; inset: 0; z-index: 2; border-radius: 20px; background: var(--green-face); border: 2px solid var(--green-ledge); box-shadow: inset 0 3px 0 rgb(255 255 255 / .22), inset 0 -10px 0 var(--green-ledge); display: grid; place-items: center; color: var(--green-on); opacity: 0; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.tx .mintface span { display: grid; place-items: center; width: 96px; height: 96px; }
+.tx .mintface svg { width: 96px; height: 96px; }
+.tx .inkring { position: absolute; left: 0; right: 0; top: 0; bottom: 10px; border: 4px solid var(--green-face); border-radius: 22px; opacity: 0; pointer-events: none; z-index: -1; }
+.tx .fprint { position: absolute; left: 0; right: 0; top: 0; bottom: 10px; border: 2.5px dashed var(--border-strong); border-radius: 22px; opacity: 0; pointer-events: none; z-index: -1; }
+.tx .tnotice { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--danger); background: var(--card); color: var(--danger); font: 500 14px/20px Gabarito; }
+.tx .tnotice[hidden] { display: none; }
+.tx .tnotice svg.i { width: 18px; height: 18px; flex: none; }
+
+/* ── the cascade ── */
+.tx .celbox { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; gap: 18px; pointer-events: none; }
+.tx .celbox .refl .pill { pointer-events: auto; background: var(--card); cursor: pointer; }
+.tx .plaque { display: flex; flex-direction: column; gap: 16px; }
+.tx .cnts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tx .cnt { background: var(--canvas); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; }
+.tx .cnt b { font: 900 28px/32px Gabarito; display: flex; align-items: baseline; } .tx .cnt b .troll { height: 32px; line-height: 32px; }
+.tx .cnt small { font: 500 13px/16px Gabarito; color: var(--muted); margin-left: 5px; }
+.tx .refl { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.tx .rpills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.tx .tchip { position: absolute; width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 2px var(--canvas); pointer-events: none; opacity: 0; }
+.tx .bp { position: absolute; pointer-events: none; border-radius: 50%; background: var(--d-face); }
+.tx .bp.ringp { background: none; border: 4px solid var(--d-face); }
+.tx .bp.sqp { border-radius: 26%; } .tx .bp.pillp { border-radius: 999px; } .tx .bp.bolt { border-radius: 3px; }
+
+/* ── pop-up pieces: paper figures, the page's two halves, the tile on its slab ── */
+.tx .cstage { position: relative; width: 350px; margin: 0 auto; flex: none; }
+.tx .cstage .fg, .tx .fg { position: absolute; transform-origin: 50% 100%; overflow: hidden; transform: rotate(var(--r)); }
+.tx .fg .shape { position: absolute; inset: 0; background: var(--c); }
+.tx .fg.disc, .tx .fg.disc .shape, .tx .fg.ring, .tx .fg.ring .shape, .tx .fg.pill { border-radius: 999px; } .tx .fg.sq { border-radius: 18px; }
+.tx .fg.ring .shape { background: none; border: 13px solid var(--c); }
+.tx .sw { position: absolute; top: -10%; bottom: -10%; left: 0; width: 26%; background: rgb(255 255 255 / .36); transform: translateX(-260%) skewX(-18deg); pointer-events: none; }
+.tx .cstage .tw { position: absolute; }
+.tx .tbox { position: relative; overflow: hidden; border-radius: calc(var(--ts) * .13); transform-origin: 50% 100%; }
+.tx .tslab { position: absolute; inset: 0; border-radius: calc(var(--ts) * .13); background: var(--d-ledge, var(--d-figure)); opacity: 0; }
+.tx .cring { position: absolute; left: -22px; top: -22px; right: -22px; bottom: -22px; border-radius: 999px; border: 6px solid var(--d-figure); opacity: 0; pointer-events: none; }
+.tx .doors { position: absolute; pointer-events: none; z-index: 5; opacity: 0; }
+.tx .door { position: absolute; top: 0; }
+.tx .df, .tx .db { position: absolute; left: 0; top: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.tx .door.l .df, .tx .door.l .db { transform-origin: 0 50%; } .tx .door.r .df, .tx .door.r .db { transform-origin: 100% 50%; }
+.tx .df { overflow: hidden; }
+.tx .cover-kept { background: var(--green-face); border: 2px solid var(--green-ledge); box-shadow: inset 0 3px 0 rgb(255 255 255 / .22), inset 0 -9px 0 var(--green-ledge); }
+.tx .door.l .df { border-radius: 22px 0 0 22px; border-right: 0; } .tx .door.r .df { border-radius: 0 22px 22px 0; border-left: 0; }
+.tx .door.l .db { border-radius: 22px 0 0 22px; } .tx .door.r .db { border-radius: 0 22px 22px 0; }
+.tx .db { background: var(--card); border: 2px solid var(--green-ledge); }
+.tx .dck { position: absolute; display: grid; place-items: center; color: var(--green-on); } .tx .dck svg { width: 100%; height: 100%; }
+.tx .wkrow { align-items: center; }
+.tx .tboard { gap: 6px; } .tx .tboard .tile-piece > .face, .tx .tboard .tile-flat { height: 36px; } .tx .tboard .tile-piece svg.i { width: 18px; height: 18px; }
+.tx .r-board > .body { gap: 18px; }
+
+/* ── the program: night, the book ── */
+.tx .r-night > .body { gap: 16px; }
+.tx .r-night .nhead { position: absolute; left: 20px; right: 20px; top: 16px; }
+.tx .tphone.isnight .r-night .nboard .t-caption { color: var(--stage-muted); }
+.tx .ntext .t-display { color: #fff; } .tx .ntext .t-body { color: var(--stage-muted); }
+.tx .bookarea { position: relative; width: 350px; height: 290px; margin: 0 auto; flex: none; }
+.tx .book { position: absolute; left: 25px; top: 34px; width: 300px; height: 190px; opacity: 0; }
+.tx .bkbase, .tx .leaf { position: absolute; top: 0; width: 150px; height: 190px; }
+.tx .bkbase.l { left: 0; opacity: 0; } .tx .bkbase.r { left: 150px; }
+.tx .leaf { left: 150px; }
+.tx .lf, .tx .lb { position: absolute; inset: 0; transform-origin: 0 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.tx .pg { position: absolute; inset: 0; display: grid; place-items: center; background: var(--card); border: 2px solid var(--card-ledge, var(--border-strong)); overflow: hidden; }
+.tx .bkbase.l .pg, .tx .lb .pg { border-radius: 16px 4px 4px 16px; box-shadow: inset -10px 0 12px -10px rgb(38 44 70 / .35); }
+.tx .bkbase.r .pg, .tx .lf .pg { border-radius: 4px 16px 16px 4px; box-shadow: inset 10px 0 12px -10px rgb(38 44 70 / .35); }
+.tx .pg.cover { background: var(--stage-2); border-color: var(--stage-track); box-shadow: inset 0 3px 0 rgb(255 255 255 / .12); }
+.tx .pg.cover .dkmark.big { width: 72px; height: 72px; color: var(--indigo-face); }
+.tx .mts { display: flex; flex-direction: column; gap: 7px; }
+.tx .mt { display: grid; place-items: center; width: 30px; height: 26px; border-radius: 8px; background: var(--green-face); color: var(--green-on); box-shadow: 0 3px 0 var(--green-ledge); }
+.tx .mt svg.i { width: 15px; height: 15px; }
+.tx .mtg { display: grid; grid-template-columns: repeat(5, 18px); gap: 5px; }
+.tx .mtg .mt { width: 18px; height: 18px; border-radius: 5px; box-shadow: 0 2px 0 var(--green-ledge); }
+.tx .mtg .mt svg.i { width: 11px; height: 11px; }
+.tx .tokg { display: grid; grid-template-columns: repeat(2, 34px); gap: 10px 16px; }
+.tx .emw { position: absolute; left: 120px; top: 74px; width: 110px; height: 110px; transform-origin: 50% 100%; z-index: 30; opacity: 0; }
+.tx .emw .emblem { position: relative; width: 110px; height: 110px; overflow: hidden; }
+.tx .emw .emblem svg.i { width: 62px; height: 62px; }
+.tx .nightfig { z-index: 2; }
+.tx .bkcap { position: absolute; left: 0; right: 0; top: 246px; display: flex; justify-content: center; opacity: 0; }
+.tx .bkcap span { font: 700 15px/20px Gabarito; color: var(--stage-muted); letter-spacing: .3px; }
+.tx .tconf i { opacity: 0; }
+.tx .spw { display: grid; place-items: center; }
+
+/* ── the click-through ── */
+.tx .qarea { position: relative; flex: 1; margin-top: 52px; }
+.tx .qslot { position: absolute; left: 0; right: 0; top: 0; }
+.tx .qface { background: var(--card); border: 2px solid var(--card-ledge, var(--border-strong)); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 20px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.tx .qslot .cardback { bottom: 0; box-shadow: none; }
+.tx .qslot .cshadow { bottom: 0; }
+.tx .qtop { position: absolute; left: 20px; right: 20px; top: 62px; }
+.tx .herow { position: relative; } .tx .herow .navycard { margin-bottom: 8px; }
+.tx .hproxy { position: absolute; pointer-events: none; z-index: 6; transform-origin: 50% 50%; }
+.tx .hback { position: absolute; inset: 0; border-radius: 22px; background: var(--indigo-soft); border: 2px solid var(--indigo-soft-ledge); display: grid; place-items: center; opacity: 0; box-shadow: 0 5px 0 var(--indigo-soft-ledge); }
+.tx-now { background: var(--card); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.tx-now .cap { font: 600 11px/14px Gabarito; color: var(--muted); }
+.tx-now .nowt { font: 500 13px/18px Gabarito; min-height: 54px; }
+.tx-now .tsteps { display: flex; flex-wrap: wrap; gap: 4px; }
+.tx-now .tsteps i { font: 600 11px/14px Gabarito; font-style: normal; padding: 2px 8px; border-radius: 999px; background: var(--canvas-subtle); color: var(--muted); }
+.tx-now .tsteps i.on { background: var(--indigo-face); color: var(--indigo-on); }
+.fx .trt { border-collapse: collapse; font: 400 12.5px/17px Gabarito; width: 100%; margin-top: 10px; }
+.fx .trt th, .fx .trt td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--border-strong); }
+.fx .trt th { font: 700 11px/14px Gabarito; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+.fx .trt td:first-child { font-weight: 700; }
+.tx-intro .panel { border-left: 4px solid var(--indigo-face); }

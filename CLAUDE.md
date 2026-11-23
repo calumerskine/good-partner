@@ -20,6 +20,7 @@ stopping at the merge. There is no workspace tooling: each package keeps its own
 gp/                 # ← the git repo (branch: main)
 ├── good-partner/   # Expo client        (own package.json, own .gitignore)
 ├── studio-gp/      # Sanity Studio      (own package.json, own .gitignore)
+├── design-gp/      # Next.js site sharing the Ledge design system from docs/design/ledge
 ├── supabase/       # Local Supabase config + migrations + seed
 └── docs/           # Workspace-level plans & specs
 ```
