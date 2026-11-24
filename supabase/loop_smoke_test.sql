@@ -73,6 +73,11 @@ begin
   assert n = 19, format('days 1..19 should enqueue 19 action_complete, got %s', n);
 
   -- 5. day 20 -> program_complete, status flips, no 4th week_complete
+  -- Day 20 enqueues ONE row (program_complete), not three. The client plays
+  -- day, week and program anyway: it derives those three tiers from the row the
+  -- insert returns (eventsForCompletion in celebration-plan.ts) and only
+  -- acknowledges the queue. So the 19 action / 3 week / 1 program totals below
+  -- are the server's contract and stand unchanged.
   insert into public.user_action_completions (user_id, program_id, day_number, action_id)
   values (u1, 1, 20, 'a-20');
 
@@ -83,6 +88,12 @@ begin
   select count(*) into n from public.user_event_queue
    where user_id = u1 and event_type = 'program_complete';
   assert n = 1, format('day 20 should enqueue 1 program_complete, got %s', n);
+
+  -- The queue holds that one row for day 20: no action_complete or week_complete
+  -- joined the 19 and 3 already counted above.
+  select count(*) into n from public.user_event_queue
+   where user_id = u1 and event_type in ('action_complete', 'week_complete');
+  assert n = 22, format('day 20 should add no action/week rows (19 + 3 = 22), got %s', n);
 
   select count(*) into n from public.user_event_queue where user_id = u1;
   assert n = 23, format('total events expected 23 (19 action + 3 week + 1 program), got %s', n);

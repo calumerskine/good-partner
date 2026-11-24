@@ -9,7 +9,7 @@ import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { PrimitivesGallery } from "@/components/dev/primitives-gallery";
 import { useHomeScene } from "@/components/scenes/home-scene";
 import { useOnboardingHud } from "@/components/scenes/onboarding-scene";
-import { profileRowQueryKey } from "@/components/scenes/home/profile-region";
+import { profileRowQueryKey } from "@/utils/supabase/api/profile";
 import { Region } from "@/components/stage/region";
 import { Stage, useStageController } from "@/components/stage/stage";
 import { customerInfoQueryKey, offeringQueryKey } from "@/hooks/use-subscription";

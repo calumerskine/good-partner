@@ -1,6 +1,8 @@
 import { supabase } from "@/utils/supabase/client";
 import type { CompletedAction } from "@/utils/supabase/types/completions";
 import type { Reflection } from "@/utils/supabase/types/database";
+import type { CompletionRow } from "@/utils/program/celebration-plan";
+import { computeStreak } from "@/utils/program/streak";
 
 export const completedActionsQueryKey = (programId: number) =>
   ["completed-actions", programId] as const;
@@ -55,4 +57,81 @@ export async function saveReflection(input: {
     .eq("day_number", input.dayNumber);
 
   if (error) throw error;
+}
+
+/** Postgres `unique_violation` — the (user, program, day) row already exists. */
+const DUPLICATE_KEY = "23505";
+
+const COMPLETION_COLUMNS = "program_id, day_number, action_id";
+
+/** The server's row for a day, or null if the day is not kept. Throws on a Supabase error. */
+export async function fetchCompletion(
+  programId: number,
+  dayNumber: number,
+): Promise<CompletionRow | null> {
+  const { data, error } = await supabase
+    .from("user_action_completions")
+    .select(COMPLETION_COLUMNS)
+    .eq("program_id", programId)
+    .eq("day_number", dayNumber)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * The day's write. Returns the row the server kept, which is what the
+ * celebration is built from. A `23505` means an earlier attempt already landed:
+ * the existing row is read back and returned, so a retry resolves rather than
+ * throws.
+ */
+export async function insertCompletion(input: {
+  programId: number;
+  dayNumber: number;
+  actionId: string;
+}): Promise<CompletionRow> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) throw Object.assign(new Error("no session"), { code: "no-session" });
+
+  const { data, error } = await supabase
+    .from("user_action_completions")
+    .insert({
+      user_id: session.user.id,
+      program_id: input.programId,
+      day_number: input.dayNumber,
+      action_id: input.actionId,
+    })
+    .select(COMPLETION_COLUMNS)
+    .single();
+
+  if (!error) return data;
+
+  if (error.code === DUPLICATE_KEY) {
+    const existing = await fetchCompletion(input.programId, input.dayNumber);
+    if (existing) return existing;
+  }
+  throw error;
+}
+
+export const lifetimeStatsQueryKey = ["lifetime-stats"] as const;
+
+/**
+ * Profile's figures across every program the user has run: how many days they
+ * have kept, and the live streak. RLS scopes the read to the signed-in user.
+ */
+export async function fetchLifetimeStats(): Promise<{ kept: number; streak: number }> {
+  const { data, error, count } = await supabase
+    .from("user_action_completions")
+    .select("completed_at", { count: "exact" })
+    .order("completed_at", { ascending: false })
+    .limit(1000);
+
+  if (error) throw error;
+  const rows = data ?? [];
+  return {
+    kept: count ?? rows.length,
+    streak: computeStreak(rows.map((r) => r.completed_at)),
+  };
 }

@@ -19,28 +19,9 @@ import { useProfilePage } from "@/hooks/use-pages";
 import { FadeIn } from "@/components/animation";
 import { computeStreak } from "@/utils/program/streak";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
-import { supabase } from "@/utils/supabase/client";
-import type { AppDimension } from "@/utils/sanity/types/app-config";
-import type { LivingSituation } from "@/utils/sanity/types/pages";
+import { fetchProfileRow, profileRowQueryKey } from "@/utils/supabase/api/profile";
 import type { DimensionScores } from "@/utils/supabase/types/database";
-
-type ProfileRow = {
-  dimension_scores: DimensionScores | null;
-  living_situation: LivingSituation | null;
-};
-
-/** Exported for the __DEV__ capture gallery, which seeds this row. */
-export const profileRowQueryKey = (userId: string | undefined) =>
-  ["profile-row", userId] as const;
-
-async function fetchProfileRow(userId: string): Promise<ProfileRow | null> {
-  const { data } = await supabase
-    .from("profiles")
-    .select("dimension_scores, living_situation")
-    .eq("id", userId)
-    .maybeSingle();
-  return data ?? null;
-}
+import type { AppDimension } from "@/utils/sanity/types/app-config";
 
 type ScoredDimension = AppDimension & { answer?: number };
 
