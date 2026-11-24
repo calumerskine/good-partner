@@ -20,7 +20,22 @@ export function useOnNavy(): boolean {
  * buttons must read as ink on light, not as the navy ink.
  */
 export function OnNavyReset({ children }: { children: React.ReactNode }) {
-  return <OnNavyContext.Provider value={false}>{children}</OnNavyContext.Provider>;
+  return <OnNavyProvider value={false}>{children}</OnNavyProvider>;
+}
+
+/**
+ * Sets the navy context explicitly. A `Ledge` whose face is navy (an
+ * `IconButton` on the navy ground, the dealt card's front) passes `true` so
+ * what it holds still reads as navy ink with the token rim.
+ */
+export function OnNavyProvider({
+  value,
+  children,
+}: {
+  value: boolean;
+  children: React.ReactNode;
+}) {
+  return <OnNavyContext.Provider value={value}>{children}</OnNavyContext.Provider>;
 }
 
 type NavyCardProps = {

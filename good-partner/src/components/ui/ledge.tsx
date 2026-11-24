@@ -10,7 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Motion } from "@/constants/motion";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
-import { OnNavyReset } from "@/components/ui/navy";
+import { OnNavyProvider } from "@/components/ui/navy";
 import { Depth, Radii } from "@/theme";
 import { cn } from "@/utils/cn";
 import { haptics } from "@/utils/haptics";
@@ -43,6 +43,11 @@ export type LedgeProps = {
   disabled?: boolean;
   /** Fires on press-in, on the same frame the face starts to travel. Default `tap`. */
   haptic?: "tap" | "select" | "press" | "none";
+  /** The face is navy (recoloured through `faceClassName`): what it holds keeps
+   *  the on-navy context, so text reads as navy ink and tokens wear the rim.
+   *  Default `false`: a Ledge face is its own light surface and ends the
+   *  context it stands in. */
+  onNavy?: boolean;
   /** The face keeps its content height instead of growing to fill the piece.
    *  Set it on a piece that is `self-start` / `items-start`, or that sits in a
    *  wrapping row: there the default `flexGrow` on the face makes Yoga blow the
@@ -83,7 +88,7 @@ const MIN_TARGET = 44;
  *
  * The face is a surface of its own, so it resets the on-navy context: text
  * inside a neutral or soft piece on a `NavyScreen` reads as ink on a light
- * face, not as the navy ink.
+ * face, not as the navy ink. A face recoloured navy passes `onNavy` to keep it.
  *
  * Without `onPress` it is a static piece: the same face and outline lying
  * flat, with no slab — a slab means it presses (spec §1.4).
@@ -123,6 +128,7 @@ function StaticLedge({
   dimmed = false,
   disabled = false,
   fit = false,
+  onNavy = false,
   className,
   faceClassName,
   accessibilityLabel,
@@ -142,7 +148,7 @@ function StaticLedge({
         style={{ borderRadius: r, borderWidth: EDGE, flexGrow: fit ? 0 : 1 }}
       >
         <LitEdge radius={r} />
-        <OnNavyReset>{children}</OnNavyReset>
+        <OnNavyProvider value={onNavy}>{children}</OnNavyProvider>
       </View>
     </View>
   );
@@ -161,6 +167,7 @@ function PressableLedge({
   disabled = false,
   haptic = "tap",
   fit = false,
+  onNavy = false,
   className,
   faceClassName,
   slabClassName,
@@ -275,7 +282,7 @@ function PressableLedge({
         style={[{ borderRadius: r, borderWidth: EDGE, flexGrow: fit ? 0 : 1 }, faceStyle]}
       >
         <LitEdge radius={r} />
-        <OnNavyReset>{children}</OnNavyReset>
+        <OnNavyProvider value={onNavy}>{children}</OnNavyProvider>
       </Animated.View>
     </Pressable>
   );

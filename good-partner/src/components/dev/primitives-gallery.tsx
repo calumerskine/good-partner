@@ -141,6 +141,14 @@ function WhiteOnNavy() {
       <Ledge radius="card" faceClassName="p-[14px]">
         <ThemedText type="label">A neutral Ledge on navy</ThemedText>
       </Ledge>
+      <Ledge
+        radius="card"
+        onNavy
+        faceClassName="flex-row items-center gap-3 border-navy-track bg-navy-2 p-[14px] dark:border-navy-track-dark dark:bg-navy-2-dark"
+      >
+        <DimensionToken dimensionId="resilience" size={36} />
+        <ThemedText type="label">A navy-faced Ledge: rim and navy ink</ThemedText>
+      </Ledge>
     </NavyScreen>
   );
 }

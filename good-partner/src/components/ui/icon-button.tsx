@@ -37,6 +37,7 @@ export function IconButton({
       depth="sm"
       radius="pill"
       onPress={onPress}
+      onNavy={onNavy}
       accessibilityLabel={accessibilityLabel}
       // `self-start`: the piece is a Pressable, which a column parent would
       // otherwise stretch to full width.
