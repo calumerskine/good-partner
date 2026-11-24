@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
@@ -11,6 +11,7 @@ import { FAMILY, type FamilyName } from "@/utils/theme/family";
 import { ThemedText } from "../themed-text";
 import { Ledge } from "./ledge";
 import { useOnNavy } from "./navy";
+import { Spinner } from "./spinner";
 
 type Variant = "filled" | "outline" | "text";
 type Intent = "primary" | "success" | "destructive" | "neutral";
@@ -230,7 +231,7 @@ function ButtonContent({
           accessibilityLiveRegion="polite"
           accessibilityLabel={chrome.loading}
         >
-          <ActivityIndicator color={spinnerColor} />
+          <Spinner color={spinnerColor} />
         </Animated.View>
       ) : null}
     </View>

@@ -10,7 +10,7 @@ import { Easing } from "react-native-reanimated";
 export const Motion = {
   duration: {
     instant: 0, press: 90, fast: 150, base: 250, slow: 400, xslow: 600,
-    flipOut: 120, flipIn: 160, sheetOut: 220, fall: 2400, skeleton: 1400, ambientLife: 8000, glow: [14000, 17000, 20000],
+    spin: 800, flipOut: 120, flipIn: 160, sheetOut: 220, fall: 2400, skeleton: 1400, ambientLife: 8000, glow: [14000, 17000, 20000],
   },
   delay: { advance: 350, spinner: 150, holdPressMin: 60, hapticGap: 80 },
   easing: {
@@ -18,6 +18,7 @@ export const Motion = {
     in: Easing.bezier(0.32, 0, 0.67, 0),
     inOut: Easing.bezier(0.37, 0, 0.63, 1),
     fall: Easing.bezier(0.2, 0.6, 0.4, 1),
+    linear: Easing.linear,
   },
   spring: {
     settle: { damping: 20, stiffness: 180, mass: 1 },
