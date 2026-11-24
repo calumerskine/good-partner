@@ -21,6 +21,7 @@ import { cn } from "@/utils/cn";
 import { FAMILY } from "@/utils/theme/family";
 import { resolveDimension } from "@/utils/theme/dimension-style";
 import { DimensionToken } from "./dimension-token";
+import { CarrySlot } from "@/components/stage/carry";
 import { Icon } from "./icon";
 import { useOnNavy } from "./navy";
 
@@ -159,7 +160,13 @@ function ScoreRowView({
           style={washStyle}
         />
       ) : null}
-      <DimensionToken dimensionId={row.id} size={28} />
+      {/* A piece that can travel (`table-flow`: the two lowest go to the program card). */}
+      <CarrySlot
+        name={`tok:${row.id}`}
+        render={() => <DimensionToken dimensionId={row.id} size={28} />}
+      >
+        <DimensionToken dimensionId={row.id} size={28} />
+      </CarrySlot>
       <View className="w-[112px] flex-row items-center gap-[4px]">
         <ThemedText
           type="label"

@@ -1,6 +1,7 @@
 import { createContext, use, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSharedValue, type SharedValue } from "react-native-reanimated";
 import { ProgressCtx } from "./quiz-progress-context";
+import { useStepInert } from "./step-motion";
 
 /**
  * What a step asks of the HUD: the top row (the back icon, the quiz bar), the
@@ -35,7 +36,10 @@ export type PublishedHud = StepHud & { owner: string };
  */
 export type StepHudHost = {
   hud: PublishedHud | null;
-  publish: (hud: PublishedHud | null) => void;
+  publish: (hud: PublishedHud) => void;
+  /** Takes the HUD down only if `owner` still holds it: an outgoing step
+   *  leaving after the incoming one has published must not clear it. */
+  unpublish: (owner: string) => void;
   /** Runs the wizard's back. A no-op until the wizard registers one. */
   back: () => void;
   setBack: (back: (() => void) | null) => void;
@@ -52,6 +56,7 @@ export function useStepHudHost(): StepHudHost {
   return {
     hud,
     publish: setHud,
+    unpublish: (owner) => setHud((h) => (h?.owner === owner ? null : h)),
     back: () => backRef.current?.(),
     setBack: (back) => {
       backRef.current = back;
@@ -81,7 +86,11 @@ export function StepHudProvider({ host, children }: { host: StepHudHost; childre
  */
 export function useStepHud(hud: StepHud): void {
   const host = use(HostCtx);
-  const publish = host?.publish;
+  // An outgoing step on the table (mid-throw, mid-pan) is drawn but is not the
+  // wizard's any more: it publishes nothing.
+  const inert = useStepInert();
+  const publish = inert ? undefined : host?.publish;
+  const unpublish = host?.unpublish;
   // One per step instance: the wizard keys each step, so a new step is a new
   // owner, and the scene can tell a new step from a step updating its HUD.
   const owner = useId();
@@ -124,9 +133,9 @@ export function useStepHud(hud: StepHud): void {
   }, [publish, owner, showBack, showBar, night, hasFooter, label, state, haptic, linkLabel]);
 
   useLayoutEffect(() => {
-    if (!publish) return;
-    return () => publish(null);
-  }, [publish]);
+    if (!unpublish) return;
+    return () => unpublish(owner);
+  }, [unpublish, owner]);
 }
 
 /** The wizard registers its back handler with the host the scene owns. */

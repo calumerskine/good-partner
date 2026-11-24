@@ -5,6 +5,7 @@ import { ProgramMeta } from "@/components/onboarding/program-meta";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
 import { StateView } from "@/components/state-view";
+import { CarrySlot } from "@/components/stage/carry";
 import { ThemedText } from "@/components/themed-text";
 import { BestMatchTag } from "@/components/ui/best-match-tag";
 import { Button } from "@/components/ui/button";
@@ -135,9 +136,18 @@ function ProgramHero({
       <NavyCard>
         {/* The tab sits on the card's top edge; this keeps the tokens clear of it. */}
         <View className="gap-[12px] pt-[8px]">
+          {/* Where the two lowest scores land when they travel from the
+              scores (`table-flow`), and leave from on the way back. */}
           <View className="flex-row gap-[6px]">
-            <DimensionToken dimensionId={program.primaryDimension} size={30} />
-            <DimensionToken dimensionId={program.supportingDimension} size={30} />
+            {[program.primaryDimension, program.supportingDimension].map((id, i) => (
+              <CarrySlot
+                key={`${id}-${i}`}
+                name={`tok:${id}`}
+                render={() => <DimensionToken dimensionId={id} size={30} />}
+              >
+                <DimensionToken dimensionId={id} size={30} />
+              </CarrySlot>
+            ))}
           </View>
           <View className="gap-[4px]">
             <ThemedText type="heading">{program.name}</ThemedText>

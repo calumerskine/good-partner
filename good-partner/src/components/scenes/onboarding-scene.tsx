@@ -35,15 +35,21 @@ export function useOnboardingHud(controller: StageController): {
   const night = step?.night ?? false;
   const showBack = step?.showBack ?? false;
 
-  // The ground follows the step: navy on welcome, paper everywhere else. A
-  // cut, like every move in this build (`night-exit` is a later task). The
-  // ref keeps a fresh `controller` object per render from re-setting it.
+  // The ground follows the step: navy on welcome, paper everywhere else.
+  // Leaving welcome turns the lights up over `duration.slow` (`night-exit`),
+  // and going back to it turns them down (`night-return`); the first step
+  // lands on its ground at once. Reduce Motion: Snap (`setNight`). The ref
+  // keeps a fresh `controller` object per render from re-setting it.
   const groundRef = useRef<boolean | null>(null);
+  // Nothing to decide until a step has published: the HUD's empty first frame
+  // would otherwise count as a paper step and fade welcome in from paper.
+  const decided = step !== null;
   useLayoutEffect(() => {
-    if (groundRef.current === night) return;
+    if (!decided || groundRef.current === night) return;
+    const first = groundRef.current === null;
     groundRef.current = night;
-    controller.setNight(night);
-  }, [night, controller]);
+    controller.setNight(night, first ? 0 : Motion.duration.slow);
+  }, [decided, night, controller]);
 
   // The HUD outlives the step under it, so each new step's HUD ignores
   // presses for `Motion.delay.stepGuard`: the second tap of a double tap would

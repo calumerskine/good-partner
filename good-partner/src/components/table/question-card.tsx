@@ -1,6 +1,45 @@
-import type { ReactNode } from "react";
-import { View } from "react-native";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { StyleSheet, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  type SharedValue,
+} from "react-native-reanimated";
+import { useStepMotion } from "@/components/onboarding/step-motion";
+import { throwPose } from "@/components/onboarding/step-transition";
 import { OnNavyReset } from "@/components/ui/navy";
+import { Motion } from "@/constants/motion";
+import { CardBack } from "./card-back";
+import { dealPose, type DealFrom, type DealPose } from "./deal-pose";
+import { DECK_CARD } from "./deck";
+
+const T = Motion.table;
+const SPRINGS = { thud: Motion.spring.thud, wobble: Motion.spring.wobble };
+const CURVES = { out: Motion.bezier.out, inOut: Motion.bezier.inOut, flight: Motion.bezier.dealFlight };
+const SHAPE = T.draw.shape;
+/** The draw's wind-up and flight: the part a card played back to the deck runs. */
+const TO_DECK = SHAPE.wind + SHAPE.flight;
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/** The card's pose this frame: a deal pose plus its opacity and perspective. */
+type Pose = DealPose & { opacity: number; persp: number };
+
+const REST: Pose = {
+  x: 0, y: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, lift: 0, opacity: 1,
+  persp: T.throw.perspective,
+};
+
+const measure = (ref: RefObject<View | null>) =>
+  new Promise<Box | null>((resolve) => {
+    const node = ref.current;
+    if (!node) {
+      resolve(null);
+      return;
+    }
+    node.measureInWindow((x, y, w, h) => resolve(w > 0 && h > 0 ? { x, y, w, h } : null));
+  });
 
 /**
  * A quiz question as a card on the table (`.qslot .qface` in
@@ -8,13 +47,111 @@ import { OnNavyReset } from "@/components/ui/navy";
  * 20, padding 20, the heading and the answers 20 apart. Flat and outlined with
  * no slab, because the card itself does not press — its answers do.
  *
- * At rest for now: the throw-away and the draw from the deck (spec §9, scene
- * transitions) are Tasks 22–23.
+ * On the onboarding table (`table-flow`) it moves itself on the wizard's clock:
+ * thrown down and away when the next card comes (`discardClip`), drawn from
+ * the deck when it is the next (`dealClip` on `QDEAL`, `table.draw.at` in),
+ * and both played backwards for Back. `deckRef` is its own step's deck: where
+ * it is drawn from and goes back to. Text never rotates on its own — the card
+ * turns as one piece of paper.
  */
-export function QuestionCard({ children }: { children: ReactNode }) {
+export function QuestionCard({
+  children,
+  deckRef,
+}: {
+  children: ReactNode;
+  deckRef?: RefObject<View | null>;
+}) {
+  const motion = useStepMotion();
+  const zero = useSharedValue(0);
+  const t: SharedValue<number> = motion?.t ?? zero;
+  const move = motion && !motion.reduced && motion.role !== "rest" ? motion.move : "rest";
+  const fromDeck = move === "draw" || move === "undraw";
+  const cardRef = useRef<View>(null);
+  // Where the deck's top card sits relative to this card, once measured.
+  const from = useSharedValue<DealFrom | null>(null);
+
+  const measureFromDeck = () => {
+    if (!deckRef) return;
+    void Promise.all([measure(cardRef), measure(deckRef)]).then(([card, deck]) => {
+      if (!card || !deck) return;
+      from.set({
+        dx: deck.x + deck.w / 2 - (card.x + card.w / 2),
+        dy: deck.y + deck.h / 2 - (card.y + card.h / 2),
+        sx: DECK_CARD.w / card.w,
+        sy: DECK_CARD.h / card.h,
+      });
+    });
+  };
+
+  // A card leaving for the deck was laid out long ago: measure as the move
+  // starts. A card drawn from it is measured on its first layout too.
+  useEffect(() => {
+    if (fromDeck) measureFromDeck();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
+  }, [fromDeck]);
+
+  const pose = useDerivedValue<Pose>(() => {
+    const now = t.get();
+    if (move === "throw" || move === "unthrow") {
+      // Back plays the throw in reverse: the card comes up from where it went.
+      const p = throwPose(move === "throw" ? now : T.throw.ms - now, T.throw, Motion.bezier.in);
+      return { ...REST, x: p.x, y: p.y, rx: p.rx, rz: p.rz, sx: p.sx, opacity: p.opacity, persp: T.throw.perspective };
+    }
+    if (fromDeck) {
+      const f = from.get();
+      // Not measured yet: a drawn card waits hidden, a card going back stays put.
+      if (f === null) return { ...REST, opacity: move === "draw" ? 0 : 1 };
+      const at = move === "draw" ? now - T.draw.at : TO_DECK - now;
+      if (at <= 0) return { ...REST, opacity: 0 };
+      const p = dealPose(at, SHAPE, SPRINGS, CURVES, f);
+      return { ...p, opacity: 1, persp: Motion.deal.perspective };
+    }
+    return REST;
+  });
+
+  const cardStyle = useAnimatedStyle(() => {
+    const p = pose.get();
+    return {
+      opacity: p.opacity,
+      transform: [
+        { perspective: p.persp },
+        { translateX: p.x },
+        { translateY: p.y },
+        { rotateX: `${p.rx}deg` },
+        { rotateY: `${p.ry}deg` },
+        { rotateZ: `${p.rz}deg` },
+        { scaleX: p.sx },
+        { scaleY: p.sy },
+      ],
+    };
+  });
+  // Face down for the first part of a draw (and the last of a card going
+  // back): the deck's back shows, turned so it reads the right way round.
+  const faceStyle = useAnimatedStyle(() => ({ opacity: pose.get().ry > 90 ? 0 : 1 }));
+  const backStyle = useAnimatedStyle(() => ({
+    opacity: pose.get().ry > 90 ? 1 : 0,
+    transform: [{ perspective: Motion.deal.perspective }, { rotateY: "180deg" }],
+  }));
+
   return (
-    <View className="gap-[20px] rounded-[20px] border-[2px] border-card-ledge bg-card p-[20px] dark:border-card-ledge-dark dark:bg-card-dark">
-      <OnNavyReset>{children}</OnNavyReset>
-    </View>
+    <Animated.View
+      ref={cardRef}
+      onLayout={() => {
+        if (move === "draw" && from.get() === null) measureFromDeck();
+      }}
+      style={cardStyle}
+    >
+      <Animated.View
+        style={faceStyle}
+        className="gap-[20px] rounded-[20px] border-[2px] border-card-ledge bg-card p-[20px] dark:border-card-ledge-dark dark:bg-card-dark"
+      >
+        <OnNavyReset>{children}</OnNavyReset>
+      </Animated.View>
+      {fromDeck ? (
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, backStyle]}>
+          <CardBack />
+        </Animated.View>
+      ) : null}
+    </Animated.View>
   );
 }

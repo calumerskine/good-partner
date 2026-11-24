@@ -6,6 +6,7 @@ import { StateView } from "@/components/state-view";
 import { Deck } from "@/components/table/deck";
 import { useDeal } from "@/components/table/use-deal";
 import { Board } from "@/components/ui/board";
+import { CarrySlot } from "@/components/stage/carry";
 import { DealtCard } from "@/components/ui/dealt-card";
 import { HistoryList } from "@/components/ui/history-list";
 import { KeptCard } from "@/components/ui/kept-card";
@@ -316,18 +317,22 @@ function TodayActive({
         streak={today.streak}
         streakUnit={copy.streakUnit}
       >
-        <WeekTrack
-          day={today.day}
-          keptToday={false}
-          totalDays={today.totalDays}
-          caption={weekCaption}
-          tileLabel={tileLabelFor(copy)}
-          onPressKept={today.openKept}
-          // Only a new day-number rings today's tile (inside `day-arrival`).
-          pulseToday={today.arrival === "deal" || today.arrival === "first-run"}
-          hop={{ t: deal.t, at: deal.contact }}
-        />
+        {/* The bridge's track and card land here on the hand-off (`table-flow`). */}
+        <CarrySlot scope="today" name="track" render={() => null}>
+          <WeekTrack
+            day={today.day}
+            keptToday={false}
+            totalDays={today.totalDays}
+            caption={weekCaption}
+            tileLabel={tileLabelFor(copy)}
+            onPressKept={today.openKept}
+            // Only a new day-number rings today's tile (inside `day-arrival`).
+            pulseToday={today.arrival === "deal" || today.arrival === "first-run"}
+            hop={{ t: deal.t, at: deal.contact }}
+          />
+        </CarrySlot>
       </TodayMasthead>
+      <CarrySlot scope="today" name="card" render={() => null}>
       <DealtCard
         dimensionId={today.dimension.id}
         dimensionName={today.dimension.name}
@@ -342,6 +347,7 @@ function TodayActive({
         hintBack={copy.cardBackHint}
         deal={deal}
       />
+      </CarrySlot>
       <HistoryList label={fill(copy.historyLabel, { count: today.history.length })} rows={today.history} />
     </ScreenShell>
   );

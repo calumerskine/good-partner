@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { ArrivalScope } from "@/components/animation";
+import { useStepInert } from "@/components/onboarding/step-motion";
 import { useHudInsets } from "@/components/stage/stage";
 import { NavyScreen } from "@/components/ui/navy";
 import { ScreenGutter, Spacing } from "@/theme";
@@ -11,6 +12,8 @@ type ScreenShellProps = {
   deck?: ReactNode;
   /** The night ground under the content: welcome only (spec §1.3). */
   night?: boolean;
+  /** Drawn under the content, over the whole region: welcome's field. */
+  backdrop?: ReactNode;
 };
 
 /**
@@ -26,10 +29,15 @@ type ScreenShellProps = {
  * It is the arrival's scope: a touch-down anywhere in it lands every pending
  * `content-rise` and data beat inside (`ArrivalScope`).
  */
-export function ScreenShell({ children, deck, night = false }: ScreenShellProps) {
+export function ScreenShell({ children, deck, night = false, backdrop }: ScreenShellProps) {
   const hud = useHudInsets();
+  // The deck stays where it is while the step on it changes: an outgoing
+  // step's deck is not drawn (the incoming step's sits in the same place), but
+  // stays laid out, so a card going back to it can find it.
+  const inert = useStepInert();
   const content = (
     <ArrivalScope>
+      {backdrop}
       <View className="flex-1" style={{ paddingTop: hud.top, paddingBottom: hud.bottom }}>
         <ScrollView
           className="flex-1"
@@ -47,7 +55,13 @@ export function ScreenShell({ children, deck, night = false }: ScreenShellProps)
           {children}
         </ScrollView>
       </View>
-      {deck}
+      {deck != null && inert ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0 }]}>
+          {deck}
+        </View>
+      ) : (
+        deck
+      )}
     </ArrivalScope>
   );
   return night ? <NavyScreen>{content}</NavyScreen> : content;

@@ -4,10 +4,12 @@ import type { Session } from '@supabase/supabase-js'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { UiCapture } from '@/components/dev/ui-capture'
+import { HandOff } from '@/components/scenes/hand-off'
 import { useHomeScene } from '@/components/scenes/home-scene'
 import { useOnboardingScene } from '@/components/scenes/onboarding-scene'
 import { Stage, useStageController } from '@/components/stage/stage'
 import { ThemedText } from '@/components/themed-text'
+import { Motion } from '@/constants/motion'
 import { useAccess } from '@/hooks/use-access'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useAuth } from '@/hooks/use-auth'
@@ -32,6 +34,9 @@ function DevCaptureButton({ onPress }: { onPress: () => void }) {
 }
 
 type Scene = 'onboarding' | 'home'
+
+/** Bridge → Today: the hand-off pan (`table-flow`, `camera.handoff`). */
+const HANDOFF = { kind: 'pan', ...Motion.camera.handoff } as const
 
 type AppStageProps = {
   scene: Scene
@@ -71,7 +76,9 @@ function AppStage({
     restart: quizRun,
     onComplete: () => {
       onOnboardingComplete()
-      controller.go('today')
+      // Usually already on its way: the profile refresh flipped the scene and
+      // the hand-off pan started below. A second `go` would cut it short.
+      if (controller.destination.get() !== 'today') controller.go('today', HANDOFF)
     },
   })
   const home = useHomeScene({
@@ -91,11 +98,14 @@ function AppStage({
   // The scene can flip with no handler: the wizard refreshes the profile (which
   // sets `onboarding_completed_at`) a render before it calls `onComplete`, and a
   // sign-in to an account that finished onboarding elsewhere does the same. The
-  // wizard region is still mounted and on camera on that commit, so cutting
-  // here — before paint — shows neither a blank nor a wrong-region frame.
+  // wizard region is still mounted and on camera on that commit, so the move
+  // starts here — before paint — and shows neither a blank nor a wrong-region
+  // frame. Onboarding → home is the hand-off pan (the wizard stays mounted as
+  // the region being left, and the bridge's card and track are carried — see
+  // `HandOff`); back to the wizard ("Finish the quiz") is a cut.
   const onWizard = controller.region === 'wizard'
   useLayoutEffect(() => {
-    if (scene === 'home' && onWizard) controller.go('today')
+    if (scene === 'home' && onWizard) controller.go('today', HANDOFF)
     else if (scene === 'onboarding' && !onWizard) controller.go('wizard')
   }, [scene, onWizard, controller])
 
@@ -107,6 +117,7 @@ function AppStage({
     <Stage controller={controller} {...hud}>
       {onboarding.regions}
       {scene === 'home' || !onWizard ? home.regions : null}
+      <HandOff />
     </Stage>
   )
 }

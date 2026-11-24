@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, View } from 'react-native'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Alert, useWindowDimensions, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import { withSpring } from 'react-native-reanimated'
 import { StateView } from '@/components/state-view'
@@ -12,6 +12,19 @@ import { useColorScheme } from '@/hooks/use-color-scheme'
 import { useReduceMotion } from '@/hooks/use-reduce-motion'
 import { Colors } from '@/theme'
 import { StepScreen } from './step-registry'
+import { StepLayer, type StepMotion } from './step-motion'
+import {
+  layerMoves,
+  panOffset,
+  transitionFor,
+  transitionMs,
+  type Direction,
+  type StepShape,
+  type Transition,
+} from './step-transition'
+import { useCarryBetween } from '@/components/stage/carry'
+import { useClip } from '@/components/stage/use-clip'
+import { bezierAt, dealContact } from '@/components/table/deal-pose'
 import { useProgressWidth } from './quiz-progress-context'
 import { useRegisterBack } from './step-hud'
 import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps'
@@ -38,6 +51,24 @@ function Waiting() {
     </View>
   )
 }
+
+const TABLE = Motion.table
+/** Each move's clip length, from the shapes in `Motion.table` (`table-flow`). */
+const MOVE_MS = {
+  throwMs: TABLE.throw.ms,
+  drawAt: TABLE.draw.at,
+  drawTotal: dealContact(TABLE.draw.shape) + TABLE.draw.shape.settle,
+  undrawMs: TABLE.draw.shape.wind + TABLE.draw.shape.flight,
+  panMs: Motion.camera.pan.ms,
+  nightMs: Motion.duration.slow,
+}
+
+/** The scope a step's carried pieces are found under (`CarrySlot`). */
+const scopeOf = (id: string) => `step:${id}`
+
+/** The step on screen, and the one leaving it while a move plays. */
+type Shown = { id: string; arrival: StepMotion['arrival'] }
+type Leaving = { id: string; transition: Transition; dir: Direction }
 
 type WizardProps = {
   dimensions: AppDimension[]
@@ -76,6 +107,24 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   const [trail, setTrail] = useState<string[]>([])
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const [hydrated, setHydrated] = useState(false)
+
+  // The onboarding table (`table-flow`): the step on screen, the one leaving
+  // it while a move plays, and whether the next change of step is a jump (a
+  // cut). `run` counts moves, so each starts its clip once.
+  const [shown, setShown] = useState<Shown | null>(null)
+  const [leaving, setLeaving] = useState<Leaving | null>(null)
+  const [jumping, setJumping] = useState(false)
+  const [run, setRun] = useState(0)
+  const { width, height } = useWindowDimensions()
+  const carryBetween = useCarryBetween()
+  const clip = useClip({
+    duration: leaving ? transitionMs(leaving.transition, MOVE_MS) : 0,
+    onEnd: () => setLeaving(null),
+  })
+  /** A press lands on the step it sees: any move still playing ends first. */
+  const finishMove = () => {
+    if (leaving) clip.skip()
+  }
 
   const top = trailTop(trail, trailSteps)
   const currentStep = top >= 0 ? top : minStep
@@ -119,6 +168,8 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   const handleSkipToSignIn = () => {
     const idx = steps.findIndex((s) => s._type === 'accountCreationStep')
     if (idx < 0) return
+    finishMove()
+    setJumping(true)
     goTo(idx)
     setAnswers((prev) => ({ ...prev, _signInMode: true }))
   }
@@ -148,18 +199,20 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
         // optimistic) and before `refreshProfile`, which flips the app to home
         // and cuts the camera to Today.
         if (onBridge && program) setLastDealt(userId, program.programId, 1)
-        await refreshProfile(userId)
         // `useReminder()` in AppShell reads user-progress from the first render,
         // and Today's controller (in the home scene, mounted with the app)
         // reads the latest program, so both caches already hold the
         // pre-enrolment `null` under the client's 5-minute staleTime. Without
-        // this, Today shows "no program" until the app is restarted. Awaited
-        // so the refetch lands before the camera reaches Today, rather than
-        // flashing the empty state for a frame.
+        // this, Today shows "no program" until the app is restarted. Awaited,
+        // and before `refreshProfile` (which flips the app to home and starts
+        // the hand-off pan): Today is already its first-run self when the
+        // camera starts toward it, so the card and the track have a slot to
+        // be carried to.
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: userProgressQueryKey }),
           queryClient.invalidateQueries({ queryKey: latestProgramQueryKey }),
         ])
+        await refreshProfile(userId)
       }
       // After the writes, so this only counts onboardings that actually landed
       // in Postgres — a throw above leaves the user mid-flow, which is a drop,
@@ -186,6 +239,8 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   const handleGoToStart = () => {
     const idx = steps.findIndex((s) => s._type === 'quizStep')
     if (idx < 0) return
+    finishMove()
+    setJumping(true)
     goTo(idx)
   }
 
@@ -226,6 +281,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
 
   function handleBack() {
     if (!previous) return
+    finishMove()
     setTrail(previous)
     const at = trailTop(previous, trailSteps)
     if (at >= 0) saveState(trailSteps[at].id, answers)
@@ -252,6 +308,80 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     setTrail(steps.length > 0 ? hydrateTrail(Math.min(start, steps.length - 1), trailSteps, trailRules) : [])
     setHydrated(true)
   }
+
+  // A new step on screen: which move takes the table there. Adjusted during
+  // render, like hydration, so the first frame of the new step is already the
+  // first frame of its move. By id, not index: signing in re-flattens the
+  // steps (the preamble drops out) and shifts every index after it.
+  const here = hydrated && currentStep < steps.length ? steps[currentStep] : undefined
+  const hereId = here ? getStepId(here) : null
+  if (here && hereId !== null && shown?.id !== hereId) {
+    const was = shown ? steps.findIndex((s) => getStepId(s) === shown.id) : -1
+    const dir: Direction =
+      shown === null || jumping || was < 0 ? 'jump' : currentStep > was ? 'forward' : 'back'
+    const transition = was < 0 ? 'cut' : transitionFor(shapeOf(steps[was]), shapeOf(here), dir)
+    setShown({ id: hereId, arrival: dir === 'forward' ? 'advance' : dir === 'back' ? 'back' : 'jump' })
+    setLeaving(shown && transition !== 'cut' ? { id: shown.id, transition, dir } : null)
+    setJumping(false)
+    if (shown && transition !== 'cut') setRun((n) => n + 1)
+  }
+
+  // Each move: the clock back to 0 before the first frame is painted (so an
+  // incoming card is not seen at rest for a frame), then the clip plays — in a
+  // passive effect, after the clip's own clock has registered for this move.
+  useLayoutEffect(() => {
+    if (run > 0) clip.t.set(0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
+  }, [run])
+  useEffect(() => {
+    if (run === 0) return
+    clip.play()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
+  }, [run])
+
+  // results.scores ↔ results.program: the two lowest-score tokens travel with
+  // the pan, gaining a white rim as they reach the navy card (and back again).
+  const lowest = useMemo(() => {
+    const scores = answers.dimensionScores as Record<string, number> | undefined
+    return scores ? weakestTwo(scores, dimensions).map((d) => `tok:${d.id}`) : []
+  }, [answers, dimensions])
+  useEffect(() => {
+    if (run === 0 || !leaving || leaving.transition !== 'pan' || !shown) return
+    const from = steps.find((s) => getStepId(s) === leaving.id)
+    const to = steps.find((s) => getStepId(s) === shown.id)
+    const parts = [from?.part, to?.part]
+    if (!(parts.includes('scores') && parts.includes('program'))) return
+    const dir = leaving.dir === 'back' ? -1 : 1
+    const C = TABLE.carry.tokens
+    // A frame for the incoming step to lay out its slots.
+    const frame = requestAnimationFrame(() => {
+      void carryBetween({
+        from: scopeOf(leaving.id),
+        to: scopeOf(shown.id),
+        names: lowest,
+        ms: C.ms,
+        lift: C.lift,
+        rim: dir === 1 ? C.rim : 0,
+        // The incoming step is mid-pan when measured: back out its offset
+        // and the pull-out, to where its token rests.
+        toAdjust: (r) => {
+          const q = Math.min(1, clip.t.get() / Motion.camera.pan.ms)
+          const k = 1 - Motion.camera.pan.pull * 4 * q * (1 - q)
+          const x = panOffset('in', dir, bezierAt(Motion.bezier.inOut, q), width) * k
+          const cx = width / 2
+          const cy = height / 2
+          return {
+            x: (r.x - cx - x) / k + cx,
+            y: (r.y - cy) / k + cy,
+            w: r.w / k,
+            h: r.h / k,
+          }
+        },
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
+  }, [run])
 
   if (flowLoading || stateLoading || !hydrated) {
     return (
@@ -290,6 +420,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   }
 
   function handleNext() {
+    finishMove()
     const next = currentStep + 1
     const current = steps[currentStep]
     const isLastQuiz =
@@ -322,23 +453,77 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     })
   }
 
+  const id = getStepId(step)
+  const out = leaving ? steps.find((s) => getStepId(s) === leaving.id) : undefined
+  const moves = leaving ? layerMoves(leaving.transition, leaving.dir) : null
+  const dir = leaving?.dir === 'back' ? -1 : 1
+  const reduced = clip.reduced
+
+  // The step leaving stays on the table, under the same key so it is the same
+  // instance, until its move ends: inert (no HUD, no touches, no handlers) and
+  // drawn above the one arriving — a thrown card goes over the next.
   return (
-    <StepScreen
-      key={getStepId(step)}
-      step={step}
-      part={step.part}
-      dimensions={dimensions}
-      allQuestions={allQuestions}
-      answers={answers}
-      onAnswer={handleAnswer}
-      onNext={handleNext}
-      onBack={previous ? handleBack : undefined}
-      onComplete={handleComplete}
-      onSkipToSignIn={handleSkipToSignIn}
-      onGoToStart={handleGoToStart}
-      isFirst={!previous}
-      isLast={currentStep === steps.length - 1}
-      questionsLeft={questionsLeft}
-    />
+    <View className="flex-1" onTouchStart={finishMove}>
+      <StepLayer
+        key={id}
+        scope={scopeOf(id)}
+        motion={{
+          role: moves ? 'in' : 'rest',
+          move: moves?.in ?? 'rest',
+          dir,
+          t: clip.t,
+          reduced,
+          arrival: shown?.arrival ?? 'jump',
+        }}
+      >
+        <StepScreen
+          step={step}
+          part={step.part}
+          dimensions={dimensions}
+          allQuestions={allQuestions}
+          answers={answers}
+          onAnswer={handleAnswer}
+          onNext={handleNext}
+          onBack={previous ? handleBack : undefined}
+          onComplete={handleComplete}
+          onSkipToSignIn={handleSkipToSignIn}
+          onGoToStart={handleGoToStart}
+          isFirst={!previous}
+          isLast={currentStep === steps.length - 1}
+          questionsLeft={questionsLeft}
+        />
+      </StepLayer>
+      {leaving && out && moves ? (
+        <StepLayer
+          key={leaving.id}
+          scope={scopeOf(leaving.id)}
+          motion={{ role: 'out', move: moves.out, dir, t: clip.t, reduced, arrival: 'jump' }}
+        >
+          <StepScreen
+            step={out}
+            part={out.part}
+            dimensions={dimensions}
+            allQuestions={allQuestions}
+            answers={answers}
+            onAnswer={noop}
+            onNext={noop}
+            onComplete={noopAsync}
+            onSkipToSignIn={noop}
+            onGoToStart={noop}
+            isFirst
+            isLast={false}
+            questionsLeft={questionsLeft + (dir === 1 ? 1 : -1)}
+          />
+        </StepLayer>
+      ) : null}
+    </View>
   )
+}
+
+const noop = () => {}
+const noopAsync = async () => {}
+
+/** What the transition table needs of a step. */
+function shapeOf(step: { _type: string; part?: string }): StepShape {
+  return { type: step._type, part: step.part }
 }

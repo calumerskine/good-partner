@@ -162,6 +162,8 @@ export function QuizStepScreen({
   const value = question ? answers[question.key] : undefined;
 
   const [error, setError] = useState<string | null>(null);
+  // The deck's centre: the question card is drawn from it and goes back to it.
+  const deckRef = useRef<View>(null);
 
   // The auto-advance timer, and the guard that stops a timer and a Continue
   // (or two timers) both moving the wizard on.
@@ -243,7 +245,7 @@ export function QuizStepScreen({
 
   if (!quiz) return null;
 
-  const deck = <Deck count={questionsLeft} />;
+  const deck = <Deck count={questionsLeft} anchorRef={deckRef} />;
 
   if (isPreamble) {
     const preamble = quiz.preamble;
@@ -303,7 +305,7 @@ export function QuizStepScreen({
 
   return (
     <ScreenShell deck={deck}>
-      <QuestionCard>
+      <QuestionCard deckRef={deckRef}>
         <View className="gap-[4px]">
           <ThemedText type="heading" accessibilityRole="header">
             {question.title}

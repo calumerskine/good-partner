@@ -3,13 +3,17 @@ import { AccessibilityInfo, View } from "react-native";
 import { Rise } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
+import { useStepMotion, useStepSettled } from "@/components/onboarding/step-motion";
+import { CarrySlot } from "@/components/stage/carry";
 import { Deck } from "@/components/table/deck";
+import { useDeal } from "@/components/table/use-deal";
 import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
 import { DealtCard } from "@/components/ui/dealt-card";
 import { DimensionLabel } from "@/components/ui/dimension-token";
 import { InlineNotice } from "@/components/ui/inline-notice";
 import { WeekTrack } from "@/components/ui/week-track";
+import { Motion } from "@/constants/motion";
 import { Copy } from "@/constants/copy";
 import { useAction } from "@/hooks/use-action";
 import { useChrome } from "@/hooks/use-app-config";
@@ -52,6 +56,17 @@ export function BridgeStepScreen({
   const [committing, setCommitting] = useState(false);
   const [failed, setFailed] = useState(false);
   const [flipped, setFlipped] = useState(false);
+
+  // Day 1, drawn from the deck (`table-flow`: "day 1 is drawn from the top")
+  // when the user arrived by moving forward, once the table has stopped on the
+  // bridge; on a resume or a jump it fades in. Off the wizard (the gallery) it
+  // is simply there.
+  const motion = useStepMotion();
+  const settled = useStepSettled();
+  const deal = useDeal(
+    motion === null ? "none" : motion.arrival === "advance" ? "deal" : "fade",
+    settled,
+  );
 
   // The heading may already end in punctuation; never print "..".
   const failure = `${chrome.genericError.heading.replace(/[.!?…]+$/, "")}. ${chrome.genericError.body}`;
@@ -105,16 +120,43 @@ export function BridgeStepScreen({
   const cardDimension = action?.primaryDimensionTag ?? weakest?.id ?? null;
   const cardDimensionName =
     dimensions.find((d) => d.id === cardDimension)?.name ?? "";
+  // The card on its own, as it flies to Today.
+  const card = action ? (
+    <DealtCard
+      dimensionId={cardDimension}
+      dimensionName={cardDimensionName}
+      title={action.title}
+      body={action.description}
+      why={action.rationale}
+      minutes={action.estimatedMinutes}
+      minutesUnit={b.minutesUnit ?? Copy.bridge.minutesUnit}
+      flipped={flipped}
+      onFlip={() => {}}
+      hintFront={b.cardFlipHint ?? Copy.bridge.cardFlipHint}
+      hintBack={b.cardBackHint ?? Copy.bridge.cardBackHint}
+    />
+  ) : null;
   const left = Math.max(0, days - 1);
+  // The deck counts the card still in it until the deal takes it.
+  const count = left + (motion?.arrival === "advance" && !deal.ticked ? 1 : 0);
+  const trackLabel = (day: number, state: string) =>
+    fill(
+      state === "today"
+        ? (b.todayTileLabel ?? Copy.bridge.todayTileLabel)
+        : (b.tileLabel ?? Copy.bridge.tileLabel),
+      { day },
+    );
 
   return (
     <ScreenShell
       deck={
         days > 0 ? (
           <Deck
-            count={left}
+            count={count}
             label={b.deckLabel ?? Copy.bridge.deckLabel}
-            accessibilityLabel={fill(b.deckA11yLabel ?? Copy.bridge.deckA11yLabel, { count: left })}
+            accessibilityLabel={fill(b.deckA11yLabel ?? Copy.bridge.deckA11yLabel, { count })}
+            anchorRef={deal.deckRef}
+            give={{ t: deal.t, at: deal.lead + Motion.deal.wind }}
           />
         ) : undefined
       }
@@ -137,20 +179,29 @@ export function BridgeStepScreen({
         <Rise index={1}>
           {/* Day 1 lit, nothing kept: the first thing Today does is put a mark
               on a track the user has already held. */}
-          <WeekTrack
-            day={1}
-            keptToday={false}
-            totalDays={days}
-            caption={fill(b.weekCaption ?? Copy.bridge.weekCaption, vars)}
-            tileLabel={(day, state) =>
-              fill(
-                state === "today"
-                  ? (b.todayTileLabel ?? Copy.bridge.todayTileLabel)
-                  : (b.tileLabel ?? Copy.bridge.tileLabel),
-                { day },
-              )
-            }
-          />
+          {/* Carried to Today with the card on the hand-off (`table-flow`). */}
+          <CarrySlot
+            scope="bridge"
+            name="track"
+            render={() => (
+              <WeekTrack
+                day={1}
+                keptToday={false}
+                totalDays={days}
+                caption={fill(b.weekCaption ?? Copy.bridge.weekCaption, vars)}
+                tileLabel={trackLabel}
+              />
+            )}
+          >
+            <WeekTrack
+              day={1}
+              keptToday={false}
+              totalDays={days}
+              caption={fill(b.weekCaption ?? Copy.bridge.weekCaption, vars)}
+              tileLabel={trackLabel}
+              hop={{ t: deal.t, at: deal.contact }}
+            />
+          </CarrySlot>
         </Rise>
       ) : null}
 
@@ -172,7 +223,9 @@ export function BridgeStepScreen({
           commit button would flicker a loading state at the worst moment. */}
       {action ? (
         <Rise index={3}>
+          <CarrySlot scope="bridge" name="card" render={() => card}>
           <DealtCard
+            deal={deal}
             dimensionId={cardDimension}
             dimensionName={cardDimensionName}
             title={action.title}
@@ -185,6 +238,7 @@ export function BridgeStepScreen({
             hintFront={b.cardFlipHint ?? Copy.bridge.cardFlipHint}
             hintBack={b.cardBackHint ?? Copy.bridge.cardBackHint}
           />
+          </CarrySlot>
         </Rise>
       ) : null}
 

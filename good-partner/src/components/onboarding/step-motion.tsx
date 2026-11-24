@@ -1,0 +1,148 @@
+import { createContext, use, useEffect, type ReactNode } from "react";
+import { StyleSheet, useWindowDimensions } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
+import { CarryScope } from "@/components/stage/carry";
+import { bezierAt } from "@/components/table/deal-pose";
+import { Motion } from "@/constants/motion";
+import { panOffset, type LayerMove } from "./step-transition";
+
+/**
+ * What a step on the onboarding table is doing right now (`table-flow`): at
+ * rest, or the outgoing or incoming half of a move, on the wizard's one clock
+ * `t`. The step's own pieces read it — a question card throws or draws itself
+ * — and the layer around the step moves the rest (a fade, a pan, night).
+ *
+ * `arrival` is how this step came on: `advance` (a forward move), `back`, or
+ * `jump` (hydration, sign-in, a restart) — the bridge deals day 1 only on an
+ * advance.
+ */
+export type StepMotion = {
+  role: "rest" | "in" | "out";
+  move: LayerMove;
+  /** 1 forward, -1 back. */
+  dir: 1 | -1;
+  t: SharedValue<number>;
+  /** Reduce Motion: every move is the cut, the incoming step fades in. */
+  reduced: boolean;
+  arrival: "advance" | "back" | "jump";
+};
+
+const StepMotionCtx = createContext<StepMotion | null>(null);
+
+/** The step's part in the move under way; null off the wizard (the gallery). */
+export function useStepMotion(): StepMotion | null {
+  return use(StepMotionCtx);
+}
+
+/** An outgoing step is drawn but no longer the wizard's: it drives no HUD. */
+export function useStepInert(): boolean {
+  return use(StepMotionCtx)?.role === "out";
+}
+
+/** Whether the step is at rest: no move is carrying it on or off. */
+export function useStepSettled(): boolean {
+  const m = use(StepMotionCtx);
+  return m === null || m.role === "rest";
+}
+
+const B = Motion.bezier;
+const N = Motion.table.night;
+
+/**
+ * One step on the onboarding table, with its part in the move. The outgoing
+ * step takes no touches and is hidden from the screen reader. Whole-step
+ * moves are drawn here; a card's throw and draw are the card's own
+ * (`QuestionCard`), so its deck stays put.
+ */
+export function StepLayer({
+  motion,
+  scope,
+  children,
+}: {
+  motion: StepMotion;
+  /** The step's carry scope: what travels between two steps is found by it. */
+  scope: string;
+  children: ReactNode;
+}) {
+  const { width } = useWindowDimensions();
+  const { t, move, role, dir, reduced } = motion;
+  // Reduce Motion's Fade: the incoming step fades in over `reduce.fade`.
+  const fadeIn = useSharedValue(reduced && role === "in" ? 0 : 1);
+  useEffect(() => {
+    if (reduced && role === "in") {
+      fadeIn.set(withTiming(1, { duration: Motion.reduce.fade }));
+    }
+  }, [reduced, role, fadeIn]);
+
+  const style = useAnimatedStyle(() => {
+    const now = t.get();
+    if (role === "rest") return { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
+    if (reduced) {
+      // The cut: the outgoing step is gone, the incoming one fades in.
+      return {
+        opacity: role === "out" ? 0 : fadeIn.get(),
+        transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }],
+      };
+    }
+    let opacity = 1;
+    let x = 0;
+    let y = 0;
+    let scale = 1;
+    switch (move) {
+      case "fade": {
+        const q = Math.min(1, now / Motion.duration.fast);
+        opacity = 1 - bezierAt(B.in, q);
+        break;
+      }
+      case "pan": {
+        const ms = Motion.camera.pan.ms;
+        const q = Math.min(1, Math.max(0, now / ms));
+        const u = bezierAt(B.inOut, q);
+        // The view pulls out a little at the middle of the move, as the camera does.
+        scale = 1 - Motion.camera.pan.pull * 4 * q * (1 - q);
+        x = panOffset(role, dir, u, width) * scale;
+        break;
+      }
+      case "night-out": {
+        const q = bezierAt(B.in, Math.min(1, now / Motion.duration.fast));
+        opacity = 1 - q;
+        y = N.exitY * q;
+        break;
+      }
+      case "night-leave": {
+        const q = bezierAt(B.in, Math.min(1, now / Motion.duration.fast));
+        opacity = 1 - q;
+        x = N.exitX * q;
+        break;
+      }
+      case "night-in": {
+        const q = bezierAt(B.out, Math.min(1, Math.max(0, (now - N.returnAt) / Motion.duration.base)));
+        opacity = q;
+        x = -Motion.distance.slide * (1 - q);
+        break;
+      }
+      default:
+        break;
+    }
+    return { opacity, transform: [{ translateX: x }, { translateY: y }, { scale }] };
+  });
+
+  const out = role === "out";
+  return (
+    <Animated.View
+      pointerEvents={out ? "none" : "auto"}
+      accessibilityElementsHidden={out}
+      importantForAccessibility={out ? "no-hide-descendants" : "auto"}
+      style={[StyleSheet.absoluteFill, style]}
+    >
+      <StepMotionCtx value={motion}>
+        <CarryScope name={scope}>{children}</CarryScope>
+      </StepMotionCtx>
+    </Animated.View>
+  );
+}
