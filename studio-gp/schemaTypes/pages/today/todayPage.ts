@@ -326,6 +326,15 @@ export const todayPage = defineType({
       group: 'celebration',
     }),
     defineField({
+      name: 'finaleBookCaption',
+      title: 'Program Complete: Book Caption',
+      description:
+        'Under the book while its pages turn, counting the weeks, e.g. "Week {week}". Variable: {week}',
+      type: 'string',
+      initialValue: 'Week {week}',
+      group: 'celebration',
+    }),
+    defineField({
       name: 'celebrationContinueCta',
       title: 'Celebration "Continue"',
       description: 'Shown when another celebration (or the week-one paywall) follows.',

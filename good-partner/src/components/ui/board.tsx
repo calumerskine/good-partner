@@ -29,6 +29,12 @@ type BoardProps = {
     wrap: (index: number, day: number, tile: ReactNode) => ReactNode;
     anchor?: Ref<View>;
   };
+  /**
+   * `celebrate-program` gathering the board into the book and laying it back
+   * out: every tile goes through `wrap` (its 0-based index on the board, the
+   * tile at rest).
+   */
+  wrapTile?: (index: number, tile: ReactNode) => ReactNode;
 };
 
 /**
@@ -43,6 +49,7 @@ export function Board({
   weekLabel,
   onPressKept,
   filing,
+  wrapTile,
 }: BoardProps) {
   const onNavy = useOnNavy();
   const weeks = Math.max(1, Math.ceil(totalDays / 5));
@@ -83,7 +90,7 @@ export function Board({
                 collapsable={false}
                 className="flex-1"
               >
-                {filed ? filing.wrap(i, n, tile) : tile}
+                {filed ? filing.wrap(i, n, tile) : wrapTile ? wrapTile(n - 1, tile) : tile}
               </View>
             );
           })}

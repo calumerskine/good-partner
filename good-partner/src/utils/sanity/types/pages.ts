@@ -61,6 +61,7 @@ export type TodayPage = {
   plaqueOfLabel?: string;
   weekBoardOverline?: string;
   finaleBoardLabel?: string;
+  finaleBookCaption?: string;
   errorState?: ScreenState;
   noProgramState?: ScreenState;
   noActionState?: ScreenState;

@@ -45,6 +45,8 @@ export const Motion = {
     handoff: { ms: 600, pull: 0.06 },
     tabPan: { ms: 460, pull: 0.04 },
     drop: { ms: 560, pull: 0.08 },
+    /** `celebrate-program`: out `out` ms to zoom `k` between Today and the board, in `in` ms. */
+    pullOut: { out: 560, in: 540, k: 0.5 },
     hitStop: 70,
   },
   /**
@@ -122,6 +124,8 @@ export const Motion = {
     in: [0.32, 0, 0.67, 0],
     inOut: [0.37, 0, 0.63, 1],
     dealFlight: [0.3, 0.55, 0.25, 1],
+    /** `ease-fall`: confetti. */
+    fall: [0.2, 0.6, 0.4, 1],
   },
   /**
    * `table-flow` (`effects-table.js`), the onboarding table:
@@ -280,6 +284,80 @@ export const Motion = {
     text: { title: 60, line: 140, ms: 250, rise: 12 },
     guard: 150,
     style: "hinge" as "hinge" | "drop",
+  },
+  /**
+   * `celebrate-program` (`effects-table.js`), on the finale's clock from the
+   * pull-out's start (`camera.pullOut`):
+   * - `night`: the ground goes navy at `at` over `ms` (night-enter).
+   * - `rise`: the closed book rises (`spring.bounce`) from `book.y` px below at
+   *   `book.from` scale, sat `book.slide` px left so its cover is centred; it
+   *   slides to centre over `book.slideMs` as the cover opens at `open`. The
+   *   left page under the cover shows `book.baseAt` ms after `open`.
+   * - `gather`: board tile `i` (row r, column c) lifts at
+   *   `at + row·r + col·c` and flies `ms` into the book's spine on an arc of
+   *   `arc` px, tilting `(c − 2)·tilt`° and shrinking to `to` (swelling by
+   *   `swell`), gone over the last `1 − fadeFrom` of its flight; `tick(r)` as
+   *   each row lands (`ticks.at + ticks.apart·r`).
+   * - `open` / `coverMs`: the cover; `turns` / `turnMs`: one page a week.
+   * - `fin`: the last spread — the emblem stands (`spring.stand`, from
+   *   `emblem.from`° flat), `heavy` at `fin + heavy[i]` (`triumph`), the six
+   *   faces stand `faces.at + faces.apart·i` after it, the title and the line
+   *   rise at `text.*`, the board is laid back out a row `lay.row` apart from
+   *   `fin + lay.at` (`spring.pop`, from `lay.from`° flat), and the CTA rises at
+   *   `fin + cta`.
+   * - `caption`: "Week n" under the book, in `inAt` after `open`, out
+   *   `outAt` before `fin` (text never turns).
+   * - `confetti`: `count` pieces (54, or 27 at the device floor), in `groups`
+   *   starting `apart` ms apart from `fin + at`, each falling for `ms` on
+   *   `bezier.fall` from `from` px to `fall` of the screen's height, turning
+   *   `spin`°; visible between `fadeIn` and `fadeOut` of its fall.
+   * - `end`: the last confetti piece gone. `settled` is where the moment is at
+   *   rest but for the confetti. `guard`: catalogue rule 15's 400 ms.
+   * - `style`: `"book"`, or `"emblem"` — spec §12's emblem-and-board fallback
+   *   (no book, the board stays laid out).
+   * - `day`: "See how you've changed": daylight over `ms`; the spider draws
+   *   `spiderAt` ms after the ground starts to clear.
+   */
+  program: {
+    night: { at: 260, ms: 440 },
+    rise: 900,
+    open: 1680,
+    coverMs: 300,
+    turns: [1820, 1950, 2080, 2210],
+    turnMs: 240,
+    fin: 2460,
+    book: { y: 90, from: 0.6, slide: 75, slideMs: 300, baseAt: 150 },
+    gather: { at: 1000, row: 90, col: 14, ms: 360, arc: 40, tilt: 9, to: 0.32, swell: 0.12, fadeFrom: 0.85 },
+    ticks: { at: 1360, apart: 90 },
+    caption: { inAt: 150, inMs: 200, outAt: 40, outMs: 150 },
+    emblem: { from: 86, fade: 8 },
+    faces: { at: 60, apart: 40, from: 88, fade: 70 },
+    heavy: [80, 220],
+    text: { title: 140, line: 220, ms: 250, rise: 12 },
+    lay: { at: 340, row: 80, from: 82, fade: 6 },
+    cta: 440,
+    confetti: {
+      count: 54 as 54 | 27,
+      at: 60,
+      groups: 9,
+      apart: 60,
+      ms: 2400,
+      from: -60,
+      fall: 1.04,
+      spin: 540,
+      fadeIn: 0.08,
+      fadeOut: 0.8,
+      w: 8,
+      h: 14,
+      r: 2,
+    },
+    settled: 3300,
+    end: 5400,
+    guard: 400,
+    perspective: 1200,
+    standPerspective: 900,
+    style: "book" as "book" | "emblem",
+    day: { ms: 400, spiderAt: 400 },
   },
   /** Reduce Motion's Fade form: opacity only. */
   reduce: { fade: 100 },

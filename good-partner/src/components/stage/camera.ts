@@ -7,6 +7,8 @@
  * the UI thread — and covered by `camera.check.mjs`.
  */
 
+import { bezierAt } from "../table/deal-pose.ts";
+
 export type Size = { w: number; h: number };
 
 /** A region's place on the table, in screens. */
@@ -55,5 +57,44 @@ export function panAt(from: Camera, to: Camera, u: number, pull: number): Camera
     x: from.x + (to.x - from.x) * u,
     y: from.y + (to.y - from.y) * u,
     k: (from.k + (to.k - from.k) * u) * dip,
+  };
+}
+
+/** The finale's pull-out: `out` ms away to zoom `k`, then `in` ms back to rest. */
+export type PullOut = { out: number; in: number; k: number };
+
+/**
+ * `celebrate-program`'s camera (`effects-table.js`, 0–1100 ms): the camera
+ * pulls right out to the point halfway between `via`'s region and the target —
+ * Today and the board, both small on one table — at zoom `shape.k`, then
+ * pushes in on the target. `q` runs 0..1 linear in time over the whole move;
+ * each leg is eased on its own (`ease`, the reference's ease-in-out).
+ */
+export function pullOutAt(
+  from: Camera,
+  via: Camera,
+  to: Camera,
+  q: number,
+  shape: PullOut,
+  ease: readonly [number, number, number, number],
+): Camera {
+  "worklet";
+  const total = shape.out + shape.in;
+  const ms = Math.max(0, Math.min(1, q)) * total;
+  const mid = { x: (via.x + to.x) / 2, y: (via.y + to.y) / 2, k: shape.k };
+  if (ms < shape.out) {
+    const u = bezierAt(ease, ms / shape.out);
+    return {
+      x: from.x + (mid.x - from.x) * u,
+      y: from.y + (mid.y - from.y) * u,
+      k: from.k + (mid.k - from.k) * u,
+    };
+  }
+  if (ms >= total) return { x: to.x, y: to.y, k: to.k };
+  const u = bezierAt(ease, (ms - shape.out) / shape.in);
+  return {
+    x: mid.x + (to.x - mid.x) * u,
+    y: mid.y + (to.y - mid.y) * u,
+    k: mid.k + (to.k - mid.k) * u,
   };
 }

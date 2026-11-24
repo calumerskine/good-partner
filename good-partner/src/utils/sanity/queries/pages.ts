@@ -90,6 +90,7 @@ export const todayPageQuery = /* groq */ `
     plaqueOfLabel,
     weekBoardOverline,
     finaleBoardLabel,
+    finaleBookCaption,
     errorState { heading, body, cta },
     noProgramState { heading, body, cta },
     noActionState { heading, body, cta },

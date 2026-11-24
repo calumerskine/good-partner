@@ -34,6 +34,7 @@ import { CarryFlights, CarryProvider, type Rect } from "./carry";
 import {
   cameraAt,
   panAt,
+  pullOutAt,
   worldTransform,
   type Camera,
   type Cell,
@@ -61,7 +62,7 @@ import {
  * (`panAt`); a `cut` — and every move under Reduce Motion — jumps. While a
  * move is in flight the region being left stays mounted (`leaving`) so both
  * ends are on screen; it takes no touches and is hidden from the screen
- * reader. `pull-out` is the finale's (Task 26) and is a cut until then.
+ * reader. `pull-out` is the finale's: out over the table and back in.
  */
 
 export type RegionId = "wizard" | "today" | "board" | "profile";
@@ -98,7 +99,12 @@ export type Move =
   | { kind: "cut" }
   | { kind: "pan"; ms: number; pull: number }
   | { kind: "drop" }
-  | { kind: "pull-out" };
+  /**
+   * The finale's camera (`celebrate-program`): right out over the table to the
+   * point between `via` and the target, then in on the target. Plays even when
+   * the camera already rests on the target (day 20 arrives from the week).
+   */
+  | { kind: "pull-out"; via: RegionId };
 
 export type StageController = {
   region: RegionId;
@@ -141,8 +147,8 @@ function moveShape(move: Move): { ms: number; pull: number } | null {
       return { ms: move.ms, pull: move.pull };
     case "drop":
       return Motion.camera.drop;
-    // The finale's pull-out is its own clip (Task 26); until then, a cut.
     case "pull-out":
+      return { ms: Motion.camera.pullOut.out + Motion.camera.pullOut.in, pull: 0 };
     case "cut":
       return null;
   }
@@ -181,12 +187,18 @@ export function useStageController(initial: RegionId): StageController {
   const from = useSharedValue<Camera>(start);
   const to = useSharedValue<Camera>(start);
   const pull = useSharedValue(0);
+  /** A pull-out's `via` camera; null for a pan or a drop. */
+  const via = useSharedValue<Camera | null>(null);
 
   useAnimatedReaction(
     () => progress.get(),
     (u) => {
       if (!moving.get()) return;
-      const c = panAt(from.get(), to.get(), u, pull.get());
+      const v = via.get();
+      const c =
+        v === null
+          ? panAt(from.get(), to.get(), u, pull.get())
+          : pullOutAt(from.get(), v, to.get(), u, Motion.camera.pullOut, Motion.bezier.inOut);
       x.set(c.x);
       y.set(c.y);
       k.set(c.k);
@@ -222,7 +234,8 @@ export function useStageController(initial: RegionId): StageController {
       const was = destination.get();
       destination.set(target);
       const shape = moveShape(move);
-      if (shape === null || reduceMotion || was === target) {
+      const pullOut = move.kind === "pull-out";
+      if (shape === null || reduceMotion || (was === target && !pullOut)) {
         cutTo(target);
         setLeaving(null);
         setRegion(target);
@@ -233,19 +246,22 @@ export function useStageController(initial: RegionId): StageController {
       from.set({ x: x.get(), y: y.get(), k: k.get() });
       to.set(cameraAt(CELLS[target], size.get()));
       pull.set(shape.pull);
+      via.set(pullOut ? cameraAt(CELLS[move.via], size.get()) : null);
       cancelAnimation(progress);
       progress.set(0);
       moving.set(true);
       progress.set(
         withTiming(
           1,
-          { duration: shape.ms, easing: Motion.easing.inOut },
+          // A pull-out eases each of its two legs itself: linear time here.
+          { duration: shape.ms, easing: pullOut ? Motion.easing.linear : Motion.easing.inOut },
           (finished) => {
             if (finished) scheduleOnRN(land, target);
           },
         ),
       );
-      setLeaving(was);
+      // A pull-out onto the region it rests on leaves nothing behind.
+      setLeaving(was === target ? null : was);
       setRegion(target);
     },
     snap() {

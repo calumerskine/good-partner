@@ -234,6 +234,8 @@ export const Copy = {
     },
     // The finale's board, read as one element.
     finaleBoardLabel: "{total} days, every one kept",
+    // Under the finale's book while its pages turn: one per week.
+    finaleBookCaption: "Week {week}",
     errorState: {
       heading: "Couldn't load your celebration.",
       body: "Your day is still kept.",

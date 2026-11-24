@@ -1,5 +1,5 @@
 import { useSnapOnTouch } from "@/components/animation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Canvas, Circle, Path, Skia } from "@shopify/react-native-skia";
 import Animated, {
@@ -206,6 +206,13 @@ type SpiderGraphProps = {
   startDelay?: number;
   /** What a screen reader says for the whole chart: the six values, from copy. */
   accessibilityLabel?: string;
+  /**
+   * Draw again, even scores already drawn this session, each time this
+   * changes to a new non-zero value — the program finale's hand-over to
+   * Profile ("See how you've changed"), held `replayDelay` ms.
+   */
+  replay?: number;
+  replayDelay?: number;
 };
 
 export function SpiderGraph({
@@ -213,6 +220,8 @@ export function SpiderGraph({
   active = true,
   startDelay = 0,
   accessibilityLabel,
+  replay = 0,
+  replayDelay = 0,
 }: SpiderGraphProps) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const colors = Colors[scheme];
@@ -233,9 +242,14 @@ export function SpiderGraph({
 
   const ready = chartSize > 0 && count >= 2;
 
+  // The last `replay` drawn: one that has not been is a draw on its own.
+  const replayed = useRef(replay);
+
   useEffect(() => {
     if (!active || !ready) return;
-    if (reduceMotion || playedFor === signature) {
+    const again = replay !== 0 && replay !== replayed.current;
+    replayed.current = replay;
+    if (reduceMotion || (playedFor === signature && !again)) {
       axesProgress.set(1);
       labelsProgress.set(1);
       lineProgress.set(1);
@@ -246,19 +260,20 @@ export function SpiderGraph({
     playedFor = signature;
     const { spider } = Motion;
     const easing = Motion.easing.out;
+    const delay = again ? replayDelay : startDelay;
     axesProgress.set(0);
     labelsProgress.set(0);
     lineProgress.set(0);
     fillProgress.set(0);
-    axesProgress.set(withDelay(startDelay, withTiming(1, { duration: spider.axes, easing })));
+    axesProgress.set(withDelay(delay, withTiming(1, { duration: spider.axes, easing })));
     labelsProgress.set(
-      withDelay(startDelay + spider.labelsAt, withTiming(1, { duration: spider.labels, easing })),
+      withDelay(delay + spider.labelsAt, withTiming(1, { duration: spider.labels, easing })),
     );
     lineProgress.set(
-      withDelay(startDelay + spider.lineAt, withTiming(1, { duration: spider.line, easing })),
+      withDelay(delay + spider.lineAt, withTiming(1, { duration: spider.line, easing })),
     );
     fillProgress.set(
-      withDelay(startDelay + spider.fillAt, withTiming(1, { duration: spider.fill, easing })),
+      withDelay(delay + spider.fillAt, withTiming(1, { duration: spider.fill, easing })),
     );
   }, [
     active,
@@ -266,6 +281,8 @@ export function SpiderGraph({
     reduceMotion,
     signature,
     startDelay,
+    replay,
+    replayDelay,
     axesProgress,
     labelsProgress,
     lineProgress,

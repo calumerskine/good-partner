@@ -427,6 +427,38 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       },
       { recover: true, live: true },
     ),
+    // `celebrate-program` played as the app plays it: the pull-out, the night,
+    // the book riffled, the emblem, the confetti; "See how you've changed"
+    // pans to Profile in daylight. Not in the at-rest captures.
+    celebration(
+      "program-chained-live",
+      "Program · live, day 20 (Done, then two Continues)",
+      (qc) => seedToday(qc, program, "program-complete"),
+      {
+        ...completed(program.weeks.flatMap((w) => w.actions ?? []).length, ["action", "week", "program"]),
+        live: true,
+      },
+    ),
+    celebration(
+      "program-live",
+      "Program · live, the finale on its own",
+      (qc) => seedToday(qc, program, "program-complete"),
+      {
+        ...completed(program.weeks.flatMap((w) => w.actions ?? []).length, ["action", "week", "program"], 2),
+        live: true,
+      },
+    ),
+    celebration(
+      "recovered-program-live",
+      "Program · live, recovered at launch",
+      (qc) => {
+        seedToday(qc, program, "program-complete");
+        qc.setQueryData(userEventQueueQueryKey(userId ?? ""), [
+          queueRow("program_complete", { program_name: program.name }),
+        ]);
+      },
+      { recover: true, live: true },
+    ),
 
     {
       id: "profile.loading",

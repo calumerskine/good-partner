@@ -175,7 +175,19 @@ function ProfileSkeleton() {
  * region stays mounted once visited, so the spider starts when the camera
  * arrives (`active`), not when this mounts.
  */
-export function ProfileRegion({ onFinishQuiz }: { onFinishQuiz: () => void }) {
+export function ProfileRegion({
+  onFinishQuiz,
+  finale = 0,
+}: {
+  onFinishQuiz: () => void;
+  /**
+   * Counts the program finale's hand-overs here ("See how you've changed"):
+   * the spider draws again on each, `Motion.program.day.spiderAt` after the
+   * ground starts to clear. With no "now" scores (spec open question 4) it is
+   * the plain draw of the onboarding scores.
+   */
+  finale?: number;
+}) {
   const active = useStage().region === "profile";
   const { session } = useAuth();
   const isPremium = useIsPremium();
@@ -366,6 +378,8 @@ export function ProfileRegion({ onFinishQuiz }: { onFinishQuiz: () => void }) {
             dimensions={dimensions}
             active={active}
             startDelay={Motion.stagger.base}
+            replay={finale}
+            replayDelay={Motion.program.day.spiderAt}
             accessibilityLabel={chartLabel}
           />
         </Card>
