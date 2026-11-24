@@ -113,7 +113,7 @@ function RulerTick({
       grow.value = 0;
       grow.value = withDelay(
         revealDelay,
-        withSpring(1, Motion.springBouncy, (finished) => {
+        withSpring(1, Motion.spring.bounce, (finished) => {
           if (finished && onSettled) runOnJS(onSettled)();
         }),
       );
@@ -125,11 +125,11 @@ function RulerTick({
         withSequence(
           withTiming(1, {
             duration: Motion.duration.fast,
-            easing: Motion.easing.standard,
+            easing: Motion.easing.out,
           }),
           withTiming(
             0,
-            { duration: Motion.duration.slow, easing: Motion.easing.exit },
+            { duration: Motion.duration.slow, easing: Motion.easing.in },
             (finished) => {
               if (finished && onSettled) runOnJS(onSettled)();
             },

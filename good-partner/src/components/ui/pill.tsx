@@ -77,7 +77,7 @@ function PressablePill({
   // Not wrapped in useCallback: passing `press` as a dependency makes the
   // React Compiler treat it as frozen, and a shared value exists to be written.
   const setPressed = (to: number, duration: number) => {
-    press.value = withTiming(to, { duration, easing: Motion.easing.standard });
+    press.value = withTiming(to, { duration, easing: Motion.easing.out });
   };
 
   return (

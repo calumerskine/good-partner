@@ -59,7 +59,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     const target = allQuestions.length > 0 ? (quizCount / allQuestions.length) * 100 : 0
     progressWidth.value = withTiming(target, {
       duration: Motion.duration.base,
-      easing: Motion.easing.standard,
+      easing: Motion.easing.out,
     })
   }, [quizCount, allQuestions.length, progressWidth])
 

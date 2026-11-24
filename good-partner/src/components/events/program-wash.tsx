@@ -31,7 +31,7 @@ export function ProgramWash() {
       ? 1
       : withTiming(1, {
           duration: Motion.duration.xslow,
-          easing: Motion.easing.enter,
+          easing: Motion.easing.out,
         });
   }, [reduceMotion, progress]);
 

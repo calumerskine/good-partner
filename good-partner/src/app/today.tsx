@@ -56,7 +56,7 @@ function padStep(day: number, total: number) {
  * ones, so `card` is deliberately shorter than the full 20-tick draw.
  */
 const FirstRunDelay = {
-  ruler: Motion.stagger.loose,
+  ruler: Motion.stagger.base + Motion.stagger.row,
   card: 480,
   cta: 700,
 } as const;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AccessibilityInfo } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
 /**
  * Whether the OS "reduce motion" setting is on.
@@ -8,26 +9,21 @@ import { AccessibilityInfo } from "react-native";
  * animation's outcome — a ruler that never draws its ticks because motion is
  * off is a bug, not an accommodation.
  *
- * Starts `false` and corrects on the first async read. That means one frame of
- * animation may start before it flips, which is acceptable: the alternative is
- * holding every celebration behind an await.
+ * Seeded from Reanimated's synchronous read of the setting, so the first
+ * render already knows and no animation starts for a frame before it flips.
+ * That read is taken once at app start; the change listener keeps the value
+ * current when the user toggles the setting while the app is running.
  */
 export function useReduceMotion() {
-  const [enabled, setEnabled] = useState(false);
+  const system = useReducedMotion();
+  const [enabled, setEnabled] = useState<boolean>(system);
 
   useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((value) => {
-      if (alive) setEnabled(value);
-    });
     const sub = AccessibilityInfo.addEventListener(
       "reduceMotionChanged",
       setEnabled,
     );
-    return () => {
-      alive = false;
-      sub.remove();
-    };
+    return () => sub.remove();
   }, []);
 
   return enabled;
