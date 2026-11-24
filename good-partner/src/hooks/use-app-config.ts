@@ -27,5 +27,6 @@ export function useChrome() {
     continueCta: chrome?.continueCta ?? Copy.chrome.continueCta,
     finishCta: chrome?.finishCta ?? Copy.chrome.finishCta,
     backCta: chrome?.backCta ?? Copy.chrome.backCta,
+    closeCta: chrome?.closeCta ?? Copy.chrome.closeCta,
   }
 }

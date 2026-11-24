@@ -6,9 +6,9 @@ import { ReminderCard } from "@/components/reminder-card";
 import { Link } from "@/components/ui/link";
 import { SpiderGraph } from "@/components/onboarding/spider-graph";
 import { Section } from "@/components/ui/section";
+import { useHudInsets } from "@/components/stage/stage";
 import { StateScreen } from "@/components/state-view";
 import { Copy } from "@/constants/copy";
-import { BottomTabInset } from "@/theme";
 import { useAppConfig, useChrome } from "@/hooks/use-app-config";
 import { useAuth } from "@/hooks/use-auth";
 import { useCompletedActions } from "@/hooks/use-completions";
@@ -121,7 +121,7 @@ function Summary({
   );
 }
 
-export default function ProfileScreen() {
+export function ProfileRegion() {
   const chrome = useChrome();
   const page = useProfilePage();
   const { data: config, isLoading: configLoading } = useAppConfig();
@@ -136,6 +136,8 @@ export default function ProfileScreen() {
   const { data: progress } = useUserProgress();
   const { data: completedActions } = useCompletedActions(progress?.programId);
   const isPremium = useIsPremium();
+  // The stage's HUD (the tab bar) owns the bottom inset.
+  const hud = useHudInsets();
 
   const dimensionScores = profileRow?.dimension_scores ?? null;
   const streak = computeStreak(
@@ -188,9 +190,9 @@ export default function ProfileScreen() {
     <Screen
       scroll
       padding={{ top: 24 }}
-      bottomInset={BottomTabInset}
+      bottomInset={hud.bottom}
       contentContainerStyle={{ gap: 24, paddingBottom: 40 }}
-      edges={["top", "left", "right", "bottom"]}
+      edges={["top", "left", "right"]}
     >
       {/* Masthead — the page's own name, the account it belongs to, and the
           two standing facts (situation, plan) as overline marginalia. */}

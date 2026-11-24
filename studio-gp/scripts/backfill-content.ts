@@ -247,6 +247,7 @@ async function main() {
       'chrome.continueCta': ch.continueCta,
       'chrome.finishCta': ch.finishCta,
       'chrome.backCta': ch.backCta,
+      'chrome.closeCta': ch.closeCta,
     })
     .commit()
   console.log('config: filled missing chrome copy')

@@ -275,7 +275,7 @@ if (bridgeSteps.length === 1) {
 // seeds all of these.
 
 const REQUIRED = {
-  config: [config?.chrome, ['todayTabLabel', 'profileTabLabel', 'retryCta', 'loadingLabel', 'genericErrorState', 'programLengthLabel', 'continueCta', 'finishCta', 'backCta']],
+  config: [config?.chrome, ['todayTabLabel', 'profileTabLabel', 'retryCta', 'loadingLabel', 'genericErrorState', 'programLengthLabel', 'continueCta', 'finishCta', 'backCta', 'closeCta']],
   todayPage: [todayPage, ['title', 'streakLabel', 'stepCaption', 'actionTitle', 'completeCta', 'rationaleLabel', 'doneTodayHeading', 'doneTodayBody', 'historyLabel', 'historyRowLabel', 'focusLabel', 'firstRunCta', 'firstRunCaption', 'reflectionPrompt', 'celebrationContinueCta', 'celebrationFinalCta', 'programCompleteState', 'actionCompleteState', 'weekCompleteState', 'programCompleteEventState', 'celebrationErrorState', 'errorState', 'noProgramState', 'noActionState']],
   profilePage: [profilePage, ['title', 'proLabel', 'livingSituationLabels', 'statActionsLabel', 'statStreakLabel', 'statFocusLabel', 'statEmptyValue', 'chartTitle', 'strengthLabel', 'focusLabel', 'manageSubscriptionLabel', 'noScoresState', 'errorState', 'reminderTitle', 'reminderSubtitle', 'reminderPresets', 'reminderNotificationTitle', 'reminderNotificationBody', 'reminderDeniedState']],
   paywallPage: [paywallPage, ['title', 'subtitle', 'ctaLabel', 'footnote', 'restoreLabel', 'dismissLabel', 'termsLabel', 'privacyLabel', 'noOfferingState', 'loadingPlansLabel', 'purchaseErrorMessage', 'restoreErrorMessage']],

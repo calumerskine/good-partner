@@ -1,9 +1,7 @@
 import "@/global.css";
-import { Platform } from "react-native";
 
 import type { FamilyName } from "@/utils/theme/family";
 
-export const BottomTabInset = Platform.select({ ios: 10, android: 30 }) ?? 0;
 export const MaxContentWidth = 800;
 
 /**

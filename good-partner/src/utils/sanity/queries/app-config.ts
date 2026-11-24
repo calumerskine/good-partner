@@ -22,7 +22,8 @@ export const appConfigQuery = /* groq */ `
       programLengthLabel,
       continueCta,
       finishCta,
-      backCta
+      backCta,
+      closeCta
     }
   }
 `

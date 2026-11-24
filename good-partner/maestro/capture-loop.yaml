@@ -16,8 +16,11 @@ appId: com.goodpartner.app
       - copyTextFrom:
           id: "ui-capture-current"
       - takeScreenshot: ${OUT}/${PREFIX}${maestro.copiedText}
+      # Optional: the `while` can be checked before the last frame renders, and
+      # on the last frame there is no "next" — the next check then ends the loop.
       - tapOn:
           id: "ui-capture-next"
+          optional: true
 - waitForAnimationToEnd:
     timeout: 4000
 - copyTextFrom:

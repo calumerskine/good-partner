@@ -7,7 +7,7 @@
 #     Android: emulator/device visible to `adb devices` with a debug build
 #   - Metro running (`npx expo start` / `npx expo run:ios|run:android` already up)
 #   - Maestro installed (`brew install maestro`)
-#   - Signed-in onboarded session recommended for Today / Profile / Programs
+#   - Signed-in onboarded session recommended for Today / Profile
 #
 # Opens the __DEV__ "UI" chip → gallery of unique layouts (quiz types
 # deduped; celebrations mocked). The Maestro flow is shared by both platforms.

@@ -1,13 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import ProfileScreen, { profileRowQueryKey } from "@/app/profile";
-import TodayScreen from "@/app/today";
 import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
 import { EventScreen } from "@/components/events/event-registry";
 import { flattenSteps } from "@/components/onboarding/flatten-steps";
 import { StepScreen } from "@/components/onboarding/step-registry";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { PrimitivesGallery } from "@/components/dev/primitives-gallery";
+import { HomeScene } from "@/components/scenes/home-scene";
+import { profileRowQueryKey } from "@/components/scenes/home/profile-region";
+import { Region } from "@/components/stage/region";
+import { Stage, useStageController } from "@/components/stage/stage";
 import { customerInfoQueryKey, offeringQueryKey } from "@/hooks/use-subscription";
 import { ENTITLEMENT_ID } from "@/utils/supabase/api/subscription";
 import { paywallPageQueryKey, profilePageQueryKey } from "@/utils/sanity/api/pages";
@@ -53,6 +55,25 @@ export type ScenarioContext = {
 const noop = () => {};
 const asyncNoop = async () => {};
 
+/**
+ * Today or Profile the way the app draws it: the real home scene, on its own
+ * stage, resting on that region — tab bar and HUD insets included.
+ */
+function HomeAt({ region }: { region: "today" | "profile" }) {
+  const controller = useStageController(region);
+  return <HomeScene controller={controller} locked={false} onBypassPaywall={noop} />;
+}
+
+/** An onboarding step in the wizard's region of a stage. */
+function InWizard({ children }: { children: ReactNode }) {
+  const controller = useStageController("wizard");
+  return (
+    <Stage controller={controller}>
+      <Region id="wizard">{children}</Region>
+    </Stage>
+  );
+}
+
 /** One of each onboarding layout: quiz steps deduped to one per input type. */
 function pickUniqueSteps(steps: OnboardingStep[]) {
   const flat = flattenSteps(steps, false);
@@ -75,9 +96,12 @@ function pickUniqueSteps(steps: OnboardingStep[]) {
       });
       continue;
     }
+    // Results is two screens (`:scores`, `:program`) from one step; the part
+    // keeps their ids — the gallery's keys and the shot names — apart.
+    const name = step._type.replace(/Step$/, "").replace(/([A-Z])/g, " $1").trim();
     items.push({
-      id: step._type,
-      label: step._type.replace(/Step$/, "").replace(/([A-Z])/g, " $1").trim(),
+      id: step.part ? `${step._type}.${step.part}` : step._type,
+      label: step.part ? `${name} · ${step.part}` : name,
       step,
     });
   }
@@ -154,20 +178,22 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
     group: "Onboarding",
     label: item.label,
     render: () => (
-      <StepScreen
-        step={item.step}
-        dimensions={ctx.dimensions}
-        allQuestions={ctx.allQuestions}
-        answers={captureAnswers(program, item.step._type)}
-        onAnswer={noop}
-        onNext={noop}
-        onBack={noop}
-        onComplete={asyncNoop}
-        onSkipToSignIn={noop}
-        isFirst={false}
-        isLast={false}
-        transitionDirection="forward"
-      />
+      <InWizard>
+        <StepScreen
+          step={item.step}
+          dimensions={ctx.dimensions}
+          allQuestions={ctx.allQuestions}
+          answers={captureAnswers(program, item.step._type)}
+          onAnswer={noop}
+          onNext={noop}
+          onBack={noop}
+          onComplete={asyncNoop}
+          onSkipToSignIn={noop}
+          isFirst={false}
+          isLast={false}
+          transitionDirection="forward"
+        />
+      </InWizard>
     ),
   }));
 
@@ -189,7 +215,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
     group: "Today",
     label,
     seed,
-    render: () => <TodayScreen />,
+    render: () => <HomeAt region="today" />,
   });
 
   const broken: Program = {
@@ -279,14 +305,14 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       group: "Profile",
       label: "Loading",
       seed: (qc) => pending(qc, profilePageQueryKey),
-      render: () => <ProfileScreen />,
+      render: () => <HomeAt region="profile" />,
     },
     {
       id: "profile.error",
       group: "Profile",
       label: "Load failed",
       seed: (qc) => failed(qc, profilePageQueryKey),
-      render: () => <ProfileScreen />,
+      render: () => <HomeAt region="profile" />,
     },
     {
       id: "profile.no-scores",
@@ -296,7 +322,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
         seedToday(qc, program, "first-run");
         qc.setQueryData(profileRowQueryKey(userId), profileRow(null));
       },
-      render: () => <ProfileScreen />,
+      render: () => <HomeAt region="profile" />,
     },
     {
       id: "profile.full",
@@ -309,7 +335,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
           entitlements: { active: { [ENTITLEMENT_ID]: {} } },
         });
       },
-      render: () => <ProfileScreen />,
+      render: () => <HomeAt region="profile" />,
     },
 
     {

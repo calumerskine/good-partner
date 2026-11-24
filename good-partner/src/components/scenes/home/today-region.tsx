@@ -2,6 +2,7 @@ import { FadeIn } from "@/components/animation";
 import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { Screen } from "@/components/screen";
+import { useCoverHud, useHudInsets } from "@/components/stage/stage";
 import { StateScreen } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { ActionCard } from "@/components/ui/action-card";
@@ -18,7 +19,7 @@ import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { useUserProgress } from "@/hooks/use-user-progress";
-import { BottomTabInset } from "@/theme";
+import { Spacing } from "@/theme";
 import { errorReason, track } from "@/utils/analytics";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
@@ -59,7 +60,7 @@ const FirstRunDelay = {
   cta: 700,
 } as const;
 
-export default function TodayScreen() {
+export function TodayRegion() {
   const chrome = useChrome();
   const page = useTodayPage();
   const c = page.data;
@@ -117,6 +118,10 @@ export default function TodayScreen() {
 
   const [showEvents, setShowEvents] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
+  // The stage's HUD (the tab bar) owns the bottom inset; both overlays below
+  // are full-screen modals of their own, so they take the HUD away while up.
+  const hud = useHudInsets();
+  useCoverHud(showEvents || showPaywall);
   const access = useAccess();
   const hidePaywall = useCallback(() => setShowPaywall(false), []);
 
@@ -294,7 +299,9 @@ export default function TodayScreen() {
       <Screen
         scroll
         padding={{ top: 24 }}
-        bottomInset={BottomTabInset}
+        edges={["top", "left", "right"]}
+        // Clear of the tab bar by a gap, not flush against its edge.
+        bottomInset={hud.bottom + Spacing.md}
         contentContainerStyle={{ gap: 32, paddingBottom: 32 }}
         // The day's action is the screen's one job, so its CTA is pinned.
         footer={

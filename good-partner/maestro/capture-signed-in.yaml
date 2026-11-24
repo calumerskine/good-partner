@@ -7,7 +7,7 @@ appId: com.goodpartner.app
     commands:
       - tapOn: "Cancel"
 - extendedWaitUntil:
-    visible: "MY PROGRAM|Day|Me|Today"
+    visible: "MY PROGRAM|Day|Today"
     timeout: 20000
 # Dismiss RN LogBox if present
 - tapOn:
@@ -16,9 +16,9 @@ appId: com.goodpartner.app
 - tapOn:
     text: "Dismiss"
     optional: true
-# Tap the Me tab — NativeTabs often expose the label
+# The JS tab bar (components/tab-bar.tsx) ids each tab
 - tapOn:
-    text: "Me"
+    id: "tab-profile"
 - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: ".*@.*|STREAK|FOCUS|Actions kept|Your shape|Reminders|Standing|ME|Profile"
@@ -28,6 +28,6 @@ appId: com.goodpartner.app
 - takeScreenshot: ../../docs/design/screenshots/02-profile-lower
 # Back to Today
 - tapOn:
-    text: "Today"
+    id: "tab-today"
 - waitForAnimationToEnd
 - takeScreenshot: ../../docs/design/screenshots/01-today-done

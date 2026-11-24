@@ -81,6 +81,11 @@
   --color-lit:      #FFFFFF38;
   --color-lit-dark: #FFFFFF38;
 
+  /* A sheet's scrim (`.sheet-scrim` in ledge.css): near-black at 42% (0x6B),
+     the same in both schemes. */
+  --color-scrim:      #1414146B;
+  --color-scrim-dark: #1414146B;
+
   /* Families, named by meaning rather than hue. Roles: `face` and `ledge`
      (the piece and its slab), `on` (label or glyph on the face), `soft` and
      `soft-ledge` (the wash and its slab), `ink` (text on paper). face, ledge

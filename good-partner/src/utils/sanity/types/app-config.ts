@@ -25,6 +25,7 @@ export type AppChrome = {
   continueCta?: string
   finishCta?: string
   backCta?: string
+  closeCta?: string
 }
 
 export type AppConfig = {

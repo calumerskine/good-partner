@@ -25,6 +25,8 @@ export const Copy = {
     continueCta: "Continue",
     finishCta: "Get started",
     backCta: "Back",
+    /** A sheet's close button, spoken only. */
+    closeCta: "Close",
   },
   bridge: {
     contextLabel: "Targeting {dimension}",

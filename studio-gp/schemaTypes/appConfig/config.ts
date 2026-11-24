@@ -111,6 +111,13 @@ export const configSchemaTypes = [
             initialValue: 'Get started',
           }),
           defineField({name: 'backCta', title: 'Onboarding "Back"', type: 'string', initialValue: 'Back'}),
+          defineField({
+            name: 'closeCta',
+            title: 'Sheet "Close"',
+            description: 'Spoken by the screen reader on a sheet\'s close button.',
+            type: 'string',
+            initialValue: 'Close',
+          }),
         ],
       }),
     ],
