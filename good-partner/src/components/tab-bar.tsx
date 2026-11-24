@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedText } from "@/components/themed-text";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Colors, Families } from "@/theme";
+import { Colors, Families, Radii } from "@/theme";
 
 type Tab = "today" | "profile";
 
@@ -49,18 +49,21 @@ export function TabBar({ active, onChange, labels }: TabBarProps) {
             onPress={() => onChange(tab.id)}
             className="min-w-[88px] items-center gap-[4px]"
           >
-            <View
-              className={
-                on
-                  ? "h-[48px] w-[48px] items-center justify-center rounded-card bg-action-face dark:bg-action-face-dark"
-                  : "h-[48px] w-[48px] items-center justify-center rounded-card"
-              }
-            >
-              <Icon
-                name={tab.icon}
-                size={24}
-                color={on ? Families.action[scheme].on : Colors[scheme].contentMuted}
+            {/* The tile never changes its own style: the lavender face and both
+                glyphs are always mounted and only their opacity follows `on`.
+                Swapping a rounded view's background after mount squares its
+                corners on Android, so the tab pressed second drew as a square. */}
+            <View className="h-[48px] w-[48px] items-center justify-center">
+              <View
+                className="absolute inset-0 bg-action-face dark:bg-action-face-dark"
+                style={{ borderRadius: Radii.card, opacity: on ? 1 : 0 }}
               />
+              <View className="absolute" style={{ opacity: on ? 0 : 1 }}>
+                <Icon name={tab.icon} size={24} color={Colors[scheme].contentMuted} />
+              </View>
+              <View style={{ opacity: on ? 1 : 0 }}>
+                <Icon name={tab.icon} size={24} color={Families.action[scheme].on} />
+              </View>
             </View>
             <ThemedText
               className={
