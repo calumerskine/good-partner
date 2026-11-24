@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
  *
  * This asserts the mirror rather than the CSS: every token `Colors` claims must
  * exist in `global.css` with the same value. A CSS token with no mirror is
- * fine (the button aliases have none) — the failure mode is a mirror that
+ * fine (the family roles have `Families`) — the failure mode is a mirror that
  * quietly says something the stylesheet doesn't.
  *
  * Both files are read as text on purpose. `theme/index.ts` imports
@@ -65,8 +65,6 @@ test("the theme mirror is not empty (the parser still matches both files)", () =
 
 test("every light token mirrors global.css exactly", () => {
   for (const [key, hex] of Object.entries(light)) {
-    // `buttonPrimaryText` mirrors a var() alias, not a literal — checked below.
-    if (key === "buttonPrimaryText") continue;
     const name = kebab(key);
     assert.equal(tokens[name], hex, `--color-${name} vs Colors.light.${key}`);
   }
@@ -74,22 +72,14 @@ test("every light token mirrors global.css exactly", () => {
 
 test("every dark token mirrors global.css exactly", () => {
   for (const [key, hex] of Object.entries(dark)) {
-    if (key === "buttonPrimaryText") continue;
     const name = `${kebab(key)}-dark`;
     assert.equal(tokens[name], hex, `--color-${name} vs Colors.dark.${key}`);
   }
 });
 
-test("the primary button's label is legible on its own fill", () => {
-  // The fill inverts between schemes, so the label has to invert with it:
-  // light scheme = ink button, light label, and the reverse in dark.
-  assert.equal(light.buttonPrimaryText, dark.content);
-  assert.equal(dark.buttonPrimaryText, light.content);
-});
-
 test("every light token has a dark counterpart", () => {
   for (const name of Object.keys(tokens)) {
-    if (name.endsWith("-dark") || name.startsWith("button-")) continue;
+    if (name.endsWith("-dark")) continue;
     assert.ok(
       tokens[`${name}-dark`],
       `--color-${name} has no --color-${name}-dark; it will render the light

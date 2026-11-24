@@ -308,9 +308,10 @@ export default function TodayScreen() {
               <Button
                 onPress={() => {
                   tapped.current = true;
-                  haptics.press();
                   completeAction.mutate();
                 }}
+                // The commit's haptic, now on the press frame with the travel.
+                haptic="press"
                 loading={completeAction.isPending}
               >
                 {firstRunCopy

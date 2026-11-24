@@ -1,7 +1,7 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { View } from "react-native";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Radii } from "@/theme";
+import { Depth, Radii } from "@/theme";
 import { ButtonHeight } from "./button";
 
 type AppleButtonProps = {
@@ -20,7 +20,8 @@ export function AppleButton({ onPress, loading }: AppleButtonProps) {
   return (
     <View
       pointerEvents={loading ? "none" : "auto"}
-      style={{ opacity: loading ? 0.5 : 1 }}
+      // The same footprint as a filled button's slab, so a stack keeps its rhythm.
+      style={{ opacity: loading ? 0.5 : 1, marginBottom: Depth.control }}
     >
       <AppleAuthentication.AppleAuthenticationButton
         buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
@@ -30,9 +31,9 @@ export function AppleButton({ onPress, loading }: AppleButtonProps) {
             : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
         }
         // Apple's button sits directly above the Google one in the sign-in
-        // stack, so it takes the system's height and radius rather than its
-        // own, or the two read as different systems.
-        cornerRadius={Radii.card}
+        // stack, so it takes the buttons' height and radius, or the two read
+        // as different systems.
+        cornerRadius={Radii.button}
         style={{ width: "100%", height: ButtonHeight }}
         onPress={onPress}
       />

@@ -46,8 +46,6 @@
   --color-success-soft:  #D2FAE4;
   /* Validation text only. */
   --color-danger:        #CC113A;
-  /* Until the last screen that names it moves: the ink of the old CTA. */
-  --color-primary:       #262C46;
 
   --color-canvas-dark:        #0C0F1A;
   --color-canvas-subtle-dark: #131624;
@@ -64,7 +62,6 @@
   --color-success-dark:       #61ECAE;
   --color-success-soft-dark:  #083724;
   --color-danger-dark:        #F8767C;
-  --color-primary-dark:       #F8F1F3;
 
   /* The navy anchor: the one dark card on a paper screen, and the night
      screens. Identical in both schemes — it is the anchor, not a theme. */
@@ -240,24 +237,6 @@
   --color-reliability-ink-dark: #FCDAE5;
   --color-reliability-figure: #9330B1;
   --color-reliability-figure-dark: #9330B1;
-
-  --color-button-primary-fill:    var(--color-primary);
-  --color-button-primary-fill-dark: var(--color-primary-dark);
-  /* Tracks the fill: dark button/light label, then light button/dark label. */
-  --color-button-primary-text:      var(--color-content-dark);
-  --color-button-primary-text-dark: var(--color-content);
-
-  --color-button-destructive-fill: var(--color-danger);
-  --color-button-destructive-text: #FFFFFF;
-  --color-button-destructive-outline: var(--color-danger);
-  --color-button-destructive-outline-dark: var(--color-danger-dark);
-
-  --color-button-neutral-fill:       var(--color-canvas-subtle);
-  --color-button-neutral-fill-dark:  var(--color-border-dark);
-  --color-button-neutral-text:       var(--color-content);
-  --color-button-neutral-text-dark:  var(--color-content-dark);
-  --color-button-neutral-outline:    var(--color-border-strong);
-  --color-button-neutral-outline-dark: var(--color-border-strong-dark);
 
   /* 8px spatial grid. Use the classes (p-4 = 16) — these exist so the scale is
      stated once and `src/theme/index.ts` can mirror it for raw style props. */

@@ -50,7 +50,7 @@ export function Pill({
   const classes = cn(
     base,
     selected &&
-      "bg-primary dark:bg-primary-dark border-primary dark:border-primary-dark",
+      "bg-content dark:bg-content-dark border-content dark:border-content-dark",
     className,
   );
 

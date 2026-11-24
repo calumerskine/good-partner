@@ -1,18 +1,18 @@
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
-import { cn } from "@/utils/cn";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { Motion } from "@/constants/motion";
-import { Colors } from "@/theme";
-import { useColorScheme } from "@/hooks/use-color-scheme";
-import { ThemedText } from "../themed-text";
 import { useChrome } from "@/hooks/use-app-config";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Depth, Families, Radii } from "@/theme";
+import { cn } from "@/utils/cn";
+import { haptics } from "@/utils/haptics";
+import { FAMILY, type FamilyName } from "@/utils/theme/family";
+import { ThemedText } from "../themed-text";
+import { Ledge } from "./ledge";
 
 type Variant = "filled" | "outline" | "text";
-type Intent = "primary" | "destructive" | "neutral";
+type Intent = "primary" | "success" | "destructive" | "neutral";
 
 type ButtonProps = {
   children: React.ReactNode;
@@ -20,76 +20,46 @@ type ButtonProps = {
   className?: string;
   variant?: Variant;
   intent?: Intent;
+  /** Half opacity, no travel, no haptic, no press. */
   disabled?: boolean;
+  /** Half opacity, but still travels and fires `onPress`: the press runs
+   *  validation that explains itself. No haptic on the press frame. */
+  dimmed?: boolean;
+  /** Catalogue `button-loading`: presses are ignored, and the label gives way
+   *  to a spinner once the request has outlasted `Motion.delay.spinner`. */
   loading?: boolean;
   icon?: React.ReactNode;
   iconPosition?: "left" | "right";
+  /** Fires on press-in. A commit that changes the record is `press`. */
+  haptic?: "tap" | "press" | "none";
 };
 
 /**
- * Full width, 52px, 12px corners. Exported because Apple's own sign-in button
- * is a native component that cannot take a class and still has to match the
- * stack it sits in.
+ * Full width, 56px, 24px corners (spec §1.2). Exported because Apple's own
+ * sign-in button is a native component that cannot take a class and still has
+ * to match the stack it sits in.
  */
-export const ButtonHeight = 52;
+export const ButtonHeight = 56;
 
-const baseButtonClasses =
-  "w-full min-h-[52px] rounded-card px-4 flex-row items-center justify-center gap-2";
+/** A filled button's family. */
+const FILLED_FAMILY: Record<Intent, FamilyName> = {
+  primary: "action",
+  success: "done",
+  destructive: "destructive",
+  neutral: "neutral",
+};
 
 /**
- * Press feedback lives here, not per intent, because it is the same gesture
- * whatever the button means. A filled button gets the scale alone — a solid
- * ink block that dims on touch reads as disabled, not as pressed — and the
- * unfilled variants dim, because a 2% scale on a hairline outline is invisible.
- *
- * It used to be a per-intent `active:bg-…/10` tint, which had no dark half:
- * ink at 10% over the dark canvas is nothing, so half the app's buttons had no
- * press state in dark mode at all.
+ * The family whose ink an outline or text button's label is drawn in. The
+ * reference draws both in the content ink, so the two intents that have no
+ * colour of their own (`primary`, `neutral`) read as ink; `success` and
+ * `destructive` carry their meaning into the label.
  */
-const variantStructural: Record<Variant, string> = {
-  filled: "",
-  outline: "bg-transparent border active:opacity-60",
-  text: "bg-transparent active:opacity-60",
-};
-
-const containerStyles: Record<Intent, Record<Variant, string>> = {
-  primary: {
-    filled: "bg-button-primary-fill dark:bg-button-primary-fill-dark",
-    outline: "border-button-primary-fill dark:border-button-primary-fill-dark",
-    text: "",
-  },
-  destructive: {
-    filled: "bg-button-destructive-fill",
-    outline:
-      "border-button-destructive-outline dark:border-button-destructive-outline-dark",
-    text: "",
-  },
-  neutral: {
-    filled: "bg-button-neutral-fill dark:bg-button-neutral-fill-dark",
-    outline:
-      "border-button-neutral-outline dark:border-button-neutral-outline-dark",
-    text: "",
-  },
-};
-
-const textStyles: Record<Intent, Record<Variant, string>> = {
-  primary: {
-    filled: "text-button-primary-text dark:text-button-primary-text-dark",
-    outline: "text-button-primary-fill dark:text-button-primary-fill-dark",
-    text: "text-button-primary-fill dark:text-button-primary-fill-dark",
-  },
-  destructive: {
-    filled: "text-button-destructive-text",
-    // Without the dark pair this is #DC2626 on the dark canvas — 3.1:1.
-    outline:
-      "text-button-destructive-outline dark:text-button-destructive-outline-dark",
-    text: "text-button-destructive-outline dark:text-button-destructive-outline-dark",
-  },
-  neutral: {
-    filled: "text-button-neutral-text dark:text-button-neutral-text-dark",
-    outline: "text-button-neutral-text dark:text-button-neutral-text-dark",
-    text: "text-button-neutral-text dark:text-button-neutral-text-dark",
-  },
+const INK_FAMILY: Record<Intent, FamilyName> = {
+  primary: "neutral",
+  success: "done",
+  destructive: "destructive",
+  neutral: "neutral",
 };
 
 export function Button({
@@ -99,88 +69,152 @@ export function Button({
   variant = "filled",
   intent = "primary",
   disabled = false,
+  dimmed = false,
   loading = false,
   icon,
   iconPosition = "left",
+  haptic = "tap",
 }: ButtonProps) {
-  const chrome = useChrome();
   const scheme = useColorScheme();
-  const isDisabled = disabled || loading;
 
-  // The primary fill inverts between schemes, so its spinner has to follow —
-  // a white spinner on the light dark-mode button is invisible. Every other
-  // spinner matches the label it replaces; it used to be `contentMuted` on an
-  // outline button whose label is full ink.
-  const c = Colors[scheme === "dark" ? "dark" : "light"];
-  const loaderColor =
-    intent === "destructive"
-      ? variant === "filled"
-        ? "#FFFFFF"
-        : c.danger
-      : variant === "filled" && intent === "primary"
-        ? c.buttonPrimaryText
-        : c.content;
+  // A request that finishes inside `delay.spinner` never shows a spinner, so a
+  // fast write does not flicker. The timer lives in an effect; its cleanup
+  // also resets, so the next load starts from the label.
+  const [spinnerReady, setSpinnerReady] = useState(false);
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => setSpinnerReady(true), Motion.delay.spinner);
+    return () => {
+      clearTimeout(timer);
+      setSpinnerReady(false);
+    };
+  }, [loading]);
+  const spinner = loading && spinnerReady;
 
-  // The scale half of the press (see `variantStructural` for the rest), on the
-  // shared Motion presets.
-  const press = useSharedValue(0);
-  const pressStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 - press.value * 0.02 }],
-  }));
-  // Not wrapped in useCallback: passing `press` as a dependency makes the
-  // React Compiler treat it as frozen, and a shared value exists to be written.
-  const setPressed = (to: number, duration: number) => {
-    press.value = withTiming(to, { duration, easing: Motion.easing.out });
+  const filled = variant === "filled";
+  const familyName = filled ? FILLED_FAMILY[intent] : INK_FAMILY[intent];
+  const family = FAMILY[familyName];
+  const roles = Families[familyName][scheme === "dark" ? "dark" : "light"];
+  const labelClass = filled ? family.onText : family.inkText;
+  const spinnerColor = filled ? roles.on : roles.ink;
+
+  // Never undefined while loading: `Ledge` remounts its children when
+  // `onPress` appears or disappears, which would restart the spinner.
+  const handlePress = () => {
+    if (loading) return;
+    onPress();
   };
 
-  return (
-    <Animated.View style={pressStyle} className={cn("w-full", className)}>
-    <Pressable
-      onPress={onPress}
-      onPressIn={() => setPressed(1, Motion.duration.fast)}
-      onPressOut={() => setPressed(0, Motion.duration.base)}
-      disabled={isDisabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled }}
-      className={cn(
-        baseButtonClasses,
-        variantStructural[variant],
-        containerStyles[intent][variant],
-        // Applied as a plain class, not `disabled:opacity-50`: the pseudo-class
-        // reads a `disabled` *prop*, and a button that is only `loading` sets
-        // that prop too — which faded the spinner along with everything else.
-        disabled && "opacity-50",
-      )}
+  const content = (
+    <ButtonContent
+      icon={icon}
+      iconPosition={iconPosition}
+      labelClass={labelClass}
+      spinner={spinner}
+      spinnerColor={spinnerColor}
     >
+      {children}
+    </ButtonContent>
+  );
+
+  if (filled) {
+    return (
+      <Ledge
+        family={FILLED_FAMILY[intent]}
+        tone="solid"
+        radius="button"
+        depth="control"
+        onPress={handlePress}
+        // Loading holds the face at rest like `disabled`, but is not dimmed.
+        disabled={disabled || loading}
+        dimmed={dimmed}
+        haptic={haptic}
+        className={cn("w-full", loading && !disabled && "opacity-100", className)}
+        faceClassName="min-h-[56px] items-center justify-center px-[16px] py-[14px]"
+      >
+        {content}
+      </Ledge>
+    );
+  }
+
+  const inert = disabled || loading;
+  const faded = disabled || dimmed;
+  return (
+    <Pressable
+      onPress={handlePress}
+      onPressIn={() => {
+        if (inert || dimmed || haptic === "none") return;
+        haptics[haptic]();
+      }}
+      disabled={inert}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: inert }}
+      needsOffscreenAlphaCompositing={faded}
+      className={cn(
+        "w-full items-center justify-center px-[16px]",
+        variant === "outline"
+          ? "min-h-[56px] border-2 border-card-ledge dark:border-card-ledge-dark"
+          : "min-h-[44px]",
+        faded && "opacity-50",
+        !inert && "active:opacity-60",
+        className,
+      )}
+      // The outline sits as high as a filled button's face plus its slab, so a
+      // stack of the two keeps its rhythm.
+      style={
+        variant === "outline"
+          ? { borderRadius: Radii.button, marginBottom: Depth.control }
+          : undefined
+      }
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+function ButtonContent({
+  children,
+  icon,
+  iconPosition,
+  labelClass,
+  spinner,
+  spinnerColor,
+}: {
+  children: React.ReactNode;
+  icon?: React.ReactNode;
+  iconPosition: "left" | "right";
+  labelClass: string;
+  spinner: boolean;
+  spinnerColor: string;
+}) {
+  const chrome = useChrome();
+  return (
+    <View className="max-w-full items-center justify-center">
+      {/* Stays laid out under the spinner, so the button never resizes. */}
       <View
         className={cn(
-          "flex-row items-center justify-center gap-2",
-          loading && "opacity-0",
+          "max-w-full flex-row items-center justify-center gap-[8px]",
+          spinner && "opacity-0",
         )}
-        accessibilityElementsHidden={loading}
+        accessibilityElementsHidden={spinner}
+        importantForAccessibility={spinner ? "no-hide-descendants" : "auto"}
       >
-        {icon && iconPosition === "left" && icon}
-        <ThemedText
-          type="button"
-          className={cn(
-            "text-center",
-            textStyles[intent][variant],
-          )}
-        >
+        {icon && iconPosition === "left" ? icon : null}
+        <ThemedText type="button" className={cn("shrink text-center", labelClass)}>
           {children}
         </ThemedText>
-        {icon && iconPosition === "right" && icon}
+        {icon && iconPosition === "right" ? icon : null}
       </View>
-      {loading && (
-        <View
+      {spinner ? (
+        <Animated.View
+          entering={FadeIn.duration(Motion.duration.fast)}
           className="absolute inset-0 items-center justify-center"
           accessibilityLiveRegion="polite"
           accessibilityLabel={chrome.loading}
         >
-          <ActivityIndicator color={loaderColor} />
-        </View>
-      )}
-    </Pressable>
-    </Animated.View>
+          <ActivityIndicator color={spinnerColor} />
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }

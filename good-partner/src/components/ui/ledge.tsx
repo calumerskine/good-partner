@@ -46,6 +46,9 @@ export type LedgeProps = {
   className?: string;
   /** On the face (padding, layout of the children). */
   faceClassName?: string;
+  /** On the slab, to recolour it where the family's own would not read (an icon
+   *  button on the navy ground). Most pieces never need it. */
+  slabClassName?: string;
   accessibilityRole?: "button" | "radio" | "checkbox" | "link" | "tab";
   accessibilityState?: { selected?: boolean; checked?: boolean; disabled?: boolean };
   accessibilityLabel?: string;
@@ -139,6 +142,7 @@ function PressableLedge({
   haptic = "tap",
   className,
   faceClassName,
+  slabClassName,
   accessibilityRole = "button",
   accessibilityState,
   accessibilityLabel,
@@ -233,7 +237,7 @@ function PressableLedge({
     >
       <View
         pointerEvents="none"
-        className={classes.slab}
+        className={cn(classes.slab, slabClassName)}
         style={{
           position: "absolute",
           top: d,

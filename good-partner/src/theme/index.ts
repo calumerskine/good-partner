@@ -21,7 +21,6 @@ export const Colors = {
     cardLedge: "#E3D0D5",
     content: "#262C46",
     contentMuted: "#575D72",
-    primary: "#262C46",
     border: "#F0E4E7",
     borderStrong: "#D8C5CA",
     track: "#F0E4E7",
@@ -35,7 +34,6 @@ export const Colors = {
     navyMuted: "#BBCFFF",
     navyTrack: "#49516F",
     navyInk: "#FFFFFF",
-    buttonPrimaryText: "#F8F1F3",
   },
   dark: {
     canvas: "#0C0F1A",
@@ -45,7 +43,6 @@ export const Colors = {
     cardLedge: "#2D3245",
     content: "#F8F1F3",
     contentMuted: "#ABB0C5",
-    primary: "#F8F1F3",
     border: "#262A3C",
     borderStrong: "#3C4155",
     track: "#262A3C",
@@ -59,7 +56,6 @@ export const Colors = {
     navyMuted: "#BBCFFF",
     navyTrack: "#49516F",
     navyInk: "#FFFFFF",
-    buttonPrimaryText: "#262C46",
   },
 } as const;
 
