@@ -49,7 +49,9 @@ function themeScheme(source, scheme) {
   return out;
 }
 
-const kebab = (key) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+/** `canvasSubtle` → `canvas-subtle`, `navy2` → `navy-2`. */
+const kebab = (key) =>
+  key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`).replace(/([a-z])(\d)/g, "$1-$2");
 
 const tokens = cssTokens(css);
 const light = themeScheme(ts, "light");
@@ -94,4 +96,136 @@ test("every light token has a dark counterpart", () => {
        value on the dark canvas, where its contrast is unchecked`,
     );
   }
+});
+
+/**
+ * `Families` — `{ action: { light: { face: "#…", softLedge: "#…" }, dark: … } }`.
+ * Each family is written as literals, one block per scheme, so this parse
+ * (and a reader) can see every hex without evaluating the module.
+ */
+function themeFamilies(source) {
+  const start = source.indexOf("export const Families");
+  assert.ok(start >= 0, "could not find `Families` in theme/index.ts");
+  const body = source.slice(start);
+  const out = {};
+  for (const [, name, lightBody, darkBody] of body.matchAll(
+    /^  (\w+): \{\s*light: \{([^}]*)\},\s*dark: \{([^}]*)\},?\s*\},?$/gm,
+  )) {
+    out[name] = { light: roles(lightBody), dark: roles(darkBody) };
+  }
+  return out;
+}
+
+function roles(block) {
+  const out = {};
+  for (const [, key, value] of block.matchAll(/(\w+):\s*"(#[0-9A-Fa-f]{6})"/g)) {
+    out[key] = value.toUpperCase();
+  }
+  return out;
+}
+
+const FAMILY_NAMES = [
+  "action",
+  "done",
+  "destructive",
+  "neutral",
+  "presence",
+  "expression",
+  "initiative",
+  "resilience",
+  "curiosity",
+  "reliability",
+];
+const ROLES = ["face", "ledge", "on", "soft", "softLedge", "ink"];
+const DIMENSIONS = FAMILY_NAMES.slice(4);
+
+const families = themeFamilies(ts);
+
+test("Families covers the ten families, each with both schemes", () => {
+  assert.deepEqual(Object.keys(families).sort(), [...FAMILY_NAMES].sort());
+});
+
+test("every Families role mirrors its --color-<family>-<role> token", () => {
+  for (const name of FAMILY_NAMES) {
+    for (const scheme of ["light", "dark"]) {
+      const suffix = scheme === "dark" ? "-dark" : "";
+      for (const role of ROLES) {
+        const token = `${name}-${kebab(role)}${suffix}`;
+        assert.ok(
+          families[name]?.[scheme][role],
+          `Families.${name}.${scheme}.${role} is missing`,
+        );
+        assert.equal(
+          tokens[token],
+          families[name][scheme][role],
+          `--color-${token} vs Families.${name}.${scheme}.${role}`,
+        );
+      }
+    }
+  }
+});
+
+test("every dimension carries a figure, and nothing else does", () => {
+  for (const name of FAMILY_NAMES) {
+    for (const scheme of ["light", "dark"]) {
+      const figure = families[name]?.[scheme].figure;
+      if (!DIMENSIONS.includes(name)) {
+        assert.equal(figure, undefined, `${name} should have no figure`);
+        continue;
+      }
+      const token = `${name}-figure${scheme === "dark" ? "-dark" : ""}`;
+      assert.equal(tokens[token], figure, `--color-${token} vs Families.${name}.${scheme}.figure`);
+    }
+  }
+});
+
+test("face, ledge and on are identical in both schemes, except neutral", () => {
+  for (const name of FAMILY_NAMES) {
+    if (name === "neutral") continue;
+    for (const role of ["face", "ledge", "on"]) {
+      assert.equal(
+        families[name]?.light[role],
+        families[name]?.dark[role],
+        `${name}.${role}`,
+      );
+    }
+  }
+});
+
+test("navy is the same in both schemes", () => {
+  for (const key of ["navy", "navy2", "navyMuted", "navyTrack", "navyInk"]) {
+    assert.ok(light[key], `Colors.light.${key} is missing`);
+    assert.equal(light[key], dark[key], key);
+  }
+});
+
+test("card and surface are one colour; card-ledge is the neutral slab", () => {
+  // `neutral` flips every role, so in dark the card's slab is the neutral face.
+  assert.equal(light.card, light.surface);
+  assert.equal(dark.card, dark.surface);
+  assert.equal(light.cardLedge, families.neutral?.light.ledge);
+  assert.equal(dark.cardLedge, families.neutral?.dark.face);
+});
+
+test("radii mirror --radius-* exactly", () => {
+  const cssRadii = {};
+  for (const [, name, px] of css.matchAll(/--radius-([a-z]+):\s*(\d+)px\s*;/g)) {
+    cssRadii[name] = Number(px);
+  }
+  const block = ts.match(/export const Radii = \{([\s\S]*?)\} as const/);
+  assert.ok(block, "could not find `Radii` in theme/index.ts");
+  const mirror = {};
+  for (const [, k, v] of block[1].matchAll(/(\w+):\s*(\d+)/g)) mirror[k] = Number(v);
+  assert.deepEqual(mirror, {
+    sm: 6, tile: 14, card: 16, sheet: 20, anchor: 22, button: 24, pill: 999,
+  });
+  assert.deepEqual(mirror, cssRadii);
+});
+
+test("depth is sm 4, control 6, anchor 8, card 10", () => {
+  const block = ts.match(/export const Depth = \{([\s\S]*?)\} as const/);
+  assert.ok(block, "could not find `Depth` in theme/index.ts");
+  const mirror = {};
+  for (const [, k, v] of block[1].matchAll(/(\w+):\s*(\d+)/g)) mirror[k] = Number(v);
+  assert.deepEqual(mirror, { sm: 4, control: 6, anchor: 8, card: 10 });
 });

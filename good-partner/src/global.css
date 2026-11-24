@@ -23,52 +23,218 @@
   --font-gabarito-extra-bold: "Gabarito-ExtraBold";
   --font-gabarito-black:      "Gabarito-Black";
 
-  /* Warm paper canvas, pure white cards above it. Neutrals are a single warm
-     family — no cool greys — so the indigo accent is the only cool note. */
-  --color-canvas:        #F9F8F6;
-  --color-canvas-subtle: #F1EFEA;
+  /* Blush paper, white cards, navy ink. Every neutral is a tint of the navy,
+     so the lavender and mint of the brand five are the only chroma on a plain
+     page. Contrast is asserted for each pairing in `theme/contrast.check.mjs`. */
+  --color-canvas:        #FEF5F7;
+  --color-canvas-subtle: #F6EAED;
   --color-surface:       #FFFFFF;
-  --color-content:       #14120F;
-  /* 5.4:1 on canvas — WCAG AA for body text. */
-  --color-content-muted: #6B645C;
-  /* Ink, not indigo. The CTA is the heaviest thing on the page; the accent is
-     reserved for progress and status, so the two never compete. */
-  --color-primary:       #14120F;
-  --color-border:        #E4E0D8;
-  --color-border-strong: #CEC8BC;
-  --color-track:         #E4E0D8;
-  /* The brand accent — ruler, streak, status tags. 7.8:1 on canvas. */
-  --color-accent:        #4F46E5;
-  --color-accent-soft:   #EDECFC;
-  /* Completion only. Kept distinct from the accent so "done" never reads as
-     "in progress". */
-  --color-success:       #047857;
-  --color-success-soft:  #ECFDF5;
-  /* Validation errors only. The one red in the system — nothing else may reach
-     for a raw `text-red-500`, which has no dark pair and no checked contrast. */
-  --color-danger:        #DC2626;
-  /* Selection cards and text fields: a light neutral box on a 1px border. */
-  --color-card:          #F9F9F9;
+  /* Pieces, sheets, fields, the tab bar. `card` and `surface` are one colour. */
+  --color-card:          #FFFFFF;
+  /* A neutral piece's slab and its 2px outline. */
+  --color-card-ledge:    #E3D0D5;
+  --color-content:       #262C46;
+  --color-content-muted: #575D72;
+  --color-border:        #F0E4E7;
+  --color-border-strong: #D8C5CA;
+  --color-track:         #F0E4E7;
+  /* Lavender as text: links, "start here". The face itself is `action-face`. */
+  --color-accent:        #443393;
+  --color-accent-soft:   #E8EEFE;
+  /* Done as text, on its wash. The mint face is `done-face`. */
+  --color-success:       #056643;
+  --color-success-soft:  #D2FAE4;
+  /* Validation text only. */
+  --color-danger:        #CC113A;
+  /* Until the last screen that names it moves: the ink of the old CTA. */
+  --color-primary:       #262C46;
 
-  /* Warm deep slate — the paper turned down, not a different material. */
-  --color-canvas-dark:        #171519;
-  --color-canvas-subtle-dark: #1F1D23;
-  --color-surface-dark:       #1D1B21;
-  --color-content-dark:       #F4F1EC;
-  --color-content-muted-dark: #A49DA8;
-  /* Inverted in dark: a light button reads as the primary action. */
-  --color-primary-dark:       #F4F1EC;
-  --color-border-dark:        #2E2A33;
-  --color-border-strong-dark: #423C48;
-  --color-track-dark:         #2E2A33;
-  /* Lifted off #4F46E5 — the brand indigo is only 3.2:1 on the dark canvas. */
-  --color-accent-dark:        #A29BFF;
-  --color-accent-soft-dark:   #221F3D;
-  --color-success-dark:       #34D399;
-  --color-success-soft-dark:  #0C2A20;
-  /* #DC2626 is 3.1:1 on the dark canvas — lifted, like the accent. */
-  --color-danger-dark:        #F87171;
-  --color-card-dark:          #1D1B21;
+  --color-canvas-dark:        #0C0F1A;
+  --color-canvas-subtle-dark: #131624;
+  --color-surface-dark:       #191D2D;
+  --color-card-dark:          #191D2D;
+  --color-card-ledge-dark:    #2D3245;
+  --color-content-dark:       #F8F1F3;
+  --color-content-muted-dark: #ABB0C5;
+  --color-border-dark:        #262A3C;
+  --color-border-strong-dark: #3C4155;
+  --color-track-dark:         #262A3C;
+  --color-accent-dark:        #B7B5FC;
+  --color-accent-soft-dark:   #302D55;
+  --color-success-dark:       #61ECAE;
+  --color-success-soft-dark:  #083724;
+  --color-danger-dark:        #F8767C;
+  --color-primary-dark:       #F8F1F3;
+
+  /* The navy anchor: the one dark card on a paper screen, and the night
+     screens. Identical in both schemes — it is the anchor, not a theme. */
+  --color-navy:             #262C46;
+  --color-navy-2:           #343B58;
+  --color-navy-muted:       #BBCFFF;
+  --color-navy-track:       #49516F;
+  --color-navy-ink:         #FFFFFF;
+  --color-navy-dark:        #262C46;
+  --color-navy-2-dark:      #343B58;
+  --color-navy-muted-dark:  #BBCFFF;
+  --color-navy-track-dark:  #49516F;
+  --color-navy-ink-dark:    #FFFFFF;
+
+  /* Families, named by meaning rather than hue. Roles: `face` and `ledge`
+     (the piece and its slab), `on` (label or glyph on the face), `soft` and
+     `soft-ledge` (the wash and its slab), `ink` (text on paper). face, ledge
+     and on are one value in both schemes, except `neutral`, which flips.
+     A dimension also has a `figure` — the shape on its tile, never type. */
+  /* action */
+  --color-action-face: #8E86E9;
+  --color-action-ledge: #5E52B0;
+  --color-action-on: #FFFFFF;
+  --color-action-soft: #BBCFFF;
+  --color-action-soft-ledge: #98B0EB;
+  --color-action-ink: #443393;
+  --color-action-face-dark: #8E86E9;
+  --color-action-ledge-dark: #5E52B0;
+  --color-action-on-dark: #FFFFFF;
+  --color-action-soft-dark: #242241;
+  --color-action-soft-ledge-dark: #3D3A60;
+  --color-action-ink-dark: #E1E1FF;
+
+  /* done */
+  --color-done-face: #06F3A6;
+  --color-done-ledge: #06B57A;
+  --color-done-on: #262C46;
+  --color-done-soft: #E7F8EF;
+  --color-done-soft-ledge: #BCE7CF;
+  --color-done-ink: #005638;
+  --color-done-face-dark: #06F3A6;
+  --color-done-ledge-dark: #06B57A;
+  --color-done-on-dark: #262C46;
+  --color-done-soft-dark: #002F1D;
+  --color-done-soft-ledge-dark: #044C32;
+  --color-done-ink-dark: #CEEDDC;
+
+  /* destructive */
+  --color-destructive-face: #CC113A;
+  --color-destructive-ledge: #7B011E;
+  --color-destructive-on: #FFFFFF;
+  --color-destructive-soft: #FEEFEF;
+  --color-destructive-soft-ledge: #FDCDCC;
+  --color-destructive-ink: #7B242D;
+  --color-destructive-face-dark: #CC113A;
+  --color-destructive-ledge-dark: #7B011E;
+  --color-destructive-on-dark: #FFFFFF;
+  --color-destructive-soft-dark: #42131A;
+  --color-destructive-soft-ledge-dark: #632A30;
+  --color-destructive-ink-dark: #FEDBDA;
+
+  /* neutral */
+  --color-neutral-face: #FFFFFF;
+  --color-neutral-ledge: #E3D0D5;
+  --color-neutral-on: #262C46;
+  --color-neutral-soft: #FFFFFF;
+  --color-neutral-soft-ledge: #E3D0D5;
+  --color-neutral-ink: #262C46;
+  --color-neutral-face-dark: #2D3245;
+  --color-neutral-ledge-dark: #191D2D;
+  --color-neutral-on-dark: #F8F1F3;
+  --color-neutral-soft-dark: #191D2D;
+  --color-neutral-soft-ledge-dark: #2D3245;
+  --color-neutral-ink-dark: #F8F1F3;
+
+  /* presence */
+  --color-presence-face: #71E1F9;
+  --color-presence-ledge: #31AAC1;
+  --color-presence-on: #141414;
+  --color-presence-soft: #E4F8FC;
+  --color-presence-soft-ledge: #B2E5F1;
+  --color-presence-ink: #0A515D;
+  --color-presence-face-dark: #71E1F9;
+  --color-presence-ledge-dark: #31AAC1;
+  --color-presence-on-dark: #141414;
+  --color-presence-soft-dark: #062C33;
+  --color-presence-soft-ledge-dark: #1D464F;
+  --color-presence-ink-dark: #C7ECF5;
+  --color-presence-figure: #373EE6;
+  --color-presence-figure-dark: #373EE6;
+
+  /* expression */
+  --color-expression-face: #F91548;
+  --color-expression-ledge: #A5012B;
+  --color-expression-on: #141414;
+  --color-expression-soft: #FEEFEF;
+  --color-expression-soft-ledge: #FDCDCC;
+  --color-expression-ink: #7B242D;
+  --color-expression-face-dark: #F91548;
+  --color-expression-ledge-dark: #A5012B;
+  --color-expression-on-dark: #141414;
+  --color-expression-soft-dark: #421518;
+  --color-expression-soft-ledge-dark: #632C2E;
+  --color-expression-ink-dark: #FEDBDA;
+  --color-expression-figure: #FF9D01;
+  --color-expression-figure-dark: #FF9D01;
+
+  /* initiative */
+  --color-initiative-face: #FF9D01;
+  --color-initiative-ledge: #B87002;
+  --color-initiative-on: #141414;
+  --color-initiative-soft: #FEF1E4;
+  --color-initiative-soft-ledge: #F4D4B5;
+  --color-initiative-ink: #663D03;
+  --color-initiative-face-dark: #FF9D01;
+  --color-initiative-ledge-dark: #B87002;
+  --color-initiative-on-dark: #141414;
+  --color-initiative-soft-dark: #392001;
+  --color-initiative-soft-ledge-dark: #5B3606;
+  --color-initiative-ink-dark: #F8E0C9;
+  --color-initiative-figure: #F91548;
+  --color-initiative-figure-dark: #F91548;
+
+  /* resilience */
+  --color-resilience-face: #9330B1;
+  --color-resilience-ledge: #59006F;
+  --color-resilience-on: #FFFFFF;
+  --color-resilience-soft: #FAEFFE;
+  --color-resilience-soft-ledge: #EAD0F3;
+  --color-resilience-ink: #612E71;
+  --color-resilience-face-dark: #9330B1;
+  --color-resilience-ledge-dark: #59006F;
+  --color-resilience-on-dark: #FFFFFF;
+  --color-resilience-soft-dark: #341A3D;
+  --color-resilience-soft-ledge-dark: #51315B;
+  --color-resilience-ink-dark: #F0DDF7;
+  --color-resilience-figure: #FE2494;
+  --color-resilience-figure-dark: #FE2494;
+
+  /* curiosity */
+  --color-curiosity-face: #B0EA02;
+  --color-curiosity-ledge: #83AF05;
+  --color-curiosity-on: #141414;
+  --color-curiosity-soft: #F0F6E7;
+  --color-curiosity-soft-ledge: #D2E2BB;
+  --color-curiosity-ink: #3B5002;
+  --color-curiosity-face-dark: #B0EA02;
+  --color-curiosity-ledge-dark: #83AF05;
+  --color-curiosity-on-dark: #141414;
+  --color-curiosity-soft-dark: #1E2C00;
+  --color-curiosity-soft-ledge-dark: #354711;
+  --color-curiosity-ink-dark: #DEEACD;
+  --color-curiosity-figure: #009D00;
+  --color-curiosity-figure-dark: #009D00;
+
+  /* reliability */
+  --color-reliability-face: #FE2494;
+  --color-reliability-ledge: #AE0062;
+  --color-reliability-on: #141414;
+  --color-reliability-soft: #FEEFF3;
+  --color-reliability-soft-ledge: #FACCDB;
+  --color-reliability-ink: #772549;
+  --color-reliability-face-dark: #FE2494;
+  --color-reliability-ledge-dark: #AE0062;
+  --color-reliability-on-dark: #141414;
+  --color-reliability-soft-dark: #401527;
+  --color-reliability-soft-ledge-dark: #602C40;
+  --color-reliability-ink-dark: #FCDAE5;
+  --color-reliability-figure: #9330B1;
+  --color-reliability-figure-dark: #9330B1;
 
   --color-button-primary-fill:    var(--color-primary);
   --color-button-primary-fill-dark: var(--color-primary-dark);
@@ -81,12 +247,12 @@
   --color-button-destructive-outline: var(--color-danger);
   --color-button-destructive-outline-dark: var(--color-danger-dark);
 
-  --color-button-neutral-fill:       #F1EFEA;
-  --color-button-neutral-fill-dark:  #2E2A33;
+  --color-button-neutral-fill:       var(--color-canvas-subtle);
+  --color-button-neutral-fill-dark:  var(--color-border-dark);
   --color-button-neutral-text:       var(--color-content);
   --color-button-neutral-text-dark:  var(--color-content-dark);
-  --color-button-neutral-outline:    #CEC8BC;
-  --color-button-neutral-outline-dark: #423C48;
+  --color-button-neutral-outline:    var(--color-border-strong);
+  --color-button-neutral-outline-dark: var(--color-border-strong-dark);
 
   /* 8px spatial grid. Use the classes (p-4 = 16) — these exist so the scale is
      stated once and `src/theme/index.ts` can mirror it for raw style props. */
@@ -97,9 +263,15 @@
   --spacing-xl: 32px;
   --spacing-2xl: 48px;
 
-  /* `card` is the one shape for anything you press or type into: buttons,
-     selection cards, fields. `sm` is left for small marks (a checkbox). */
-  --radius-sm:   4px;
-  --radius-card: 12px;
-  --radius-pill: 999px;
+  /* `card` is options, fields and the tab tile; `sheet` the flat cards and the
+     dealt card; `button` the 56pt buttons. `sm` is for small marks. Sheets
+     round 28 at the top, and a dimension tile rounds at 13% of its size —
+     both are computed, so they have no token. Mirrored in `Radii`. */
+  --radius-sm:     6px;
+  --radius-tile:   14px;
+  --radius-card:   16px;
+  --radius-sheet:  20px;
+  --radius-anchor: 22px;
+  --radius-button: 24px;
+  --radius-pill:   999px;
 }
