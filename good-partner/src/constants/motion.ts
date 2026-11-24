@@ -46,6 +46,12 @@ export const Motion = {
     drop: { ms: 560, pull: 0.08 },
     hitStop: 70,
   },
+  /**
+   * `spider-draw` (catalogue): axes, labels and the line overlap into about one
+   * second. `*At` is where a phase starts after T0; the fill fades in as the
+   * line lands.
+   */
+  spider: { axes: 250, labels: 300, line: 600, fill: 250, labelsAt: 150, lineAt: 200, fillAt: 600 },
   /** Reduce Motion's Fade form: opacity only. */
   reduce: { fade: 100 },
 } as const;

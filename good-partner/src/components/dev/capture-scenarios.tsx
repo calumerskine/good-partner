@@ -14,7 +14,7 @@ import { Region } from "@/components/stage/region";
 import { Stage, useStageController } from "@/components/stage/stage";
 import { customerInfoQueryKey, offeringQueryKey } from "@/hooks/use-subscription";
 import { ENTITLEMENT_ID } from "@/utils/supabase/api/subscription";
-import { paywallPageQueryKey, profilePageQueryKey } from "@/utils/sanity/api/pages";
+import { paywallPageQueryKey } from "@/utils/sanity/api/pages";
 import { programsQueryKey } from "@/utils/sanity/api/programs";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 import type {
@@ -23,7 +23,10 @@ import type {
 } from "@/utils/sanity/types/onboarding";
 import type { PaywallPage } from "@/utils/sanity/types/paywall";
 import type { Program } from "@/utils/sanity/types/program";
-import { completedActionsQueryKey } from "@/utils/supabase/api/completions";
+import {
+  completedActionsQueryKey,
+  lifetimeStatsQueryKey,
+} from "@/utils/supabase/api/completions";
 import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
 import {
   latestProgramQueryKey,
@@ -364,14 +367,14 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       id: "profile.loading",
       group: "Profile",
       label: "Loading",
-      seed: (qc) => pending(qc, profilePageQueryKey),
+      seed: (qc) => pending(qc, profileRowQueryKey(userId)),
       render: () => <HomeAt region="profile" />,
     },
     {
       id: "profile.error",
       group: "Profile",
       label: "Load failed",
-      seed: (qc) => failed(qc, profilePageQueryKey),
+      seed: (qc) => failed(qc, profileRowQueryKey(userId)),
       render: () => <HomeAt region="profile" />,
     },
     {
@@ -381,6 +384,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       seed: (qc) => {
         seedToday(qc, program, "first-run");
         qc.setQueryData(profileRowQueryKey(userId), profileRow(null));
+        qc.setQueryData(lifetimeStatsQueryKey, { kept: 0, streak: 0 });
       },
       render: () => <HomeAt region="profile" />,
     },
@@ -391,6 +395,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       seed: (qc) => {
         seedToday(qc, program, "mid-program");
         qc.setQueryData(profileRowQueryKey(userId), profileRow(FIXTURE_SCORES));
+        qc.setQueryData(lifetimeStatsQueryKey, { kept: 12, streak: 4 });
         qc.setQueryData(customerInfoQueryKey, {
           entitlements: { active: { [ENTITLEMENT_ID]: {} } },
         });

@@ -252,6 +252,8 @@ async function main() {
     statFocusLabel: p.statFocusLabel,
     statEmptyValue: p.statEmptyValue,
     chartTitle: p.chartTitle,
+    chartLabel: p.chartLabel,
+    chartValueLabel: p.chartValueLabel,
     strengthLabel: p.strengthLabel,
     focusLabel: p.focusLabel,
     manageSubscriptionLabel: p.manageSubscriptionLabel,

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Linking, Switch, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
+import { Card } from "@/components/ui/card";
 import { Link } from "@/components/ui/link";
 import { Pill } from "@/components/ui/pill";
 import { Section } from "@/components/ui/section";
@@ -36,49 +37,48 @@ export function ReminderCard({ page }: { page: ProfilePage }) {
 
   return (
     <Section label={page.reminderTitle ?? Copy.profile.reminderTitle}>
-      <View className="flex-row items-start gap-4">
-        <ThemedText
-          type="body"
-          className="flex-1 text-content-muted dark:text-content-muted-dark"
-        >
-          {page.reminderSubtitle ?? Copy.profile.reminderSubtitle}
-        </ThemedText>
-        <Switch
-          value={settings.enabled}
-          onValueChange={setEnabled}
-          trackColor={{ true: tokens.accent }}
-          accessibilityLabel={page.reminderTitle ?? Copy.profile.reminderTitle}
-        />
-      </View>
-
-      {denied ? (
-        <View className="gap-2">
-          <ThemedText
-            type="caption"
-            className="text-content-muted dark:text-content-muted-dark"
-          >
-            {deniedState.heading || Copy.profile.reminderDeniedState.heading}
+      <Card className="gap-[12px]">
+        <View className="flex-row items-center justify-between gap-[12px]">
+          <ThemedText type="body" className="flex-1">
+            {page.reminderSubtitle ?? Copy.profile.reminderSubtitle}
           </ThemedText>
-          <Link
-            onPress={() => Linking.openSettings().catch(() => {})}
-            className="items-start"
-          >
-            {deniedState.cta || Copy.profile.reminderDeniedState.cta}
-          </Link>
+          <Switch
+            value={settings.enabled}
+            onValueChange={setEnabled}
+            trackColor={{ true: tokens.accent }}
+            accessibilityLabel={page.reminderTitle ?? Copy.profile.reminderTitle}
+          />
         </View>
-      ) : settings.enabled ? (
-        <View className="flex-row flex-wrap gap-2">
-          {presets.map((preset) => (
-            <Pill
-              key={`${preset.time}-${preset.label}`}
-              selected={preset.time === settings.time}
-              onPress={() => setTime(preset.time)}
+
+        {denied ? (
+          <View className="gap-[8px]">
+            <ThemedText
+              type="caption"
+              className="text-content-muted dark:text-content-muted-dark"
             >
-              {preset.label}
-            </Pill>
-          ))}
-        </View>
-      ) : null}
+              {deniedState.heading || Copy.profile.reminderDeniedState.heading}
+            </ThemedText>
+            <Link
+              onPress={() => Linking.openSettings().catch(() => {})}
+              className="items-start"
+            >
+              {deniedState.cta || Copy.profile.reminderDeniedState.cta}
+            </Link>
+          </View>
+        ) : settings.enabled ? (
+          <View className="flex-row flex-wrap gap-[8px]">
+            {presets.map((preset) => (
+              <Pill
+                key={`${preset.time}-${preset.label}`}
+                selected={preset.time === settings.time}
+                onPress={() => setTime(preset.time)}
+              >
+                {preset.label}
+              </Pill>
+            ))}
+          </View>
+        ) : null}
+      </Card>
     </Section>
   );
 }

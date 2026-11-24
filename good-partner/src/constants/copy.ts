@@ -246,11 +246,19 @@ export const Copy = {
     focusLabel: "Where to grow",
     manageSubscriptionLabel: "Manage subscription",
     noScoresState: {
-      heading: "Your scores appear here once you finish the quiz.",
+      heading: "Your six dimensions",
+      body: "They appear here once you finish the quiz.",
+      cta: "Take the quiz",
     },
     errorState: {
       heading: "Couldn't load your profile.",
+      body: "Check your connection and try again.",
+      cta: "Try again",
     },
+    // The chart is a picture; a screen reader gets its six values instead.
+    // `{values}` is the six `chartValueLabel`s, joined.
+    chartLabel: "Your six dimensions: {values}",
+    chartValueLabel: "{name} {score} out of 100",
     reminderTitle: "Daily reminder",
     reminderSubtitle: "A nudge when the day's action is still waiting.",
     reminderPresets: [

@@ -140,7 +140,7 @@ export function useHomeScene({
           <BoardRegion today={today} />
         </Region>
         <Region id="profile">
-          <ProfileRegion />
+          <ProfileRegion onFinishQuiz={onFinishQuiz} />
         </Region>
       </>
     ),

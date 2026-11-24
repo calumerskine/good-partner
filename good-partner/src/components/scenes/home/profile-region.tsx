@@ -1,27 +1,35 @@
+import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { useQuery } from "@tanstack/react-query";
 import RevenueCatUI from "react-native-purchases-ui";
-import { ThemedText } from "@/components/themed-text";
-import { ReminderCard } from "@/components/reminder-card";
-import { Link } from "@/components/ui/link";
+import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { SpiderGraph } from "@/components/onboarding/spider-graph";
+import { ReminderCard } from "@/components/reminder-card";
+import { useStage } from "@/components/stage/stage";
+import { StateView } from "@/components/state-view";
+import { ThemedText } from "@/components/themed-text";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { DimensionToken } from "@/components/ui/dimension-token";
+import { Icon } from "@/components/ui/icon";
+import { NavyCard } from "@/components/ui/navy";
 import { Section } from "@/components/ui/section";
-import { useHudInsets } from "@/components/stage/stage";
-import { StateScreen } from "@/components/state-view";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatTiles } from "@/components/ui/stat-tiles";
 import { Copy } from "@/constants/copy";
+import { Motion } from "@/constants/motion";
 import { useAppConfig, useChrome } from "@/hooks/use-app-config";
-import { useAuth } from "@/hooks/use-auth";
-import { useCompletedActions } from "@/hooks/use-completions";
-import { useIsPremium } from "@/hooks/use-subscription";
-import { useUserProgress } from "@/hooks/use-user-progress";
-import { Screen } from "@/components/screen";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useLifetimeStats } from "@/hooks/use-lifetime-stats";
 import { useProfilePage } from "@/hooks/use-pages";
-import { FadeIn } from "@/components/animation";
-import { computeStreak } from "@/utils/program/streak";
+import { useProfileRow } from "@/hooks/use-profile-row";
+import { useAuth } from "@/hooks/use-auth";
+import { useIsPremium } from "@/hooks/use-subscription";
+import { Depth, Families } from "@/theme";
+import { fill } from "@/utils/fill";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
-import { fetchProfileRow, profileRowQueryKey } from "@/utils/supabase/api/profile";
-import type { DimensionScores } from "@/utils/supabase/types/database";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
+import type { ProfilePage } from "@/utils/sanity/types/pages";
+import type { DimensionScores } from "@/utils/supabase/types/database";
 
 type ScoredDimension = AppDimension & { answer?: number };
 
@@ -34,262 +42,347 @@ function bandCopy(dimension: ScoredDimension): string | null {
   return band?.copy ?? dimension.description ?? null;
 }
 
-/**
- * One figure of the standing head: a bold value with an overline label under
- * it, like a caption under a plate.
- */
-function Stat({
-  value,
-  label,
-  emphasis = false,
-}: {
-  value: string;
-  label: string;
-  /** Live streak: the one figure allowed the accent. */
-  emphasis?: boolean;
-}) {
+/** The account's mark: a 56 tile on a 4 slab, in the action family. */
+function Avatar() {
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   return (
-    <View className="flex-1 gap-1">
-      <ThemedText
-        type="subhead"
-        numberOfLines={1}
-        className={
-          emphasis ? "text-accent dark:text-accent-dark capitalize" : "capitalize"
-        }
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: 56, height: 56 }}
+    >
+      <View
+        className="bg-action-ledge dark:bg-action-ledge-dark"
+        style={{
+          position: "absolute",
+          top: Depth.sm,
+          left: 0,
+          right: 0,
+          bottom: -Depth.sm,
+          borderRadius: 18,
+        }}
+      />
+      <View
+        className="items-center justify-center bg-action-face dark:bg-action-face-dark"
+        style={{ width: 56, height: 56, borderRadius: 18 }}
       >
-        {value}
-      </ThemedText>
-      <ThemedText
-        type="overline"
-        numberOfLines={1}
-        className="text-content-muted dark:text-content-muted-dark"
-      >
-        {label}
-      </ThemedText>
+        <Icon name="pair" size={30} color={Families.action[scheme].on} />
+      </View>
     </View>
   );
 }
 
-function Summary({
-  eyebrow,
-  name,
-  copy,
+/** Whose page this is, the standing fact beside it, and Pro when it is on. */
+function Identity({
+  email,
+  livingLabel,
+  proLabel,
 }: {
-  eyebrow: string;
-  name: string;
-  copy: string | null;
+  email: string;
+  livingLabel: string | null;
+  proLabel: string | null;
 }) {
   return (
-    <View className="gap-2">
-      <ThemedText
-        type="overline"
-        className="text-content-muted dark:text-content-muted-dark"
-      >
-        {eyebrow}
-      </ThemedText>
-      <ThemedText type="subhead" className="capitalize">
-        {name}
-      </ThemedText>
-      {copy ? (
-        <ThemedText
-          type="body"
-          className="text-content-muted dark:text-content-muted-dark"
-        >
-          {copy}
+    <View className="flex-row items-center gap-[14px]">
+      <Avatar />
+      <View className="flex-1 gap-[4px]">
+        <ThemedText type="subhead" numberOfLines={1}>
+          {email}
         </ThemedText>
+        {livingLabel ? (
+          <ThemedText
+            type="caption"
+            numberOfLines={1}
+            className="text-navy-muted dark:text-navy-muted-dark"
+          >
+            {livingLabel}
+          </ThemedText>
+        ) : null}
+      </View>
+      {proLabel ? (
+        <View className="rounded-full bg-navy-muted px-[10px] py-[4px] dark:bg-navy-muted-dark">
+          <ThemedText className="text-[13px] leading-[16px] font-gabarito-bold text-navy dark:text-navy-dark">
+            {proLabel}
+          </ThemedText>
+        </View>
       ) : null}
     </View>
   );
 }
 
-export function ProfileRegion() {
-  const chrome = useChrome();
-  const page = useProfilePage();
-  const { data: config, isLoading: configLoading } = useAppConfig();
-  const { session } = useAuth();
-
-  const { data: profileRow, isLoading: profileLoading } = useQuery({
-    queryKey: profileRowQueryKey(session?.user?.id),
-    queryFn: () => fetchProfileRow(session!.user!.id),
-    enabled: !!session?.user?.id,
-  });
-
-  const { data: progress } = useUserProgress();
-  const { data: completedActions } = useCompletedActions(progress?.programId);
-  const isPremium = useIsPremium();
-  // The stage's HUD (the tab bar) owns the bottom inset.
-  const hud = useHudInsets();
-
-  const dimensionScores = profileRow?.dimension_scores ?? null;
-  const streak = computeStreak(
-    (completedActions ?? []).map((c) => c.completedAt),
-  );
-
-  // Bare text here had no safe-area inset and rendered under the status bar.
-  if (page.isLoading || configLoading || profileLoading) {
-    return (
-      <Screen padding={{ top: 32 }}>
-        <View className="flex-1 items-center justify-center">
+/** The strongest or the focus dimension: its token, a caption, its name, its band's copy. */
+function Note({
+  label,
+  dimension,
+}: {
+  label: string;
+  dimension: ScoredDimension;
+}) {
+  const copy = bandCopy(dimension);
+  return (
+    <Card className="flex-row items-start gap-[14px]">
+      <DimensionToken dimensionId={dimension.id} size={40} />
+      <View className="flex-1 gap-[4px]">
+        <ThemedText
+          type="caption"
+          className="text-content-muted dark:text-content-muted-dark"
+        >
+          {label}
+        </ThemedText>
+        <ThemedText type="subhead">{dimension.name}</ThemedText>
+        {copy ? (
           <ThemedText
-            type="overline"
+            type="caption"
             className="text-content-muted dark:text-content-muted-dark"
           >
-            {chrome.loading}
+            {copy}
           </ThemedText>
+        ) : null}
+      </View>
+    </Card>
+  );
+}
+
+/** `profile.loading`: the identity card and the chart's card, as blocks. */
+function ProfileSkeleton() {
+  const chrome = useChrome();
+  // Held back by a beat, so a fast read never flashes it (as Today's does).
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(true), Motion.delay.spinner);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <View
+      accessible
+      accessibilityLabel={chrome.loading}
+      className="gap-[24px]"
+      style={{ opacity: shown ? 1 : 0 }}
+    >
+      <View className="gap-[16px] rounded-[22px] bg-canvas-subtle px-[20px] py-[22px] dark:bg-canvas-subtle-dark">
+        <View className="flex-row items-center gap-[14px]">
+          <Skeleton className="h-[56px] w-[56px] rounded-[18px] bg-canvas dark:bg-canvas-dark" />
+          <Skeleton className="h-[22px] w-[60%] rounded-[8px] bg-canvas dark:bg-canvas-dark" />
         </View>
-      </Screen>
+        <View className="flex-row gap-[8px]">
+          <Skeleton className="h-[76px] flex-1 rounded-[16px] bg-canvas dark:bg-canvas-dark" />
+          <Skeleton className="h-[76px] flex-1 rounded-[16px] bg-canvas dark:bg-canvas-dark" />
+          <Skeleton className="h-[76px] flex-1 rounded-[16px] bg-canvas dark:bg-canvas-dark" />
+        </View>
+      </View>
+      <Skeleton className="h-[300px] rounded-[20px]" />
+    </View>
+  );
+}
+
+/**
+ * Profile's region: who you are (a navy card and three figures), the shape of
+ * your six scores, what that shape says, the reminder, and the subscription.
+ *
+ * Four layouts — `loading`, `error`, `no-scores`, `full` — one tree each. The
+ * region stays mounted once visited, so the spider starts when the camera
+ * arrives (`active`), not when this mounts.
+ */
+export function ProfileRegion({ onFinishQuiz }: { onFinishQuiz: () => void }) {
+  const active = useStage().region === "profile";
+  const { session } = useAuth();
+  const isPremium = useIsPremium();
+
+  const page = useProfilePage();
+  const config = useAppConfig();
+  const row = useProfileRow();
+  const stats = useLifetimeStats();
+
+  // The page document is copy on top of a local fallback for every field, so a
+  // failed or missing one never blocks the screen. The scores and the config
+  // that names the dimensions do.
+  const c: ProfilePage = page.data ?? {};
+
+  const loading = config.isLoading || row.isLoading || page.isLoading;
+  const failed = config.isError || row.isError;
+  const retrying = config.isFetching || row.isFetching || stats.isFetching || page.isFetching;
+
+  if (loading) {
+    return (
+      <ScreenShell>
+        <ProfileSkeleton />
+      </ScreenShell>
     );
   }
 
-  if (page.isError || !page.data) {
-    // page.data is what holds the CMS copy, so this state can only ever use
-    // the local fallback.
-    return <StateScreen kind="error" fallback={Copy.profile.errorState} />;
+  if (failed) {
+    // A retry asks again only for what failed.
+    const retry = () => {
+      if (config.isError) void config.refetch();
+      if (row.isError) void row.refetch();
+      if (stats.isError) void stats.refetch();
+      if (page.isError) void page.refetch();
+    };
+    return (
+      <ScreenShell>
+        <View className="flex-1 justify-center">
+          <StateView
+            kind="error"
+            heading={c.errorState?.heading ?? Copy.profile.errorState.heading}
+            body={c.errorState?.body ?? Copy.profile.errorState.body}
+            action={{
+              label: c.errorState?.cta ?? Copy.profile.errorState.cta,
+              onPress: retry,
+              loading: retrying,
+            }}
+          />
+        </View>
+      </ScreenShell>
+    );
   }
 
-  const c = page.data;
-
-  const dimensionsWithAnswers: ScoredDimension[] =
-    config?.dimensions.map((dimension) => ({
+  const dimensionScores = row.data?.dimension_scores ?? null;
+  const dimensions: ScoredDimension[] =
+    config.data?.dimensions.map((dimension) => ({
       ...dimension,
       answer: dimensionScores?.[dimension.id as keyof DimensionScores],
     })) ?? [];
-
-  const scored = dimensionsWithAnswers.filter((d) => d.answer != null);
+  const scored = dimensions.filter((d) => d.answer != null);
   const sorted = [...scored].sort((a, b) => (b.answer ?? 0) - (a.answer ?? 0));
   const strongest = sorted[0] ?? null;
   const focus = sorted.length > 1 ? sorted[sorted.length - 1] : null;
+  const hasScores = dimensionScores != null && scored.length >= 2;
 
-  const email = session?.user?.email ?? "";
-  const livingSituation = profileRow?.living_situation;
+  const empty = c.statEmptyValue ?? Copy.profile.statEmptyValue;
+  // Before the quiz there is nothing to count against: a dash, not a zero.
+  const figure = (n: number | undefined) =>
+    n === undefined || (n === 0 && !hasScores) ? empty : String(n);
+
+  const livingSituation = row.data?.living_situation;
   const livingLabel = livingSituation
     ? (c.livingSituationLabels?.[livingSituation] ??
       Copy.profile.livingSituationLabels[livingSituation])
     : null;
 
-  return (
-    <Screen
-      scroll
-      padding={{ top: 24 }}
-      bottomInset={hud.bottom}
-      contentContainerStyle={{ gap: 24, paddingBottom: 40 }}
-      edges={["top", "left", "right"]}
-    >
-      {/* Masthead — the page's own name, the account it belongs to, and the
-          two standing facts (situation, plan) as overline marginalia. */}
-      <FadeIn>
-        <View className="gap-2">
-          <View className="flex-row items-center justify-between gap-3">
-            <ThemedText
-              type="overline"
-              className="text-content-muted dark:text-content-muted-dark"
-            >
-              {c.title ?? Copy.profile.title}
-            </ThemedText>
-            {isPremium ? (
-              <ThemedText
-                type="overline"
-                className="text-accent dark:text-accent-dark"
+  const chartTitle = c.chartTitle ?? Copy.profile.chartTitle;
+  const chartLabel = fill(c.chartLabel ?? Copy.profile.chartLabel, {
+    values: scored
+      .map((d) =>
+        fill(c.chartValueLabel ?? Copy.profile.chartValueLabel, {
+          name: d.name,
+          score: d.answer ?? 0,
+        }),
+      )
+      .join(", "),
+  });
+
+  const head = (
+    <NavyCard>
+      <Identity
+        email={session?.user?.email ?? ""}
+        livingLabel={livingLabel}
+        proLabel={isPremium ? (c.proLabel ?? Copy.profile.proLabel) : null}
+      />
+      <StatTiles
+        items={[
+          {
+            label: c.statActionsLabel ?? Copy.profile.statActionsLabel,
+            value: figure(stats.data?.kept),
+          },
+          {
+            label: c.statStreakLabel ?? Copy.profile.statStreakLabel,
+            value: figure(stats.data?.streak),
+          },
+          {
+            label: c.statFocusLabel ?? Copy.profile.statFocusLabel,
+            value: focus ? undefined : empty,
+            children: focus ? (
+              <View
+                accessible
+                accessibilityLabel={`${focus.name} ${c.statFocusLabel ?? Copy.profile.statFocusLabel}`}
+                className="items-start gap-[4px]"
               >
-                {c.proLabel ?? Copy.profile.proLabel}
-              </ThemedText>
-            ) : null}
-          </View>
-          {email ? (
-            <ThemedText type="subhead" numberOfLines={1}>
-              {email}
-            </ThemedText>
-          ) : null}
-          {livingLabel ? (
-            <ThemedText
-              type="overline"
-              className="text-content-muted dark:text-content-muted-dark"
-            >
-              {livingLabel}
-            </ThemedText>
-          ) : null}
-        </View>
-      </FadeIn>
+                {/* Stacked: beside the token, a six-letter name has about 40pt
+                    in a third of the card and cuts to "Curi…". */}
+                <DimensionToken dimensionId={focus.id} size={26} />
+                <ThemedText
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  className="text-[17px] leading-[22px] font-gabarito-bold"
+                >
+                  {focus.name}
+                </ThemedText>
+              </View>
+            ) : undefined,
+          },
+        ]}
+      />
+    </NavyCard>
+  );
 
-      {/* Three figures, ruled off like a masthead's standing data. */}
-      <Section>
-        <View className="flex-row gap-4">
-          <Stat
-            value={String(progress?.completedActions ?? 0)}
-            label={c.statActionsLabel ?? Copy.profile.statActionsLabel}
+  const subscription = isRevenueCatConfigured ? (
+    // RevenueCat Customer Center — plan, cancellation, refunds, restore.
+    <Button
+      variant="outline"
+      intent="neutral"
+      onPress={() => {
+        RevenueCatUI.presentCustomerCenter().catch(() => {});
+      }}
+    >
+      {c.manageSubscriptionLabel ?? Copy.profile.manageSubscriptionLabel}
+    </Button>
+  ) : null;
+
+  if (!hasScores) {
+    // A user who has not finished the quiz: the chart gives way to the way back
+    // to it, and the reminder is still theirs.
+    return (
+      <ScreenShell>
+        {head}
+        <Card>
+          <StateView
+            kind="empty"
+            heading={c.noScoresState?.heading ?? Copy.profile.noScoresState.heading}
+            body={c.noScoresState?.body ?? Copy.profile.noScoresState.body}
+            action={{
+              label: c.noScoresState?.cta ?? Copy.profile.noScoresState.cta,
+              onPress: onFinishQuiz,
+            }}
           />
-          <Stat
-            value={String(streak)}
-            emphasis={streak > 0}
-            label={c.statStreakLabel ?? Copy.profile.statStreakLabel}
+        </Card>
+        <ReminderCard page={c} />
+        {subscription}
+      </ScreenShell>
+    );
+  }
+
+  return (
+    <ScreenShell>
+      {head}
+
+      {/* The shape itself, on its own white card. */}
+      <Section label={chartTitle}>
+        <Card>
+          <SpiderGraph
+            dimensions={dimensions}
+            active={active}
+            startDelay={Motion.stagger.base}
+            accessibilityLabel={chartLabel}
           />
-          <Stat
-            value={focus?.name ?? c.statEmptyValue ?? Copy.profile.statEmptyValue}
-            label={c.statFocusLabel ?? Copy.profile.statFocusLabel}
-          />
-        </View>
+        </Card>
       </Section>
 
-      {/* The shape itself. On the canvas, not in a box — the graph is the
-          illustration on the page, and a frame around it only adds noise. */}
-      <Section label={c.chartTitle ?? Copy.profile.chartTitle}>
-        {c.subtitle ? (
-          <ThemedText
-            type="body"
-            className="text-content-muted dark:text-content-muted-dark"
-          >
-            {c.subtitle}
-          </ThemedText>
+      {/* What the shape actually means. */}
+      <View className="gap-[12px]">
+        {strongest ? (
+          <Note
+            label={c.strengthLabel ?? Copy.profile.strengthLabel}
+            dimension={strongest}
+          />
         ) : null}
-
-        {dimensionScores ? (
-          <SpiderGraph dimensions={dimensionsWithAnswers} />
-        ) : (
-          // Without this the graph collapses to a dot and reads as a rendering bug.
-          <View className="items-center justify-center py-10">
-            <ThemedText
-              type="body"
-              className="text-center text-content-muted dark:text-content-muted-dark"
-            >
-              {c.noScoresState?.heading ?? Copy.profile.noScoresState.heading}
-            </ThemedText>
-          </View>
-        )}
-      </Section>
-
-      {/* What the shape actually means */}
-      {strongest ? (
-        <Section>
-          <Summary
-            eyebrow={c.strengthLabel ?? Copy.profile.strengthLabel}
-            name={strongest.name}
-            copy={bandCopy(strongest)}
-          />
-        </Section>
-      ) : null}
-      {focus ? (
-        <Section>
-          <Summary
-            eyebrow={c.focusLabel ?? Copy.profile.focusLabel}
-            name={focus.name}
-            copy={bandCopy(focus)}
-          />
-        </Section>
-      ) : null}
+        {focus ? (
+          <Note label={c.focusLabel ?? Copy.profile.focusLabel} dimension={focus} />
+        ) : null}
+      </View>
 
       <ReminderCard page={c} />
-
-      {/* RevenueCat Customer Center — plan, cancellation, refunds, restore. */}
-      {isRevenueCatConfigured ? (
-        <Link
-          onPress={() => {
-            RevenueCatUI.presentCustomerCenter().catch(() => {});
-          }}
-          className="pt-2"
-        >
-          {c.manageSubscriptionLabel ?? Copy.profile.manageSubscriptionLabel}
-        </Link>
-      ) : null}
-    </Screen>
+      {subscription}
+    </ScreenShell>
   );
 }

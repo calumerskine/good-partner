@@ -9,6 +9,8 @@ export const profilePageQuery = /* groq */ `
     statEmptyValue,
     chartTitle,
     subtitle,
+    chartLabel,
+    chartValueLabel,
     strengthLabel,
     focusLabel,
     manageSubscriptionLabel,

@@ -19,6 +19,7 @@ import {
   completedActionsQueryKey,
   fetchCompletion,
   insertCompletion,
+  lifetimeStatsQueryKey,
 } from "@/utils/supabase/api/completions";
 import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
 import {
@@ -213,6 +214,8 @@ export function useCompleteDay(): CompleteDay {
             : old,
       );
       queryClient.invalidateQueries({ queryKey: eventQueueQueryKey });
+      // Profile's figures count this day now; they are not patched, only re-read.
+      queryClient.invalidateQueries({ queryKey: lifetimeStatsQueryKey });
 
       track("action_completed", {
         program_id: keptRow.program_id,

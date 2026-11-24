@@ -79,6 +79,8 @@ export type ProfilePage = {
   statEmptyValue?: string;
   chartTitle?: string;
   subtitle?: string;
+  chartLabel?: string;
+  chartValueLabel?: string;
   strengthLabel?: string;
   focusLabel?: string;
   manageSubscriptionLabel?: string;

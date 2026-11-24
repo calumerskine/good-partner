@@ -1,11 +1,9 @@
-import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Colors } from "@/theme";
-import { AppDimension } from "@/utils/sanity/types/app-config";
+import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Canvas, Path, Skia } from "@shopify/react-native-skia";
+import { Canvas, Circle, Path, Skia } from "@shopify/react-native-skia";
 import Animated, {
-  Easing,
   Extrapolation,
+  cancelAnimation,
   interpolate,
   useAnimatedStyle,
   useDerivedValue,
@@ -14,47 +12,35 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { useEffect, useMemo, useState } from "react";
+import { ThemedText } from "@/components/themed-text";
+import { Motion } from "@/constants/motion";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
+import { Colors, Families } from "@/theme";
+import type { AppDimension } from "@/utils/sanity/types/app-config";
+import { resolveDimension } from "@/utils/theme/dimension-style";
 
-const CHART_PADDING = 48;
-const LABEL_GAP = 16;
-const MIN_CHART_RADIUS = 24;
-const CHART_HEIGHT = 300;
-/**
- * Skia cannot read Tailwind `dark:` vars, so the colours come from the theme's
- * hex mirror. They used to be a pair of hardcoded hexes that had drifted a
- * shade off the real content ink.
- *
- * The axes are a hairline in the border tone, not ink: drawn at full content
- * ink they were as heavy as the data line, so the shape the graph exists to
- * show read as one more spoke. Ink is the score polygon alone, over the same
- * soft accent the ruler uses.
- */
-const CHART_COLORS = {
-  light: {
-    axis: Colors.light.border,
-    stroke: Colors.light.content,
-    fill: Colors.light.accentSoft,
-    label: Colors.light.contentMuted,
-  },
-  dark: {
-    axis: Colors.dark.border,
-    stroke: Colors.dark.content,
-    fill: Colors.dark.accentSoft,
-    label: Colors.dark.contentMuted,
-  },
-} as const;
-
-const AXES_DELAY = 120;
-const AXES_DURATION = 520;
-const LABELS_DELAY = AXES_DELAY + AXES_DURATION + 80;
-const LABELS_DURATION = 480;
-const LINE_DELAY = LABELS_DELAY + LABELS_DURATION + 80;
-const LINE_DURATION = 880;
-
-const easeOut = Easing.out(Easing.cubic);
+/** The reference draws the chart on a 300 box: the web is 30% of it, labels 26 beyond. */
+const CHART_SIZE = 300;
+const WEB_RATIO = 0.3;
+const LABEL_GAP = 26;
+const LABEL_WIDTH = 96;
+const LABEL_HEIGHT = 16;
+const RING_STROKE = 2;
+const LINE_STROKE = 3;
+const VERTEX_RADIUS = 6;
+const VERTEX_RIM = 2;
+/** The shape's wash over the web: the face at this alpha. */
+const FILL_OPACITY = 0.3;
 
 export type SpiderGraphDimension = AppDimension & { answer?: number };
+
+/**
+ * `spider-draw` plays once per session per set of scores — a repeat focus, or
+ * the region mounting again, draws the finished chart. Module state on purpose:
+ * it outlives the screen, and it is the session.
+ */
+let playedFor: string | null = null;
 
 function dimensionAngle(index: number, count: number) {
   "worklet";
@@ -100,27 +86,46 @@ function buildSpiderPath(
   return builder.detach();
 }
 
-function buildAxisPath(
+function buildRingPath(
   centerX: number,
   centerY: number,
-  axisEnds: { x: number; y: number }[],
+  radius: number,
+  count: number,
 ) {
   const builder = Skia.PathBuilder.Make();
-  for (const end of axisEnds) {
+  for (let index = 0; index < count; index++) {
+    const { x, y } = polarPoint(centerX, centerY, radius, dimensionAngle(index, count));
+    if (index === 0) {
+      builder.moveTo(x, y);
+    } else {
+      builder.lineTo(x, y);
+    }
+  }
+  builder.close();
+  return builder.detach();
+}
+
+function buildSpokePath(
+  centerX: number,
+  centerY: number,
+  spokeEnds: { x: number; y: number }[],
+) {
+  const builder = Skia.PathBuilder.Make();
+  for (const end of spokeEnds) {
     builder.moveTo(centerX, centerY);
     builder.lineTo(end.x, end.y);
   }
   return builder.detach();
 }
 
-function DimensionLabel({
+/** One dimension's name beside its spoke: fades in and rises `nudge`, in turn. */
+function AxisLabel({
   name,
   left,
   top,
   index,
   count,
   progress,
-  color,
 }: {
   name: string;
   left: number;
@@ -128,79 +133,162 @@ function DimensionLabel({
   index: number;
   count: number;
   progress: SharedValue<number>;
-  color: string;
 }) {
   const style = useAnimatedStyle(() => {
-    const start = index / count;
-    const end = (index + 1) / count;
     const opacity = interpolate(
-      progress.value,
-      [start, end],
+      progress.get(),
+      [index / count, (index + 1) / count],
       [0, 1],
       Extrapolation.CLAMP,
     );
-    const translateY = interpolate(opacity, [0, 1], [8, 0]);
+    const translateY = interpolate(opacity, [0, 1], [Motion.distance.nudge, 0]);
     return { opacity, transform: [{ translateY }] };
   });
 
   return (
-    <Animated.Text
-      style={[styles.label, { left, top, color }, style]}
+    <Animated.View
       pointerEvents="none"
+      style={[styles.label, { left, top }, style]}
     >
-      {name}
-    </Animated.Text>
+      <ThemedText
+        allowFontScaling={false}
+        numberOfLines={1}
+        className="text-center text-[11px] leading-[16px] tracking-[0.8px] font-gabarito-semi-bold text-content-muted dark:text-content-muted-dark"
+      >
+        {name}
+      </ThemedText>
+    </Animated.View>
+  );
+}
+
+/** The dot at a score, in its dimension's colour, riding out with the line. */
+function Vertex({
+  index,
+  face,
+  rim,
+  chart,
+  scores,
+  progress,
+}: {
+  index: number;
+  face: string;
+  rim: string;
+  chart: SharedValue<{ centerX: number; centerY: number; chartRadius: number; count: number }>;
+  scores: SharedValue<number[]>;
+  progress: SharedValue<number>;
+}) {
+  const cx = useDerivedValue(() => {
+    const { centerX, centerY, chartRadius, count } = chart.get();
+    const radius = (scores.get()[index] ?? 0) * chartRadius * progress.get();
+    return polarPoint(centerX, centerY, radius, dimensionAngle(index, count)).x;
+  });
+  const cy = useDerivedValue(() => {
+    const { centerX, centerY, chartRadius, count } = chart.get();
+    const radius = (scores.get()[index] ?? 0) * chartRadius * progress.get();
+    return polarPoint(centerX, centerY, radius, dimensionAngle(index, count)).y;
+  });
+  const opacity = useDerivedValue(() => progress.get());
+
+  return (
+    <>
+      <Circle cx={cx} cy={cy} r={VERTEX_RADIUS + VERTEX_RIM / 2} color={rim} opacity={opacity} />
+      <Circle cx={cx} cy={cy} r={VERTEX_RADIUS - VERTEX_RIM / 2} color={face} opacity={opacity} />
+    </>
   );
 }
 
 type SpiderGraphProps = {
   dimensions: SpiderGraphDimension[];
+  /** Whether the chart is on screen. The draw starts when this becomes true,
+   *  not on mount: Profile stays mounted while the camera is elsewhere. */
+  active?: boolean;
+  /** Held before the first phase, for a screen that rises around the chart. */
+  startDelay?: number;
+  /** What a screen reader says for the whole chart: the six values, from copy. */
+  accessibilityLabel?: string;
 };
 
-export function SpiderGraph({ dimensions }: SpiderGraphProps) {
-  const scheme = useColorScheme();
-  const chartColors =
-    scheme === "dark" ? CHART_COLORS.dark : CHART_COLORS.light;
+export function SpiderGraph({
+  dimensions,
+  active = true,
+  startDelay = 0,
+  accessibilityLabel,
+}: SpiderGraphProps) {
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  const colors = Colors[scheme];
+  const action = Families.action[scheme];
+  const reduceMotion = useReduceMotion();
 
-  const [chartSize, setChartSize] = useState({ width: 0, height: 0 });
-  const width = chartSize.width;
-  const height = chartSize.height;
+  const [chartSize, setChartSize] = useState(0);
   const count = dimensions.length;
+  // The same scores draw once a session; new scores draw again.
+  const signature = dimensions.map((d) => `${d.id}:${d.answer ?? 0}`).join(",");
 
-  const axesProgress = useSharedValue(0);
-  const labelsProgress = useSharedValue(0);
-  const lineProgress = useSharedValue(0);
+  // A chart already drawn this session (or under Reduce Motion) is born whole.
+  const [initial] = useState(() => (reduceMotion || playedFor === signature ? 1 : 0));
+  const axesProgress = useSharedValue(initial);
+  const labelsProgress = useSharedValue(initial);
+  const lineProgress = useSharedValue(initial);
+  const fillProgress = useSharedValue(initial);
 
-  const dimensionKey = dimensions.map((d) => d.id).join(",");
+  const ready = chartSize > 0 && count >= 2;
 
   useEffect(() => {
-    axesProgress.value = 0;
-    labelsProgress.value = 0;
-    lineProgress.value = 0;
+    if (!active || !ready) return;
+    if (reduceMotion || playedFor === signature) {
+      axesProgress.set(1);
+      labelsProgress.set(1);
+      lineProgress.set(1);
+      fillProgress.set(1);
+      playedFor = signature;
+      return;
+    }
+    playedFor = signature;
+    const { spider } = Motion;
+    const easing = Motion.easing.out;
+    axesProgress.set(0);
+    labelsProgress.set(0);
+    lineProgress.set(0);
+    fillProgress.set(0);
+    axesProgress.set(withDelay(startDelay, withTiming(1, { duration: spider.axes, easing })));
+    labelsProgress.set(
+      withDelay(startDelay + spider.labelsAt, withTiming(1, { duration: spider.labels, easing })),
+    );
+    lineProgress.set(
+      withDelay(startDelay + spider.lineAt, withTiming(1, { duration: spider.line, easing })),
+    );
+    fillProgress.set(
+      withDelay(startDelay + spider.fillAt, withTiming(1, { duration: spider.fill, easing })),
+    );
+  }, [
+    active,
+    ready,
+    reduceMotion,
+    signature,
+    startDelay,
+    axesProgress,
+    labelsProgress,
+    lineProgress,
+    fillProgress,
+  ]);
 
-    axesProgress.value = withDelay(
-      AXES_DELAY,
-      withTiming(1, { duration: AXES_DURATION, easing: easeOut }),
-    );
-    labelsProgress.value = withDelay(
-      LABELS_DELAY,
-      withTiming(1, { duration: LABELS_DURATION, easing: easeOut }),
-    );
-    lineProgress.value = withDelay(
-      LINE_DELAY,
-      withTiming(1, { duration: LINE_DURATION, easing: easeOut }),
-    );
-  }, [axesProgress, dimensionKey, labelsProgress, lineProgress]);
+  // A touch-down snaps the draw to its end (catalogue: interrupt / skip).
+  const snap = () => {
+    cancelAnimation(axesProgress);
+    cancelAnimation(labelsProgress);
+    cancelAnimation(lineProgress);
+    cancelAnimation(fillProgress);
+    axesProgress.set(1);
+    labelsProgress.set(1);
+    lineProgress.set(1);
+    fillProgress.set(1);
+  };
 
   const layout = useMemo(() => {
-    const centerX = width / 2;
-    const centerY = height / 2;
-    const chartRadius = Math.max(
-      MIN_CHART_RADIUS,
-      Math.min(width, height) / 2 - CHART_PADDING,
-    );
-    return { centerX, centerY, chartRadius };
-  }, [width, height]);
+    const centerX = chartSize / 2;
+    const centerY = chartSize / 2;
+    return { centerX, centerY, chartRadius: chartSize * WEB_RATIO };
+  }, [chartSize]);
 
   const scores = useMemo(
     () => dimensions.map((dimension) => (dimension.answer ?? 0) / 100),
@@ -208,24 +296,14 @@ export function SpiderGraph({ dimensions }: SpiderGraphProps) {
   );
 
   const scoresShared = useSharedValue(scores);
-  const chartShared = useSharedValue({
-    centerX: layout.centerX,
-    centerY: layout.centerY,
-    chartRadius: layout.chartRadius,
-    count,
-  });
+  const chartShared = useSharedValue({ ...layout, count });
 
   useEffect(() => {
-    scoresShared.value = scores;
+    scoresShared.set(scores);
   }, [scores, scoresShared]);
 
   useEffect(() => {
-    chartShared.value = {
-      centerX: layout.centerX,
-      centerY: layout.centerY,
-      chartRadius: layout.chartRadius,
-      count,
-    };
+    chartShared.set({ ...layout, count });
   }, [chartShared, count, layout]);
 
   const axisLayout = useMemo(() => {
@@ -233,88 +311,119 @@ export function SpiderGraph({ dimensions }: SpiderGraphProps) {
     const { centerX, centerY, chartRadius } = layout;
     return dimensions.map((dimension, index) => {
       const angle = dimensionAngle(index, count);
-      const axisEnd = polarPoint(centerX, centerY, chartRadius, angle);
-      const labelAnchor = polarPoint(
-        centerX,
-        centerY,
-        chartRadius + LABEL_GAP,
-        angle,
-      );
+      const labelAnchor = polarPoint(centerX, centerY, chartRadius + LABEL_GAP, angle);
       return {
         id: dimension.id,
         name: dimension.name,
-        axisEnd,
-        labelX: labelAnchor.x - 60,
-        labelY: labelAnchor.y - 10,
+        spokeEnd: polarPoint(centerX, centerY, chartRadius, angle),
+        labelX: labelAnchor.x - LABEL_WIDTH / 2,
+        labelY: labelAnchor.y - LABEL_HEIGHT / 2,
+        face: Families[resolveDimension(dimension.id).family][scheme].face,
       };
     });
-  }, [count, dimensions, layout]);
+  }, [count, dimensions, layout, scheme]);
 
-  const axisPath = useMemo(() => {
-    if (count === 0) return null;
-    const { centerX, centerY } = layout;
-    return buildAxisPath(
-      centerX,
-      centerY,
-      axisLayout.map((axis) => axis.axisEnd),
+  const spokePath = useMemo(() => {
+    if (!ready) return null;
+    return buildSpokePath(
+      layout.centerX,
+      layout.centerY,
+      axisLayout.map((axis) => axis.spokeEnd),
     );
-  }, [axisLayout, count, layout]);
+  }, [axisLayout, layout, ready]);
 
-  const axisTrimEnd = useDerivedValue(() => axesProgress.value);
+  const outerRing = useMemo(
+    () =>
+      ready ? buildRingPath(layout.centerX, layout.centerY, layout.chartRadius, count) : null,
+    [count, layout, ready],
+  );
+  const innerRing = useMemo(
+    () =>
+      ready ? buildRingPath(layout.centerX, layout.centerY, layout.chartRadius / 2, count) : null,
+    [count, layout, ready],
+  );
 
-  const animatedPath = useDerivedValue(() => {
-    "worklet";
-    const {
-      centerX,
-      centerY,
-      chartRadius,
-      count: dimensionCount,
-    } = chartShared.value;
+  const spokeTrim = useDerivedValue(() => axesProgress.get());
+  const ringOpacity = useDerivedValue(() => axesProgress.get());
+  const fillOpacity = useDerivedValue(() => fillProgress.get() * FILL_OPACITY);
+
+  const shapePath = useDerivedValue(() => {
+    const { centerX, centerY, chartRadius, count: dimensionCount } = chartShared.get();
     return buildSpiderPath(
       centerX,
       centerY,
       chartRadius,
       dimensionCount,
-      scoresShared.value,
-      lineProgress.value,
+      scoresShared.get(),
+      lineProgress.get(),
     );
   });
 
-  const canRender = width > 0 && height > 0 && count >= 2 && axisPath != null;
+  // Dark's `ledge` is 2.4:1 on the card: the stroke is the face there, which
+  // clears 3:1 for a graphic.
+  const lineColor = scheme === "dark" ? action.face : action.ledge;
 
   return (
     <View
+      accessible={accessibilityLabel != null}
+      accessibilityRole={accessibilityLabel != null ? "image" : undefined}
+      accessibilityLabel={accessibilityLabel}
       style={styles.chartContainer}
-      onLayout={(event) => {
-        const { width: w, height: h } = event.nativeEvent.layout;
-        setChartSize({ width: w, height: h });
-      }}
+      onLayout={(event) => setChartSize(event.nativeEvent.layout.width)}
+      onTouchStart={snap}
     >
-      {canRender ? (
+      {ready && spokePath && outerRing && innerRing ? (
         <>
           <Canvas style={StyleSheet.absoluteFill}>
             <Path
-              path={axisPath}
-              color={chartColors.axis}
+              path={outerRing}
+              color={colors.border}
               style="stroke"
-              strokeWidth={1}
-              start={0}
-              end={axisTrimEnd}
+              strokeWidth={RING_STROKE}
+              strokeJoin="round"
+              opacity={ringOpacity}
             />
-            <Path path={animatedPath} color={chartColors.fill} style="fill" />
             <Path
-              path={animatedPath}
-              color={chartColors.stroke}
+              path={innerRing}
+              color={colors.border}
               style="stroke"
-              strokeWidth={2}
-              start={0}
-              end={1}
+              strokeWidth={RING_STROKE}
+              strokeJoin="round"
+              opacity={ringOpacity}
             />
+            <Path
+              path={spokePath}
+              color={colors.border}
+              style="stroke"
+              strokeWidth={RING_STROKE}
+              start={0}
+              end={spokeTrim}
+            />
+            <Path path={shapePath} color={action.face} style="fill" opacity={fillOpacity} />
+            <Path
+              path={shapePath}
+              color={lineColor}
+              style="stroke"
+              strokeWidth={LINE_STROKE}
+              strokeJoin="round"
+              opacity={lineProgress}
+            />
+            {axisLayout.map((axis, index) => (
+              <Vertex
+                key={axis.id}
+                index={index}
+                face={axis.face}
+                rim={colors.canvas}
+                chart={chartShared}
+                scores={scoresShared}
+                progress={lineProgress}
+              />
+            ))}
           </Canvas>
 
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
             {axisLayout.map((axis, index) => (
-              <DimensionLabel
+              <AxisLabel
                 key={axis.id}
                 name={axis.name}
                 left={axis.labelX}
@@ -322,7 +431,6 @@ export function SpiderGraph({ dimensions }: SpiderGraphProps) {
                 index={index}
                 count={count}
                 progress={labelsProgress}
-                color={chartColors.label}
               />
             ))}
           </View>
@@ -333,21 +441,16 @@ export function SpiderGraph({ dimensions }: SpiderGraphProps) {
 }
 
 const styles = StyleSheet.create({
+  /** A square at most 300 wide, centred in its card. */
   chartContainer: {
     width: "100%",
-    height: CHART_HEIGHT,
+    maxWidth: CHART_SIZE,
+    aspectRatio: 1,
+    alignSelf: "center",
   },
-  /**
-   * `overline` from ThemedText, as a raw style — these are absolutely
-   * positioned around the chart, so they cannot be `ThemedText`. The family
-   * string is the `font-gabarito-semi-bold` token's value.
-   */
   label: {
     position: "absolute",
-    width: 120,
-    fontFamily: "Gabarito-SemiBold",
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: "center",
+    width: LABEL_WIDTH,
+    height: LABEL_HEIGHT,
   },
 });

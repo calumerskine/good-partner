@@ -108,6 +108,23 @@ export const profilePage = defineType({
       group: 'chart',
     }),
     defineField({
+      name: 'chartLabel',
+      title: 'Chart Screen-Reader Label',
+      description:
+        'What VoiceOver / TalkBack says for the whole chart. {values} becomes the six dimension values.',
+      type: 'string',
+      initialValue: 'Your six dimensions: {values}',
+      group: 'chart',
+    }),
+    defineField({
+      name: 'chartValueLabel',
+      title: 'Chart Value Label',
+      description: 'One dimension inside the label above. {name} and {score} (0-100) are filled in.',
+      type: 'string',
+      initialValue: '{name} {score} out of 100',
+      group: 'chart',
+    }),
+    defineField({
       name: 'noScoresState',
       title: 'No Scores Yet',
       description: 'Replaces the chart before the quiz is finished.',
