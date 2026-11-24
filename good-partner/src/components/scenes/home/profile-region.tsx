@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { View } from "react-native";
 import RevenueCatUI from "react-native-purchases-ui";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
@@ -13,7 +12,7 @@ import { DimensionToken } from "@/components/ui/dimension-token";
 import { Icon } from "@/components/ui/icon";
 import { NavyCard } from "@/components/ui/navy";
 import { Section } from "@/components/ui/section";
-import { Skeleton } from "@/components/ui/skeleton";
+import { AfterSkeleton, Skeleton, SkeletonGroup, useLoadHandoff } from "@/components/ui/skeleton";
 import { StatTiles } from "@/components/ui/stat-tiles";
 import { useRegionHeading } from "@/components/stage/region";
 import { Copy } from "@/constants/copy";
@@ -148,19 +147,10 @@ function Note({
 /** `profile.loading`: the identity card and the chart's card, as blocks. */
 function ProfileSkeleton() {
   const chrome = useChrome();
-  // Held back by a beat, so a fast read never flashes it (as Today's does).
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setShown(true), Motion.delay.spinner);
-    return () => clearTimeout(timer);
-  }, []);
+  // Held back by a beat, so a fast read never flashes it (as Today's does),
+  // then it pulses as one (`skeleton-pulse`).
   return (
-    <View
-      accessible
-      accessibilityLabel={chrome.loading}
-      className="gap-[24px]"
-      style={{ opacity: shown ? 1 : 0 }}
-    >
+    <SkeletonGroup label={chrome.loading} className="gap-[24px]">
       <View className="gap-[16px] rounded-[22px] bg-canvas-subtle px-[20px] py-[22px] dark:bg-canvas-subtle-dark">
         <View className="flex-row items-center gap-[14px]">
           <Skeleton className="h-[56px] w-[56px] rounded-[18px] bg-canvas dark:bg-canvas-dark" />
@@ -173,7 +163,7 @@ function ProfileSkeleton() {
         </View>
       </View>
       <Skeleton className="h-[300px] rounded-[20px]" />
-    </View>
+    </SkeletonGroup>
   );
 }
 
@@ -205,6 +195,10 @@ export function ProfileRegion({ onFinishQuiz }: { onFinishQuiz: () => void }) {
   // top of good data keeps the Profile the user already has.
   const failed = (config.isError && !config.data) || (row.isError && !row.data);
   const retrying = config.isFetching || row.isFetching || stats.isFetching || page.isFetching;
+  // The skeleton cross-fades to whatever replaces it over `dur-fast`. Every
+  // branch below is rooted in an `AfterSkeleton` at the same place, so React
+  // keeps the one mounted and moving between them never fades again.
+  const handoff = useLoadHandoff(loading);
 
   if (loading) {
     return (
@@ -223,6 +217,7 @@ export function ProfileRegion({ onFinishQuiz }: { onFinishQuiz: () => void }) {
       if (page.isError) void page.refetch();
     };
     return (
+      <AfterSkeleton after={handoff}>
       <ScreenShell>
         <View className="flex-1 justify-center">
           <StateView
@@ -237,6 +232,7 @@ export function ProfileRegion({ onFinishQuiz }: { onFinishQuiz: () => void }) {
           />
         </View>
       </ScreenShell>
+      </AfterSkeleton>
     );
   }
 
@@ -337,6 +333,7 @@ export function ProfileRegion({ onFinishQuiz }: { onFinishQuiz: () => void }) {
     // A user who has not finished the quiz: the chart gives way to the way back
     // to it, and the reminder is still theirs.
     return (
+      <AfterSkeleton after={handoff}>
       <ScreenShell>
         {head}
         <Card>
@@ -353,10 +350,12 @@ export function ProfileRegion({ onFinishQuiz }: { onFinishQuiz: () => void }) {
         <ReminderCard page={c} />
         {subscription}
       </ScreenShell>
+      </AfterSkeleton>
     );
   }
 
   return (
+    <AfterSkeleton after={handoff}>
     <ScreenShell>
       {head}
 
@@ -388,5 +387,6 @@ export function ProfileRegion({ onFinishQuiz }: { onFinishQuiz: () => void }) {
       <ReminderCard page={c} />
       {subscription}
     </ScreenShell>
+    </AfterSkeleton>
   );
 }

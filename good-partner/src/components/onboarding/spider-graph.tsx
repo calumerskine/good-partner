@@ -1,3 +1,4 @@
+import { useSnapOnTouch } from "@/components/animation";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Canvas, Circle, Path, Skia } from "@shopify/react-native-skia";
@@ -270,6 +271,10 @@ export function SpiderGraph({
     lineProgress,
     fillProgress,
   ]);
+
+  // A touch-down anywhere on the screen lands the draw with the rest of the
+  // arrival (`ArrivalScope`); one on the chart itself snaps it here too.
+  useSnapOnTouch([axesProgress, labelsProgress, lineProgress, fillProgress]);
 
   // A touch-down snaps the draw to its end (catalogue: interrupt / skip).
   const snap = () => {

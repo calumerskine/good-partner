@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View, type LayoutChangeEvent } from "react-native";
 import Animated, {
+  cancelAnimation,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -41,6 +42,9 @@ export type LedgeProps = {
   dimmed?: boolean;
   /** Half opacity, no travel, no haptic, no press. */
   disabled?: boolean;
+  /** Whether the piece is drawn at half opacity. Default `dimmed || disabled`.
+   *  A loading button holds its face like a disabled one but is not dimmed. */
+  faded?: boolean;
   /** Fires on press-in, on the same frame the face starts to travel. Default `tap`. */
   haptic?: "tap" | "select" | "press" | "none";
   /** The face is navy (recoloured through `faceClassName`): what it holds keeps
@@ -168,6 +172,7 @@ function PressableLedge({
   selected = false,
   dimmed = false,
   disabled = false,
+  faded = dimmed || disabled,
   haptic = "tap",
   fit = false,
   onNavy = false,
@@ -188,6 +193,24 @@ function PressableLedge({
   const faceStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: offset.get() }],
   }));
+
+  // `button-enable`: half opacity to full over `dur-fast`, ease-out, when a
+  // required answer becomes valid, and back if it is cleared. The press works
+  // from the frame `dimmed` clears; only the look follows. Reduce Motion: Snap.
+  const opacity = useSharedValue(faded ? 0.5 : 1);
+  const wasFaded = useRef(faded);
+  useEffect(() => {
+    if (wasFaded.current === faded) return;
+    wasFaded.current = faded;
+    cancelAnimation(opacity);
+    const to = faded ? 0.5 : 1;
+    opacity.set(
+      reduceMotion
+        ? to
+        : withTiming(to, { duration: Motion.duration.fast, easing: Motion.easing.out }),
+    );
+  }, [faded, reduceMotion, opacity]);
+  const pieceStyle = useAnimatedStyle(() => ({ opacity: opacity.get() }));
 
   // Read before the face resets the context below: a light face stood on the
   // navy ground is lifted in dark (see `ledgeClasses`).
@@ -265,10 +288,14 @@ function PressableLedge({
       accessibilityState={{ ...accessibilityState, disabled }}
       accessibilityLabel={accessibilityLabel}
       testID={testID}
-      needsOffscreenAlphaCompositing={dimmed || disabled}
-      className={cn((dimmed || disabled) && "opacity-50", className)}
-      style={{ paddingBottom: d }}
+      className={className}
     >
+      {/* The slab and the face fade as one: composited offscreen while faded,
+          so the slab never shows through a half-transparent face. */}
+      <Animated.View
+        needsOffscreenAlphaCompositing={faded}
+        style={[{ flexGrow: fit ? 0 : 1, paddingBottom: d }, pieceStyle]}
+      >
       <View
         pointerEvents="none"
         className={cn(classes.slab, slabClassName)}
@@ -289,6 +316,7 @@ function PressableLedge({
       >
         <LitEdge radius={r} />
         <OnNavyProvider value={onNavy}>{children}</OnNavyProvider>
+      </Animated.View>
       </Animated.View>
     </Pressable>
   );

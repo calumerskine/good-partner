@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Keyboard, Platform, TextInput, View } from 'react-native'
-import { Rise } from '@/components/animation'
+import Animated from 'react-native-reanimated'
+import { Rise, fadeAway, nudgeIn, settleLayout } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { useStepHud } from '@/components/onboarding/step-hud'
-import { FieldError, fieldClasses, fieldInputStyleSingle } from '@/components/onboarding/inputs/field'
+import { FieldError, FieldFocusRing, fieldClasses, fieldInputStyleSingle } from '@/components/onboarding/inputs/field'
 import { ThemedText } from '@/components/themed-text'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
@@ -324,8 +325,9 @@ export function AccountCreationStepScreen({
   const s = step
   const inkColor = scheme === 'dark' ? Colors.dark.content : Colors.light.content
 
+  // `inline-notice`: rises in above the action that will retry it.
   const errorNotice = error ? (
-    <View className="gap-[4px]">
+    <Animated.View entering={nudgeIn} exiting={fadeAway} layout={settleLayout} className="gap-[4px]">
       <View
         accessibilityRole="alert"
         className="flex-row items-center gap-[8px] rounded-[14px] border-[2px] border-danger bg-card px-[10px] py-[8px] dark:border-danger-dark dark:bg-card-dark"
@@ -345,7 +347,7 @@ export function AccountCreationStepScreen({
           {chrome.retry}
         </Button>
       ) : null}
-    </View>
+    </Animated.View>
   ) : null
 
   const noticeLine = notice ? (
@@ -407,66 +409,76 @@ export function AccountCreationStepScreen({
             </Button>
           </View>
         ) : (
-          <View className="gap-[12px]">
+          // `inline-reveal`: the fields "Sign up with email" asked for.
+          <Animated.View entering={nudgeIn} className="gap-[12px]">
             <View>
-              <TextInput
-                value={email}
-                onChangeText={(v) => {
-                  setEmail(v)
-                  setFieldError({})
-                }}
-                placeholder={a.emailPlaceholder}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="email-address"
-                autoComplete="email"
-                textContentType="emailAddress"
-                returnKeyType="next"
-                onSubmitEditing={() => passwordRef.current?.focus()}
-                submitBehavior="submit"
-                onFocus={() => setFocusedField('email')}
-                onBlur={() => setFocusedField(null)}
-                className={fieldClasses({ focused: focusedField === 'email', error: !!fieldError.email })}
-                style={fieldInputStyleSingle}
-                placeholderTextColor={placeholderColor}
-              />
+              <View>
+                <TextInput
+                  value={email}
+                  onChangeText={(v) => {
+                    setEmail(v)
+                    setFieldError({})
+                  }}
+                  placeholder={a.emailPlaceholder}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                  submitBehavior="submit"
+                  onFocus={() => setFocusedField('email')}
+                  onBlur={() => setFocusedField(null)}
+                  className={fieldClasses({ error: !!fieldError.email })}
+                  style={fieldInputStyleSingle}
+                  placeholderTextColor={placeholderColor}
+                />
+                <FieldFocusRing focused={focusedField === 'email'} error={!!fieldError.email} />
+              </View>
               <FieldError message={fieldError.email} />
             </View>
-            <View>
-              <TextInput
-                ref={passwordRef}
-                value={password}
-                onChangeText={(v) => {
-                  setPassword(v)
-                  setFieldError({})
-                }}
-                placeholder={a.passwordPlaceholder}
-                secureTextEntry
-                autoComplete={isSignIn ? 'current-password' : 'new-password'}
-                textContentType={isSignIn ? 'password' : 'newPassword'}
-                returnKeyType="go"
-                onSubmitEditing={submitEmail}
-                onFocus={() => setFocusedField('password')}
-                onBlur={() => setFocusedField(null)}
-                className={fieldClasses({ focused: focusedField === 'password', error: !!fieldError.password })}
-                style={fieldInputStyleSingle}
-                placeholderTextColor={placeholderColor}
-              />
+            {/* Pushed by the email field's message on `spring-settle` (`field-error`). */}
+            <Animated.View layout={settleLayout}>
+              <View>
+                <TextInput
+                  ref={passwordRef}
+                  value={password}
+                  onChangeText={(v) => {
+                    setPassword(v)
+                    setFieldError({})
+                  }}
+                  placeholder={a.passwordPlaceholder}
+                  secureTextEntry
+                  autoComplete={isSignIn ? 'current-password' : 'new-password'}
+                  textContentType={isSignIn ? 'password' : 'newPassword'}
+                  returnKeyType="go"
+                  onSubmitEditing={submitEmail}
+                  onFocus={() => setFocusedField('password')}
+                  onBlur={() => setFocusedField(null)}
+                  className={fieldClasses({ error: !!fieldError.password })}
+                  style={fieldInputStyleSingle}
+                  placeholderTextColor={placeholderColor}
+                />
+                <FieldFocusRing focused={focusedField === 'password'} error={!!fieldError.password} />
+              </View>
               <FieldError message={fieldError.password} />
-            </View>
+            </Animated.View>
             {/* A failed request says so directly above the button that sent it. */}
             {errorNotice}
             {noticeLine}
-            <Button
-              variant="filled"
-              intent="primary"
-              dimmed={!canSubmitEmail}
-              loading={pending === 'email'}
-              onPress={submitEmail}
-            >
-              {isSignIn ? a.signInCta : a.createAccountCta}
-            </Button>
-          </View>
+            <Animated.View layout={settleLayout}>
+              <Button
+                variant="filled"
+                intent="primary"
+                dimmed={!canSubmitEmail}
+                loading={pending === 'email'}
+                onPress={submitEmail}
+              >
+                {isSignIn ? a.signInCta : a.createAccountCta}
+              </Button>
+            </Animated.View>
+          </Animated.View>
         )}
       </Rise>
 

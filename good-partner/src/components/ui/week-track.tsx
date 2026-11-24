@@ -18,6 +18,8 @@ type WeekTrackProps = {
   onPressKept?: (day: number) => void;
   /** Default 20. Sets how many week pips there are. */
   totalDays?: number;
+  /** A new day arrived: today's tile sends one ring out (`today-ring-pulse`). */
+  pulseToday?: boolean;
 };
 
 /**
@@ -31,6 +33,7 @@ export function WeekTrack({
   tileLabel,
   onPressKept,
   totalDays = 20,
+  pulseToday = false,
 }: WeekTrackProps) {
   const onNavy = useOnNavy();
   const week = weekOf(day, totalDays);
@@ -54,6 +57,7 @@ export function WeekTrack({
                 state={state}
                 accessibilityLabel={tileLabel(n, state)}
                 onPress={pressable ? () => onPressKept(n) : undefined}
+                pulse={pulseToday && state === "today"}
               />
             </View>
           );

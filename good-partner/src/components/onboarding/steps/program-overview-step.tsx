@@ -1,5 +1,12 @@
+import { useEffect } from "react";
 import { View } from "react-native";
-import { Rise } from "@/components/animation";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from "react-native-reanimated";
+import { Rise, useSnapOnTouch } from "@/components/animation";
 import { ProgramMeta } from "@/components/onboarding/program-meta";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
@@ -8,7 +15,9 @@ import { Card } from "@/components/ui/card";
 import { DimensionLabel, DimensionToken } from "@/components/ui/dimension-token";
 import { EffortMeter } from "@/components/ui/effort-meter";
 import { Copy } from "@/constants/copy";
+import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 import type { Program, ProgramWeek } from "@/utils/sanity/types/program";
 import type { StepScreenProps } from "../step-types";
@@ -18,8 +27,29 @@ const weekDimension = (week: ProgramWeek, program: Program) =>
   week.focusDimension ?? program.primaryDimension;
 
 /**
+ * `mini-track-pop`: disc `k` scales from `scale.popFrom` (0.4) to 1 on
+ * `spring.pop`, `stagger.tile` × k after the overview arrives, left to right.
+ * The connectors are static. A touch-down lands them; Reduce Motion: Snap.
+ */
+function PopDisc({ index, children }: { index: number; children: React.ReactNode }) {
+  const reduceMotion = useReduceMotion();
+  // 0 → 1 drives the pop, so a touch can land it with the rest of the arrival.
+  const pop = useSharedValue(reduceMotion ? 1 : 0);
+  useSnapOnTouch([pop]);
+  useEffect(() => {
+    if (reduceMotion) return;
+    pop.set(withDelay(Motion.stagger.tile * index, withSpring(1, Motion.spring.pop)));
+  }, [reduceMotion, index, pop]);
+  const style = useAnimatedStyle(() => {
+    const p = pop.get();
+    return { transform: [{ scale: Motion.scale.popFrom + (1 - Motion.scale.popFrom) * p }] };
+  });
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
+/**
  * The four weeks at a glance (`miniTrack`): each week's dimension as a disc
- * with its number, joined by a rule. Static and flat.
+ * with its number, joined by a rule. Flat; the discs pop in on arrival.
  */
 function MiniTrack({ program }: { program: Program }) {
   return (
@@ -31,11 +61,13 @@ function MiniTrack({ program }: { program: Program }) {
       {program.weeks.map((week, i) => (
         <View key={week.weekNumber} className={i === 0 ? "flex-row items-center" : "flex-1 flex-row items-center"}>
           {i > 0 ? <View className="h-[4px] flex-1 bg-border-strong dark:bg-border-strong-dark" /> : null}
-          <DimensionToken
-            dimensionId={weekDimension(week, program)}
-            size={44}
-            label={String(week.weekNumber)}
-          />
+          <PopDisc index={i}>
+            <DimensionToken
+              dimensionId={weekDimension(week, program)}
+              size={44}
+              label={String(week.weekNumber)}
+            />
+          </PopDisc>
         </View>
       ))}
     </View>

@@ -1,5 +1,7 @@
 import { useEffect } from "react";
-import { Linking, Switch, View } from "react-native";
+import { Linking, Platform, Switch, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { fadeAway, nudgeIn, settleLayout } from "@/components/animation";
 import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
 import { Link } from "@/components/ui/link";
@@ -9,6 +11,7 @@ import { Copy } from "@/constants/copy";
 import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReminder } from "@/hooks/use-reminder";
+import { haptics } from "@/utils/haptics";
 import type { ProfilePage } from "@/utils/sanity/types/pages";
 
 export function ReminderCard({ page }: { page: ProfilePage }) {
@@ -37,6 +40,7 @@ export function ReminderCard({ page }: { page: ProfilePage }) {
 
   return (
     <Section label={page.reminderTitle ?? Copy.profile.reminderTitle}>
+      <Animated.View layout={settleLayout}>
       <Card className="gap-[12px]">
         <View className="flex-row items-center justify-between gap-[12px]">
           <ThemedText type="body" className="flex-1">
@@ -44,7 +48,12 @@ export function ReminderCard({ page }: { page: ProfilePage }) {
           </ThemedText>
           <Switch
             value={settings.enabled}
-            onValueChange={setEnabled}
+            // `switch-toggle`: iOS's native switch makes its own selection
+            // haptic; Android's makes none, so `select` there only.
+            onValueChange={(on) => {
+              if (Platform.OS === "android") haptics.select();
+              setEnabled(on);
+            }}
             trackColor={{ true: tokens.accent }}
             accessibilityLabel={page.reminderTitle ?? Copy.profile.reminderTitle}
           />
@@ -66,7 +75,14 @@ export function ReminderCard({ page }: { page: ProfilePage }) {
             </Link>
           </View>
         ) : settings.enabled ? (
-          <View className="flex-row flex-wrap gap-[8px]">
+          // `inline-reveal`: the chips the switch asked for rise in, and the
+          // card grows round them on `spring-settle`.
+          <Animated.View
+            entering={nudgeIn}
+            exiting={fadeAway}
+            layout={settleLayout}
+            className="flex-row flex-wrap gap-[8px]"
+          >
             {presets.map((preset) => (
               <Pill
                 key={`${preset.time}-${preset.label}`}
@@ -76,9 +92,10 @@ export function ReminderCard({ page }: { page: ProfilePage }) {
                 {preset.label}
               </Pill>
             ))}
-          </View>
+          </Animated.View>
         ) : null}
       </Card>
+      </Animated.View>
     </Section>
   );
 }

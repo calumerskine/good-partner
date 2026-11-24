@@ -142,8 +142,9 @@ export function Button({
         // Loading holds the face at rest like `disabled`, but is not dimmed.
         disabled={disabled || loading}
         dimmed={dimmed}
+        faded={disabled || dimmed}
         haptic={haptic}
-        className={cn("w-full", loading && !disabled && "opacity-100", className)}
+        className={cn("w-full", className)}
         faceClassName="min-h-[56px] items-center justify-center px-[16px] py-[14px]"
       >
         {content}

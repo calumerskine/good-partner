@@ -2,7 +2,7 @@ import { useState } from "react";
 import { TextInput, View } from "react-native";
 import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { FieldError, fieldClasses, fieldInputStyleSingle } from "./field";
+import { FieldError, FieldFocusRing, fieldClasses, fieldInputStyleSingle } from "./field";
 
 type Props = {
   value: number | undefined;
@@ -20,24 +20,28 @@ export function NumberInput({ value, onChange, placeholder, error }: Props) {
 
   return (
     <View>
-      <TextInput
-        className={fieldClasses({ focused, error: !!error }, "tabular-nums")}
-        style={fieldInputStyleSingle}
-        keyboardType="numeric"
-        value={value !== undefined ? String(value) : ""}
-        onChangeText={(text) => {
-          if (text === "") {
-            onChange(undefined as any);
-            return;
-          }
-          const num = parseInt(text, 10);
-          if (!isNaN(num)) onChange(num);
-        }}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        placeholder={placeholder}
-        placeholderTextColor={placeholderColor}
-      />
+      {/* The field and its focus ring are one box; the message sits below. */}
+      <View>
+        <TextInput
+          className={fieldClasses({ error: !!error }, "tabular-nums")}
+          style={fieldInputStyleSingle}
+          keyboardType="numeric"
+          value={value !== undefined ? String(value) : ""}
+          onChangeText={(text) => {
+            if (text === "") {
+              onChange(undefined as any);
+              return;
+            }
+            const num = parseInt(text, 10);
+            if (!isNaN(num)) onChange(num);
+          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          placeholder={placeholder}
+          placeholderTextColor={placeholderColor}
+        />
+        <FieldFocusRing focused={focused} error={!!error} />
+      </View>
       <FieldError message={error} />
     </View>
   );

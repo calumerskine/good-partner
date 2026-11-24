@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { View } from "react-native";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { StateView } from "@/components/state-view";
@@ -7,9 +7,8 @@ import { Board } from "@/components/ui/board";
 import { DealtCard } from "@/components/ui/dealt-card";
 import { HistoryList } from "@/components/ui/history-list";
 import { KeptCard } from "@/components/ui/kept-card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { AfterSkeleton, Skeleton, SkeletonGroup, useLoadHandoff } from "@/components/ui/skeleton";
 import { WeekTrack } from "@/components/ui/week-track";
-import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
 import { fill } from "@/utils/fill";
 import { tileLabelFor, type TodayController } from "./today-controller";
@@ -29,10 +28,21 @@ type TodayRegionProps = {
  * slot holds it instead.
  */
 export function TodayRegion({ today, celebration }: TodayRegionProps) {
-  if (celebration && today.program) {
-    return <TodayCelebrating today={today} day={celebration.day} slot={celebration.slot} />;
-  }
-  return <TodayBody today={today} />;
+  const loading = today.kind === "loading";
+  const handoff = useLoadHandoff(loading);
+  if (loading && !celebration) return <TodayBody today={today} />;
+  // The skeleton cross-fades to Today over `dur-fast` (`skeleton-pulse`). One
+  // `AfterSkeleton` holds both trees, so a celebration coming and going never
+  // fades Today in again.
+  return (
+    <AfterSkeleton after={handoff}>
+      {celebration && today.program ? (
+        <TodayCelebrating today={today} day={celebration.day} slot={celebration.slot} />
+      ) : (
+        <TodayBody today={today} />
+      )}
+    </AfterSkeleton>
+  );
 }
 
 /**
@@ -235,6 +245,8 @@ function TodayBody({ today }: { today: TodayController }) {
           caption={weekCaption}
           tileLabel={labels}
           onPressKept={today.openKept}
+          // Only a new day-number rings today's tile (inside `day-arrival`).
+          pulseToday={today.arrival === "deal" || today.arrival === "first-run"}
         />
       </TodayMasthead>
       <DealtCard
@@ -260,22 +272,12 @@ function TodayBody({ today }: { today: TodayController }) {
 /**
  * The loading state (`today.loading`): the masthead, five tiles and the card
  * as blocks. For the first `delay.spinner` only paper shows, so a fast load
- * never flashes a skeleton (§3.7).
+ * never flashes a skeleton (§3.7); then it pulses as one (`skeleton-pulse`).
  */
 function TodaySkeleton() {
   const chrome = useChrome();
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setShown(true), Motion.delay.spinner);
-    return () => clearTimeout(timer);
-  }, []);
   return (
-    <View
-      accessible
-      accessibilityLabel={chrome.loading}
-      className="gap-[24px]"
-      style={{ opacity: shown ? 1 : 0 }}
-    >
+    <SkeletonGroup label={chrome.loading} className="gap-[24px]">
       <View className="gap-[16px]">
         <View className="flex-row items-end justify-between">
           <View className="gap-[8px]">
@@ -293,6 +295,6 @@ function TodaySkeleton() {
         </View>
       </View>
       <Skeleton className="h-[300px] rounded-[20px]" />
-    </View>
+    </SkeletonGroup>
   );
 }

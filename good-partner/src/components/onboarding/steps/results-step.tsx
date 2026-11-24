@@ -391,6 +391,8 @@ export function ResultsStepScreen({
               {weakest.length === 2 ? <StartHere label={startHere} /> : null}
             </View>
             <ScoreRows
+              // `results-reveal`: bars, numbers and the start-here rows arrive.
+              reveal
               rows={dimensions.map((d) => ({
                 id: d.id,
                 name: d.name,

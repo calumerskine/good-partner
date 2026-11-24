@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
+import { ArrivalScope } from "@/components/animation";
 import { useHudInsets } from "@/components/stage/stage";
 import { NavyScreen } from "@/components/ui/navy";
 import { ScreenGutter, Spacing } from "@/theme";
@@ -21,11 +22,14 @@ type ScreenShellProps = {
  * under them, so content never scrolls behind the chrome and neither needs a
  * ground of its own. The gaps are the reference's `.phone .body`: 16 above,
  * 24 between blocks, 24 below.
+ *
+ * It is the arrival's scope: a touch-down anywhere in it lands every pending
+ * `content-rise` and data beat inside (`ArrivalScope`).
  */
 export function ScreenShell({ children, deck, night = false }: ScreenShellProps) {
   const hud = useHudInsets();
   const content = (
-    <View className="flex-1">
+    <ArrivalScope>
       <View className="flex-1" style={{ paddingTop: hud.top, paddingBottom: hud.bottom }}>
         <ScrollView
           className="flex-1"
@@ -44,7 +48,7 @@ export function ScreenShell({ children, deck, night = false }: ScreenShellProps)
         </ScrollView>
       </View>
       {deck}
-    </View>
+    </ArrivalScope>
   );
   return night ? <NavyScreen>{content}</NavyScreen> : content;
 }

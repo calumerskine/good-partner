@@ -1,7 +1,9 @@
+import Animated from "react-native-reanimated";
 import { ThemedText } from "@/components/themed-text";
 import { cn } from "@/utils/cn";
 import { FAMILY } from "@/utils/theme/family";
 import { Ledge } from "./ledge";
+import { useMarkerPop } from "./select-mark";
 
 type PillProps = {
   children: React.ReactNode;
@@ -31,6 +33,10 @@ export function Pill({
   className,
   textClassName,
 }: PillProps) {
+  // `select-mark` on a pill: the frame and slab turn lavender on the press
+  // frame (Ledge `selected`); a pill with an icon pops the icon, its marker.
+  // The label is text, and text never overshoots.
+  const pop = useMarkerPop(selected);
   return (
     <Ledge
       depth="sm"
@@ -47,7 +53,7 @@ export function Pill({
       className={className}
       faceClassName="flex-row items-center gap-[6px] px-[14px] py-[8px]"
     >
-      {icon}
+      {icon ? <Animated.View style={pop}>{icon}</Animated.View> : null}
       <ThemedText
         type="label"
         className={cn(

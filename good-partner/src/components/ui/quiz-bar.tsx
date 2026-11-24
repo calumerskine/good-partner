@@ -14,6 +14,11 @@ const LIT = 3;
  * The quiz's progress (`quizTop`): a 12px chunky bar beside the back icon. The
  * fill is lavender with a lit top edge. Decoration for a screen reader: the
  * step counter beside it says where the user is.
+ *
+ * `progress-spring` is the caller's (`wizard.tsx`): the value springs on
+ * `spring.settle` to each step's share, clamped on the way back. The bar
+ * animates `width`, so the rounded caps never distort, and clamps at 100% so
+ * the spring's 3% overshoot never runs past the end.
  */
 export function QuizBar({ progress }: QuizBarProps) {
   const fillStyle = useAnimatedStyle(() => ({

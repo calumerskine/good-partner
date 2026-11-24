@@ -53,6 +53,32 @@ export const Motion = {
    * line lands.
    */
   spider: { axes: 250, labels: 300, line: 600, fill: 250, labelsAt: 150, lineAt: 200, fillAt: 600 },
+  /**
+   * Catalogue §1.4's scales and alphas. `markerFrom`: `select-mark`'s marker
+   * start (peaks about 1.15 on `spring.pop`). `popFrom`: the star, the
+   * mini-track discs, a kept-tile pop. `squash`: `streak-roll`'s piece.
+   * `ringPulse`: `today-ring-pulse`'s ring at its widest.
+   */
+  scale: { markerFrom: 0.3, popFrom: 0.4, squash: 0.9, ringPulse: 1.22 },
+  /** `alpha-skeleton-low` (the pulse's floor); `ringPulse`: the emanating ring's start. */
+  alpha: { skeletonLow: 0.45, ringPulse: 0.5 },
+  /**
+   * `results-reveal` / `score-bars-grow` / `start-here-highlight`, ms after the
+   * scores mount: row *i*'s bar starts at `barsAt` + min(`stagger.base` × i,
+   * `staggerCap`); a low row's wash at `washAt` + the same; its star
+   * `starAfter` after its wash.
+   */
+  reveal: { barsAt: 400, washAt: 1000, starAfter: 100, staggerCap: 320 },
+  /** `today-ring-pulse`: after the tile appears. */
+  ringPulse: { at: 420 },
+  /** `streak-roll`: the number's travel, and the new one's start after the old. */
+  roll: { distance: 20, lag: 60 },
+  /**
+   * `sheet-drag`: upward drag is rubber-banded at `rubber`; a release past
+   * `dismissAt` of the sheet's height, or faster than `dismissVelocity` pt/s,
+   * dismisses.
+   */
+  sheet: { rubber: 0.15, dismissAt: 0.3, dismissVelocity: 800 },
   /** Reduce Motion's Fade form: opacity only. */
   reduce: { fade: 100 },
 } as const;

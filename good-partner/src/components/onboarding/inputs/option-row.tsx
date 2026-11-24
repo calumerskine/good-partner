@@ -1,9 +1,6 @@
-import { View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
-import { Icon } from "@/components/ui/icon";
 import { Ledge } from "@/components/ui/ledge";
-import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Families } from "@/theme";
+import { SelectMarker } from "@/components/ui/select-mark";
 import { cn } from "@/utils/cn";
 import { FAMILY } from "@/utils/theme/family";
 
@@ -24,40 +21,24 @@ type OptionRowProps = {
  *
  * The choice is made in `onPress`, never on press-in: a drag that leaves the
  * row must release with no action. The `select` haptic still fires on the
- * press frame, through `Ledge`, and not at all on a row that is already chosen.
+ * press frame, through `Ledge`, and not at all on a radio that is already chosen.
  */
 export function OptionRow({ label, selected, onPress, role }: OptionRowProps) {
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const round = role === "radio";
 
   return (
     <Ledge
       selected={selected}
       onPress={onPress}
-      haptic={selected ? "none" : "select"}
+      // `select` only when the selection changes: re-tapping a chosen radio
+      // changes nothing; un-ticking a checkbox does.
+      haptic={selected && round ? "none" : "select"}
       accessibilityRole={role}
       accessibilityState={{ checked: selected }}
       faceClassName="flex-row items-center gap-[12px] p-[14px]"
     >
-      <View
-        className={cn(
-          "h-[20px] w-[20px] items-center justify-center border-[2px]",
-          round ? "rounded-pill" : "rounded-[6px]",
-          selected
-            ? "border-action-face bg-action-face dark:border-action-face-dark dark:bg-action-face-dark"
-            : "border-border-strong dark:border-border-strong-dark",
-        )}
-      >
-        {selected ? (
-          round ? (
-            <View
-              className="h-[8px] w-[8px] rounded-pill bg-action-on dark:bg-action-on-dark"
-            />
-          ) : (
-            <Icon name="check" size={14} color={Families.action[scheme].on} />
-          )
-        ) : null}
-      </View>
+      {/* `select-mark`: the fill on the press frame, the dot or tick pops. */}
+      <SelectMarker selected={selected} round={round} />
       {/* The one place a screen asks for a heavier weight: the family class,
           not a weight class. The row grows by a hair when it is chosen. */}
       <ThemedText

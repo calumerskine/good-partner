@@ -1,9 +1,20 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BackHandler, Pressable, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 import { useCoverHud, useModalOverlay } from "@/components/stage/stage";
 import { IconButton } from "@/components/ui/icon-button";
+import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
 
 type SheetProps = {
   open: boolean;
@@ -20,18 +31,40 @@ const BOTTOM_FLOOR = 34;
  * A bottom sheet in the stage's overlay layer (`.sheet` / `.sheet-scrim` in
  * ledge.css, anatomy from `keptSheet` in parts.js): a scrim at 42%, a card
  * panel with a 28px top radius and a grabber, and a close button. Modal to the
- * screen reader; the scrim and the close button both close it.
+ * screen reader; the scrim, the close button, a drag down and Android's back
+ * all close it. While up it takes the HUD away, so the tab bar is not drawn
+ * over the panel.
  *
- * Opens and closes instantly in this build — the spring and the drag to
- * dismiss are Task 21. While open it takes the HUD away, so the tab bar is not
- * drawn over the panel.
+ * Motion (Reanimated, not the native formSheet, on both platforms):
+ * - `sheet-open`: the panel rises on `spring.glide` (no overshoot); the scrim
+ *   darkens with it.
+ * - `sheet-drag`: the panel follows the finger 1:1 down, rubber-banded at
+ *   `sheet.rubber` up; the scrim tracks it. Released past `sheet.dismissAt` of
+ *   its height, or faster than `sheet.dismissVelocity`, it dismisses; else it
+ *   glides back.
+ * - `sheet-dismiss`: the panel leaves over `duration.sheetOut`, ease-in, the
+ *   scrim with it, and only then unmounts. A touch mid-dismiss picks it up.
+ * Reduce Motion: Fade — panel and scrim fade over 100 ms, no slide; a drag
+ *   still follows the finger and its release snaps.
+ *
+ * The panel's offset is held as a fraction of its own height (0 open, 1 gone),
+ * so it can rise before it has been measured.
  */
 export function Sheet({ open, onClose, accessibilityLabel, children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const chrome = useChrome();
-  useCoverHud(open);
+  const reduceMotion = useReduceMotion();
+  // Mounted from the frame it opens until its dismissal has played out.
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+  useCoverHud(mounted);
   // Modal on Android too: the world behind the scrim leaves the screen reader.
-  useModalOverlay(open);
+  useModalOverlay(mounted);
+
+  const offset = useSharedValue(1);
+  const fade = useSharedValue(reduceMotion ? 0 : 1);
+  const height = useSharedValue(0);
+  const dragFrom = useSharedValue(0);
 
   // Android's back closes the sheet before it does anything else.
   const closeRef = useRef(onClose);
@@ -47,28 +80,97 @@ export function Sheet({ open, onClose, accessibilityLabel, children }: SheetProp
     return () => sub.remove();
   }, [open]);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!mounted) return;
+    cancelAnimation(offset);
+    cancelAnimation(fade);
+    const unmount = (finished?: boolean) => {
+      "worklet";
+      if (finished) scheduleOnRN(setMounted, false);
+    };
+    if (reduceMotion) {
+      offset.set(open ? 0 : 1);
+      fade.set(
+        withTiming(
+          open ? 1 : 0,
+          { duration: Motion.reduce.fade },
+          open ? undefined : unmount,
+        ),
+      );
+      return;
+    }
+    fade.set(1);
+    offset.set(
+      open
+        ? withSpring(0, Motion.spring.glide)
+        : withTiming(1, { duration: Motion.duration.sheetOut, easing: Motion.easing.in }, unmount),
+    );
+  }, [open, mounted, reduceMotion, offset, fade]);
+
+  const dismiss = () => onClose();
+
+  const drag = Gesture.Pan()
+    .enabled(open)
+    .activeOffsetY([-8, 8])
+    .onBegin(() => {
+      cancelAnimation(offset);
+      dragFrom.set(offset.get());
+    })
+    .onUpdate((e) => {
+      const h = height.get();
+      if (h <= 0) return;
+      const dy = e.translationY >= 0 ? e.translationY : e.translationY * Motion.sheet.rubber;
+      offset.set(dragFrom.get() + dy / h);
+    })
+    .onEnd((e) => {
+      const gone = offset.get() > Motion.sheet.dismissAt || e.velocityY > Motion.sheet.dismissVelocity;
+      if (gone) {
+        // The close itself plays the dismissal, from wherever the finger left it.
+        scheduleOnRN(dismiss);
+        return;
+      }
+      offset.set(reduceMotion ? 0 : withSpring(0, Motion.spring.glide));
+    });
+
+  const scrimStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, Math.max(0, 1 - offset.get())) * fade.get(),
+  }));
+  const panelStyle = useAnimatedStyle(() => {
+    const h = height.get();
+    return {
+      // Unseen until measured: an unmeasured panel would sit open for a frame.
+      opacity: h > 0 ? fade.get() : 0,
+      transform: [{ translateY: Math.max(-1, offset.get()) * h }],
+    };
+  });
+
+  if (!mounted) return null;
 
   return (
-    <View className="absolute inset-0">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={chrome.closeCta}
-        onPress={onClose}
-        className="absolute inset-0 bg-scrim dark:bg-scrim-dark"
-      />
-      <View
-        accessibilityViewIsModal
-        accessibilityLabel={accessibilityLabel}
-        className="absolute bottom-0 left-0 right-0 gap-[18px] rounded-t-[28px] bg-card px-[20px] pt-[12px] dark:bg-card-dark"
-        style={{ paddingBottom: Math.max(insets.bottom + 12, BOTTOM_FLOOR) }}
-      >
-        <View className="h-[5px] w-[40px] self-center rounded-pill bg-border-strong dark:bg-border-strong-dark" />
-        <View className="absolute right-[20px] top-[24px] z-10">
-          <IconButton name="x" onPress={onClose} accessibilityLabel={chrome.closeCta} />
-        </View>
-        {children}
-      </View>
+    <View className="absolute inset-0" pointerEvents={open ? "auto" : "none"}>
+      <Animated.View className="absolute inset-0" style={scrimStyle}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={chrome.closeCta}
+          onPress={onClose}
+          className="absolute inset-0 bg-scrim dark:bg-scrim-dark"
+        />
+      </Animated.View>
+      <GestureDetector gesture={drag}>
+        <Animated.View
+          accessibilityViewIsModal
+          accessibilityLabel={accessibilityLabel}
+          onLayout={(e) => height.set(e.nativeEvent.layout.height)}
+          className="absolute bottom-0 left-0 right-0 gap-[18px] rounded-t-[28px] bg-card px-[20px] pt-[12px] dark:bg-card-dark"
+          style={[{ paddingBottom: Math.max(insets.bottom + 12, BOTTOM_FLOOR) }, panelStyle]}
+        >
+          <View className="h-[5px] w-[40px] self-center rounded-pill bg-border-strong dark:bg-border-strong-dark" />
+          <View className="absolute right-[20px] top-[24px] z-10">
+            <IconButton name="x" onPress={onClose} accessibilityLabel={chrome.closeCta} />
+          </View>
+          {children}
+        </Animated.View>
+      </GestureDetector>
     </View>
   );
 }

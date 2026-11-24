@@ -1,4 +1,13 @@
+import { useEffect } from "react";
 import { View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
+import { Motion } from "@/constants/motion";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { ThemedText } from "@/components/themed-text";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Families } from "@/theme";
@@ -21,6 +30,9 @@ type TileProps = {
   onPress?: () => void;
   /** Spoken for the tile: "Day 3, kept". Passed in, never composed here. */
   accessibilityLabel?: string;
+  /** `today` only: a new day's tile, which sends one ring out as it appears
+   *  (`today-ring-pulse`). Read on mount. */
+  pulse?: boolean;
 };
 
 /** The ring round today's tile: 3px of gap, then 3px of ring. */
@@ -44,7 +56,7 @@ const SLAB = 4;
  * states lines up whether or not a piece has a slab under it. On navy the flat
  * states read `navy-track`, and the ring turns white.
  */
-export function Tile({ day, state, size = "track", onPress, accessibilityLabel }: TileProps) {
+export function Tile({ day, state, size = "track", onPress, accessibilityLabel, pulse = false }: TileProps) {
   const onNavy = useOnNavy();
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const height = size === "board" ? 44 : 56;
@@ -93,6 +105,7 @@ export function Tile({ day, state, size = "track", onPress, accessibilityLabel }
               : "border-action-face dark:border-action-face-dark"
           }
         >
+          {pulse ? <RingPulse onNavy={onNavy} /> : null}
           <Ledge
             family="action"
             tone="solid"
@@ -164,6 +177,60 @@ export function Tile({ day, state, size = "track", onPress, accessibilityLabel }
 
 /** One accessibility element for a piece that is not itself a button. With no
  *  label it adds nothing and the children read as they are. */
+/**
+ * `today-ring-pulse`: "this one is today". `ringPulse.at` after the tile
+ * appears, a second ring the shape of the steady one spreads to
+ * `scale.ringPulse` and fades from `alpha.ringPulse` over `dur-slow`,
+ * ease-out. Once: no bob, no repeat. A border View, no shadow. Reduce Motion:
+ * Static — not drawn.
+ */
+function RingPulse({ onNavy }: { onNavy: boolean }) {
+  const reduceMotion = useReduceMotion();
+  const t = useSharedValue(0);
+  useEffect(() => {
+    if (reduceMotion) return;
+    t.set(
+      withDelay(
+        Motion.ringPulse.at,
+        withTiming(1, { duration: Motion.duration.slow, easing: Motion.easing.out }),
+      ),
+    );
+  }, [reduceMotion, t]);
+  const style = useAnimatedStyle(() => {
+    const p = t.get();
+    return {
+      // Nothing before it starts: the steady ring is already there.
+      opacity: p > 0 ? Motion.alpha.ringPulse * (1 - p) : 0,
+      transform: [{ scale: 1 + (Motion.scale.ringPulse - 1) * p }],
+    };
+  });
+  if (reduceMotion) return null;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      className={
+        onNavy
+          ? "border-navy-ink dark:border-navy-ink-dark"
+          : "border-action-face dark:border-action-face-dark"
+      }
+      // Over the steady ring exactly: an absolute child sits inside its
+      // parent's border, so it reaches back out by the ring's width.
+      style={[
+        {
+          position: "absolute",
+          top: -RING,
+          left: -RING,
+          right: -RING,
+          bottom: -RING,
+          borderWidth: RING,
+          borderRadius: 14 + GAP + RING,
+        },
+        style,
+      ]}
+    />
+  );
+}
+
 function Described({ label, children }: { label?: string; children: React.ReactNode }) {
   if (label === undefined) return <>{children}</>;
   return (

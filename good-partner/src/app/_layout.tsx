@@ -3,6 +3,7 @@ import { SQLiteProvider } from 'expo-sqlite'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { GoogleSignin } from '@react-native-google-signin/google-signin'
 import { PostHogProvider } from 'posthog-react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon'
 import { AppStatusBar } from '@/components/app-status-bar'
@@ -24,7 +25,10 @@ GoogleSignin.configure({
 configureRevenueCat()
 
 export default function RootLayout() {
+  // The gesture root: the kept-day sheet's drag (`sheet-drag`) is a gesture
+  // handler pan, and handlers only receive touches beneath one of these.
   const app = (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <SQLiteProvider databaseName={DB_NAME} onInit={migrateDbIfNeeded}>
       <QueryClientProvider client={queryClient}>
         <SanitySyncProvider>
@@ -36,6 +40,7 @@ export default function RootLayout() {
         </SanitySyncProvider>
       </QueryClientProvider>
     </SQLiteProvider>
+    </GestureHandlerRootView>
   )
 
   // Wraps rather than replaces: the provider is what starts session replay and
