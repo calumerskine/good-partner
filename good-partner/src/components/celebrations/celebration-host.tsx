@@ -44,6 +44,8 @@ export type CelebrationCapture = {
   day?: number;
   /** Let the launch recovery read the (seeded) queue. */
   recover?: boolean;
+  /** Play the moments as the app does (the week's drop and pop-up); otherwise each tier is drawn at rest. */
+  live?: boolean;
 };
 
 /** What the celebration was built from at T0 (flows/celebrations-profile.md §2.4). */
@@ -58,9 +60,14 @@ type Show = {
   ack: string[] | "all" | null;
   /** Bumps for every celebration started, so its tiers' effects key apart. */
   seq: number;
+  /**
+   * The week just left by Continue, still drawn on the board while the camera
+   * pans back up to Today; cleared once the camera has left the board.
+   */
+  parting: number | null;
 };
 
-const EMPTY: Show = { director: IDLE, snapshot: { day: 1, week: 1 }, ack: null, seq: 0 };
+const EMPTY: Show = { director: IDLE, snapshot: { day: 1, week: 1 }, ack: null, seq: 0, parting: null };
 
 const KNOWN: ReadonlySet<Tier> = new Set<Tier>(["action", "week", "program"]);
 /** A queue row of a type this build does not know draws the error state. */
@@ -69,7 +76,7 @@ const known = (t: Tier | undefined): Tier => (t && KNOWN.has(t) ? t : "error");
 function start(s: Show, event: DirectorEvent, snapshot: Snapshot, ack: Show["ack"]): Show {
   const director = direct(s.director, event);
   if (director === s.director) return s;
-  return { director, snapshot, ack, seq: s.seq + 1 };
+  return { director, snapshot, ack, seq: s.seq + 1, parting: null };
 }
 
 /** Every string the celebrations draw: the CMS field, else the local fallback. */
@@ -163,9 +170,11 @@ export type CelebrationHost = {
  * the week on the board (`go("board")`), the program on the board at night
  * (`setNight(true)`). Leaving the last tier cuts back to Today, or to Profile
  * from the program's "See how you've changed", and acknowledges the queue in
- * one call, not awaited. Every move is a cut in this build — the Reduce Motion
- * form — and each tier's peak haptic fires once, as that form's 100 ms fade
- * would land.
+ * one call, not awaited. The week drops to the board and plays its own clip
+ * (its `success` on the lead tile's pop), and its Continue pans back up with the
+ * week still drawn until the camera has left; the program's moves are cuts
+ * until Task 26. Every other tier's peak haptic fires once, as Reduce Motion's
+ * 100 ms fade would land.
  */
 export function useCelebrationHost({ controller, today, locked, capture }: HostOptions): CelebrationHost {
   const page = useTodayPage();
@@ -194,6 +203,9 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
   // The user whose launch queue has been read: once per user, never per fetch.
   const [recoveryCheckedFor, setRecoveryCheckedFor] = useState<string | null>(null);
   const [paywall, setPaywall] = useState(false);
+
+  // The gallery draws each tier at rest unless a scenario asks for the moment.
+  const live = !capture || capture.live === true;
 
   const copy = celebrationCopy(page.data ?? undefined);
   const { director, snapshot } = show;
@@ -259,13 +271,15 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
       controller.go("today");
     } else if (tier === "week") {
       controller.setNight(false);
-      controller.go("board");
+      // `celebrate-week`: the camera drops down the table to the board, pulling
+      // out 8% on the way (a cut under Reduce Motion, and at rest in the gallery).
+      controller.go("board", live ? { kind: "drop" } : { kind: "cut" });
     } else if (tier === "program") {
       controller.setNight(true);
       controller.go("board");
     }
     // The error state is an overlay: the camera stays where it is.
-  }, [entryKey, tier, controller]);
+  }, [entryKey, tier, controller, live]);
 
   // What is on the table: a known tier with a program to draw it on, else the
   // error state.
@@ -309,14 +323,16 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
       if (drawn === "error") return;
       track("celebration_shown", { tier: drawn, source });
       if (drawn === "program") cancelSecond = haptics.triumph();
-      // A live day's `success` is the cascade's own, on its T0 (the landing).
-      else if (!(drawn === "action" && source === "completion")) haptics.success();
+      // A live day's `success` is the cascade's own, on its T0 (the landing);
+      // a played week's is its own clip's, on the lead tile's pop.
+      else if (!(drawn === "action" && source === "completion") && !(drawn === "week" && live))
+        haptics.success();
     }, Motion.reduce.fade);
     return () => {
       clearTimeout(timer);
       cancelSecond?.();
     };
-  }, [entryKey, drawn, source]);
+  }, [entryKey, drawn, source, live]);
 
   // ── Leaving. ──
 
@@ -331,7 +347,10 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
 
   const leave = (to: "today" | "profile") => {
     controller.setNight(false);
-    controller.go(to);
+    // From a played week, Continue pans back up the table (460 ms, 4% pull-out:
+    // `camera.tabPan`); the week stays on the board until the camera has left.
+    const panUp = drawn === "week" && live && to === "today";
+    controller.go(to, panUp ? { kind: "pan", ...Motion.camera.tabPan } : { kind: "cut" });
     // Not awaited: Today is live at once. A failure leaves the rows for the
     // next launch's recovery, and so does the error state. The gallery's
     // sandbox never writes.
@@ -340,6 +359,7 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
     setShow((s) => ({
       ...s,
       director: direct(direct(s.director, { type: "continue" }), { type: "left" }),
+      parting: panUp ? s.seq : null,
     }));
   };
 
@@ -363,15 +383,6 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
 
   // ── Drawing. One component per tier, each through its own branch. ──
 
-  if (paywall) {
-    return {
-      hud: { overlay: <PaywallLayer onDismiss={() => setPaywall(false)} /> },
-      today: null,
-      board: null,
-    };
-  }
-  if (!playing) return { hud: null, today: null, board: null };
-
   const label = tileLabelFor(today.copy);
   const board = {
     day: today.kind === "program-complete" ? today.totalDays + 1 : today.day,
@@ -380,6 +391,43 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
     tileLabel: label,
     weekLabel: (week: number) => fill(today.copy.boardWeekLabel, { week }),
   };
+
+  // The week's end state: one element, keyed by its celebration, so it is the
+  // same mount while it plays and while the camera leaves it (`settle`).
+  const weekBoard = (settle: boolean) => (
+    <CelebrationBoundary key={show.seq} onError={fail}>
+      <WeekEnd
+        overline={fill(copy.weekBoardOverline, vars)}
+        leadDimensionId={program?.primaryDimension ?? null}
+        week={snapshot.week}
+        badge={fill(today.copy.boardWeekLabel, { week: snapshot.week })}
+        heading={fill(copy.week.heading, vars)}
+        body={fill(copy.week.body, vars)}
+        board={board}
+        play={live}
+        settle={settle}
+        // A week chained after the day's action: the finger that pressed
+        // Continue is still down (rule 15). A recovered week has no such finger.
+        guardMs={director.index > 0 ? Motion.week.guard : 0}
+      />
+    </CelebrationBoundary>
+  );
+
+  // The week just left, while the camera pans away from it; then it is gone.
+  const parting = !playing && show.parting !== null && today.program !== null;
+  if (show.parting !== null && !playing && controller.leaving !== "board") {
+    setShow((s) => ({ ...s, parting: null }));
+  }
+  const partingBoard = parting && controller.leaving === "board" ? weekBoard(true) : null;
+
+  if (paywall) {
+    return {
+      hud: { overlay: <PaywallLayer onDismiss={() => setPaywall(false)} /> },
+      today: null,
+      board: partingBoard,
+    };
+  }
+  if (!playing) return { hud: null, today: null, board: partingBoard };
   const cta = isLast(director) && !paywallFollows ? copy.finalCta : copy.continueCta;
   const footer = (
     <Button variant="filled" intent="primary" haptic="tap" onPress={() => onContinue("today")}>
@@ -431,22 +479,7 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
   }
 
   if (drawn === "week" && today.program) {
-    return {
-      hud: { footer },
-      today: null,
-      board: (
-        <CelebrationBoundary key={show.seq} onError={fail}>
-          <WeekEnd
-            overline={fill(copy.weekBoardOverline, vars)}
-            leadDimensionId={program?.primaryDimension ?? null}
-            badge={fill(today.copy.boardWeekLabel, { week: snapshot.week })}
-            heading={heading}
-            body={fill(copy.week.body, vars)}
-            board={board}
-          />
-        </CelebrationBoundary>
-      ),
-    };
+    return { hud: { footer }, today: null, board: weekBoard(false) };
   }
 
   if (drawn === "program" && today.program) {

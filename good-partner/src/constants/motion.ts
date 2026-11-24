@@ -237,6 +237,50 @@ export const Motion = {
     lean: { in: 320, outAt: 520, out: 580 },
     end: 1600,
   },
+  /**
+   * `celebrate-week` (`DEFS["celebrate-week"]` in `effects-table.js`). The
+   * clip's 0 is the start of the camera's `drop`; the closed page `rise`s out
+   * of the week's row from `from` scale, swelling `bob`; its halves hinge open
+   * `door`° at `open` on `spring.hinge` (perspective `perspective`) and fade
+   * after `doorsOut`; the lead tile pops at `pop` (`success`) from `tileFrom`
+   * on `spring.bounce`, on a `slab` that grows and goes, with a `ring`; the
+   * seven figures stand from `figures.from`° on `spring.stand`,
+   * `figures.apart` (`stagger.stand`) apart (perspective `standPerspective`);
+   * one light `sweeps` the layers; the five tiles are filed from `file`,
+   * `files.apart` (`stagger.tile`) apart on `spring.pop`, `tick(0..4)`; the
+   * badge drops at `badge`. At rest at `end` (cap 2.5 s). `guard`: a chained
+   * week ignores touches for its first 150 ms (rule 15). `style`: `"hinge"`
+   * as specified, or `"drop"` — the first pass's tile-drop into the same rest
+   * state, the hinge's flat fallback if Android's 3D fails at the spike.
+   * Continue pans back up on `camera.tabPan`.
+   */
+  week: {
+    rise: 600,
+    open: 840,
+    pop: 930,
+    sweep: 1160,
+    file: 1300,
+    badge: 1800,
+    end: 2250,
+    from: 0.28,
+    bob: 0.05,
+    bobAt: 120,
+    bobMs: 140,
+    doorsOut: { at: 280, ms: 140 },
+    door: 114,
+    perspective: 1000,
+    standPerspective: 900,
+    tileFrom: 0.8,
+    tileAt: 20,
+    slab: { ms: 340, y: 14 },
+    ring: { ms: 400, from: 0.7, to: 1.35, alpha: 0.9, border: 6, spread: 22 },
+    figures: { at: 20, apart: 40, from: 88, fade: 70 },
+    sweeps: { apart: 30, ms: 760, less: 60, last: 460, from: -2.6, to: 5.6, width: 0.26, skew: -18, alpha: 0.36 },
+    files: { apart: 90, rise: 6, from: 0.55 },
+    text: { title: 60, line: 140, ms: 250, rise: 12 },
+    guard: 150,
+    style: "hinge" as "hinge" | "drop",
+  },
   /** Reduce Motion's Fade form: opacity only. */
   reduce: { fade: 100 },
 } as const;

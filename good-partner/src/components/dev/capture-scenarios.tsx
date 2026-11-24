@@ -402,6 +402,31 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       },
       { recover: true },
     ),
+    // `celebrate-week` played as the app plays it: the drop, the pop-up page,
+    // the row filed, Continue panning back up. Not in the at-rest captures.
+    celebration(
+      "week-chained-live",
+      "Week · live, after the day (Continue drops to the board)",
+      (qc) => seedToday(qc, program, "week-kept"),
+      { ...completed(10, ["action", "week"]), live: true },
+    ),
+    celebration(
+      "week-live",
+      "Week · live, the drop and the pop-up page",
+      (qc) => seedToday(qc, program, "week-kept"),
+      { ...completed(10, ["action", "week"], 1), live: true },
+    ),
+    celebration(
+      "recovered-week-live",
+      "Week · live, recovered at launch",
+      (qc) => {
+        seedToday(qc, program, "week-kept");
+        qc.setQueryData(userEventQueueQueryKey(userId ?? ""), [
+          queueRow("week_complete", { program_name: program.name, week_number: 2 }),
+        ]);
+      },
+      { recover: true, live: true },
+    ),
 
     {
       id: "profile.loading",
