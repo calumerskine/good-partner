@@ -73,9 +73,10 @@ type IconProps = {
 };
 
 /**
- * Phosphor, Fill for the six dimension glyphs, the circle, the star and the
- * sparkle (and the filled calendar, user and trophy, which exist to be the
- * filled twin); Bold for the rest. `pair` is ours.
+ * Phosphor, Fill for the six dimension glyphs, the star and the sparkle (and
+ * the filled calendar, user and trophy, which exist to be the filled twin);
+ * Bold for the rest, the circle included: the neutral glyph is a ring, as in
+ * the reference. `pair` is ours.
  *
  * A `switch` that returns each element directly — React Compiler forbids
  * resolving a component into a variable during render.
@@ -96,7 +97,7 @@ export function Icon({ name, size = 24, color }: IconProps): ReactElement {
     case "anchor":
       return <AnchorIcon size={size} color={color} weight="fill" />;
     case "circle":
-      return <CircleIcon size={size} color={color} weight="fill" />;
+      return <CircleIcon size={size} color={color} weight="bold" />;
     case "star":
       return <StarIcon size={size} color={color} weight="fill" />;
     case "sparkle":
