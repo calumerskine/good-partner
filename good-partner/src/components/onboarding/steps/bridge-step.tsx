@@ -6,9 +6,8 @@ import { RulerProgress } from "@/components/ui/ruler-progress";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useAction } from "@/hooks/use-action";
-import { useAppConfig, useChrome } from "@/hooks/use-app-config";
+import { useChrome } from "@/hooks/use-app-config";
 import { fill } from "@/utils/fill";
-import { tagLabel } from "@/utils/theme/visual-style";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import { programCounts } from "@/utils/program/program-length";
 import type { Program } from "@/utils/sanity/types/program";
@@ -40,7 +39,6 @@ export function BridgeStepScreen({
   const dimensionScores = answers.dimensionScores as
     Record<string, number> | undefined;
 
-  const config = useAppConfig();
 
   // Day 1's action, via the same helper Today uses — it owns the `action-`
   // prefix strip, and a second copy of that regex is a second thing to keep
@@ -175,13 +173,12 @@ export function BridgeStepScreen({
                   type="overline"
                   className="text-accent dark:text-accent-dark"
                 >
-                  {tagLabel(config.data?.badgeStyles, action.intensityLevel)}
+                  {action.intensityLevel}
                 </ThemedText>
               ) : null
             }
             title={action.title}
             body={action.description}
-            style={action.visualStyle}
           />
         </FadeIn>
       ) : null}

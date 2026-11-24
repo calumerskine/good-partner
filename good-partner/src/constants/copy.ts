@@ -58,6 +58,10 @@ export const Copy = {
     previewCta: "Preview",
     matchReasonWeakest: "Works {primary}, your lowest score, with {supporting}.",
     matchReasonDefault: "Built around {primary} and {supporting}.",
+    programTitle: "Your program",
+    programSubtitle: "Built around {first} and {second}, your two lowest.",
+    alternativesLabel: "Or start with",
+    seeProgramCta: "See your program",
   },
   overview: { firstActionLabel: "Your first action" },
   account: {

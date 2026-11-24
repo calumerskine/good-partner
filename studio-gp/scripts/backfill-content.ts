@@ -4,7 +4,7 @@
  *   npx sanity exec scripts/backfill-content.ts --with-user-token
  *
  * 1. Pins each singleton to `_id === type` (the Studio structure opens that id).
- * 2. Moves `progressStyle` from todayPage to config, and drops todayPage's dead fields.
+ * 2. Drops todayPage's dead fields.
  * 3. Fills every empty CMS field from the app's local fallbacks
  *    (`good-partner/src/constants/copy.ts`), creating paywallPage if it is missing.
  * 4. Deletes the orphan `brandTheme` document(s).
@@ -55,18 +55,14 @@ async function pinSingletonIds() {
   return ok
 }
 
-/** Carries the editor's existing choice across rather than resetting it. */
-async function moveProgressStyle() {
-  const today: {progressStyle?: string} | null = await client.fetch(
-    `*[_id == "todayPage"][0]{progressStyle}`,
-  )
-  const style = today?.progressStyle ?? 'dots'
-  await client.patch('config').setIfMissing({progressStyle: style}).commit()
+/** `progressStyle` was moved to config and has since been retired with the rest of the
+ *  CMS-driven styling; it is only unset here so an old todayPage sheds it. */
+async function dropDeadTodayFields() {
   await client
     .patch('todayPage')
     .unset(['progressStyle', 'subtitle', 'dayCounterLabel', 'durationLabel'])
     .commit()
-  console.log(`config: progressStyle = ${style}; todayPage: dead fields removed`)
+  console.log('todayPage: dead fields removed')
 }
 
 async function backfillSteps(stepType: string, fields: Record<string, unknown>) {
@@ -159,7 +155,7 @@ async function main() {
     console.log('Stopped: resolve the documents above, then re-run. Nothing else was changed.')
     return
   }
-  await moveProgressStyle()
+  await dropDeadTodayFields()
   await backfillActionMinutes()
 
   const t = Copy.today

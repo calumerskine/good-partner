@@ -6,25 +6,18 @@ import { StateScreen } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { Section } from "@/components/ui/section";
 import { Copy } from "@/constants/copy";
-import { useAppConfig } from "@/hooks/use-app-config";
 import { usePrograms } from "@/hooks/use-programs";
 import { useUserProgress } from "@/hooks/use-user-progress";
 import { programsQueryKey } from "@/utils/sanity/api/programs";
-import { tagLabel, type BadgeStyle } from "@/utils/theme/visual-style";
 import type { ProgramWeek } from "@/utils/sanity/types/program";
 
-/**
- * One week of the plan. The intensity tag is a plain word, labelled from the
- * CMS's `config.badgeStyles` — the same map the action tags on Today use.
- */
+/** One week of the plan. The intensity tag is a plain word. */
 function WeekRow({
   week,
   isLast,
-  badgeStyles,
 }: {
   week: ProgramWeek;
   isLast: boolean;
-  badgeStyles?: BadgeStyle[];
 }) {
   return (
     <View
@@ -50,7 +43,7 @@ function WeekRow({
               type="overline"
               className="text-accent dark:text-accent-dark"
             >
-              {tagLabel(badgeStyles, week.intensityTarget)}
+              {week.intensityTarget}
             </ThemedText>
           ) : null}
         </View>
@@ -69,7 +62,6 @@ export default function ProgramDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: programs, isLoading, isError } = usePrograms();
   const { data: progress } = useUserProgress();
-  const { data: config } = useAppConfig();
   const queryClient = useQueryClient();
 
   if (isLoading) {
@@ -194,7 +186,6 @@ export default function ProgramDetailScreen() {
                 key={week.weekNumber}
                 week={week}
                 isLast={index === weeks.length - 1}
-                badgeStyles={config?.badgeStyles}
               />
             ))}
           </View>

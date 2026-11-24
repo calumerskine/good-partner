@@ -40,7 +40,7 @@ Manual pass: `docs/release-smoke-checklist.md`.
 - **`npm run check`** runs every `*.check.mjs` through Node's built-in `--test` runner: `fill`,
   `compute-day`, `streak`, `reminder-dates` (+ `done-today`), `post-auth-route`,
   `calculate-scores`, `weakest`, `match-program`, `flatten-steps`, `ruler-ticks`,
-  `reveal-schedule`, `visual-style`, `tokens`, `redact`, `capture-fixtures`, `capture-client`, `one-figure`, `filled`, `tile-state`. Node 24 strips types on import, so a
+  `reveal-schedule`, `tokens`, `redact`, `capture-fixtures`, `capture-client`, `filled`, `tile-state`. Node 24 strips types on import, so a
   check imports the real `.ts` module — no build step, no duplicated implementation. **The one
   constraint:** a module under check may only import `@/…` paths as `import type`, because Node
   cannot resolve the alias and type imports are erased before resolution. New checks are picked
@@ -48,8 +48,7 @@ Manual pass: `docs/release-smoke-checklist.md`.
 - **`npm run check:content`** (`scripts/content.check.mjs`) asserts against the **live published
   dataset** what Phase 2 verified by hand: the five singletons are published **with every copy
   field populated** (an empty field means copy an editor can neither see nor change — seed it with
-  `studio-gp/scripts/backfill-content.ts`), `config.progressStyle` is valid, no celebration or
-  done-today copy restates the number the ruler already shows, every program's
+  `studio-gp/scripts/backfill-content.ts`), every program's
   weeks hold exactly 5 resolvable actions, day-1 actions have title + description, no legacy
   `healthy`/`tension`/`crisis` tags, and the onboardingFlow ↔ `calculate-scores` bridge (every
   scored question has a real dimension, exactly one blindspot and one open-text question, every

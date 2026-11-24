@@ -6,7 +6,6 @@ export const appConfigQuery = /* groq */ `
       "id": id.current,
       name,
       description,
-      color,
       scoreBands[] {
         min,
         max,
@@ -14,8 +13,6 @@ export const appConfigQuery = /* groq */ `
         copy
       }
     },
-    badgeStyles[] { value, label, tone, variant, uppercase },
-    progressStyle,
     chrome {
       todayTabLabel,
       profileTabLabel,

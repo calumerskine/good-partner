@@ -1,5 +1,4 @@
 import { ThemedText } from "@/components/themed-text";
-import { useAppConfig } from "@/hooks/use-app-config";
 import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
@@ -11,7 +10,6 @@ import {
   type RevealEntry,
 } from "@/utils/program/reveal-schedule";
 import { rulerTicks } from "@/utils/program/ruler-ticks";
-import { resolveProgressStyle } from "@/utils/theme/visual-style";
 import { useEffect } from "react";
 import { View } from "react-native";
 import Animated, {
@@ -25,7 +23,12 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+/** How the marks are drawn. `dots` is what every screen has shown since the CMS default. */
+export type ProgressStyle = "ruler" | "dots" | "minimalBar";
+
 type RulerProgressProps = {
+  /** Defaults to `dots`. Only `ruler` animates a reveal. */
+  variant?: ProgressStyle;
   /** 1-based day being shown. */
   currentStep: number;
   totalSteps: number;
@@ -171,6 +174,7 @@ export function RulerProgress({
   totalSteps,
   weekLength = 5,
   numeral,
+  variant = "dots",
   accentToken = "accent",
   label,
   meta,
@@ -178,10 +182,6 @@ export function RulerProgress({
   reveal,
   onRevealSettled,
 }: RulerProgressProps) {
-  // Global, not per-page: one look for every ruler in the app. Config is
-  // loaded before the shell renders, so this never waits on a fetch.
-  const { data: config } = useAppConfig();
-  const variant = resolveProgressStyle(config?.progressStyle);
   const scheme = useColorScheme();
   const c = Colors[scheme === "dark" ? "dark" : "light"];
   const accent = c[accentToken];

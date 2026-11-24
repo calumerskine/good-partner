@@ -1,7 +1,6 @@
 import { View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { cn } from "@/utils/cn";
-import { tagLabel, type BadgeStyle } from "@/utils/theme/visual-style";
 
 type HistoryLogRowProps = {
   /** Day number. Zero-padded by the caller so the column aligns. */
@@ -9,7 +8,6 @@ type HistoryLogRowProps = {
   title: string;
   /** Tag value — the reflection recorded for the day. */
   tag?: string | null;
-  badgeStyles?: BadgeStyle[];
   className?: string;
 };
 
@@ -24,7 +22,6 @@ export function HistoryLogRow({
   step,
   title,
   tag,
-  badgeStyles,
   className,
 }: HistoryLogRowProps) {
   return (
@@ -48,7 +45,7 @@ export function HistoryLogRow({
           type="overline"
           className="text-content-muted dark:text-content-muted-dark"
         >
-          {tagLabel(badgeStyles, tag)}
+          {tag}
         </ThemedText>
       ) : null}
     </View>

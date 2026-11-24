@@ -9,7 +9,7 @@ import { useOnboardingState } from '@/hooks/use-onboarding-state'
 import { useAuth } from '@/hooks/use-auth'
 import { StepScreen } from './step-registry'
 import { ProgressCtx } from './quiz-progress-context'
-import { flattenSteps, getStepId } from './flatten-steps'
+import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps'
 import { track } from '@/utils/analytics'
 import { calculateScores } from '@/utils/scoring/calculate-scores'
 import { weakestTwo } from '@/utils/scoring/weakest'
@@ -49,7 +49,12 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   const [direction, setDirection] = useState<TransitionDirection>('forward')
 
   const quizCount = useMemo(
-    () => steps.slice(0, currentStep + 1).filter(s => s._type === 'quizStep').length,
+    // A preamble is a screen of the quiz, not a question of it: counting it would run the
+    // bar a step ahead of the answers.
+    () =>
+      steps
+        .slice(0, currentStep + 1)
+        .filter((s) => s._type === 'quizStep' && s.part !== 'preamble').length,
     [steps, currentStep],
   )
 
@@ -141,7 +146,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     startedRef.current = true
     // "Resumed" is read off where hydration actually put us rather than off
     // `savedState`, which can exist and still fail to resolve to a step — see
-    // the `findIndex` below.
+    // `resolveSavedStep` below.
     track('onboarding_started', {
       resumed: currentStep > (session ? 1 : 0),
       signed_in: Boolean(session),
@@ -166,7 +171,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     const minStep = session ? 1 : 0
 
     if (savedState && steps.length > 0) {
-      const idx = steps.findIndex((s) => getStepId(s) === savedState.currentStep)
+      const idx = resolveSavedStep(savedState.currentStep, steps)
       if (idx >= 0) {
         setCurrentStep(Math.max(minStep, idx))
         setAnswers(savedState.answers)
@@ -227,8 +232,8 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     // against the results step, which then resumed with nothing to show.
     let nextAnswers = answers
     if (current._type === 'quizStep') {
-      const quizSteps = steps.filter(s => s._type === 'quizStep')
-      const isLastQuiz = quizSteps.indexOf(current as any) === quizSteps.length - 1
+      const quizSteps = steps.filter((s) => s._type === 'quizStep' && s.part !== 'preamble')
+      const isLastQuiz = quizSteps.indexOf(current) === quizSteps.length - 1
       if (isLastQuiz) {
         nextAnswers = {
           ...answers,

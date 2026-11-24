@@ -134,9 +134,8 @@ export function QuizStepScreen({
   const numberPlaceholder =
     quizCopy?.numberPlaceholder ?? Copy.quiz.numberPlaceholder;
 
-  const [showPreamble, setShowPreamble] = useState(
-    isQuizStep && !!step.preamble,
-  );
+  // The preamble is its own flattened step: its CTA moves on like any other screen.
+  const showPreamble = isQuizStep && step.part === "preamble";
   const [visible, setVisible] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -152,9 +151,9 @@ export function QuizStepScreen({
   );
 
   const handleStartQuiz = useCallback(() => {
-    setShowPreamble(false);
-    setVisible(true);
-  }, []);
+    setVisible(false);
+    setTimeout(onNext, Motion.duration.base);
+  }, [onNext]);
 
   const handleNext = useCallback(() => {
     if (!question) return;

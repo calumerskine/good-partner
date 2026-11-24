@@ -11,8 +11,7 @@ export const actionQuery = /* groq */ `
     livingSituationTag,
     relationshipStateTag,
     momentTag,
-    intensityLevel,
-    visualStyle { accent, surfaceTint }
+    intensityLevel
   }
 `;
 

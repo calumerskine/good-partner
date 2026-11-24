@@ -87,6 +87,14 @@ export type ResultsStep = {
   /** Variables: {primary}, {supporting}. */
   matchReasonWeakest?: string;
   matchReasonDefault?: string;
+  /** The program screen's heading. Variables: {first}, {second} — the two lowest dimensions. */
+  programTitle?: string;
+  /** Under the program heading. Variables: {first}, {second}. */
+  programSubtitle?: string;
+  /** Over the alternatives, under the best match. */
+  alternativesLabel?: string;
+  /** The scores screen's button, which opens the program screen. */
+  seeProgramCta?: string;
   controlsConfig?: ControlsConfig;
 };
 

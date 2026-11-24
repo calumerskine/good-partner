@@ -3,7 +3,6 @@ import { ThemedText } from "@/components/themed-text";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Colors } from "@/theme";
 import { cn } from "@/utils/cn";
-import { resolveVisualStyle, type VisualStyle } from "@/utils/theme/visual-style";
 
 type ActionCardProps = {
   /** Overline above the title, e.g. "Today's action". */
@@ -14,8 +13,6 @@ type ActionCardProps = {
   body?: string;
   /** The "why this matters" note, set off by a rule in the accent colour. */
   aside?: { label?: string; body: string } | null;
-  /** Per-item overrides authored in Sanity. */
-  style?: VisualStyle | null;
   className?: string;
 };
 
@@ -24,9 +21,7 @@ type ActionCardProps = {
  * title is the largest thing on the screen and everything else is a rule and
  * a label around it.
  *
- * With no tint authored it sits directly on the canvas. A tinted
- * item boxes itself instead, which is the exception an editor reaches for to
- * mark one action out from the others.
+ * It sits directly on the canvas.
  */
 export function ActionCard({
   eyebrow,
@@ -34,23 +29,13 @@ export function ActionCard({
   title,
   body,
   aside,
-  style,
   className,
 }: ActionCardProps) {
   const scheme = useColorScheme();
-  const visual = resolveVisualStyle(style);
-  const accent = Colors[scheme === "dark" ? "dark" : "light"][visual.accentToken];
-  const tinted = visual.surfaceClass !== "bg-surface dark:bg-surface-dark";
+  const accent = Colors[scheme === "dark" ? "dark" : "light"].accent;
 
   return (
-    <View
-      className={cn(
-        "gap-6",
-        tinted &&
-          `rounded-card border border-border dark:border-border-dark p-5 ${visual.surfaceClass}`,
-        className,
-      )}
-    >
+    <View className={cn("gap-6", className)}>
       {eyebrow || meta ? (
         <View className="flex-row items-center justify-between gap-3">
           {eyebrow ? (

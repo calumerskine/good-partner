@@ -7,7 +7,6 @@ export const configSchemaTypes = [
     type: 'document',
     groups: [
       {name: 'content', title: 'Dimensions', default: true},
-      {name: 'appearance', title: 'Appearance'},
       {name: 'copy', title: 'Global Copy'},
     ],
     fields: [
@@ -35,12 +34,6 @@ export const configSchemaTypes = [
               {name: 'name', title: 'Display Name', type: 'string'},
               {name: 'description', title: 'Description', type: 'text'},
               {
-                name: 'color',
-                title: 'Chart Color',
-                type: 'string',
-                description: 'Hex code for the dimension color',
-              },
-              {
                 name: 'scoreBands',
                 title: 'Score Bands',
                 type: 'array',
@@ -65,88 +58,6 @@ export const configSchemaTypes = [
         ],
         validation: (Rule) => Rule.max(6).min(6),
         group: 'content',
-      }),
-      defineField({
-        name: 'badgeStyles',
-        title: 'Tag Styles',
-        description:
-          'How each tag value is drawn wherever it appears — the intensity tag on an ' +
-          'action, the reflection recorded against a completed day. A value with no entry ' +
-          'here still renders, as its own name in the default style.',
-        type: 'array',
-        of: [
-          {
-            type: 'object',
-            fields: [
-              defineField({
-                name: 'value',
-                title: 'Tag Value',
-                description:
-                  'Must match the stored value exactly — action.intensityLevel ' +
-                  '(easy / moderate / vulnerable) or the reflection recorded in Supabase ' +
-                  '(easy / insightful / challenging).',
-                type: 'string',
-                validation: (Rule) => Rule.required(),
-              }),
-              defineField({name: 'label', title: 'Label', type: 'string'}),
-              defineField({
-                name: 'tone',
-                title: 'Tone',
-                type: 'string',
-                options: {
-                  list: [
-                    {title: 'Indigo', value: 'indigo'},
-                    {title: 'Ink', value: 'ink'},
-                    {title: 'Emerald', value: 'emerald'},
-                    {title: 'Muted', value: 'muted'},
-                  ],
-                },
-                initialValue: 'indigo',
-              }),
-              defineField({
-                name: 'variant',
-                title: 'Shape',
-                type: 'string',
-                options: {
-                  list: [
-                    {title: 'Bare word (default)', value: 'bare'},
-                    {title: 'Soft pill', value: 'soft'},
-                    {title: 'Outlined pill', value: 'outline'},
-                  ],
-                },
-                initialValue: 'bare',
-              }),
-              defineField({
-                name: 'uppercase',
-                title: 'Uppercase',
-                type: 'boolean',
-                initialValue: true,
-              }),
-            ],
-            preview: {select: {title: 'label', subtitle: 'value'}},
-          },
-        ],
-        group: 'appearance',
-      }),
-      defineField({
-        name: 'progressStyle',
-        title: 'Progress Display',
-        description:
-          'How every progress mark in the app is drawn — Today, the first-run bridge and ' +
-          'every celebration. Dots (the default) mark one dot per day. The ruler adds the ' +
-          'week structure — taller ticks on week ends — and is the only style that animates ' +
-          'on a celebration. The bar is the quietest.',
-        type: 'string',
-        options: {
-          list: [
-            {title: 'Dots — one per day (default)', value: 'dots'},
-            {title: 'Ruler — a tick per day, weeks marked', value: 'ruler'},
-            {title: 'Minimal bar', value: 'minimalBar'},
-          ],
-          layout: 'radio',
-        },
-        initialValue: 'dots',
-        group: 'appearance',
       }),
       defineField({
         name: 'chrome',

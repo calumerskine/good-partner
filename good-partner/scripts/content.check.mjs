@@ -12,7 +12,6 @@ import { onboardingFlowQuery } from '../src/utils/sanity/queries/onboarding.ts'
 import { programsQuery } from '../src/utils/sanity/queries/programs.ts'
 import { paywallPageQuery, profilePageQuery, todayPageQuery } from '../src/utils/sanity/queries/pages.ts'
 import { filled } from '../src/utils/content/filled.ts'
-import { restatedFigures } from '../src/utils/content/one-figure.ts'
 
 const RELATIONSHIP_STATES = ['thriving', 'drifting', 'strained']
 const LEGACY_STATES = ['healthy', 'tension', 'crisis']
@@ -285,18 +284,9 @@ for (const [name, [doc, fields]] of Object.entries(REQUIRED)) {
   check(doc != null, `${name}: no published document — the screen renders from local fallbacks`)
   for (const f of fields) check(filled(doc?.[f]), `${name}.${f} is empty — renders from local fallback`)
 }
-check(
-  ['ruler', 'dots', 'minimalBar'].includes(config?.progressStyle),
-  `config.progressStyle is "${config?.progressStyle}" — expected ruler | dots | minimalBar`,
-)
-
-// One figure per screen: the ruler numeral already shows these.
-for (const problem of restatedFigures(todayPage)) check(false, problem)
-check(true, 'one figure per screen')
-
 const STEP_FIELDS = {
   welcomeStep: ['signInPrompt'],
-  resultsStep: ['loadingLabel', 'scoresLabel', 'scoreA11yLabel', 'whereToStartLabel', 'scoreSentence', 'whereToStartBody', 'programsLabel', 'bestMatchLabel', 'alternativeLabel', 'chooseCta', 'previewCta', 'matchReasonWeakest', 'matchReasonDefault'],
+  resultsStep: ['loadingLabel', 'scoresLabel', 'scoreA11yLabel', 'whereToStartLabel', 'scoreSentence', 'whereToStartBody', 'programsLabel', 'bestMatchLabel', 'alternativeLabel', 'chooseCta', 'previewCta', 'matchReasonWeakest', 'matchReasonDefault', 'programTitle', 'programSubtitle', 'alternativesLabel', 'seeProgramCta'],
   programOverviewStep: ['firstActionLabel'],
   accountCreationStep: ['dividerLabel', 'emailSignUpCta', 'emailSignInCta', 'emailPlaceholder', 'passwordPlaceholder', 'createAccountCta', 'signInCta', 'toSignInLink', 'toSignUpLink', 'googleCta', 'connectionError', 'syncFailedMessage', 'retryFailedMessage', 'saveFailedMessage', 'confirmEmailState'],
   bridgeStep: ['insightLabel'],

@@ -35,7 +35,6 @@ import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
 import { userProgressQueryKey } from "@/utils/supabase/api/user-progress";
 import { supabase } from "@/utils/supabase/client";
 import type { UserProgress } from "@/utils/supabase/types/user-progress";
-import { resolveVisualStyle, tagLabel } from "@/utils/theme/visual-style";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
@@ -65,7 +64,6 @@ export default function TodayScreen() {
   const page = useTodayPage();
   const c = page.data;
   const config = useAppConfig();
-  const badgeStyles = config.data?.badgeStyles;
   const {
     data: progress,
     isLoading: progressLoading,
@@ -227,10 +225,6 @@ export default function TodayScreen() {
     },
   });
 
-  // The resolver is total — an unset or unrecognised CMS value gives the
-  // house style, so this is safe to compute before the data has arrived.
-  const visual = resolveVisualStyle(action?.visualStyle);
-
   // Undefined when the action's tag matches no configured dimension, which is
   // the signal to fall back to the ordinary eyebrow — a raw id or a literal
   // "{dimension}" must never reach the user.
@@ -376,7 +370,6 @@ export default function TodayScreen() {
           <RulerProgress
             currentStep={shownDay}
             totalSteps={progress.totalActions}
-            accentToken={visual.accentToken}
             // No `day`: the numeral beside this caption already is the day.
             // Nothing beside it once the program is done — the minutes and the
             // week theme belong to an action that is no longer on offer.
@@ -452,7 +445,7 @@ export default function TodayScreen() {
                     type="overline"
                     className="text-accent dark:text-accent-dark"
                   >
-                    {tagLabel(badgeStyles, action.intensityLevel)}
+                    {action.intensityLevel}
                   </ThemedText>
                 ) : null
               }
@@ -466,7 +459,6 @@ export default function TodayScreen() {
                     }
                   : null
               }
-              style={action.visualStyle}
             />
           ) : (
             <ThemedText
@@ -501,7 +493,6 @@ export default function TodayScreen() {
                   })
                 }
                 tag={row.reflection}
-                badgeStyles={badgeStyles}
               />
             ))}
           </View>

@@ -2,7 +2,8 @@
 // The onboarding resume contract: getStepId writes the SQLite cursor, flattenSteps rebuilds
 // the list the cursor is looked up in. Drift between them silently restarts the quiz.
 import assert from 'node:assert/strict'
-import { flattenSteps, getStepId } from './flatten-steps.ts'
+import test from 'node:test'
+import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps.ts'
 
 const quiz = (key, questionKeys, extra = {}) => ({
   _type: 'quizStep',
@@ -14,12 +15,15 @@ const quiz = (key, questionKeys, extra = {}) => ({
 })
 
 const welcome = { _type: 'welcomeStep', _key: 'w', title: 'Hi', ctaText: 'Go' }
+const results = { _type: 'resultsStep', _key: '59306c3aad74', title: 'Results', programCards: [] }
 const paywall = { _type: 'paywallStep', _key: 'pw', title: 'Pro', features: [], ctaLabel: 'Buy' }
 
 // --- one question per screen -------------------------------------------------
 
+const questionsOf = (flat) => flat.filter((s) => s.part !== 'preamble')
+
 {
-  const flat = flattenSteps([quiz('q1', ['a', 'b', 'c'])], false)
+  const flat = questionsOf(flattenSteps([quiz('q1', ['a', 'b', 'c'])], false))
   assert.equal(flat.length, 3, 'three questions become three steps')
   assert.deepEqual(
     flat.map((s) => s.questions.map((q) => q.key)),
@@ -29,7 +33,7 @@ const paywall = { _type: 'paywallStep', _key: 'pw', title: 'Pro', features: [], 
 }
 
 {
-  const flat = flattenSteps([welcome, quiz('q1', ['a', 'b']), paywall], false)
+  const flat = flattenSteps([welcome, quiz('q1', ['a', 'b']), paywall], true)
   assert.deepEqual(
     flat.map((s) => s._type),
     ['welcomeStep', 'quizStep', 'quizStep', 'paywallStep'],
@@ -40,29 +44,42 @@ const paywall = { _type: 'paywallStep', _key: 'pw', title: 'Pro', features: [], 
 
 // --- preamble ----------------------------------------------------------------
 
-{
-  const flat = flattenSteps([quiz('q1', ['a', 'b', 'c'])], false)
-  assert.equal(flat[0].preamble?.ctaText, 'Start', 'preamble rides on the first question')
-  assert.equal(flat[1].preamble, undefined, 'and on no other')
-  assert.equal(flat[2].preamble, undefined)
-}
+test('a preamble is its own step, before its first question', () => {
+  const flat = flattenSteps([quiz('q1', ['a', 'b'])], false)
+  assert.deepEqual(flat.map(getStepId), ['q1:preamble', 'q1:a', 'q1:b'])
+  assert.equal(flat[0].part, 'preamble')
+  assert.equal(flat[0].preamble?.ctaText, 'Start', 'the preamble step carries the preamble')
+  assert.equal(flat[1].preamble, undefined, 'no question carries it')
+  assert.equal(flat[1].part, undefined)
+})
 
-{
-  // A returning session has already seen the preamble; showing it again reads as a restart.
+test('a preamble is absent when skipPreamble', () => {
   const flat = flattenSteps([quiz('q1', ['a', 'b'])], true)
-  assert.equal(flat[0].preamble, undefined, 'skipPreamble suppresses it entirely')
-}
+  assert.deepEqual(flat.map(getStepId), ['q1:a', 'q1:b'])
+})
 
-{
-  const flat = flattenSteps([quiz('q1', ['a'], { showPreamble: false })], false)
-  assert.equal(flat[0].preamble, undefined, 'showPreamble: false is honoured')
-}
+test('showPreamble: false drops the preamble; unset keeps it', () => {
+  assert.deepEqual(flattenSteps([quiz('q1', ['a'], { showPreamble: false })], false).map(getStepId), ['q1:a'])
+  assert.deepEqual(
+    flattenSteps([quiz('q1', ['a'], { showPreamble: undefined })], false).map(getStepId),
+    ['q1:preamble', 'q1:a'],
+  )
+})
 
-{
-  // Only an explicit false suppresses it — an unset field is authored-default-on.
-  const flat = flattenSteps([quiz('q1', ['a'], { showPreamble: undefined })], false)
-  assert.equal(flat[0].preamble?.ctaText, 'Start', 'unset showPreamble still shows it')
-}
+test('a quizStep with no preamble authored gets no preamble step', () => {
+  const flat = flattenSteps([quiz('q1', ['a'], { preamble: undefined })], false)
+  assert.deepEqual(flat.map(getStepId), ['q1:a'])
+})
+
+// --- results split -----------------------------------------------------------
+
+test('a results step becomes scores then program', () => {
+  const flat = flattenSteps([welcome, results, paywall], false)
+  assert.deepEqual(flat.map(getStepId), ['w', '59306c3aad74:scores', '59306c3aad74:program', 'pw'])
+  assert.deepEqual(flat.map((s) => s.part), [undefined, 'scores', 'program', undefined])
+  assert.equal(flat[1].title, 'Results', 'both parts carry the step')
+  assert.equal(flat[2].title, 'Results')
+})
 
 // --- degenerate content ------------------------------------------------------
 
@@ -82,7 +99,7 @@ assert.deepEqual(flattenSteps([], false), [], 'empty flow flattens to empty')
 // --- step ids: the cursor written to SQLite ----------------------------------
 
 {
-  const flat = flattenSteps([quiz('q1', ['a', 'b'])], false)
+  const flat = flattenSteps([quiz('q1', ['a', 'b'])], true)
   assert.equal(getStepId(flat[0]), 'q1:a', 'a split quizStep is keyed by step and question')
   assert.equal(getStepId(flat[1]), 'q1:b')
   assert.equal(getStepId(welcome), 'w', 'a non-quiz step is keyed by _key alone')
@@ -91,21 +108,54 @@ assert.deepEqual(flattenSteps([], false), [], 'empty flow flattens to empty')
 {
   // _key alone would collide across every question of a quizStep, so a resume would land on
   // the first one and silently re-ask the rest.
-  const flat = flattenSteps([welcome, quiz('q1', ['a', 'b', 'c']), quiz('q2', ['d']), paywall], false)
+  const flat = flattenSteps([welcome, quiz('q1', ['a', 'b', 'c']), quiz('q2', ['d']), results, paywall], false)
   const ids = flat.map(getStepId)
   assert.equal(new Set(ids).size, ids.length, 'ids are unique across the flattened flow')
-  assert.deepEqual(ids, ['w', 'q1:a', 'q1:b', 'q1:c', 'q2:d', 'pw'])
+  assert.deepEqual(ids, [
+    'w', 'q1:preamble', 'q1:a', 'q1:b', 'q1:c', 'q2:preamble', 'q2:d',
+    '59306c3aad74:scores', '59306c3aad74:program', 'pw',
+  ])
 }
 
 {
   // The contract itself: an id saved on one launch must resolve on the next. The session flag
   // differs between the two (saved mid-quiz signed out, resumed signed in), and must not
-  // shift the ids.
+  // shift the ids of the steps both launches share.
   const steps = [welcome, quiz('q1', ['a', 'b', 'c']), paywall]
-  const saved = flattenSteps(steps, false).map(getStepId)
-  const onResume = flattenSteps(steps, true).map(getStepId)
-  assert.deepEqual(onResume, saved, 'ids are stable across flattens, preamble state aside')
-  assert.equal(onResume.indexOf('q1:b'), 2, 'a saved cursor still resolves to its step')
+  const saved = flattenSteps(steps, false)
+  const onResume = flattenSteps(steps, true)
+  assert.equal(
+    resolveSavedStep('q1:b', onResume),
+    onResume.map(getStepId).indexOf('q1:b'),
+    'a saved cursor still resolves to its step',
+  )
+  assert.equal(resolveSavedStep('q1:b', saved), saved.map(getStepId).indexOf('q1:b'))
 }
 
-console.log('flatten-steps: 20 checks passed')
+// --- resuming ----------------------------------------------------------------
+
+const flowSteps = flattenSteps([welcome, quiz('q1', ['a', 'b']), results, paywall], false)
+const indexOf = (id) => flowSteps.map(getStepId).indexOf(id)
+
+test('a saved id resolves to its index', () => {
+  assert.equal(resolveSavedStep('q1:b', flowSteps), indexOf('q1:b'))
+  assert.equal(resolveSavedStep('59306c3aad74:program', flowSteps), indexOf('59306c3aad74:program'))
+})
+
+test('a saved id from before the split resumes at scores', () => {
+  assert.equal(resolveSavedStep('59306c3aad74', flowSteps), indexOf('59306c3aad74:scores'))
+  assert.notEqual(indexOf('59306c3aad74:scores'), -1)
+})
+
+test('a saved preamble resumes at the first question once the preamble is skipped', () => {
+  const skipped = flattenSteps([welcome, quiz('q1', ['a', 'b']), results], true)
+  assert.equal(resolveSavedStep('q1:preamble', skipped), skipped.map(getStepId).indexOf('q1:a'))
+})
+
+test('an unknown saved id is -1', () => {
+  assert.equal(resolveSavedStep('nope', flowSteps), -1)
+  assert.equal(resolveSavedStep('nope:scores', flowSteps), -1)
+  assert.equal(resolveSavedStep('', flowSteps), -1)
+  assert.equal(resolveSavedStep('q1', flowSteps), -1, 'a bare quizStep key never resolved before and still does not')
+})
+

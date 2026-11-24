@@ -1,5 +1,3 @@
-import type { VisualStyle } from "@/utils/theme/visual-style";
-
 export type Action = {
   _id: string;
   actionId: string;
@@ -15,6 +13,4 @@ export type Action = {
   relationshipStateTag: "thriving" | "drifting" | "strained" | "all";
   momentTag: "solo" | "presence" | "conversation" | "all";
   intensityLevel: "easy" | "moderate" | "vulnerable";
-  /** Per-action look overrides. Absent on every action until an editor sets one. */
-  visualStyle?: VisualStyle;
 };

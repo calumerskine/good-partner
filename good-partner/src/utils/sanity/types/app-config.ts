@@ -1,5 +1,4 @@
 import type { ScreenState } from '@/utils/sanity/types/pages'
-import type { BadgeStyle } from '@/utils/theme/visual-style'
 
 export type ScoreBand = {
   min: number
@@ -12,7 +11,6 @@ export type AppDimension = {
   id: string
   name: string
   description?: string
-  color?: string
   scoreBands?: ScoreBand[]
 }
 
@@ -33,9 +31,5 @@ export type AppConfig = {
   _id: string
   title?: string
   dimensions: AppDimension[]
-  /** Tag value → look. Consumed through `resolveBadge`, never read directly. */
-  badgeStyles?: BadgeStyle[]
-  /** `ruler` | `dots` | `minimalBar` — validated by `resolveProgressStyle`. */
-  progressStyle?: string
   chrome?: AppChrome
 }

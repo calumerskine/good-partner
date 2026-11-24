@@ -107,6 +107,79 @@ function matchReason(
   });
 }
 
+/** One recommended program. Boxed on purpose: this screen's job is comparing the best
+ *  match against what else is on offer. The best match wears a lavender frame; the 2px
+ *  comes out of the padding so nothing shifts. */
+function ProgramCard({
+  program,
+  isBestMatch,
+  tag,
+  reason,
+  length,
+  cta,
+  onPress,
+}: {
+  program: Program;
+  isBestMatch: boolean;
+  tag: string;
+  reason: string;
+  length: string;
+  cta: string;
+  onPress: (program: Program) => void;
+}) {
+  return (
+    <Card
+      className={
+        isBestMatch
+          ? "gap-4 border-[2px] border-action-face p-[16px] dark:border-action-face-dark"
+          : "gap-4"
+      }
+    >
+      <ThemedText
+        type="overline"
+        className={
+          isBestMatch
+            ? "text-accent dark:text-accent-dark"
+            : "text-content-muted dark:text-content-muted-dark"
+        }
+      >
+        {tag}
+      </ThemedText>
+      <View className="gap-2">
+        <ThemedText
+          type="subhead"
+          className={
+            isBestMatch
+              ? undefined
+              : "text-content-muted dark:text-content-muted-dark"
+          }
+        >
+          {program.name}
+        </ThemedText>
+        <ThemedText
+          type="caption"
+          className="text-content-muted dark:text-content-muted-dark"
+        >
+          {reason}
+        </ThemedText>
+      </View>
+      <ThemedText
+        type="overline"
+        className="text-content-muted dark:text-content-muted-dark"
+      >
+        {length}
+      </ThemedText>
+      <Button
+        variant={isBestMatch ? "filled" : "text"}
+        intent={isBestMatch ? "primary" : "neutral"}
+        onPress={() => onPress(program)}
+      >
+        {cta}
+      </Button>
+    </Card>
+  );
+}
+
 /**
  * "Presence (42) and Curiosity (38) are your lowest scores. **Reset** is…" —
  * CMS-authored, with the program name set in bold. `fill` leaves the unknown
@@ -232,32 +305,87 @@ export function ResultsStepScreen({
       )
     : undefined;
 
+  const isProgramPart = step.part === "program";
+  const lowest = {
+    first: weakest[0]?.name ?? "",
+    second: weakest[1]?.name ?? "",
+  };
+  const title = isProgramPart
+    ? fill(step.programTitle ?? r.programTitle, lowest)
+    : step.title;
+  const subtitle = isProgramPart
+    ? fill(step.programSubtitle ?? r.programSubtitle, lowest)
+    : step.subtitle;
+
   return (
     <ScreenShell
       onNext={handleNext}
       onBack={handleBack}
       isFirst={isFirst}
       isLast={isLast}
+      nextLabel={isProgramPart ? undefined : (step.seeProgramCta ?? r.seeProgramCta)}
       controlsConfig={step.controlsConfig}
     >
       <FadeIn visible={visible}>
-        <ThemedText type="display">{step.title}</ThemedText>
+        <ThemedText type="display">{title}</ThemedText>
       </FadeIn>
-      {step.subtitle ? (
+      {subtitle ? (
         <FadeIn visible={visible} delay={Motion.stagger.base}>
           <ThemedText
             type="body"
             className="text-content-muted dark:text-content-muted-dark"
           >
-            {step.subtitle}
+            {subtitle}
           </ThemedText>
         </FadeIn>
       ) : null}
 
+      {isProgramPart ? (
+        <FadeIn visible={visible} delay={Motion.stagger.base * (subtitle ? 2 : 1)}>
+          {programsLoading ? (
+            <ActivityIndicator />
+          ) : (
+            <View className="gap-6 pt-6">
+              {topPrograms.slice(0, 1).map(({ program, eligible }) => (
+                <ProgramCard
+                  key={program._id}
+                  program={program}
+                  isBestMatch={eligible}
+                  tag={eligible ? (step.bestMatchLabel ?? r.bestMatchLabel) : (step.alternativeLabel ?? r.alternativeLabel)}
+                  reason={matchReason(program, dimensions, weakest, reasons)}
+                  length={fill(chrome.programLength, programCounts(program))}
+                  cta={step.programCards?.[0]?.ctaLabel ?? (eligible ? (step.chooseCta ?? r.chooseCta) : (step.previewCta ?? r.previewCta))}
+                  onPress={handleSelectProgram}
+                />
+              ))}
+              {topPrograms.length > 1 ? (
+                <Section
+                  label={step.alternativesLabel ?? r.alternativesLabel}
+                  className="gap-4"
+                >
+                  {topPrograms.slice(1).map(({ program }, i) => (
+                    <ProgramCard
+                      key={program._id}
+                      program={program}
+                      isBestMatch={false}
+                      tag={step.alternativeLabel ?? r.alternativeLabel}
+                      reason={matchReason(program, dimensions, weakest, reasons)}
+                      length={fill(chrome.programLength, programCounts(program))}
+                      cta={step.programCards?.[i + 1]?.ctaLabel ?? (step.previewCta ?? r.previewCta)}
+                      onPress={handleSelectProgram}
+                    />
+                  ))}
+                </Section>
+              ) : null}
+            </View>
+          )}
+        </FadeIn>
+      ) : (
+        <>
       {/* Scores and their reading are one block, not two competing ones. */}
       <FadeIn
         visible={visible}
-        delay={Motion.stagger.base * (step.subtitle ? 2 : 1)}
+        delay={Motion.stagger.base * (subtitle ? 2 : 1)}
       >
         <Section label={step.scoresLabel ?? r.scoresLabel} className="gap-4 pt-6">
           <View className="gap-4">
@@ -302,82 +430,8 @@ export function ResultsStepScreen({
           ) : null}
         </Section>
       </FadeIn>
-
-      <FadeIn
-        visible={visible}
-        delay={Motion.stagger.base * (step.subtitle ? 3 : 2)}
-      >
-        <Section label={step.programsLabel ?? r.programsLabel} className="gap-4 pt-6">
-          {programsLoading ? (
-            <ActivityIndicator />
-          ) : (
-            topPrograms.map(({ program, eligible }, index) => {
-              const programCard = step.programCards?.[index];
-              const isBestMatch = index === 0 && eligible;
-              return (
-                // Boxed on purpose — the one screen whose job is comparing
-                // several things side by side. The best match wears a lavender
-                // frame; the 2px comes out of the padding so nothing shifts.
-                <Card
-                  key={program._id}
-                  className={
-                    isBestMatch
-                      ? "gap-4 border-[2px] border-action-face p-[16px] dark:border-action-face-dark"
-                      : "gap-4"
-                  }
-                >
-                  <ThemedText
-                    type="overline"
-                    className={
-                      isBestMatch
-                        ? "text-accent dark:text-accent-dark"
-                        : "text-content-muted dark:text-content-muted-dark"
-                    }
-                  >
-                    {isBestMatch
-                      ? (step.bestMatchLabel ?? r.bestMatchLabel)
-                      : (step.alternativeLabel ?? r.alternativeLabel)}
-                  </ThemedText>
-                  <View className="gap-2">
-                    <ThemedText
-                      type="subhead"
-                      className={
-                        isBestMatch
-                          ? undefined
-                          : "text-content-muted dark:text-content-muted-dark"
-                      }
-                    >
-                      {program.name}
-                    </ThemedText>
-                    <ThemedText
-                      type="caption"
-                      className="text-content-muted dark:text-content-muted-dark"
-                    >
-                      {matchReason(program, dimensions, weakest, reasons)}
-                    </ThemedText>
-                  </View>
-                  <ThemedText
-                    type="overline"
-                    className="text-content-muted dark:text-content-muted-dark"
-                  >
-                    {fill(chrome.programLength, programCounts(program))}
-                  </ThemedText>
-                  <Button
-                    variant={isBestMatch ? "filled" : "text"}
-                    intent={isBestMatch ? "primary" : "neutral"}
-                    onPress={() => handleSelectProgram(program)}
-                  >
-                    {programCard?.ctaLabel ??
-                      (isBestMatch
-                        ? (step.chooseCta ?? r.chooseCta)
-                        : (step.previewCta ?? r.previewCta))}
-                  </Button>
-                </Card>
-              );
-            })
-          )}
-        </Section>
-      </FadeIn>
+        </>
+      )}
     </ScreenShell>
   );
 }
