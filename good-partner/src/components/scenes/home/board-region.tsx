@@ -1,13 +1,33 @@
 import { View } from "react-native";
+import { ScreenShell } from "@/components/onboarding/screen-shell";
+import { Board } from "@/components/ui/board";
+import { fill } from "@/utils/fill";
+import { tileLabelFor, type TodayController } from "./today-controller";
 
 /**
  * The board: the region one screen below Today, where the week's celebration
  * drops the camera and the program's finale lays out the 4 × 5 board (spec §9).
  *
- * Empty in this build. Nothing goes here yet — Task 16 lays the board out and
- * Task 18's celebrations move the camera to it. The old Programs routes were
- * not moved here: spec §7 removes them (they were unreachable from any screen).
+ * The whole program as it stands, from Today's controller — the same day, the
+ * same kept tiles, the same kept-day sheet behind a tap. Nothing moves the
+ * camera here yet: Task 18's celebrations do.
  */
-export function BoardRegion() {
-  return <View className="flex-1" />;
+export function BoardRegion({ today }: { today: TodayController }) {
+  const { copy, program } = today;
+  if (!program || today.totalDays === 0) return <View className="flex-1" />;
+  const label = tileLabelFor(copy);
+  return (
+    <ScreenShell>
+      <View className="flex-1 justify-center">
+        <Board
+          day={today.kind === "program-complete" ? today.totalDays + 1 : today.day}
+          keptToday={today.keptToday}
+          totalDays={today.totalDays}
+          tileLabel={label}
+          weekLabel={(week) => fill(copy.boardWeekLabel, { week })}
+          onPressKept={today.openKept}
+        />
+      </View>
+    </ScreenShell>
+  );
 }

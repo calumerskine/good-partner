@@ -1,13 +1,26 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dimensions } from "react-native";
 import Animated, { Easing, Keyframe } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { markSplashGone } from "@/utils/splash";
 
 const INITIAL_SCALE_FACTOR = Dimensions.get("screen").height / 90;
 const DURATION = 600;
 
 export function AnimatedSplashOverlay() {
   const [visible, setVisible] = useState(true);
+
+  // Today's arrival waits for this (`useSplashGone`). The keyframe's callback
+  // is the signal; the timer is a floor in case a skipped entering animation
+  // never calls back, so the deal can never be held forever.
+  useEffect(() => {
+    if (!visible) {
+      markSplashGone();
+      return;
+    }
+    const timer = setTimeout(markSplashGone, DURATION);
+    return () => clearTimeout(timer);
+  }, [visible]);
 
   if (!visible) return null;
 

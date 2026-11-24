@@ -40,6 +40,8 @@ type AppStageProps = {
   locked: boolean
   onOnboardingComplete: () => void
   onBypassPaywall: () => void
+  /** Puts the app back in the onboarding scene, for a quiz retaken from home. */
+  onRetakeQuiz: () => void
 }
 
 /**
@@ -57,18 +59,34 @@ function AppStage({
   locked,
   onOnboardingComplete,
   onBypassPaywall,
+  onRetakeQuiz,
 }: AppStageProps) {
   const controller = useStageController(scene === 'home' ? 'today' : 'wizard')
+  // Each "Finish the quiz" is a fresh wizard, on its first question.
+  const [quizRun, setQuizRun] = useState(0)
   const onboarding = useOnboardingScene({
     controller,
     dimensions,
     session,
+    restart: quizRun,
     onComplete: () => {
       onOnboardingComplete()
       controller.go('today')
     },
   })
-  const home = useHomeScene({ controller, locked, onBypassPaywall })
+  const home = useHomeScene({
+    controller,
+    locked,
+    onBypassPaywall,
+    // Today's no-program state (and Profile's "Take the quiz", Task 17): back
+    // to the wizard's first question, one screen left of Today (spec open
+    // question 5). A cut, like every move in this build.
+    onFinishQuiz: () => {
+      onRetakeQuiz()
+      setQuizRun((n) => n + 1)
+      controller.go('wizard')
+    },
+  })
 
   // The scene can flip with no handler: the wizard refreshes the profile (which
   // sets `onboarding_completed_at`) a render before it calls `onComplete`, and a
@@ -102,6 +120,9 @@ function AppShell() {
   const { session, profile, isLoading: authLoading } = useAuth()
   const { data: config, isLoading: configLoading, isError: configError } = useAppConfig()
   const [onboardingDone, setOnboardingDone] = useState(false)
+  // An onboarded user with no program retaking the quiz from Today: the
+  // onboarding scene again until the wizard completes.
+  const [retakingQuiz, setRetakingQuiz] = useState(false)
   const [uiCapture, setUiCapture] = useState(false)
   const access = useAccess()
   // Set only from inside the paywall, and only when the store has nothing to
@@ -131,7 +152,7 @@ function AppShell() {
 
   const onboardingComplete =
     (session && profile?.onboarding_completed_at) || onboardingDone
-  const scene: Scene = onboardingComplete ? 'home' : 'onboarding'
+  const scene: Scene = onboardingComplete && !retakingQuiz ? 'home' : 'onboarding'
 
   // Days 1–7 are free for everyone; after that the entitlement is the only key.
   // The gate sits here rather than on Today so it covers every region at once.
@@ -144,8 +165,12 @@ function AppShell() {
         dimensions={config.dimensions}
         session={session}
         locked={locked}
-        onOnboardingComplete={() => setOnboardingDone(true)}
+        onOnboardingComplete={() => {
+          setOnboardingDone(true)
+          setRetakingQuiz(false)
+        }}
         onBypassPaywall={() => setBypassedPaywall(true)}
+        onRetakeQuiz={() => setRetakingQuiz(true)}
       />
       {__DEV__ ? <DevCaptureButton onPress={() => setUiCapture(true)} /> : null}
     </View>

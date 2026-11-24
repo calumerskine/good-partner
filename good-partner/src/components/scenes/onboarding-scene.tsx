@@ -128,6 +128,8 @@ type OnboardingSceneProps = {
   dimensions: AppDimension[];
   session: Session | null;
   onComplete: () => void;
+  /** Bumped by Today's "Finish the quiz": a fresh wizard on the first question. */
+  restart?: number;
 };
 
 /**
@@ -141,6 +143,7 @@ export function useOnboardingScene({
   dimensions,
   session,
   onComplete,
+  restart = 0,
 }: OnboardingSceneProps): { hud: StageHud; regions: ReactNode } {
   const { host, hud } = useOnboardingHud(controller);
   return {
@@ -148,7 +151,14 @@ export function useOnboardingScene({
     regions: (
       <StepHudProvider host={host}>
         <Region id="wizard">
-          <Wizard dimensions={dimensions} session={session} onComplete={onComplete} />
+          <Wizard
+            // A restart is a new wizard: its trail and answers start over.
+            key={restart}
+            dimensions={dimensions}
+            session={session}
+            onComplete={onComplete}
+            startAtFirstQuestion={restart > 0}
+          />
         </Region>
       </StepHudProvider>
     ),

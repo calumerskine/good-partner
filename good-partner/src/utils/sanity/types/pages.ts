@@ -24,16 +24,29 @@ export type ScreenState = {
  * not an error — `src/constants/copy.ts` holds the fallback for each one.
  */
 export type TodayPage = {
-  title?: string;
-  streakLabel?: string;
-  stepCaption?: string;
-  actionTitle?: string;
+  dayWord?: string;
+  streakUnit?: string;
+  weekCaption?: string;
+  tileLabel?: string;
+  keptTileLabel?: string;
+  todayTileLabel?: string;
+  nextTileLabel?: string;
+  boardWeekLabel?: string;
+  deckLabel?: string;
+  deckA11yLabel?: string;
+  cardFlipHint?: string;
+  cardBackHint?: string;
+  minutesUnit?: string;
   completeCta?: string;
-  rationaleLabel?: string;
+  writeFailedNotice?: string;
+  loadFailedNotice?: string;
   doneTodayHeading?: string;
   doneTodayBody?: string;
   historyLabel?: string;
   historyRowLabel?: string;
+  keptSheetTitle?: string;
+  keptSheetFeelLabel?: string;
+  keptSheetKeptLabel?: string;
   programCompleteState?: ScreenState;
   reflectionPrompt?: string;
   reflectionOptions?: ReflectionOption[];
@@ -46,7 +59,6 @@ export type TodayPage = {
   errorState?: ScreenState;
   noProgramState?: ScreenState;
   noActionState?: ScreenState;
-  focusLabel?: string;
   firstRunCta?: string;
   firstRunCaption?: string;
 };

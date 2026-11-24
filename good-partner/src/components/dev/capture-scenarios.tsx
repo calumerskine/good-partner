@@ -25,7 +25,10 @@ import type { PaywallPage } from "@/utils/sanity/types/paywall";
 import type { Program } from "@/utils/sanity/types/program";
 import { completedActionsQueryKey } from "@/utils/supabase/api/completions";
 import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
-import { userProgressQueryKey } from "@/utils/supabase/api/user-progress";
+import {
+  latestProgramQueryKey,
+  userProgressQueryKey,
+} from "@/utils/supabase/api/user-progress";
 import type { EventQueueItem } from "@/utils/supabase/types/event-queue";
 import type { UserProgress } from "@/utils/supabase/types/user-progress";
 import { failed, pending } from "./capture-client";
@@ -61,9 +64,23 @@ const asyncNoop = async () => {};
  * Today or Profile the way the app draws it: the real home scene, on its own
  * stage, resting on that region — tab bar and HUD insets included.
  */
-function HomeAt({ region }: { region: "today" | "profile" }) {
+function HomeAt({
+  region,
+  capture = {},
+}: {
+  region: "today" | "profile";
+  capture?: { keptDay?: number; writeFailed?: boolean };
+}) {
   const controller = useStageController(region);
-  const home = useHomeScene({ controller, locked: false, onBypassPaywall: noop });
+  // `capture` is always set here: it keeps Today from writing the fixture's
+  // day or its `lastDealtDay` for the real signed-in user.
+  const home = useHomeScene({
+    controller,
+    locked: false,
+    onBypassPaywall: noop,
+    onFinishQuiz: noop,
+    capture,
+  });
   return (
     <Stage controller={controller} {...home.hud}>
       {home.regions}
@@ -161,6 +178,8 @@ function seedToday(
 ) {
   const { progress, completions } = todayFixture(kind, program);
   qc.setQueryData(userProgressQueryKey, { ...progress, ...patch });
+  // Today reads the latest program (active, else the last completed one).
+  qc.setQueryData(latestProgramQueryKey, { ...progress, ...patch });
   qc.setQueryData(completedActionsQueryKey(program.programId), completions);
   qc.setQueryData(eventQueueQueryKey, []);
 }
@@ -232,12 +251,17 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
   // Everything below needs a real program to hang user state on.
   if (!program) return [...onboarding, ...primitives];
 
-  const today = (id: string, label: string, seed: Scenario["seed"]): Scenario => ({
+  const today = (
+    id: string,
+    label: string,
+    seed: Scenario["seed"],
+    capture?: { keptDay?: number; writeFailed?: boolean },
+  ): Scenario => ({
     id: `today.${id}`,
     group: "Today",
     label,
     seed,
-    render: () => <HomeAt region="today" />,
+    render: () => <HomeAt region="today" capture={capture} />,
   });
 
   const broken: Program = {
@@ -280,17 +304,31 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
   return [
     ...onboarding,
 
-    today("loading", "Loading", (qc) => pending(qc, userProgressQueryKey)),
-    today("error", "Load failed", (qc) => failed(qc, userProgressQueryKey)),
-    today("no-program", "No active program", (qc) =>
-      qc.setQueryData(userProgressQueryKey, null),
-    ),
+    // The nine frames of `today.*` in the reference, plus a failed write.
+    today("loading", "Loading", (qc) => pending(qc, latestProgramQueryKey)),
+    today("error", "Load failed", (qc) => failed(qc, latestProgramQueryKey)),
+    today("no-program", "No program", (qc) => {
+      qc.setQueryData(userProgressQueryKey, null);
+      qc.setQueryData(latestProgramQueryKey, null);
+    }),
     today("first-run", "First run · day 1", (qc) => seedToday(qc, program, "first-run")),
-    today("mid-program", "Mid-program · streak + log", (qc) =>
+    today("mid-streak", "Mid-streak · track, card, history", (qc) =>
       seedToday(qc, program, "mid-program"),
     ),
+    today(
+      "kept-day",
+      "Kept-day sheet (day 6)",
+      (qc) => seedToday(qc, program, "mid-program"),
+      { keptDay: 6 },
+    ),
+    today(
+      "write-failed",
+      "Mark as done failed",
+      (qc) => seedToday(qc, program, "mid-program"),
+      { writeFailed: true },
+    ),
     today("done", "Done for today", (qc) => seedToday(qc, program, "done-today")),
-    today("missing-action", "Action missing from CMS", (qc) => {
+    today("no-action", "Action missing from CMS", (qc) => {
       seedToday(qc, program, "mid-program");
       qc.setQueryData(programsQueryKey, [broken]);
     }),

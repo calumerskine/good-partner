@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useStage } from "@/components/stage/stage";
 import { Motion } from "@/constants/motion";
 import { useAction } from "@/hooks/use-action";
 import { useAuth } from "@/hooks/use-auth";
@@ -8,7 +7,7 @@ import { usePrograms } from "@/hooks/use-programs";
 import { useLatestProgram } from "@/hooks/use-user-progress";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import { dayArrival } from "@/utils/program/day-arrival";
-import { isTodaysActionDone } from "@/utils/program/done-today";
+import { todayDay } from "@/utils/program/today-day";
 import { getLastDealt, setLastDealt } from "@/utils/local/last-dealt";
 
 type Arrival = ReturnType<typeof dayArrival>;
@@ -35,12 +34,17 @@ type Latch = {
  * `deal` writes `lastDealtDay` `Motion.delay.deal` after it is decided, the
  * moment `deal-in` starts; leaving Today before then clears the timer and the
  * deal is still owed. The value stays `deal` for the whole time Today is on
- * stage, including after the write. Must be used inside a `<Stage>`.
+ * stage, including after the write.
+ *
+ * `onStage` is whether Today is the stage's region and may arrive: the caller
+ * also holds it false while the launch splash is up (§3.1: T0 is the later of
+ * data ready and the splash gone). Passed in rather than read from
+ * `useStage()`, because Today's controller sits above the `<Stage>`.
  */
-export function useDayArrival(): Arrival {
+export function useDayArrival(onStage: boolean): Arrival {
   const userId = useAuth().session?.user?.id;
   // Re-evaluated when the day rolls over or "done today" flips.
-  useDayKey();
+  useDayKey(onStage);
   const progressQ = useLatestProgram();
   const programsQ = usePrograms();
   const progress = progressQ.data ?? null;
@@ -48,14 +52,10 @@ export function useDayArrival(): Arrival {
     ? (programsQ.data?.find((p) => p.programId === progress.programId) ?? null)
     : null;
 
-  // When today's action is done, currentDay has been bumped to the next day:
-  // the day on screen is the one just kept.
-  const complete = progress ? progress.completedActions >= progress.totalActions : false;
-  const dayNumber = progress
-    ? isTodaysActionDone(progress.lastCompletedAt) && progress.completedActions > 0
-      ? progress.completedActions
-      : progress.currentDay
-    : 0;
+  // The same day-number the screen and the write use (`todayDay`).
+  const derived = progress ? todayDay(progress) : null;
+  const complete = derived?.complete ?? false;
+  const dayNumber = derived?.day ?? 0;
   const info = program ? computeCurrentDayInfo(dayNumber, program) : null;
   const actionQ = useAction(info?.actionId ?? undefined);
 
@@ -66,7 +66,6 @@ export function useDayArrival(): Arrival {
     (info?.actionId != null && actionQ.isLoading);
   const hasAction = !complete && !!actionQ.data;
 
-  const onStage = useStage().region === "today";
   const [latched, setLatched] = useState<Latch | null>(null);
 
   const key =

@@ -8,35 +8,17 @@ import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
 import { DealtCard } from "@/components/ui/dealt-card";
 import { DimensionLabel } from "@/components/ui/dimension-token";
-import { Icon } from "@/components/ui/icon";
+import { InlineNotice } from "@/components/ui/inline-notice";
 import { WeekTrack } from "@/components/ui/week-track";
 import { Copy } from "@/constants/copy";
 import { useAction } from "@/hooks/use-action";
 import { useChrome } from "@/hooks/use-app-config";
-import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Colors } from "@/theme";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo, DAYS_PER_WEEK } from "@/utils/program/compute-day";
 import type { Program } from "@/utils/sanity/types/program";
 import { weakestTwo } from "@/utils/scoring/weakest";
 import type { StepScreenProps } from "../step-types";
-
-/** `inline-notice`: the write failed, said in place above the button that will retry it. */
-function Notice({ message }: { message: string }) {
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
-  return (
-    <View
-      accessibilityRole="alert"
-      className="flex-row items-center gap-[8px] rounded-[14px] border-[2px] border-danger bg-card px-[10px] py-[8px] dark:border-danger-dark dark:bg-card-dark"
-    >
-      <Icon name="warn" size={18} color={Colors[scheme].danger} />
-      <ThemedText className="shrink text-[14px] leading-[20px] font-gabarito-medium text-danger dark:text-danger-dark">
-        {message}
-      </ThemedText>
-    </View>
-  );
-}
 
 /**
  * The last onboarding screen, and the one press that writes `user_programs`.
@@ -206,7 +188,7 @@ export function BridgeStepScreen({
         </Rise>
       ) : null}
 
-      {failed ? <Notice message={failure} /> : null}
+      {failed ? <InlineNotice message={failure} /> : null}
     </ScreenShell>
   );
 }

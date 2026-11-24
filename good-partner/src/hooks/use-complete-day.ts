@@ -1,13 +1,14 @@
 import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import { useUserProgress } from "@/hooks/use-user-progress";
+import { useLatestProgram } from "@/hooks/use-user-progress";
 import { usePrograms } from "@/hooks/use-programs";
 import { useAction } from "@/hooks/use-action";
 import { useCompletedActions } from "@/hooks/use-completions";
 import { errorReason, track } from "@/utils/analytics";
 import { computeStreak } from "@/utils/program/streak";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
+import { todayDay } from "@/utils/program/today-day";
 import type { CompletionRow } from "@/utils/program/celebration-plan";
 import {
   SERVER_CHECK_RESERVE_MS,
@@ -57,7 +58,8 @@ function codeOf(e: unknown): string {
 
 export type CompleteDay = {
   state: "idle" | "pending" | "failed";
-  /** Writes the day. Ignored while a write is pending; after a failure it retries. */
+  /** Writes the day. Ignored while a write is pending, and when today is already
+   *  kept or the program is over; after a failure it retries. */
   commit(): void;
   /** The row the server kept, once the write has resolved. */
   row: CompletionRow | null;
@@ -74,15 +76,18 @@ export type CompleteDay = {
 export function useCompleteDay(): CompleteDay {
   const queryClient = useQueryClient();
   const userId = useAuth().session?.user?.id ?? "";
-  const { data: progress } = useUserProgress();
+  // The same read and the same day-number as the screen (`todayDay`), so the
+  // write can never keep a different day from the one on screen.
+  const { data: progress } = useLatestProgram();
   const { data: programs } = usePrograms();
   const { data: completed } = useCompletedActions(progress?.programId);
 
   const program = progress
     ? (programs?.find((p) => p.programId === progress.programId) ?? null)
     : null;
-  const dayNumber = progress ? progress.completedActions + 1 : 0;
-  const info = program ? computeCurrentDayInfo(dayNumber, program) : null;
+  const openDay = progress ? todayDay(progress).openDay : null;
+  const dayNumber = openDay ?? 0;
+  const info = program && openDay !== null ? computeCurrentDayInfo(openDay, program) : null;
   const { data: action } = useAction(info?.actionId ?? undefined);
 
   const [state, setState] = useState<CompleteDay["state"]>("idle");
@@ -93,6 +98,10 @@ export function useCompleteDay(): CompleteDay {
 
   const commit = () => {
     if (inFlight.current || !progress || !info?.actionId) return;
+    // Nothing open: today is kept already (or the program is over). Writing
+    // `completedActions + 1` now would keep tomorrow's day today. Re-checked at
+    // the press, against the clock, not the render.
+    if (todayDay(progress).openDay !== dayNumber) return;
     inFlight.current = true;
     setState("pending");
 

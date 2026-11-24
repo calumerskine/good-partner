@@ -1,0 +1,376 @@
+import { useEffect, useState } from "react";
+import { AccessibilityInfo } from "react-native";
+import type { StepHud } from "@/components/onboarding/step-hud";
+import type { RegionId } from "@/components/stage/stage";
+import type { HistoryRow } from "@/components/ui/history-list";
+import type { KeptDaySheetProps } from "@/components/ui/kept-day-sheet";
+import { Copy } from "@/constants/copy";
+import { useAction, useActionSummaries } from "@/hooks/use-action";
+import { useAppConfig } from "@/hooks/use-app-config";
+import { useCompleteDay, type CompleteDay } from "@/hooks/use-complete-day";
+import { useCompletedActions } from "@/hooks/use-completions";
+import { useDayArrival } from "@/hooks/use-day-arrival";
+import { useDayKey } from "@/hooks/use-day-key";
+import { useTodayPage } from "@/hooks/use-pages";
+import { usePrograms } from "@/hooks/use-programs";
+import { useLatestProgram } from "@/hooks/use-user-progress";
+import { fill } from "@/utils/fill";
+import { haptics } from "@/utils/haptics";
+import { computeCurrentDayInfo } from "@/utils/program/compute-day";
+import { computeStreak } from "@/utils/program/streak";
+import { todayDay } from "@/utils/program/today-day";
+import type { TileState } from "@/utils/program/tile-state";
+import { todayKind, type TodayKind } from "@/utils/program/today-kind";
+import type { Action } from "@/utils/sanity/types/action";
+import type { TodayPage } from "@/utils/sanity/types/pages";
+import { useSplashGone } from "@/utils/splash";
+
+export type { TodayKind } from "@/utils/program/today-kind";
+
+/** Every string Today draws: the CMS field, else the local fallback. `||`, so
+ *  an emptied field falls back too rather than drawing a blank. */
+function todayCopy(c: TodayPage | undefined) {
+  const t = Copy.today;
+  const state = (
+    s: { heading?: string; body?: string; cta?: string } | undefined,
+    f: { heading: string; body?: string; cta?: string },
+  ) => ({
+    heading: s?.heading || f.heading,
+    body: s?.body || f.body || "",
+    cta: s?.cta || f.cta || "",
+  });
+  return {
+    dayWord: c?.dayWord || t.dayWord,
+    streakUnit: c?.streakUnit || t.streakUnit,
+    weekCaption: c?.weekCaption || t.weekCaption,
+    tileLabel: c?.tileLabel || t.tileLabel,
+    keptTileLabel: c?.keptTileLabel || t.keptTileLabel,
+    todayTileLabel: c?.todayTileLabel || t.todayTileLabel,
+    nextTileLabel: c?.nextTileLabel || t.nextTileLabel,
+    boardWeekLabel: c?.boardWeekLabel || t.boardWeekLabel,
+    deckLabel: c?.deckLabel || t.deckLabel,
+    deckA11yLabel: c?.deckA11yLabel || t.deckA11yLabel,
+    cardFlipHint: c?.cardFlipHint || t.cardFlipHint,
+    cardBackHint: c?.cardBackHint || t.cardBackHint,
+    minutesUnit: c?.minutesUnit || t.minutesUnit,
+    completeCta: c?.completeCta || t.completeCta,
+    firstRunCta: c?.firstRunCta || t.firstRunCta,
+    firstRunCaption: c?.firstRunCaption || t.firstRunCaption,
+    writeFailedNotice: c?.writeFailedNotice || t.writeFailedNotice,
+    loadFailedNotice: c?.loadFailedNotice || t.loadFailedNotice,
+    doneTodayHeading: c?.doneTodayHeading || t.doneTodayHeading,
+    doneTodayBody: c?.doneTodayBody || t.doneTodayBody,
+    historyLabel: c?.historyLabel || t.historyLabel,
+    historyRowLabel: c?.historyRowLabel || t.historyRowLabel,
+    keptSheetTitle: c?.keptSheetTitle || t.keptSheetTitle,
+    keptSheetFeelLabel: c?.keptSheetFeelLabel || t.keptSheetFeelLabel,
+    keptSheetKeptLabel: c?.keptSheetKeptLabel || t.keptSheetKeptLabel,
+    programCompleteState: state(c?.programCompleteState, t.programCompleteState),
+    errorState: state(c?.errorState, t.errorState),
+    noProgramState: state(c?.noProgramState, t.noProgramState),
+    noActionState: state(c?.noActionState, t.noActionState),
+  };
+}
+
+export type TodayCopy = ReturnType<typeof todayCopy>;
+
+/** A tile's spoken name, by its state: for the week track and the board. */
+export function tileLabelFor(copy: TodayCopy) {
+  return (day: number, state: TileState) =>
+    fill(
+      state === "kept" || state === "just"
+        ? copy.keptTileLabel
+        : state === "today"
+          ? copy.todayTileLabel
+          : state === "next"
+            ? copy.nextTileLabel
+            : copy.tileLabel,
+      { day },
+    );
+}
+
+/** Zero-pads a day against the program's length, so the log's numbers line up. */
+function padDay(day: number, total: number) {
+  return String(day).padStart(String(Math.max(total, 1)).length, "0");
+}
+
+/** "Tue 18 Nov" in the device's locale. */
+function shortDate(iso: string) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
+
+type TodayControllerOptions = {
+  /** The stage's region. Today arrives, and re-checks the day, only on `today`. */
+  region: RegionId;
+  /** "Finish the quiz" (no program): back to the wizard's first question. */
+  onFinishQuiz: () => void;
+  /** The UI capture gallery only: open on a kept day, or show a failed write. */
+  capture?: { keptDay?: number; writeFailed?: boolean };
+};
+
+export type TodayController = {
+  kind: TodayKind;
+  /** The day on screen: the open day, or the one just kept. */
+  day: number;
+  totalDays: number;
+  keptToday: boolean;
+  /** Null when the completions could not be read: hidden, never shown as 0. */
+  streak: number | null;
+  program: { id: number; name: string; week: number; weekTheme: string } | null;
+  action: Action | null;
+  /** Today's action's dimension: its id and its configured name ("" if none). */
+  dimension: { id: string | null; name: string };
+  /**
+   * How Today arrives for this day-number (`useDayArrival`), with the first
+   * run told apart: S2 never deals (the bridge dealt day 1), it rises. Every
+   * form is a cut in this build; the motion pass plays it.
+   */
+  arrival: "deal" | "fade" | "first-run" | "none";
+  /** The dealt card shows its reason. Back to the front when the day changes. */
+  flipped: boolean;
+  flip(): void;
+  /** The day's write. `complete.row` is the kept row, for the celebrations. */
+  complete: CompleteDay;
+  /** "Kept so far", most recent first. */
+  history: HistoryRow[];
+  keptDay: number | null;
+  /** The open kept-day sheet's content, from the cache. Null when closed. */
+  keptSheet: KeptDaySheetProps | null;
+  openKept(day: number): void;
+  closeKept(): void;
+  /** The HUD's one button, or null (done, program complete, no action, loading). */
+  footer: StepHud["footer"];
+  /** Mint for the day's write, lavender for the states' buttons. */
+  footerIntent: "success" | "primary";
+  /** `inline-notice` above the button: a failed write, or a retry that failed. */
+  notice: string | null;
+  /** Under the button: the first run's line. */
+  caption: string | null;
+  retry(): void;
+  copy: TodayCopy;
+};
+
+/**
+ * Everything Today knows, in one place. Holds every hook Today uses — all of
+ * them, before anything branches — and derives the screen's kind (the eight of
+ * flows/today.md §2.1; S0 is the splash and S9 is the sheet over a kind).
+ *
+ * Lives in the home scene, not the region: the scene draws the footer from
+ * `footer` and the kept-day sheet in the stage's overlay layer, and hands the
+ * row a write returns to the celebrations. That puts it above the `<Stage>`,
+ * so the stage's region comes in as `region` rather than from `useStage()`.
+ */
+export function useTodayController({
+  region,
+  onFinishQuiz,
+  capture,
+}: TodayControllerOptions): TodayController {
+  const page = useTodayPage();
+  const config = useAppConfig();
+  const copy = todayCopy(page.data ?? undefined);
+  const splashGone = useSplashGone();
+  const focused = region === "today";
+
+  // Re-renders when the calendar day or "done today" changes (resume, focus).
+  useDayKey(focused);
+  const progressQ = useLatestProgram();
+  const programsQ = usePrograms();
+  const progress = progressQ.data ?? null;
+  const derived = progress ? todayDay(progress) : null;
+  const program = progress
+    ? (programsQ.data?.find((p) => p.programId === progress.programId) ?? null)
+    : null;
+  const info = program && derived ? computeCurrentDayInfo(derived.day, program) : null;
+  const actionQ = useAction(info?.actionId ?? undefined);
+  const completionsQ = useCompletedActions(progress?.programId);
+  const complete = useCompleteDay();
+  // T0 of the arrival is the later of the data and the splash (§3.1): the deal
+  // is not consumed while the splash still covers Today.
+  // Never in the capture gallery: its fixtures would overwrite the real
+  // user's `lastDealtDay`.
+  const rawArrival = useDayArrival(focused && splashGone && !capture);
+
+  const completions = completionsQ.data ?? [];
+  const log = [...completions].sort((a, b) => b.dayNumber - a.dayNumber);
+  const summariesQ = useActionSummaries(log.map((row) => row.actionId));
+
+  const day = derived?.day ?? 1;
+  const [flip, setFlip] = useState<{ day: number; flipped: boolean }>({ day, flipped: false });
+  const [keptDay, setKeptDay] = useState<number | null>(capture?.keptDay ?? null);
+  const [retryState, setRetryState] = useState<"idle" | "pending" | "failed">("idle");
+
+  // A failed write is said aloud and felt once, on the frame it fails (§4).
+  const writeFailed = complete.state === "failed";
+  const writeFailedNotice = copy.writeFailedNotice;
+  useEffect(() => {
+    if (!writeFailed) return;
+    haptics.warn();
+    AccessibilityInfo.announceForAccessibility(writeFailedNotice);
+  }, [writeFailed, writeFailedNotice]);
+
+  // ── Derivations; no hooks below this line. ──────────────────────────────
+
+  const needsAction = !!derived && !derived.complete && !derived.keptToday;
+  // A refetch that fails over data already shown keeps the data: only a load
+  // with nothing to show is an error (§3.7, "a background refetch never…").
+  const loadFailed = (q: { isError: boolean; data: unknown }) => q.isError && q.data === undefined;
+  const errored =
+    loadFailed(progressQ) || loadFailed(programsQ) || (needsAction && loadFailed(actionQ));
+  // One skeleton, one arrival: the masthead waits for the streak and history.
+  const loading =
+    progressQ.isLoading ||
+    programsQ.isLoading ||
+    page.isLoading ||
+    (needsAction && actionQ.isLoading) ||
+    (progress !== null && completionsQ.isLoading);
+
+  const kind = todayKind({
+    loading,
+    errored,
+    hasProgress: progress !== null,
+    complete: derived?.complete ?? false,
+    keptToday: derived?.keptToday ?? false,
+    hasAction: !!info?.actionId && !!actionQ.data,
+    completedActions: progress?.completedActions ?? 0,
+  });
+
+  // A retry that failed is over once Today has left the error state.
+  if (kind !== "error" && retryState === "failed") setRetryState("idle");
+
+  const action = actionQ.data ?? null;
+  const dimensions = config.data?.dimensions ?? [];
+  const dimensionName = (id: string | null | undefined) =>
+    dimensions.find((d) => d.id === id)?.name ?? "";
+  const dimensionId = action?.primaryDimensionTag ?? null;
+
+  // A failed completions read hides the streak rather than claiming 0.
+  const streak = loadFailed(completionsQ)
+    ? null
+    : computeStreak(completions.map((c) => c.completedAt));
+
+  const reflections = page.data?.reflectionOptions?.length
+    ? page.data.reflectionOptions
+    : Copy.celebration.reflectionOptions;
+  const feelOf = (value: string | null) =>
+    value ? (reflections.find((o) => o.value === value)?.label ?? null) : null;
+  const titleOf = (actionId: string, dayNumber: number) =>
+    summariesQ.data?.[actionId]?.title ?? fill(copy.historyRowLabel, { day: dayNumber });
+  const totalDays = progress?.totalActions ?? 0;
+
+  const history: HistoryRow[] = log.map((row) => ({
+    key: row.id,
+    number: padDay(row.dayNumber, totalDays),
+    title: titleOf(row.actionId, row.dayNumber),
+    feel: feelOf(row.reflection) ?? "",
+  }));
+
+  const keptRow = keptDay === null ? null : completions.find((c) => c.dayNumber === keptDay);
+  const keptSummary = keptRow ? summariesQ.data?.[keptRow.actionId] : undefined;
+  const keptSheet: KeptDaySheetProps | null = keptRow
+    ? {
+        title: fill(copy.keptSheetTitle, {
+          day: keptRow.dayNumber,
+          date: shortDate(keptRow.completedAt),
+        }),
+        actionTitle: titleOf(keptRow.actionId, keptRow.dayNumber),
+        dimensionId: keptSummary?.dimension ?? null,
+        dimensionName: dimensionName(keptSummary?.dimension),
+        feelLabel: copy.keptSheetFeelLabel,
+        feel: feelOf(keptRow.reflection),
+        keptLabel: copy.keptSheetKeptLabel,
+      }
+    : null;
+
+  const retry = () => {
+    if (retryState === "pending") return;
+    setRetryState("pending");
+    const fetches: Promise<{ isError: boolean }>[] = [
+      progressQ.refetch(),
+      programsQ.refetch(),
+    ];
+    if (needsAction && info?.actionId && actionQ.isError) fetches.push(actionQ.refetch());
+    void Promise.all(fetches).then((results) => {
+      if (results.some((r) => r.isError)) {
+        setRetryState("failed");
+        haptics.warn();
+        AccessibilityInfo.announceForAccessibility(copy.loadFailedNotice);
+      } else {
+        setRetryState("idle");
+      }
+    });
+  };
+
+  const writing = kind === "first-run" || kind === "active";
+  const footer: StepHud["footer"] = writing
+    ? {
+        label: kind === "first-run" ? copy.firstRunCta : copy.completeCta,
+        state: complete.state === "pending" ? "loading" : "ready",
+        haptic: "press",
+        // The press is taken on its frame; after a failure it retries, and the
+        // notice goes with the press (the state leaves `failed`).
+        // The capture gallery's fixtures are not the user's days: never write them.
+        onPress: () => {
+          if (!capture) complete.commit();
+        },
+      }
+    : kind === "error"
+      ? {
+          label: copy.errorState.cta,
+          state: retryState === "pending" ? "loading" : "ready",
+          haptic: "tap",
+          onPress: retry,
+        }
+      : kind === "no-program"
+        ? { label: copy.noProgramState.cta, state: "ready", haptic: "tap", onPress: onFinishQuiz }
+        : null;
+
+  const notice =
+    writing && (writeFailed || capture?.writeFailed)
+      ? copy.writeFailedNotice
+      : kind === "error" && retryState === "failed"
+        ? copy.loadFailedNotice
+        : null;
+
+  return {
+    kind,
+    day,
+    totalDays,
+    keptToday: derived?.keptToday ?? false,
+    streak,
+    program: progress
+      ? {
+          id: progress.programId,
+          name: program?.name ?? progress.programName,
+          week: info?.weekNumber ?? 1,
+          weekTheme: info?.weekTheme ?? "",
+        }
+      : null,
+    action,
+    dimension: { id: dimensionId, name: dimensionName(dimensionId) },
+    arrival: kind === "first-run" && rawArrival !== "none" ? "first-run" : rawArrival,
+    flipped: flip.day === day && flip.flipped,
+    flip: () =>
+      setFlip((f) => ({ day, flipped: f.day === day ? !f.flipped : true })),
+    complete,
+    history,
+    keptDay: keptSheet ? keptDay : null,
+    keptSheet,
+    // Only a day that has a completion row opens; a second tap while open is
+    // ignored (§5).
+    openKept: (n) => {
+      if (keptDay !== null) return;
+      if (!completions.some((c) => c.dayNumber === n)) return;
+      setKeptDay(n);
+    },
+    closeKept: () => setKeptDay(null),
+    footer,
+    footerIntent: writing ? "success" : "primary",
+    notice,
+    caption: kind === "first-run" ? copy.firstRunCaption : null,
+    retry,
+    copy,
+  };
+}

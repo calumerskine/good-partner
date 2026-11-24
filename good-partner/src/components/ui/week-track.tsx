@@ -35,10 +35,16 @@ export function WeekTrack({
   const onNavy = useOnNavy();
   const week = weekOf(day, totalDays);
   const weeks = Math.max(1, Math.ceil(totalDays / 5));
+  // One past the last day: every week is kept, the last pip included.
+  const allKept = day > totalDays;
   return (
     <View className="gap-[12px]">
       <View className="flex-row items-end gap-[10px]">
         {weekDays(day, totalDays).map((n) => {
+          // A short last week (a program not a multiple of five) keeps its
+          // cells, so the tiles stay the width of every other week's, but
+          // draws no day past the program's end.
+          if (n > totalDays) return <View key={n} className="flex-1" />;
           const state = tileState(n, day, keptToday);
           const pressable = onPressKept && (state === "kept" || state === "just");
           return (
@@ -75,7 +81,7 @@ export function WeekTrack({
               key={i}
               className={cn(
                 "h-[6px] w-[18px] rounded-full",
-                i + 1 < week
+                i + 1 < week || allKept
                   ? "bg-done-face dark:bg-done-face-dark"
                   : i + 1 === week
                     ? "bg-action-face dark:bg-action-face-dark"

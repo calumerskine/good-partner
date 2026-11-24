@@ -61,7 +61,20 @@ async function pinSingletonIds() {
 async function dropDeadTodayFields() {
   await client
     .patch('todayPage')
-    .unset(['progressStyle', 'subtitle', 'dayCounterLabel', 'durationLabel'])
+    .unset([
+      'progressStyle',
+      'subtitle',
+      'dayCounterLabel',
+      'durationLabel',
+      // Retired with the v1 Today (Task 16): the ruler's caption, the action
+      // card's eyebrows, the "Today" overline and the old streak sentence.
+      'title',
+      'stepCaption',
+      'streakLabel',
+      'actionTitle',
+      'rationaleLabel',
+      'focusLabel',
+    ])
     .commit()
   console.log('todayPage: dead fields removed')
 }
@@ -182,22 +195,39 @@ async function main() {
   const t = Copy.today
   const cel = Copy.celebration
   await backfillPage('todayPage', {
-    title: t.title,
-    streakLabel: t.streakLabel,
-    stepCaption: t.stepCaption,
-    actionTitle: t.actionTitle,
+    dayWord: t.dayWord,
+    streakUnit: t.streakUnit,
+    weekCaption: t.weekCaption,
+    tileLabel: t.tileLabel,
+    keptTileLabel: t.keptTileLabel,
+    todayTileLabel: t.todayTileLabel,
+    nextTileLabel: t.nextTileLabel,
+    boardWeekLabel: t.boardWeekLabel,
+    deckLabel: t.deckLabel,
+    deckA11yLabel: t.deckA11yLabel,
+    cardFlipHint: t.cardFlipHint,
+    cardBackHint: t.cardBackHint,
+    minutesUnit: t.minutesUnit,
     completeCta: t.completeCta,
-    rationaleLabel: t.rationaleLabel,
+    writeFailedNotice: t.writeFailedNotice,
+    loadFailedNotice: t.loadFailedNotice,
     doneTodayHeading: t.doneTodayHeading,
     doneTodayBody: t.doneTodayBody,
     historyLabel: t.historyLabel,
     historyRowLabel: t.historyRowLabel,
-    focusLabel: t.focusLabel,
+    keptSheetTitle: t.keptSheetTitle,
+    keptSheetFeelLabel: t.keptSheetFeelLabel,
+    keptSheetKeptLabel: t.keptSheetKeptLabel,
     firstRunCta: t.firstRunCta,
     firstRunCaption: t.firstRunCaption,
     programCompleteState: state(t.programCompleteState),
     errorState: state(t.errorState),
     noProgramState: state(t.noProgramState),
+    // Parts the v2 states added to objects that may already exist: a whole-
+    // object setIfMissing would skip them.
+    'errorState.body': t.errorState.body,
+    'noProgramState.body': t.noProgramState.body,
+    'noProgramState.cta': t.noProgramState.cta,
     noActionState: state(t.noActionState),
     reflectionPrompt: cel.reflectionPrompt,
     reflectionOptions: keyed(cel.reflectionOptions, (o) => o.value).map((o) => ({

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
-import { useStage } from "@/components/stage/stage";
 import { useLatestProgram } from "@/hooks/use-user-progress";
 import { isTodaysActionDone } from "@/utils/program/done-today";
 
@@ -11,11 +10,12 @@ import { isTodaysActionDone } from "@/utils/program/done-today";
  * and when the Today region is brought on stage (spec §8 #13), and anything
  * that depends on the day depends on this.
  *
- * Must be used inside a `<Stage>` — focus is the stage's region.
+ * `focused` is whether Today is the stage's region. Passed in rather than read
+ * from `useStage()`: Today's controller runs in the home scene, which builds
+ * the stage's HUD and so sits above the `<Stage>`.
  */
-export function useDayKey(): string {
+export function useDayKey(focused: boolean): string {
   const { data: progress } = useLatestProgram();
-  const focused = useStage().region === "today";
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {

@@ -6,7 +6,8 @@ import { MarkArt } from "@/components/ui/mark-art";
 import type { ScreenState } from "@/utils/sanity/types/pages";
 
 export type StateViewProps = {
-  kind: "error" | "offline" | "empty";
+  /** `plain`: the mark with no badge (Today's missing action). */
+  kind: "error" | "offline" | "empty" | "plain";
   heading: string;
   body?: string;
   action?: { label: string; onPress: () => void; loading?: boolean };

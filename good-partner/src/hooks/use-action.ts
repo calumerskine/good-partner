@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   actionQueryKey,
-  actionTitlesQueryKey,
+  actionSummariesQueryKey,
   fetchAction,
-  fetchActionTitles,
+  fetchActionSummaries,
 } from '@/utils/sanity/api/action'
 
 export function useAction(actionId: string | undefined) {
@@ -14,11 +14,16 @@ export function useAction(actionId: string | undefined) {
   })
 }
 
-/** Titles for the completed-days log, in one fetch. */
-export function useActionTitles(actionIds: string[]) {
+/**
+ * Title and dimension of every kept day, in one fetch: the "Kept so far" log
+ * and the kept-day sheet both read it. Fetched with the log, so it already
+ * holds the current week's kept days before any tile is tapped, and the sheet
+ * opens with its content on frame 0 (flows/today.md §3.5, open question T5).
+ */
+export function useActionSummaries(actionIds: string[]) {
   return useQuery({
-    queryKey: actionTitlesQueryKey(actionIds),
-    queryFn: () => fetchActionTitles(actionIds),
+    queryKey: actionSummariesQueryKey(actionIds),
+    queryFn: () => fetchActionSummaries(actionIds),
     enabled: actionIds.length > 0,
   })
 }

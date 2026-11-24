@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useRef, type ReactNode } from "react";
+import { BackHandler, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCoverHud } from "@/components/stage/stage";
+import { useCoverHud, useModalOverlay } from "@/components/stage/stage";
 import { IconButton } from "@/components/ui/icon-button";
 import { useChrome } from "@/hooks/use-app-config";
 
@@ -30,6 +30,22 @@ export function Sheet({ open, onClose, accessibilityLabel, children }: SheetProp
   const insets = useSafeAreaInsets();
   const chrome = useChrome();
   useCoverHud(open);
+  // Modal on Android too: the world behind the scrim leaves the screen reader.
+  useModalOverlay(open);
+
+  // Android's back closes the sheet before it does anything else.
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      closeRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, [open]);
 
   if (!open) return null;
 

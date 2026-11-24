@@ -151,6 +151,7 @@ type StageContext = {
   /** How much of the screen the HUD covers, top and bottom, safe area included. */
   hud: { top: number; bottom: number };
   setCovers: (update: (n: number) => number) => void;
+  setModals: (update: (n: number) => number) => void;
 };
 
 const StageCtx = createContext<StageContext | null>(null);
@@ -199,6 +200,21 @@ export function useCoverHud(covered: boolean): void {
 }
 
 /**
+ * An overlay that is modal (the kept-day sheet) takes the world out of the
+ * screen reader while it is up. iOS honours the sheet's own
+ * `accessibilityViewIsModal`; Android has no such flag, so without this
+ * TalkBack could swipe from the sheet onto Today behind the scrim.
+ */
+export function useModalOverlay(open: boolean): void {
+  const setModals = use(StageCtx)?.setModals;
+  useEffect(() => {
+    if (!open || !setModals) return;
+    setModals((n) => n + 1);
+    return () => setModals((n) => n - 1);
+  }, [open, setModals]);
+}
+
+/**
  * What a scene hands the stage: its HUD (top row, footer, tab bar) and its
  * overlay (sheets, the paywall gate) — everything outside the camera.
  */
@@ -222,6 +238,7 @@ export function Stage({ controller, top, footer, tabs, overlay, children }: Stag
   const [topHeight, setTopHeight] = useState(0);
   const [bottomHeight, setBottomHeight] = useState(0);
   const [covers, setCovers] = useState(0);
+  const [modals, setModals] = useState(0);
 
   const { camera, night, size: sizeValue } = controller;
   const day = Colors[scheme].canvas;
@@ -263,21 +280,29 @@ export function Stage({ controller, top, footer, tabs, overlay, children }: Stag
   };
 
   const covered = covers > 0;
-  const showTop = !covered && top != null;
-  const showBottom = !covered && (footer != null || tabs != null);
+  const hasTop = top != null;
+  const hasBottom = footer != null || tabs != null;
+  const showTop = !covered && hasTop;
+  const showBottom = !covered && hasBottom;
+  // The insets follow what the HUD holds, not whether it is drawn this frame: a
+  // sheet or a celebration covering the HUD must not shrink the region under it
+  // (its scroll would clamp and jump). The last measured height stands in
+  // while the HUD is hidden.
   const hud = {
-    top: Math.max(insets.top, showTop ? topHeight : 0),
-    bottom: Math.max(insets.bottom, showBottom ? bottomHeight : 0),
+    top: Math.max(insets.top, hasTop ? topHeight : 0),
+    bottom: Math.max(insets.bottom, hasBottom ? bottomHeight : 0),
   };
 
   return (
-    <StageCtx value={{ controller, size, hud, setCovers }}>
+    <StageCtx value={{ controller, size, hud, setCovers, setModals }}>
       <View className="flex-1 overflow-hidden" onLayout={onLayout}>
         <Animated.View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, groundStyle]}
         />
         <Animated.View
+          accessibilityElementsHidden={modals > 0}
+          importantForAccessibility={modals > 0 ? "no-hide-descendants" : "auto"}
           style={[
             {
               position: "absolute",

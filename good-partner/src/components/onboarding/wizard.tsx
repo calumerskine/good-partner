@@ -21,7 +21,7 @@ import { setLastDealt } from '@/utils/local/last-dealt'
 import { calculateScores } from '@/utils/scoring/calculate-scores'
 import { weakestTwo } from '@/utils/scoring/weakest'
 import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
-import { userProgressQueryKey } from '@/utils/supabase/api/user-progress'
+import { latestProgramQueryKey, userProgressQueryKey } from '@/utils/supabase/api/user-progress'
 import { supabase } from '@/utils/supabase/client'
 import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
@@ -43,9 +43,13 @@ type WizardProps = {
   dimensions: AppDimension[]
   onComplete: () => void
   session: Session | null
+  /** Start on the first quiz question with no answers, ignoring a saved step:
+   *  Today's "Finish the quiz" for an onboarded user with no program (spec
+   *  open question 5). Read once, at hydration. */
+  startAtFirstQuestion?: boolean
 }
 
-export function Wizard({ dimensions, onComplete, session }: WizardProps) {
+export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion = false }: WizardProps) {
   const chrome = useChrome()
   const reduceMotion = useReduceMotion()
   const { data: flow, isLoading: flowLoading, isError, error, refetch } = useOnboardingFlow()
@@ -146,12 +150,16 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
         if (onBridge && program) setLastDealt(userId, program.programId, 1)
         await refreshProfile(userId)
         // `useReminder()` in AppShell reads user-progress from the first render,
-        // so the cache already holds the pre-enrolment `null` under the client's
-        // 5-minute staleTime. Without this, Today mounts against that null and
-        // shows "no active program" until the app is restarted. Awaited so the
-        // refetch lands before Today mounts, rather than flashing the empty
-        // state for a frame.
-        await queryClient.invalidateQueries({ queryKey: userProgressQueryKey })
+        // and Today's controller (in the home scene, mounted with the app)
+        // reads the latest program, so both caches already hold the
+        // pre-enrolment `null` under the client's 5-minute staleTime. Without
+        // this, Today shows "no program" until the app is restarted. Awaited
+        // so the refetch lands before the camera reaches Today, rather than
+        // flashing the empty state for a frame.
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: userProgressQueryKey }),
+          queryClient.invalidateQueries({ queryKey: latestProgramQueryKey }),
+        ])
       }
       // After the writes, so this only counts onboardings that actually landed
       // in Postgres — a throw above leaves the user mid-flow, which is a drop,
@@ -231,7 +239,10 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   // with the restored step, avoiding a flash of step 0.
   if (!hydrated && !flowLoading && !stateLoading) {
     let start = minStep
-    if (savedState && steps.length > 0) {
+    const firstQuestion = steps.findIndex((s) => s._type === 'quizStep' && s.part !== 'preamble')
+    if (startAtFirstQuestion && firstQuestion >= 0) {
+      start = Math.max(minStep, firstQuestion)
+    } else if (savedState && steps.length > 0) {
       const idx = resolveSavedStep(savedState.currentStep, steps)
       if (idx >= 0) {
         start = Math.max(minStep, idx)
