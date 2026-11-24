@@ -7,6 +7,7 @@ import { PostHogProvider } from 'posthog-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon'
+import { AppStatusBar } from '@/components/app-status-bar'
 import AppTabs from '@/components/app-tabs'
 import { UiCapture } from '@/components/dev/ui-capture'
 import { PaywallScreen } from '@/components/paywall/paywall-screen'
@@ -114,6 +115,7 @@ export default function TabLayout() {
       <QueryClientProvider client={queryClient}>
         <SanitySyncProvider>
           <AuthProvider>
+            <AppStatusBar />
             <AnimatedSplashOverlay />
             <AppShell />
           </AuthProvider>
