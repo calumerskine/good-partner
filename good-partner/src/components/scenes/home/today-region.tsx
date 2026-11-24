@@ -1,15 +1,19 @@
-import { type ReactNode } from "react";
-import { View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { StateView } from "@/components/state-view";
 import { Deck } from "@/components/table/deck";
+import { useDeal } from "@/components/table/use-deal";
 import { Board } from "@/components/ui/board";
 import { DealtCard } from "@/components/ui/dealt-card";
 import { HistoryList } from "@/components/ui/history-list";
 import { KeptCard } from "@/components/ui/kept-card";
 import { AfterSkeleton, Skeleton, SkeletonGroup, useLoadHandoff } from "@/components/ui/skeleton";
 import { WeekTrack } from "@/components/ui/week-track";
+import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { fill } from "@/utils/fill";
 import { tileLabelFor, type TodayController } from "./today-controller";
 import { TodayMasthead } from "./today-masthead";
@@ -39,9 +43,51 @@ export function TodayRegion({ today, celebration }: TodayRegionProps) {
       {celebration && today.program ? (
         <TodayCelebrating today={today} day={celebration.day} slot={celebration.slot} />
       ) : (
-        <TodayBody today={today} />
+        <Rollover done={today.kind === "done"}>
+          <TodayBody today={today} />
+        </Rollover>
       )}
     </AfterSkeleton>
+  );
+}
+
+/**
+ * `day-rollover`: Today is showing the day kept, and the day turns over (a
+ * foreground check or a refetch). The kept group fades out over `dur-fast`,
+ * ease-in, and the new day arrives behind it — its own arrival (`deal-in`)
+ * starts `delay.deal` in, as the old group has gone. Reduce Motion: Fade,
+ * `reduce.fade` out and in.
+ *
+ * Only the kept group carries the fade-out: nothing else leaves "done" but a
+ * new day. The two groups overlap for the fade, so each fills the region.
+ */
+function Rollover({ done, children }: { done: boolean; children: ReactNode }) {
+  const reduced = useReduceMotion();
+  const [was, setWas] = useState(done);
+  const [rolled, setRolled] = useState(false);
+  // Render-phase latch: the new group must mount already knowing it rolled.
+  if (was !== done) {
+    setWas(done);
+    setRolled(was);
+  }
+  const ms = reduced ? Motion.reduce.fade : Motion.duration.fast;
+  return (
+    <Animated.View
+      key={done ? "done" : "open"}
+      style={StyleSheet.absoluteFill}
+      exiting={
+        done
+          ? FadeOut.duration(ms).easing(Motion.easing.in).reduceMotion(ReduceMotion.Never)
+          : undefined
+      }
+      entering={
+        rolled && !done
+          ? FadeIn.delay(ms).duration(ms).reduceMotion(ReduceMotion.Never)
+          : undefined
+      }
+    >
+      {children}
+    </Animated.View>
   );
 }
 
@@ -219,21 +265,53 @@ function TodayBody({ today }: { today: TodayController }) {
     );
   }
 
-  // `first-run` and `active`: the deal. Days left in the deck after today's.
+  // `first-run` and `active`: the deal. A new day is a new card, dealt afresh.
+  return (
+    <TodayActive
+      key={today.day}
+      today={today}
+      programName={program.name}
+      weekCaption={weekCaption}
+    />
+  );
+}
+
+/**
+ * Today with the day's card on the table. On a new day-number the card is
+ * dealt (`deal-in`): drawn from the deck at the top right, which gives and
+ * counts down one, landing on its slot as the week track's tiles hop. On a
+ * cold start the same day it fades in; on a resume it is simply there.
+ */
+function TodayActive({
+  today,
+  programName,
+  weekCaption,
+}: {
+  today: TodayController;
+  programName: string;
+  weekCaption: string;
+}) {
+  const { copy } = today;
+  const deal = useDeal(today.arrival);
+  if (!today.action) return null;
+  // Days left in the deck after today's — and today's too, until it is drawn.
   const left = Math.max(0, today.totalDays - today.day);
+  const count = left + (today.arrival === "deal" && !deal.ticked ? 1 : 0);
   return (
     <ScreenShell
       deck={
         <Deck
-          count={left}
+          count={count}
           label={copy.deckLabel}
-          accessibilityLabel={fill(copy.deckA11yLabel, { count: left })}
+          accessibilityLabel={fill(copy.deckA11yLabel, { count })}
+          anchorRef={deal.deckRef}
+          give={{ t: deal.t, at: deal.lead + Motion.deal.wind }}
         />
       }
     >
       <TodayMasthead
         day={today.day}
-        programName={program.name}
+        programName={programName}
         dayWord={copy.dayWord}
         streak={today.streak}
         streakUnit={copy.streakUnit}
@@ -243,15 +321,14 @@ function TodayBody({ today }: { today: TodayController }) {
           keptToday={false}
           totalDays={today.totalDays}
           caption={weekCaption}
-          tileLabel={labels}
+          tileLabel={tileLabelFor(copy)}
           onPressKept={today.openKept}
           // Only a new day-number rings today's tile (inside `day-arrival`).
           pulseToday={today.arrival === "deal" || today.arrival === "first-run"}
+          hop={{ t: deal.t, at: deal.contact }}
         />
       </TodayMasthead>
       <DealtCard
-        // A new day is a new card: it starts at its own height, on its front.
-        key={today.day}
         dimensionId={today.dimension.id}
         dimensionName={today.dimension.name}
         title={today.action.title}
@@ -263,6 +340,7 @@ function TodayBody({ today }: { today: TodayController }) {
         onFlip={today.flip}
         hintFront={copy.cardFlipHint}
         hintBack={copy.cardBackHint}
+        deal={deal}
       />
       <HistoryList label={fill(copy.historyLabel, { count: today.history.length })} rows={today.history} />
     </ScreenShell>

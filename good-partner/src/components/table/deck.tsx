@@ -1,9 +1,13 @@
+import type { Ref } from "react";
 import { View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedText } from "@/components/themed-text";
 import { Icon } from "@/components/ui/icon";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Motion } from "@/constants/motion";
 import { Families } from "@/theme";
+import { springAt } from "./deal-pose";
 
 type DeckProps = {
   /** Cards still in the stack. Up to four are drawn; none draws nothing. */
@@ -13,13 +17,21 @@ type DeckProps = {
   label?: string;
   /** Spoken for the pill: "19 cards left in the deck". */
   accessibilityLabel?: string;
+  /** A 2pt view at the stack's centre: where a dealt card is drawn from. */
+  anchorRef?: Ref<View>;
+  /** The deal's clock and when its card leaves the stack: the stack gives
+   *  (`deal-in`'s deck, `spring.pop`). */
+  give?: { t: SharedValue<number>; at: number };
 };
+
+/** A card in the stack, as the dealt card's scale is measured against it. */
+export const DECK_CARD = { w: 150, h: 210 } as const;
 
 /** The reference draws the deck against a 52pt status band; the real band moves it. */
 const REFERENCE_STATUS = 52;
 /** `.tx .deck`: 150 × 210, 166 above the region's top, 34 past its right edge, turned 9°. */
-const W = 150;
-const H = 210;
+const W = DECK_CARD.w;
+const H = DECK_CARD.h;
 const TOP = -166;
 const RIGHT = -34;
 /** Each card under the top one sits 3pt left and 3pt down (`.dk`). */
@@ -32,34 +44,55 @@ const DRAWN = [3, 2, 1, 0] as const;
  * The program's stack (`deckHTML` in `effects-table.js`): periwinkle card
  * backs with the two-shapes mark, fanned 3pt apart, at the region's top-right
  * edge so most of it is off the table. Where cards are drawn from and thrown
- * back to; at rest for now — the draw is Tasks 22–23.
+ * back to: Today's deal draws from its centre (`anchorRef`) and the stack gives
+ * as the card leaves (`give`).
  *
  * Decoration: it never takes a touch, and only the count is spoken.
  */
-export function Deck({ count, label, accessibilityLabel }: DeckProps) {
+export function Deck({ count, label, accessibilityLabel, anchorRef, give }: DeckProps) {
   const insets = useSafeAreaInsets();
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  const still = useSharedValue(0);
+  const clock = give?.t ?? still;
+  const at = give?.at ?? Number.POSITIVE_INFINITY;
+  // The stack gives as its top card leaves: it jumps by `give` and springs back.
+  const giveStyle = useAnimatedStyle(() => {
+    const dt = clock.get() - at;
+    const x = dt < 0 ? 1 : springAt(Motion.spring.pop, dt);
+    const { x: gx, y: gy } = Motion.deal.deck.give;
+    return {
+      transform: [
+        { translateX: gx * (1 - x) },
+        { translateY: gy * (1 - x) },
+        { rotate: "9deg" },
+      ],
+    };
+  });
   const cards = DRAWN.filter((i) => i < Math.min(4, Math.max(0, count)));
   if (cards.length === 0) return null;
 
   const [lead, ...rest] = (label ?? "").split("{count}");
 
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
       accessible={label !== undefined}
       accessibilityLabel={accessibilityLabel}
       accessibilityElementsHidden={label === undefined}
       importantForAccessibility={label === undefined ? "no-hide-descendants" : "yes"}
-      style={{
-        position: "absolute",
-        top: insets.top - REFERENCE_STATUS + TOP,
-        right: RIGHT,
-        width: W,
-        height: H,
-        transform: [{ rotate: "9deg" }],
-      }}
+      style={[
+        {
+          position: "absolute",
+          top: insets.top - REFERENCE_STATUS + TOP,
+          right: RIGHT,
+          width: W,
+          height: H,
+        },
+        giveStyle,
+      ]}
     >
+      {/* The stack's centre, unmoved by its turn: a dealt card starts here. */}
+      <View ref={anchorRef} style={{ position: "absolute", left: W / 2 - 1, top: H / 2 - 1, width: 2, height: 2 }} />
       {cards.map((i) => (
         <View
           key={i}
@@ -105,6 +138,6 @@ export function Deck({ count, label, accessibilityLabel }: DeckProps) {
           </ThemedText>
         </View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }

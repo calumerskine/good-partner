@@ -12,6 +12,7 @@ import Animated, {
   type EntryExitAnimationFunction,
   type SharedValue,
 } from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
 import { createContext, use, useEffect, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { Motion } from '@/constants/motion'
@@ -54,6 +55,24 @@ export function useSnapOnTouch(values: SharedValue<number>[]) {
         cancelAnimation(v)
         v.set(1)
       }
+    },
+  )
+}
+
+/**
+ * Calls `onTouch` on the JS thread at each touch-down inside the nearest
+ * `ArrivalScope`: for an arrival driven by a clip rather than progress values
+ * (Today's `deal-in`, which a touch anywhere finishes). Off a scope it never
+ * fires.
+ */
+export function useOnArrivalTouch(onTouch: () => void) {
+  const fallback = useSharedValue(0)
+  const touches = use(ArrivalCtx) ?? fallback
+  useAnimatedReaction(
+    () => touches.get(),
+    (now, before) => {
+      if (before === null || now === before) return
+      scheduleOnRN(onTouch)
     },
   )
 }

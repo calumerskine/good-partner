@@ -79,6 +79,50 @@ export const Motion = {
    * dismisses.
    */
   sheet: { rubber: 0.15, dismissAt: 0.3, dismissVelocity: 800 },
+  /**
+   * `deal-in`, the "calm" constants of `DEAL` in `effects-table.js`: the top
+   * card winds up `wind` ms at the deck, flies `flight` ms on an `arc` px arc
+   * swaying `sway`° and tilting `tilt`°, lifts `lift` (scale) at the top, is
+   * face up by `flipBy` of the flight, and lands with `squash` and a `press` px
+   * dip on `spring.thud`, rocking `rock`° on `spring.wobble` for `settle` ms.
+   * The deal starts `delay.deal` after it is decided (the lead-in, when
+   * `lastDealtDay` is written). `deck`: the stack gives by `give` px on
+   * `spring.pop` as the card leaves it, and its count ticks `countAt` ms later.
+   * `hop`: the week track's tiles jolt `nudge` px from contact, nearest first,
+   * `lag` ms for every `lagPer` px from the card's centre (a `jolt` of `tau` /
+   * `period` over `ms`).
+   */
+  deal: {
+    wind: 90, flight: 340, arc: 26, sway: 2, tilt: 8, lift: 0.04, flipBy: 0.6,
+    squash: 0.012, press: 1.5, rock: 0.4, settle: 520, perspective: 1100,
+    deck: { give: { x: -6, y: 8 }, countAt: 60 },
+    hop: { nudge: 1.5, lag: 26, lagPer: 60, tau: 80, period: 34, ms: 330 },
+  },
+  /**
+   * The card notices you (`bindNotice` in `effects-table.js`): a touch tilts
+   * the card toward the finger — `rx`° / `ry`° at the card's edge, scaled to
+   * `scale` — over `duration.press`, and on release it springs back on
+   * `spring.bounce`. Once per touch, never on idle.
+   */
+  notice: { rx: 5, ry: 6, scale: 0.985, perspective: 900 },
+  /**
+   * `card-flip`: the turn about Y on `spring.card`, seen through `perspective`.
+   * `style` is the device spike's call — `turn` (as specified) or `fade` (a
+   * `duration.fast` cross-fade between faces). Reduce Motion is always the
+   * cross-fade, at `reduce.fade`.
+   */
+  flip: { perspective: 1200, style: "turn" as "turn" | "fade" },
+  /**
+   * Cubic-bezier control points for curves computed by hand on a moment's
+   * clock (a clip's transforms are functions of `t`, not timings). `out`,
+   * `in`, `inOut` are `easing.*`'s; `dealFlight` is the deal's flight.
+   */
+  bezier: {
+    out: [0.33, 1, 0.68, 1],
+    in: [0.32, 0, 0.67, 0],
+    inOut: [0.37, 0, 0.63, 1],
+    dealFlight: [0.3, 0.55, 0.25, 1],
+  },
   /** Reduce Motion's Fade form: opacity only. */
   reduce: { fade: 100 },
 } as const;

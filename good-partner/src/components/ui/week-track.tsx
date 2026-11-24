@@ -1,5 +1,9 @@
+import { useState, type ReactNode } from "react";
 import { View } from "react-native";
+import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import { hopAt } from "@/components/table/deal-pose";
 import { ThemedText } from "@/components/themed-text";
+import { Motion } from "@/constants/motion";
 import { cn } from "@/utils/cn";
 import { tileState, weekDays, weekOf, type TileState } from "@/utils/program/tile-state";
 import { useOnNavy } from "./navy";
@@ -20,7 +24,14 @@ type WeekTrackProps = {
   totalDays?: number;
   /** A new day arrived: today's tile sends one ring out (`today-ring-pulse`). */
   pulseToday?: boolean;
+  /** The deal's clock and its contact: the tiles hop as the card lands,
+   *  nearest the card first (`deal-in`'s week track). */
+  hop?: { t: SharedValue<number>; at: number };
 };
+
+/** The gap between tiles, `gap-[10px]` below. */
+const GAP = 10;
+const TILES = 5;
 
 /**
  * The current week as five tiles (`weekTrack`), the caption and a pip for each
@@ -34,16 +45,24 @@ export function WeekTrack({
   onPressKept,
   totalDays = 20,
   pulseToday = false,
+  hop,
 }: WeekTrackProps) {
   const onNavy = useOnNavy();
+  const [rowWidth, setRowWidth] = useState(0);
+  // Each tile's distance from the row's centre — under it sits the card.
+  const pitch = (rowWidth + GAP) / TILES;
+  const distance = (i: number) => Math.abs(i * pitch + (pitch - GAP) / 2 - rowWidth / 2);
   const week = weekOf(day, totalDays);
   const weeks = Math.max(1, Math.ceil(totalDays / 5));
   // One past the last day: every week is kept, the last pip included.
   const allKept = day > totalDays;
   return (
     <View className="gap-[12px]">
-      <View className="flex-row items-end gap-[10px]">
-        {weekDays(day, totalDays).map((n) => {
+      <View
+        className="flex-row items-end gap-[10px]"
+        onLayout={hop ? (e) => setRowWidth(e.nativeEvent.layout.width) : undefined}
+      >
+        {weekDays(day, totalDays).map((n, i) => {
           // A short last week (a program not a multiple of five) keeps its
           // cells, so the tiles stay the width of every other week's, but
           // draws no day past the program's end.
@@ -51,7 +70,7 @@ export function WeekTrack({
           const state = tileState(n, day, keptToday);
           const pressable = onPressKept && (state === "kept" || state === "just");
           return (
-            <View key={n} className="flex-1">
+            <HopCell key={n} hop={hop} distance={distance(i)}>
               <Tile
                 day={n}
                 state={state}
@@ -59,7 +78,7 @@ export function WeekTrack({
                 onPress={pressable ? () => onPressKept(n) : undefined}
                 pulse={pulseToday && state === "today"}
               />
-            </View>
+            </HopCell>
           );
         })}
       </View>
@@ -98,5 +117,43 @@ export function WeekTrack({
         </View>
       </View>
     </View>
+  );
+}
+
+/** One cell of the track; with `hop`, it jolts up as the dealt card lands. */
+function HopCell({
+  hop,
+  distance,
+  children,
+}: {
+  hop?: { t: SharedValue<number>; at: number };
+  distance: number;
+  children: ReactNode;
+}) {
+  if (!hop) return <View className="flex-1">{children}</View>;
+  return (
+    <HoppingCell hop={hop} distance={distance}>
+      {children}
+    </HoppingCell>
+  );
+}
+
+function HoppingCell({
+  hop,
+  distance,
+  children,
+}: {
+  hop: { t: SharedValue<number>; at: number };
+  distance: number;
+  children: ReactNode;
+}) {
+  const { t, at } = hop;
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: hopAt(t.get(), at, distance, Motion.deal.hop) }],
+  }));
+  return (
+    <Animated.View className="flex-1" style={style}>
+      {children}
+    </Animated.View>
   );
 }
