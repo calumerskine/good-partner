@@ -34,6 +34,7 @@ import {
 import type { EventQueueItem } from "@/utils/supabase/types/event-queue";
 import type { UserProgress } from "@/utils/supabase/types/user-progress";
 import { failed, pending } from "./capture-client";
+import type { CaptureWrite } from "@/components/dev/capture-write";
 import {
   FIXTURE_SCORES,
   captureAnswers,
@@ -71,7 +72,12 @@ function HomeAt({
   capture = {},
 }: {
   region: "today" | "profile";
-  capture?: { keptDay?: number; writeFailed?: boolean; celebration?: CelebrationCapture };
+  capture?: {
+    keptDay?: number;
+    writeFailed?: boolean;
+    write?: CaptureWrite;
+    celebration?: CelebrationCapture;
+  };
 }) {
   const controller = useStageController(region);
   // `capture` is always set here: it keeps Today from writing the fixture's
@@ -246,7 +252,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
     id: string,
     label: string,
     seed: Scenario["seed"],
-    capture?: { keptDay?: number; writeFailed?: boolean },
+    capture?: { keptDay?: number; writeFailed?: boolean; write?: CaptureWrite },
   ): Scenario => ({
     id: `today.${id}`,
     group: "Today",
@@ -324,6 +330,26 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       "Mark as done failed",
       (qc) => seedToday(qc, program, "mid-program"),
       { writeFailed: true },
+    ),
+    // `mark-done-commit`'s Write selector: press Mark as done to stamp the
+    // card against a fake write. Nothing is written.
+    today(
+      "commit-ok",
+      "Mark as done · write resolves (700 ms)",
+      (qc) => seedToday(qc, program, "mid-program"),
+      { write: "ok" },
+    ),
+    today(
+      "commit-slow",
+      "Mark as done · slow write (1.7 s)",
+      (qc) => seedToday(qc, program, "mid-program"),
+      { write: "slow" },
+    ),
+    today(
+      "commit-fail",
+      "Mark as done · write fails",
+      (qc) => seedToday(qc, program, "mid-program"),
+      { write: "fail" },
     ),
     today("done", "Done for today", (qc) => seedToday(qc, program, "done-today")),
     today("no-action", "Action missing from CMS", (qc) => {

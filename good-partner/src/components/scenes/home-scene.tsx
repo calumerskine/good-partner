@@ -3,6 +3,7 @@ import {
   useCelebrationHost,
   type CelebrationCapture,
 } from "@/components/celebrations/celebration-host";
+import type { CaptureWrite } from "@/components/dev/capture-write";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { BoardRegion } from "@/components/scenes/home/board-region";
 import { ProfileRegion } from "@/components/scenes/home/profile-region";
@@ -33,7 +34,12 @@ type HomeSceneProps = {
   onFinishQuiz: () => void;
   /** The UI capture gallery only: Today with its sheet open or a failed write,
    *  or a celebration on the table. */
-  capture?: { keptDay?: number; writeFailed?: boolean; celebration?: CelebrationCapture };
+  capture?: {
+    keptDay?: number;
+    writeFailed?: boolean;
+    write?: CaptureWrite;
+    celebration?: CelebrationCapture;
+  };
 };
 
 /**
@@ -96,7 +102,12 @@ export function useHomeScene({
   capture,
 }: HomeSceneProps): { hud: StageHud; regions: ReactNode; today: TodayController } {
   const chrome = useChrome();
-  const today = useTodayController({ region: controller.region, onFinishQuiz, capture });
+  const today = useTodayController({
+    region: controller.region,
+    stage: controller,
+    onFinishQuiz,
+    capture,
+  });
   // The director: celebrations as end states on the table, started from the
   // row Today's write returns (or, at launch, a queue left unfinished).
   const celebration = useCelebrationHost({

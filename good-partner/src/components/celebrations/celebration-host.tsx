@@ -137,8 +137,12 @@ type HostOptions = {
 export type CelebrationHost = {
   /** The home HUD while a celebration plays or the week-one paywall is up; null otherwise. */
   hud: StageHud | null;
-  /** The action's end state, for the slot the dealt card left on Today, with the day its track shows. */
-  today: { day: number; slot: ReactNode } | null;
+  /**
+   * The action's end state, for the slot the dealt card left on Today, with
+   * the day its track shows. `cascade`: a live completion, so Today plays
+   * `celebrate-action` into it from T0; a recovery shows it at rest.
+   */
+  today: { day: number; slot: ReactNode; cascade: boolean } | null;
   /** The week's or the program's end state, drawn on the board. */
   board: ReactNode | null;
 };
@@ -185,7 +189,8 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
         )
       : EMPTY,
   );
-  const [seenRow, setSeenRow] = useState(today.complete.row);
+  // T0 is the stamped card landing on today's tile, not the write's answer.
+  const [seenRow, setSeenRow] = useState(today.landed);
   // The user whose launch queue has been read: once per user, never per fetch.
   const [recoveryCheckedFor, setRecoveryCheckedFor] = useState<string | null>(null);
   const [paywall, setPaywall] = useState(false);
@@ -198,8 +203,8 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
 
   // ── Starting. Render-phase, keyed on what starts it, so each plays once. ──
 
-  // T0 of a completion: the write resolved with its row.
-  const row = today.complete.row;
+  // T0 of a completion: the write resolved with its row and its card landed.
+  const row = today.landed;
   if (row !== seenRow) {
     setSeenRow(row);
     if (row && today.totalDays > 0) {
@@ -304,7 +309,8 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
       if (drawn === "error") return;
       track("celebration_shown", { tier: drawn, source });
       if (drawn === "program") cancelSecond = haptics.triumph();
-      else haptics.success();
+      // A live day's `success` is the cascade's own, on its T0 (the landing).
+      else if (!(drawn === "action" && source === "completion")) haptics.success();
     }, Motion.reduce.fade);
     return () => {
       clearTimeout(timer);
@@ -390,6 +396,7 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
       hud: { footer },
       today: {
         day: snapshot.day,
+        cascade: director.source === "completion",
         slot: (
           <CelebrationBoundary key={show.seq} onError={fail}>
             <ActionEnd
@@ -403,12 +410,14 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
                   value: snapshot.day,
                   of: ofTotal,
                   accessibilityLabel: `${copy.plaqueKeptLabel}, ${snapshot.day} ${ofTotal}`,
+                  roll: "kept",
                 },
                 {
                   label: copy.plaqueWeekLabel,
                   value: thisWeek,
                   of: ofWeek,
                   accessibilityLabel: `${copy.plaqueWeekLabel}, ${thisWeek} ${ofWeek}`,
+                  roll: "week",
                 },
               ]}
               prompt={copy.reflectionPrompt}

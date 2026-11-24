@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
+import Animated from "react-native-reanimated";
+import { useStreakPop, useStreakTarget } from "@/components/table/cascade";
 import { DayNumeral } from "@/components/ui/day-numeral";
 import { StreakPiece } from "@/components/ui/streak-piece";
 
@@ -15,6 +17,8 @@ type TodayMastheadProps = {
   streakUnit: string;
   /** The week track, or the board once the program is complete. */
   children: ReactNode;
+  /** Under the cascade: the streak's first day, so its chips bring the piece in. */
+  streakNew?: boolean;
 };
 
 /**
@@ -30,12 +34,20 @@ export function TodayMasthead({
   streak,
   streakUnit,
   children,
+  streakNew = false,
 }: TodayMastheadProps) {
+  // A chip target under the cascade, popping as its chips land; inert at rest.
+  const streakTarget = useStreakTarget();
+  const streakPop = useStreakPop(streakNew);
   return (
     <View className="gap-[16px]">
       <View className="flex-row items-end justify-between gap-[12px]">
         <DayNumeral day={day} label={programName} dayWord={dayWord} />
-        {streak !== null ? <StreakPiece count={streak} label={streakUnit} /> : null}
+        {streak !== null ? (
+          <Animated.View ref={streakTarget} collapsable={false} style={streakPop}>
+            <StreakPiece count={streak} label={streakUnit} />
+          </Animated.View>
+        ) : null}
       </View>
       {children}
     </View>

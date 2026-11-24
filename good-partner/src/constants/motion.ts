@@ -169,6 +169,74 @@ export const Motion = {
     fillAlpha: 0.11, ringAlpha: 0.16, ringEdge: 0.12, inAt: 0.22, outAt: 0.7,
     turn: 14, popFrom: 0.7, outScale: 0.92, quietPad: 24,
   },
+  /**
+   * `mark-done-commit` (`stampClip` in `effects-table.js`), on the commit's
+   * clock. The press frame lifts the card `lift.y` px to `lift.scale` over
+   * `lift.ms` (`bezier.out`); it slams `slam.y` px into the table and down by
+   * `slam.scale` over `slam.ms` (`bezier.in`): contact at lift + slam, where the
+   * clock holds `camera.hitStop` and `thud` fires. While pressed it rocks
+   * `thudY` px on `spring.thud`; the face turns mint over `mint.ms` from
+   * contact, the check pops at `checkAt` on `spring.pop`, an ink ring spreads
+   * `ink.grow` over `ink.ms`, and the table dips `dip.px` (a `jolt` of
+   * `dip.tau` / `dip.period`). The clock waits at `waitAt` for the write
+   * (`delay.spinner` gives the button its spinner); then the card is tossed
+   * onto today's tile over `toss.ms` on `bezier.inOut`, on a `toss.arc` px arc
+   * tipped `toss.rx`° at the apex, the footprint it leaves fading in over
+   * `footprint` ms. A failed write sets the card back: the clip played
+   * backwards over `rewind.ms`, `rewind.after` ms after the `warn`.
+   */
+  stamp: {
+    lift: { ms: 110, y: 12, scale: 0.04 },
+    slam: { ms: 60, y: 16, scale: 0.075 },
+    thudY: 3,
+    mint: { ms: 110 },
+    checkAt: 200,
+    ink: { ms: 340, grow: 0.09, alpha: 0.9 },
+    dip: { px: 3, tau: 80, period: 40 },
+    waitAt: 520,
+    toss: { ms: 310, arc: 70, rx: 38 },
+    footprint: 120,
+    rewind: { ms: 520, after: 280 },
+    perspective: 900,
+    shadow: { rest: 0.18, peak: 0.07, liftAtPress: 0.35 },
+  },
+  /**
+   * `celebrate-action` (`cascadeClip` in `effects-table.js`), T0 = the card
+   * landing on today's tile (`success`). The tile is pressed in to `press` and
+   * the table holds `camera.hitStop` before it releases on `spring.pop`; a
+   * mint ring grows to `shock.to` over `shock.ms`; the other tiles hop
+   * (`hop`, nearest the tile first). The dimension's figures leave the tile
+   * from T0; the plaque is dealt from the tile into the footprint at
+   * `plaqueAt` on `spring.bounce` (from `plaqueFrom` scale, turned
+   * `plaqueTurn`°) as the footprint fades over `footprintOut`. Twelve chips:
+   * four to each counter, arriving at `chips.arrive` (week, streak, days
+   * kept), each flying `chips.flight` ms, `chips.apart` ms apart; each group
+   * ends in a roll of `roll` ms, the counter popping from `counterPop` on
+   * `spring.pop`, and `tick(1..3)`. The prompt fades in at `promptAt`; the
+   * pills are dealt from `pills.at`, `pills.apart` apart on `spring.card`,
+   * from `pills.rise` px above, turned `pills.turn`°. The camera leans
+   * `camera.lean` toward the track over `lean.in` and eases back from
+   * `lean.outAt` over `lean.out`. The reference marks it settled at 1.24 s;
+   * the clip runs to `end`, where the last pill's `spring.card` is under a
+   * pixel, so a skip (which lands on `end`) leaves nothing a hair askew.
+   */
+  cascade: {
+    press: 0.86,
+    shock: { ms: 460, to: 2.6, alpha: 0.75, border: 4, radius: 18 },
+    hop: { nudge: 2, lag: 26, lagPer: 60, tau: 80, period: 34, ms: 340 },
+    plaqueAt: 100,
+    plaqueFrom: 0.16,
+    plaqueTurn: -9,
+    footprintOut: { at: 100, ms: 160 },
+    chips: { arrive: [560, 650, 740], flight: 330, apart: 34, size: 18, perGroup: 4 },
+    roll: 220,
+    counterPop: 1.24,
+    newPop: 0.5,
+    promptAt: 630,
+    pills: { at: 650, apart: 70, rise: 52, turn: [-9, 4, 8], from: 0.8 },
+    lean: { in: 320, outAt: 520, out: 580 },
+    end: 1600,
+  },
   /** Reduce Motion's Fade form: opacity only. */
   reduce: { fade: 100 },
 } as const;

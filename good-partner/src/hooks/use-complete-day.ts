@@ -60,8 +60,9 @@ function codeOf(e: unknown): string {
 export type CompleteDay = {
   state: "idle" | "pending" | "failed";
   /** Writes the day. Ignored while a write is pending, and when today is already
-   *  kept or the program is over; after a failure it retries. */
-  commit(): void;
+   *  kept or the program is over; after a failure it retries. True when a
+   *  write started (the commit's stamp plays only then). */
+  commit(): boolean;
   /** The row the server kept, once the write has resolved. */
   row: CompletionRow | null;
   /** Clears `failed` back to `idle` (the inline notice is dismissed or the day changes). */
@@ -97,12 +98,12 @@ export function useCompleteDay(): CompleteDay {
   // would show `pending`, and must still be ignored.
   const inFlight = useRef(false);
 
-  const commit = () => {
-    if (inFlight.current || !progress || !info?.actionId) return;
+  const commit = (): boolean => {
+    if (inFlight.current || !progress || !info?.actionId) return false;
     // Nothing open: today is kept already (or the program is over). Writing
     // `completedActions + 1` now would keep tomorrow's day today. Re-checked at
     // the press, against the clock, not the render.
-    if (todayDay(progress).openDay !== dayNumber) return;
+    if (todayDay(progress).openDay !== dayNumber) return false;
     inFlight.current = true;
     setState("pending");
 
@@ -229,6 +230,7 @@ export function useCompleteDay(): CompleteDay {
       setRow(keptRow);
       setState("idle");
     })();
+    return true;
   };
 
   const clearFailure = useCallback(() => setState((s) => (s === "failed" ? "idle" : s)), []);

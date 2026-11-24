@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { AccessibilityInfo } from "react-native";
+import { useCaptureWrite, type CaptureWrite } from "@/components/dev/capture-write";
 import type { StepHud } from "@/components/onboarding/step-hud";
-import type { RegionId } from "@/components/stage/stage";
+import type { RegionId, StageController } from "@/components/stage/stage";
+import { useStamp, type Stamp } from "@/components/table/use-stamp";
+import type { CompletionRow } from "@/utils/program/celebration-plan";
 import type { HistoryRow } from "@/components/ui/history-list";
 import type { KeptDaySheetProps } from "@/components/ui/kept-day-sheet";
 import { Copy } from "@/constants/copy";
@@ -105,10 +108,13 @@ function shortDate(iso: string) {
 type TodayControllerOptions = {
   /** The stage's region. Today arrives, and re-checks the day, only on `today`. */
   region: RegionId;
+  /** The stage, for the commit's dip. Null off a stage. */
+  stage?: StageController | null;
   /** "Finish the quiz" (no program): back to the wizard's first question. */
   onFinishQuiz: () => void;
-  /** The UI capture gallery only: open on a kept day, or show a failed write. */
-  capture?: { keptDay?: number; writeFailed?: boolean };
+  /** The UI capture gallery only: open on a kept day, show a failed write, or
+   *  play Mark as done against a fake write (`mark-done-commit`'s selector). */
+  capture?: { keptDay?: number; writeFailed?: boolean; write?: CaptureWrite };
 };
 
 export type TodayController = {
@@ -132,8 +138,12 @@ export type TodayController = {
   /** The dealt card shows its reason. Back to the front when the day changes. */
   flipped: boolean;
   flip(): void;
-  /** The day's write. `complete.row` is the kept row, for the celebrations. */
+  /** The day's write. */
   complete: CompleteDay;
+  /** The commit (`mark-done-commit`): the card stamped, waiting, tossed. */
+  stamp: Stamp;
+  /** The kept row once its card has landed on today's tile: T0 of the celebration. */
+  landed: CompletionRow | null;
   /** "Kept so far", most recent first. */
   history: HistoryRow[];
   keptDay: number | null;
@@ -165,6 +175,7 @@ export type TodayController = {
  */
 export function useTodayController({
   region,
+  stage = null,
   onFinishQuiz,
   capture,
 }: TodayControllerOptions): TodayController {
@@ -186,7 +197,16 @@ export function useTodayController({
   const info = program && derived ? computeCurrentDayInfo(derived.day, program) : null;
   const actionQ = useAction(info?.actionId ?? undefined);
   const completionsQ = useCompletedActions(progress?.programId);
-  const complete = useCompleteDay();
+  const realWrite = useCompleteDay();
+  // The gallery's Write selector: a fake write on the day on screen.
+  const fakeWrite = useCaptureWrite(
+    capture?.write,
+    progress && derived && info?.actionId
+      ? { programId: progress.programId, dayNumber: derived.day, actionId: info.actionId }
+      : null,
+  );
+  const complete = capture?.write ? fakeWrite : realWrite;
+  const stamp = useStamp({ complete, stage });
   // T0 of the arrival is the later of the data and the splash (§3.1): the deal
   // is not consumed while the splash still covers Today.
   // Never in the capture gallery: its fixtures would overwrite the real
@@ -213,6 +233,11 @@ export function useTodayController({
     AccessibilityInfo.announceForAccessibility(writeFailedNotice);
   }, [writeFailed, writeFailedNotice]);
 
+  // The open day's kind and streak, held while a stamped card is on the
+  // table (see `kind` and `streak` below).
+  const [openKind, setOpenKind] = useState<TodayKind>("active");
+  const [streakBefore, setStreakBefore] = useState<number | null>(null);
+
   // ── Derivations; no hooks below this line. ──────────────────────────────
 
   const needsAction = !!derived && !derived.complete && !derived.keptToday;
@@ -236,7 +261,7 @@ export function useTodayController({
     keptDays: log.length,
   });
 
-  const kind = todayKind({
+  const kindNow = todayKind({
     loading,
     errored,
     hasProgress: progress !== null,
@@ -245,6 +270,17 @@ export function useTodayController({
     hasAction: !!info?.actionId && !!actionQ.data,
     completedActions: progress?.completedActions ?? 0,
   });
+
+  // While the stamped card is on the table — waiting for its write, then
+  // tossed onto today's tile — Today stays on the open day: the row's cache
+  // patch would otherwise swap it for "done" (or, on the last day, "program
+  // complete") under the card in flight. Released on the landing.
+  if ((kindNow === "active" || kindNow === "first-run") && kindNow !== openKind) {
+    setOpenKind(kindNow);
+  }
+  const kind: TodayKind =
+    stamp.holding && (kindNow === "done" || kindNow === "program-complete") ? openKind : kindNow;
+  const keptToday = kind === kindNow ? (derived?.keptToday ?? false) : false;
 
   // A retry that failed is over once Today has left the error state.
   if (kind !== "error" && retryState === "failed") setRetryState("idle");
@@ -255,10 +291,13 @@ export function useTodayController({
     dimensions.find((d) => d.id === id)?.name ?? "";
   const dimensionId = action?.primaryDimensionTag ?? null;
 
-  // A failed completions read hides the streak rather than claiming 0.
-  const streak = loadFailed(completionsQ)
+  // A failed completions read hides the streak rather than claiming 0. Held
+  // with the open day while the card is on the table: the cascade rolls it up.
+  const streakNow = loadFailed(completionsQ)
     ? null
     : computeStreak(completions.map((c) => c.completedAt));
+  if (!stamp.holding && streakBefore !== streakNow) setStreakBefore(streakNow);
+  const streak = stamp.holding ? streakBefore : streakNow;
 
   const reflections = page.data?.reflectionOptions?.length
     ? page.data.reflectionOptions
@@ -327,13 +366,17 @@ export function useTodayController({
   const footer: StepHud["footer"] = writing
     ? {
         label: kind === "first-run" ? copy.firstRunCta : copy.completeCta,
-        state: complete.state === "pending" ? "loading" : "ready",
+        // Loading from the press to the landing: the card is on the table.
+        state: complete.state === "pending" || stamp.holding ? "loading" : "ready",
         haptic: "press",
         // The press is taken on its frame; after a failure it retries, and the
-        // notice goes with the press (the state leaves `failed`).
-        // The capture gallery's fixtures are not the user's days: never write them.
+        // notice goes with the press (the state leaves `failed`). The card is
+        // stamped only for a write that started.
+        // The capture gallery's fixtures are not the user's days: never write
+        // them (its Write selector writes nothing).
         onPress: () => {
-          if (!capture) complete.commit();
+          if (capture && !capture.write) return;
+          if (complete.commit()) stamp.begin();
         },
       }
     : kind === "error"
@@ -358,7 +401,7 @@ export function useTodayController({
     kind,
     day,
     totalDays,
-    keptToday: derived?.keptToday ?? false,
+    keptToday,
     streak,
     program: progress
       ? {
@@ -375,6 +418,8 @@ export function useTodayController({
     flip: () =>
       setFlip((f) => ({ day, flipped: f.day === day ? !f.flipped : true })),
     complete,
+    stamp,
+    landed: stamp.landed,
     history,
     keptDay: keptSheet ? keptDay : null,
     keptSheet,

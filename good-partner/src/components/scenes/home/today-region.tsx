@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { StateView } from "@/components/state-view";
 import { Deck } from "@/components/table/deck";
+import { CascadeScope } from "@/components/table/cascade";
+import { StampedCard } from "@/components/table/stamp";
 import { useDeal } from "@/components/table/use-deal";
 import { Board } from "@/components/ui/board";
 import { CarrySlot } from "@/components/stage/carry";
@@ -21,9 +23,10 @@ import { TodayMasthead } from "./today-masthead";
 
 type TodayRegionProps = {
   today: TodayController;
-  /** The day's celebration at rest: the track on the day just kept, mint, and
-   *  the plaque and pills in the slot the card left. */
-  celebration?: { day: number; slot: ReactNode } | null;
+  /** The day's celebration: the track on the day just kept, mint, and the
+   *  plaque and pills in the slot the card left — played into from the
+   *  landing (`cascade`), or at rest. */
+  celebration?: { day: number; slot: ReactNode; cascade: boolean } | null;
 };
 
 /**
@@ -42,7 +45,12 @@ export function TodayRegion({ today, celebration }: TodayRegionProps) {
   return (
     <AfterSkeleton after={handoff}>
       {celebration && today.program ? (
-        <TodayCelebrating today={today} day={celebration.day} slot={celebration.slot} />
+        <TodayCelebrating
+          today={today}
+          day={celebration.day}
+          slot={celebration.slot}
+          cascade={celebration.cascade}
+        />
       ) : (
         <Rollover done={today.kind === "done"}>
           <TodayBody today={today} />
@@ -93,19 +101,22 @@ function Rollover({ done, children }: { done: boolean; children: ReactNode }) {
 }
 
 /**
- * `celebrate-action` at rest on Today: the masthead and the week track with
- * the day just kept mint and the streak one up, and the celebration in the
- * card's slot. The tiles take no presses: nothing beneath a celebration is
- * live.
+ * `celebrate-action` on Today: the masthead and the week track with the day
+ * just kept mint and the streak one up, and the celebration in the card's
+ * slot. A live completion plays the cascade into it from the landing
+ * (`CascadeScope`); a recovery is at rest. The tiles take no presses:
+ * nothing beneath a celebration is live.
  */
 function TodayCelebrating({
   today,
   day,
   slot,
+  cascade,
 }: {
   today: TodayController;
   day: number;
   slot: ReactNode;
+  cascade: boolean;
 }) {
   const { copy } = today;
   const program = today.program;
@@ -113,24 +124,36 @@ function TodayCelebrating({
   const weekCaption = fill(copy.weekCaption, { week: program.week, theme: program.weekTheme })
     .replace(/\s*·\s*$/, "");
   return (
-    <ScreenShell>
-      <TodayMasthead
-        day={day}
-        programName={program.name}
-        dayWord={copy.dayWord}
-        streak={today.streak}
-        streakUnit={copy.streakUnit}
-      >
-        <WeekTrack
-          day={day}
-          keptToday
-          totalDays={today.totalDays}
-          caption={weekCaption}
-          tileLabel={tileLabelFor(copy)}
-        />
-      </TodayMasthead>
-      {slot}
-    </ScreenShell>
+    <CascadeScope
+      play={cascade}
+      dimensionId={today.dimension.id}
+      streak={today.streak}
+      footprint={today.stamp.cardSize}
+    >
+      {(c) => (
+        <ScreenShell>
+          <TodayMasthead
+            day={day}
+            programName={program.name}
+            dayWord={copy.dayWord}
+            streak={c.streakShown}
+            streakUnit={copy.streakUnit}
+            streakNew={cascade && (today.streak ?? 0) <= 1}
+          >
+            <WeekTrack
+              day={day}
+              keptToday
+              totalDays={today.totalDays}
+              caption={weekCaption}
+              tileLabel={tileLabelFor(copy)}
+              focusRef={c.tile}
+              landing={c.clip.t}
+            />
+          </TodayMasthead>
+          {slot}
+        </ScreenShell>
+      )}
+    </CascadeScope>
   );
 }
 
@@ -294,6 +317,15 @@ function TodayActive({
 }) {
   const { copy } = today;
   const deal = useDeal(today.arrival);
+  // Mark as done finishes the deal first: the stamp starts from the card at rest.
+  // Only a press on this card: the count outlives it (it is the controller's),
+  // and a new day's card must still be dealt.
+  const presses = today.stamp.presses;
+  const [pressesBefore] = useState(presses);
+  const finishDeal = useEffectEvent(() => deal.skip());
+  useEffect(() => {
+    if (presses > pressesBefore) finishDeal();
+  }, [presses, pressesBefore]);
   if (!today.action) return null;
   // Days left in the deck after today's — and today's too, until it is drawn.
   const left = Math.max(0, today.totalDays - today.day);
@@ -329,10 +361,17 @@ function TodayActive({
             // Only a new day-number rings today's tile (inside `day-arrival`).
             pulseToday={today.arrival === "deal" || today.arrival === "first-run"}
             hop={{ t: deal.t, at: deal.contact }}
+            focusRef={today.stamp.tile}
           />
         </CarrySlot>
       </TodayMasthead>
       <CarrySlot scope="today" name="card" render={() => null}>
+      <StampedCard
+        t={today.stamp.t}
+        geom={today.stamp.geom}
+        on={today.stamp.phase !== "idle" && !today.stamp.reduced}
+        cardRef={today.stamp.card}
+      >
       <DealtCard
         dimensionId={today.dimension.id}
         dimensionName={today.dimension.name}
@@ -347,6 +386,7 @@ function TodayActive({
         hintBack={copy.cardBackHint}
         deal={deal}
       />
+      </StampedCard>
       </CarrySlot>
       <HistoryList label={fill(copy.historyLabel, { count: today.history.length })} rows={today.history} />
     </ScreenShell>

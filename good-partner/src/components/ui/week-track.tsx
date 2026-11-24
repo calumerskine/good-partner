@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import { tileScaleAt } from "@/components/table/cascade-pose";
 import { hopAt } from "@/components/table/deal-pose";
 import { ThemedText } from "@/components/themed-text";
 import { Motion } from "@/constants/motion";
@@ -27,6 +28,14 @@ type WeekTrackProps = {
   /** The deal's clock and its contact: the tiles hop as the card lands,
    *  nearest the card first (`deal-in`'s week track). */
   hop?: { t: SharedValue<number>; at: number };
+  /** Today's tile's cell (state `today` or `just`): the commit's toss lands
+   *  here, and the cascade's figures and chips leave from it. */
+  focusRef?: Ref<View>;
+  /**
+   * The cascade's clock (`celebrate-action`): the tile just kept is pressed in
+   * at T0 and released on `spring.pop`, and the others hop, nearest it first.
+   */
+  landing?: SharedValue<number>;
 };
 
 /** The gap between tiles, `gap-[10px]` below. */
@@ -46,12 +55,15 @@ export function WeekTrack({
   totalDays = 20,
   pulseToday = false,
   hop,
+  focusRef,
+  landing,
 }: WeekTrackProps) {
   const onNavy = useOnNavy();
   const [rowWidth, setRowWidth] = useState(0);
   // Each tile's distance from the row's centre — under it sits the card.
   const pitch = (rowWidth + GAP) / TILES;
-  const distance = (i: number) => Math.abs(i * pitch + (pitch - GAP) / 2 - rowWidth / 2);
+  const centreOf = (i: number) => i * pitch + (pitch - GAP) / 2;
+  const distance = (i: number) => Math.abs(centreOf(i) - rowWidth / 2);
   const week = weekOf(day, totalDays);
   const weeks = Math.max(1, Math.ceil(totalDays / 5));
   // One past the last day: every week is kept, the last pip included.
@@ -60,17 +72,37 @@ export function WeekTrack({
     <View className="gap-[12px]">
       <View
         className="flex-row items-end gap-[10px]"
-        onLayout={hop ? (e) => setRowWidth(e.nativeEvent.layout.width) : undefined}
+        onLayout={hop || landing ? (e) => setRowWidth(e.nativeEvent.layout.width) : undefined}
       >
-        {weekDays(day, totalDays).map((n, i) => {
+        {weekDays(day, totalDays).map((n, i, days) => {
           // A short last week (a program not a multiple of five) keeps its
           // cells, so the tiles stay the width of every other week's, but
           // draws no day past the program's end.
           if (n > totalDays) return <View key={n} className="flex-1" />;
           const state = tileState(n, day, keptToday);
           const pressable = onPressKept && (state === "kept" || state === "just");
+          const focus = state === "today" || state === "just";
+          if (landing) {
+            const mark = days.findIndex((d) => tileState(d, day, keptToday) === "just");
+            return (
+              <LandingCell
+                key={n}
+                t={landing}
+                mark={i === mark}
+                distance={Math.abs(centreOf(i) - centreOf(Math.max(mark, 0)))}
+                cellRef={focus ? focusRef : undefined}
+              >
+                <Tile
+                  day={n}
+                  state={state}
+                  accessibilityLabel={tileLabel(n, state)}
+                  onPress={pressable ? () => onPressKept(n) : undefined}
+                />
+              </LandingCell>
+            );
+          }
           return (
-            <HopCell key={n} hop={hop} distance={distance(i)}>
+            <HopCell key={n} hop={hop} distance={distance(i)} cellRef={focus ? focusRef : undefined}>
               <Tile
                 day={n}
                 state={state}
@@ -124,15 +156,23 @@ export function WeekTrack({
 function HopCell({
   hop,
   distance,
+  cellRef,
   children,
 }: {
   hop?: { t: SharedValue<number>; at: number };
   distance: number;
+  cellRef?: Ref<View>;
   children: ReactNode;
 }) {
-  if (!hop) return <View className="flex-1">{children}</View>;
+  if (!hop)
+    return (
+      // Not flattened: a measured cell must exist natively on Android.
+      <View ref={cellRef} collapsable={false} className="flex-1">
+        {children}
+      </View>
+    );
   return (
-    <HoppingCell hop={hop} distance={distance}>
+    <HoppingCell hop={hop} distance={distance} cellRef={cellRef}>
       {children}
     </HoppingCell>
   );
@@ -141,10 +181,12 @@ function HopCell({
 function HoppingCell({
   hop,
   distance,
+  cellRef,
   children,
 }: {
   hop: { t: SharedValue<number>; at: number };
   distance: number;
+  cellRef?: Ref<View>;
   children: ReactNode;
 }) {
   const { t, at } = hop;
@@ -152,7 +194,42 @@ function HoppingCell({
     transform: [{ translateY: hopAt(t.get(), at, distance, Motion.deal.hop) }],
   }));
   return (
-    <Animated.View className="flex-1" style={style}>
+    <Animated.View ref={cellRef} collapsable={false} className="flex-1" style={style}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * A cell under the cascade (`celebrate-action`): the tile just kept is
+ * pressed in from T0 and released, from its foot; the others hop from T0,
+ * the nearest first.
+ */
+function LandingCell({
+  t,
+  mark,
+  distance,
+  cellRef,
+  children,
+}: {
+  t: SharedValue<number>;
+  mark: boolean;
+  distance: number;
+  cellRef?: Ref<View>;
+  children: ReactNode;
+}) {
+  const style = useAnimatedStyle(() =>
+    mark
+      ? { transform: [{ scale: tileScaleAt(t.get(), Motion.cascade, Motion.spring.pop) }] }
+      : { transform: [{ translateY: hopAt(t.get(), 0, distance, Motion.cascade.hop) }] },
+  );
+  return (
+    <Animated.View
+      ref={cellRef}
+      collapsable={false}
+      className="flex-1"
+      style={[mark ? { transformOrigin: "50% 100%" } : null, style]}
+    >
       {children}
     </Animated.View>
   );

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import Animated from "react-native-reanimated";
+import { CascadePill, usePromptFade } from "@/components/table/cascade";
 import { Plaque, type PlaqueCounter } from "@/components/table/plaque";
 import { ThemedText } from "@/components/themed-text";
 import { Pill } from "@/components/ui/pill";
@@ -41,6 +43,9 @@ export function ActionEnd({ programId, day, title, body, counters, prompt, optio
     },
   });
 
+  // Under the cascade the prompt fades in and the pills are dealt; at rest, here.
+  const promptStyle = usePromptFade();
+
   const choose = (value: ReflectionValue) => {
     if (value === selected) return;
     setSelected(value);
@@ -51,14 +56,18 @@ export function ActionEnd({ programId, day, title, body, counters, prompt, optio
     <View className="gap-[18px]">
       <Plaque title={title} body={body} counters={counters} />
       <View className="items-center gap-[10px]">
-        <ThemedText type="overline" className="text-content-muted dark:text-content-muted-dark">
-          {prompt}
-        </ThemedText>
+        <Animated.View style={promptStyle}>
+          <ThemedText type="overline" className="text-content-muted dark:text-content-muted-dark">
+            {prompt}
+          </ThemedText>
+        </Animated.View>
         <View className="flex-row flex-wrap justify-center gap-[8px]">
-          {options.map((o) => (
-            <Pill key={o.value} selected={selected === o.value} onPress={() => choose(o.value)}>
-              {o.label}
-            </Pill>
+          {options.map((o, i) => (
+            <CascadePill key={o.value} index={i}>
+              <Pill selected={selected === o.value} onPress={() => choose(o.value)}>
+                {o.label}
+              </Pill>
+            </CascadePill>
           ))}
         </View>
       </View>
