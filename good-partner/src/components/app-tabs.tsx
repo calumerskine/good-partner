@@ -29,8 +29,16 @@ export default function AppTabs() {
       iconColor={{ default: c.contentMuted, selected: c.content }}
       tintColor={c.content}
       labelStyle={{
-        default: { fontSize: 11, fontWeight: "500", color: c.contentMuted },
-        selected: { fontSize: 11, fontWeight: "700", color: c.content },
+        default: {
+          fontFamily: "Gabarito-Medium",
+          fontSize: 11,
+          color: c.contentMuted,
+        },
+        selected: {
+          fontFamily: "Gabarito-Bold",
+          fontSize: 11,
+          color: c.content,
+        },
       }}
       // Android only, and the reason the bar looked untouched there: the
       // Material defaults are a tinted pill behind the icon and a purple ripple.

@@ -17,7 +17,7 @@
     "android": {
       "package": "com.goodpartner.app",
       "adaptiveIcon": {
-        "backgroundColor": "#F0F0FA",
+        "backgroundColor": "#FEF5F7",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -34,15 +34,27 @@
         {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 180,
-          "backgroundColor": "#F4F4FB",
+          "backgroundColor": "#FEF5F7",
           "dark": {
             "image": "./assets/images/splash-icon.png",
             "imageWidth": 180,
-            "backgroundColor": "#14132A"
+            "backgroundColor": "#0C0F1A"
           }
         }
       ],
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Gabarito-Regular.ttf",
+            "./assets/fonts/Gabarito-Medium.ttf",
+            "./assets/fonts/Gabarito-SemiBold.ttf",
+            "./assets/fonts/Gabarito-Bold.ttf",
+            "./assets/fonts/Gabarito-ExtraBold.ttf",
+            "./assets/fonts/Gabarito-Black.ttf"
+          ]
+        }
+      ],
       "expo-sqlite",
       "expo-image",
       "expo-web-browser",
@@ -51,7 +63,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/android-icon-monochrome.png",
-          "color": "#6863CA"
+          "color": "#8E86E9"
         }
       ],
       [

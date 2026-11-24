@@ -5,14 +5,24 @@
 @import "nativewind/theme";
 
 /* ─────────────────────────────────────────────────────────────────────────
-   Design system. One typeface — the platform system font (SF Pro on iOS,
-   Roboto on Android) — with hierarchy carried by size and weight alone, so
-   there are no font tokens: `ThemedText` sets weight, never family.
+   Design system. One typeface — Gabarito, six static weights, each its own
+   family (`--font-gabarito*` below). `ThemedText` is the only place a family
+   is named; weight is never a class, because Android
+   cannot synthesise a weight for a custom face.
 
    Hex values are mirrored in `src/theme/index.ts` for APIs that can't take a
    class (Skia, lucide, ActivityIndicator). Change both.
    ───────────────────────────────────────────────────────────────────────── */
 @theme {
+  /* Each family string is the file stem — the PostScript name both platforms
+     register for the file embedded by the `expo-font` plugin in app.json. */
+  --font-gabarito:            "Gabarito-Regular";
+  --font-gabarito-medium:     "Gabarito-Medium";
+  --font-gabarito-semi-bold:  "Gabarito-SemiBold";
+  --font-gabarito-bold:       "Gabarito-Bold";
+  --font-gabarito-extra-bold: "Gabarito-ExtraBold";
+  --font-gabarito-black:      "Gabarito-Black";
+
   /* Warm paper canvas, pure white cards above it. Neutrals are a single warm
      family — no cool greys — so the indigo accent is the only cool note. */
   --color-canvas:        #F9F8F6;

@@ -339,16 +339,15 @@ const styles = StyleSheet.create({
   },
   /**
    * `overline` from ThemedText, as a raw style — these are absolutely
-   * positioned around the chart, so they cannot be `ThemedText`.
+   * positioned around the chart, so they cannot be `ThemedText`. The family
+   * string is the `font-gabarito-semi-bold` token's value.
    */
   label: {
     position: "absolute",
     width: 120,
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "600",
-    letterSpacing: 0.8,
-    textTransform: "uppercase",
+    fontFamily: "Gabarito-SemiBold",
+    fontSize: 14,
+    lineHeight: 20,
     textAlign: "center",
   },
 });
