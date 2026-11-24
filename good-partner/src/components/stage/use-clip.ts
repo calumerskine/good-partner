@@ -1,9 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
+import {
+  useFrameCallback,
+  useSharedValue,
+  withDelay,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { Motion } from "@/constants/motion";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
-import { clockAt, dueCues, guarded, skipCues, type Cue, type Freeze } from "./clip";
+import { clockAt, dueCues, guarded, realAt, skipCues, type Cue, type Freeze } from "./clip";
 
 export type ClipDef = {
   /** The clip's length on its own clock, in ms (freezes not included). */
@@ -15,6 +21,15 @@ export type ClipDef = {
   peaks?: string[];
   /** Touches inside this many real ms of `play()` are swallowed (catalogue rule 15). */
   guardMs?: number;
+  /**
+   * A point the clock cannot pass while `open` is false: the commit waits
+   * here, pressed and mint, for the day's write. Read on the UI thread every
+   * frame, so the clock stops on the frame it reaches the gate, not a frame or
+   * two later as a JS-side `hold()` from a cue would.
+   */
+  gate?: { at: number; open: SharedValue<boolean> };
+  /** The clip mounts at rest at its end (a moment shown without playing it). */
+  startAtEnd?: boolean;
   onCue?: (id: string) => void;
   onEnd?: () => void;
 };
@@ -30,6 +45,12 @@ export type Clip = {
   resume(): void;
   /** Back to the start, stopped, nothing fired. */
   reset(): void;
+  /**
+   * Plays the clip backwards from wherever it is to 0 over `ms` (after
+   * `after` ms), linear in the clip's own time — the commit setting its card
+   * back on a failed write. No cues fire. Under Reduce Motion it snaps.
+   */
+  rewind(ms: number, after?: number, onDone?: () => void): void;
   /** Whether a touch now falls inside the arrival guard and should be ignored. */
   guarded(): boolean;
   playing: boolean;
@@ -60,8 +81,10 @@ export function useClip(def: ClipDef): Clip {
   const freezes = def.freezes ?? NO_FREEZES;
   const peaks = def.peaks ?? NO_PEAKS;
   const guardMs = def.guardMs ?? 0;
+  const gateAt = def.gate?.at ?? -1;
+  const gateOpen = def.gate?.open;
 
-  const t = useSharedValue(0);
+  const t = useSharedValue(def.startAtEnd ? duration : 0);
   /** Real ms the clip has run, holds excluded. */
   const real = useSharedValue(0);
   /** The clock on the previous frame; -1 before the first, so a cue at 0 fires. */
@@ -100,7 +123,12 @@ export function useClip(def: ClipDef): Clip {
     const last = lastTs.get();
     lastTs.set(ts);
     const dt = last < 0 || held.get() ? 0 : ts - last;
-    real.set(real.get() + dt);
+    let next = real.get() + dt;
+    if (gateOpen !== undefined && !gateOpen.get()) {
+      const cap = realAt(gateAt, freezes);
+      if (next > cap) next = Math.max(real.get(), cap);
+    }
+    real.set(next);
     const now = Math.min(clockAt(real.get(), freezes), duration);
     const due = dueCues(cues, prev.get(), now);
     prev.set(now);
@@ -184,6 +212,22 @@ export function useClip(def: ClipDef): Clip {
       prev.set(-1);
       t.set(0);
       setPlaying(false);
+    },
+    rewind(ms, after = 0, onDone) {
+      stop();
+      setPlaying(false);
+      held.set(false);
+      real.set(0);
+      prev.set(-1);
+      if (reduced) {
+        t.set(0);
+        onDone?.();
+        return;
+      }
+      const back = withTiming(0, { duration: ms, easing: Motion.easing.linear }, (finished) => {
+        if (finished && onDone) scheduleOnRN(onDone);
+      });
+      t.set(after > 0 ? withDelay(after, back) : back);
     },
     guarded() {
       return guarded(Date.now() - startedAt.current, guardMs);

@@ -35,6 +35,18 @@ export function clockAt(realMs: number, freezes: readonly Freeze[]): number {
 }
 
 /**
+ * The real time at which the clock first reaches `clock`: the inverse of
+ * `clockAt`, counting every freeze that starts before that point. A gate
+ * (the commit holding for its write) caps the real clock here.
+ */
+export function realAt(clock: number, freezes: readonly Freeze[]): number {
+  "worklet";
+  let held = 0;
+  for (const f of freezes) if (f.at < clock) held += f.ms;
+  return clock + held;
+}
+
+/**
  * The cues crossed going from `prev` to `now` on the clip's clock, in clock
  * order: each fires once, on the frame that crosses it. A frozen clock
  * (`prev === now`) crosses nothing. Start with `prev = -1` so a cue at 0 fires.

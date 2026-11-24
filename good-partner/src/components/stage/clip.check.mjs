@@ -5,7 +5,7 @@
 // touches that land while a moment is still arriving.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { clockAt, dueCues, guarded, skipCues } from './clip.ts'
+import { clockAt, dueCues, guarded, realAt, skipCues } from './clip.ts'
 
 test('the clock holds for a hit-stop and then carries on', () => {
   const f = [{ at: 110, ms: 70 }]
@@ -68,4 +68,12 @@ test('touches inside the arrival guard are ignored', () => {
   assert.equal(guarded(120, 150), true)
   assert.equal(guarded(150, 150), false)
   assert.equal(guarded(0, 0), false)
+})
+
+test('realAt is the inverse of the clock, counting the freezes before it', () => {
+  const f = [{ at: 110, ms: 70 }, { at: 400, ms: 70 }]
+  assert.equal(realAt(100, f), 100)
+  assert.equal(realAt(110, f), 110)
+  assert.equal(realAt(300, f), 370)
+  for (const clock of [0, 50, 110, 250, 399, 400, 520]) assert.equal(clockAt(realAt(clock, f), f), clock)
 })

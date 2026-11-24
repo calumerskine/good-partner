@@ -118,6 +118,15 @@ export type StageController = {
   };
   /** The move in flight, 0..1 eased; 1 at rest. The HUD reads it to step aside. */
   progress: SharedValue<number>;
+  /**
+   * A moment's own nudge of the whole table, on top of the camera: `dip` px
+   * down (the commit's contact, spec §9 rule 3 — once, 3px), and a `lean` —
+   * a zoom of `k` about the screen point at height `y` (the cascade leans
+   * 4.5% toward the week track). Written by the moment's clip; 0 and 1 at
+   * rest. Never under Reduce Motion.
+   */
+  dip: SharedValue<number>;
+  lean: { k: SharedValue<number>; y: SharedValue<number> };
   /** 0 = day (canvas ground), 1 = night (navy ground). */
   night: SharedValue<number>;
   setNight(on: boolean, ms?: number): void;
@@ -165,6 +174,9 @@ export function useStageController(initial: RegionId): StageController {
   // below writes the camera from it. `moving` gates the reaction, so a cut
   // that lands mid-move is never overwritten by a late frame of the move.
   const progress = useSharedValue(1);
+  const dip = useSharedValue(0);
+  const leanK = useSharedValue(1);
+  const leanY = useSharedValue(0);
   const moving = useSharedValue(false);
   const from = useSharedValue<Camera>(start);
   const to = useSharedValue<Camera>(start);
@@ -249,6 +261,8 @@ export function useStageController(initial: RegionId): StageController {
     destination,
     camera: { x, y, k },
     progress,
+    dip,
+    lean: { k: leanK, y: leanY },
     night,
     setNight(on, ms = 0) {
       const target = on ? 1 : 0;
@@ -282,6 +296,11 @@ function useStageContext(): StageContext {
   const ctx = use(StageCtx);
   if (!ctx) throw new Error("useStage must be used inside a <Stage>");
   return ctx;
+}
+
+/** The stage's controller, or null off a stage (the gallery's bare screens). */
+export function useOptionalStage(): StageController | null {
+  return use(StageCtx)?.controller ?? null;
 }
 
 /** The controller of the stage this component is on. */
@@ -377,7 +396,7 @@ export function Stage({
   const root = useRef<View>(null);
   const reduceMotion = useReduceMotion();
 
-  const { camera, night, size: sizeValue, progress } = controller;
+  const { camera, night, size: sizeValue, progress, dip, lean } = controller;
   const footerLeaving =
     footerRegion != null && controller.leaving === footerRegion;
   const footerArriving =
@@ -393,10 +412,20 @@ export function Stage({
 
   const worldStyle = useAnimatedStyle(() => {
     const s = sizeValue.get();
-    const t = worldTransform(
+    const cam = worldTransform(
       { x: camera.x.get(), y: camera.y.get(), k: camera.k.get() },
       s,
     );
+    // A moment's lean: a zoom of `k` about (screen centre, `y`) on top of the
+    // camera — screen' = (screen - focus) * k + focus — then its dip.
+    const lk = lean.k.get();
+    const fx = s.w / 2;
+    const fy = lean.y.get();
+    const t = {
+      translateX: (cam.translateX - fx) * lk + fx,
+      translateY: (cam.translateY - fy) * lk + fy + dip.get(),
+      scale: cam.scale * lk,
+    };
     // `worldTransform` scales about the world's origin; RN scales this view
     // about its own centre, so shift by the difference.
     const cx = (WORLD.col + WORLD.cols / 2) * s.w;
