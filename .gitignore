@@ -28,3 +28,6 @@ yarn-error.*
 # Supabase local runtime
 supabase/.branches/
 supabase/.temp/
+
+# Vercel CLI link (design-gp deploys from the repo root)
+.vercel

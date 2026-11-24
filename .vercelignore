@@ -1,0 +1,14 @@
+# `vercel` is run from the repo root (project Root Directory = design-gp) so the build can
+# read docs/design/ledge. Upload only what the design-gp site needs.
+/*
+!/design-gp
+!/docs
+/docs/*
+!/docs/design
+/docs/design/*
+!/docs/design/ledge
+/design-gp/node_modules
+/design-gp/.next
+/design-gp/public/ledge
+/design-gp/*.tsbuildinfo
+.DS_Store
