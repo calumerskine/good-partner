@@ -9,7 +9,6 @@ import { Motion } from "@/constants/motion";
 import { useAction } from "@/hooks/use-action";
 import { useAppConfig, useChrome } from "@/hooks/use-app-config";
 import { fill } from "@/utils/fill";
-import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import { programCounts } from "@/utils/program/program-length";
 import type { Program } from "@/utils/sanity/types/program";
@@ -56,7 +55,6 @@ export function BridgeStepScreen({
 
   const handleCommit = useCallback(async () => {
     if (committing) return;
-    haptics.press();
     setCommitting(true);
     try {
       await onComplete();
@@ -103,6 +101,8 @@ export function BridgeStepScreen({
       isLast={isLast}
       nextLabel={fill(step.ctaLabel ?? Copy.bridge.ctaLabel, vars)}
       nextLoading={committing}
+      // The commit's haptic, on the press frame with the travel.
+      nextHaptic="press"
       controlsConfig={step.controlsConfig}
     >
       {weakest ? (

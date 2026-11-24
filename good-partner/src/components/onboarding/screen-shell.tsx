@@ -11,6 +11,9 @@ type ScreenShellProps = {
   isLast?: boolean;
   nextLabel?: string;
   nextLoading?: boolean;
+  /** The Next button's haptic, fired on press-in. A step that commits (the
+   *  bridge) passes `press`; everything else keeps `tap`. */
+  nextHaptic?: "tap" | "press" | "none";
   backLabel?: string;
   background?: React.ReactNode;
   controlsConfig?: ControlsConfig;
@@ -29,6 +32,7 @@ export function ScreenShell({
   isLast = false,
   nextLabel,
   nextLoading = false,
+  nextHaptic = "tap",
   backLabel,
   background,
   controlsConfig,
@@ -49,7 +53,13 @@ export function ScreenShell({
           </Button>
         ) : null}
         {showCta ? (
-          <Button onPress={onNext} variant="filled" intent="primary" loading={nextLoading}>
+          <Button
+            onPress={onNext}
+            variant="filled"
+            intent="primary"
+            loading={nextLoading}
+            haptic={nextHaptic}
+          >
             {ctaLabel}
           </Button>
         ) : null}
