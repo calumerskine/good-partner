@@ -15,6 +15,11 @@ import { ThemedText } from "@/components/themed-text";
 import { AppleButton } from "@/components/ui/apple-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { BestMatchTag } from "@/components/ui/best-match-tag";
+import { DimensionLabel, DimensionToken } from "@/components/ui/dimension-token";
+import { DimensionTile } from "@/components/ui/dimension-tile";
+import { EffortMeter } from "@/components/ui/effort-meter";
+import { ScoreRows } from "@/components/ui/score-rows";
 import { GoogleButton } from "@/components/ui/google-button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Ledge } from "@/components/ui/ledge";
@@ -137,6 +142,122 @@ function WhiteOnNavy() {
         <ThemedText type="label">A neutral Ledge on navy</ThemedText>
       </Ledge>
     </NavyScreen>
+  );
+}
+
+const DIMENSION_IDS = [
+  "presence",
+  "expression",
+  "initiative",
+  "resilience",
+  "curiosity",
+  "reliability",
+] as const;
+const SCORE_ROWS = DIMENSION_IDS.map((id, i) => ({
+  id,
+  name: id[0].toUpperCase() + id.slice(1),
+  score: [72, 41, 88, 35, 64, 57][i],
+  max: 100,
+}));
+
+function TokenRows() {
+  return (
+    <View className="gap-3">
+      {[28, 36, 44].map((size) => (
+        <View key={size} className="flex-row flex-wrap items-center gap-[10px]">
+          {DIMENSION_IDS.map((id) => (
+            <DimensionToken key={id} dimensionId={id} size={size} />
+          ))}
+          <DimensionToken dimensionId="not-a-dimension" size={size} />
+          <DimensionToken dimensionId={null} size={size} label="3" />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Task 9: the dimension pieces, each on paper and on navy. */
+function DimensionPieces() {
+  return (
+    <>
+      <ThemedText type="subhead" className="mt-10">
+        Dimension pieces
+      </ThemedText>
+
+      <Heading>Tokens · 28, 36, 44 · six, an unknown id, a week number</Heading>
+      <TokenRows />
+      <ThemedText type="caption" className="mb-2 mt-4 text-content-muted dark:text-content-muted-dark">
+        On navy (every token wears the white rim)
+      </ThemedText>
+      <NavyScreen className="flex-none rounded-[20px] p-[18px]">
+        <TokenRows />
+      </NavyScreen>
+
+      <Heading>Labels</Heading>
+      <View className="flex-row flex-wrap gap-x-4 gap-y-2">
+        {DIMENSION_IDS.map((id) => (
+          <DimensionLabel key={id} dimensionId={id} name={id[0].toUpperCase() + id.slice(1)} />
+        ))}
+        <DimensionLabel dimensionId="nope" name="Unknown" />
+        <DimensionLabel dimensionId="presence" name="   " />
+      </View>
+
+      <Heading>Tiles · 92 and 196</Heading>
+      <View className="flex-row flex-wrap gap-3">
+        {DIMENSION_IDS.map((id) => (
+          <DimensionTile key={id} dimensionId={id} size={92} />
+        ))}
+      </View>
+      <View className="mt-3 flex-row flex-wrap gap-3">
+        {DIMENSION_IDS.map((id) => (
+          <DimensionTile key={id} dimensionId={id} size={196} />
+        ))}
+      </View>
+
+      <Heading>Effort · easy, moderate, vulnerable</Heading>
+      <View className="gap-3">
+        <EffortMeter level="easy" label="Easy" />
+        <EffortMeter level="moderate" label="Moderate" />
+        <EffortMeter level="vulnerable" label="Vulnerable" />
+      </View>
+      <NavyScreen className="mt-3 flex-none gap-3 rounded-[20px] p-[18px]">
+        <EffortMeter level="easy" label="Easy" />
+        <EffortMeter level="moderate" label="Moderate" />
+        <EffortMeter level="vulnerable" label="Vulnerable" />
+      </NavyScreen>
+
+      <Heading>Best match · on the edge of a card, and on navy</Heading>
+      <View className="mt-4">
+        <Card className="pt-[22px]">
+          <View className="absolute left-[18px] top-[-17px]">
+            <BestMatchTag label="Best match" />
+          </View>
+          <ThemedText type="label">A program card</ThemedText>
+        </Card>
+      </View>
+      <NavyCard className="mt-6">
+        <View className="absolute left-[0px] top-[-33px]">
+          <BestMatchTag label="Best match" />
+        </View>
+        <ThemedText type="label">Chosen for you</ThemedText>
+      </NavyCard>
+
+      <Heading>Score rows · two to start with</Heading>
+      <Card>
+        <ScoreRows
+          rows={SCORE_ROWS}
+          lowIds={["expression", "resilience"]}
+          a11yLabel={(r) => `${r.name}: ${r.score} of ${r.max}`}
+        />
+      </Card>
+      <NavyScreen className="mt-3 flex-none rounded-[20px] p-[18px]">
+        <ScoreRows
+          rows={SCORE_ROWS}
+          lowIds={["expression", "resilience"]}
+          a11yLabel={(r) => `${r.name}: ${r.score} of ${r.max}`}
+        />
+      </NavyScreen>
+    </>
   );
 }
 
@@ -675,6 +796,8 @@ export function PrimitivesGallery() {
             <Skeleton className="h-[56px] w-[56px] rounded-[999px]" />
           </View>
         </View>
+
+        <DimensionPieces />
       </ScrollView>
     </View>
   );
