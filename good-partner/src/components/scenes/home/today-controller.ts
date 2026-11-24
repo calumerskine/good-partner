@@ -20,7 +20,7 @@ import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import { computeStreak } from "@/utils/program/streak";
 import { todayDay } from "@/utils/program/today-day";
 import type { TileState } from "@/utils/program/tile-state";
-import { todayKind, type TodayKind } from "@/utils/program/today-kind";
+import { todayKind, todayLoading, type TodayKind } from "@/utils/program/today-kind";
 import type { Action } from "@/utils/sanity/types/action";
 import type { TodayPage } from "@/utils/sanity/types/pages";
 import { useSplashGone } from "@/utils/splash";
@@ -201,6 +201,8 @@ export function useTodayController({
   const [flip, setFlip] = useState<{ day: number; flipped: boolean }>({ day, flipped: false });
   const [keptDay, setKeptDay] = useState<number | null>(capture?.keptDay ?? null);
   const [retryState, setRetryState] = useState<"idle" | "pending" | "failed">("idle");
+  // The day-number a failed write's notice belongs to (see below).
+  const [failureDay, setFailureDay] = useState(day);
 
   // A failed write is said aloud and felt once, on the frame it fails (§4).
   const writeFailed = complete.state === "failed";
@@ -219,13 +221,20 @@ export function useTodayController({
   const loadFailed = (q: { isError: boolean; data: unknown }) => q.isError && q.data === undefined;
   const errored =
     loadFailed(progressQ) || loadFailed(programsQ) || (needsAction && loadFailed(actionQ));
-  // One skeleton, one arrival: the masthead waits for the streak and history.
-  const loading =
-    progressQ.isLoading ||
-    programsQ.isLoading ||
-    page.isLoading ||
-    (needsAction && actionQ.isLoading) ||
-    (progress !== null && completionsQ.isLoading);
+  // One skeleton, one arrival: the masthead waits for the streak and the
+  // history, its titles and dimensions included, so the log never draws "Day 6"
+  // first and the kept-day sheet never opens on a fallback (§3.5, §3.7).
+  const loading = todayLoading({
+    progress: progressQ.isLoading,
+    programs: programsQ.isLoading,
+    page: page.isLoading,
+    action: actionQ.isLoading,
+    needsAction,
+    completions: completionsQ.isLoading,
+    hasProgress: progress !== null,
+    summaries: summariesQ.isLoading,
+    keptDays: log.length,
+  });
 
   const kind = todayKind({
     loading,
@@ -304,6 +313,17 @@ export function useTodayController({
   };
 
   const writing = kind === "first-run" || kind === "active";
+
+  // A failed write belongs to the day it was tried on. Cleared when the
+  // day-number changes, or when Today leaves the open day (the write landed
+  // after all and a refetch found it kept), so a later day never opens on a
+  // notice for a write nobody tried that day. Render-phase, like the flip.
+  if (failureDay !== day) {
+    setFailureDay(day);
+    if (writeFailed) complete.clearFailure();
+  } else if (writeFailed && !writing && kind !== "loading") {
+    complete.clearFailure();
+  }
   const footer: StepHud["footer"] = writing
     ? {
         label: kind === "first-run" ? copy.firstRunCta : copy.completeCta,

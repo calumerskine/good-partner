@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   actionQueryKey,
   actionSummariesQueryKey,
@@ -25,5 +25,9 @@ export function useActionSummaries(actionIds: string[]) {
     queryKey: actionSummariesQueryKey(actionIds),
     queryFn: () => fetchActionSummaries(actionIds),
     enabled: actionIds.length > 0,
+    // A write adds an id and so changes the key: keep the titles already
+    // known on screen until the new set lands, rather than dropping every row
+    // back to "Day N" for a round trip.
+    placeholderData: keepPreviousData,
   })
 }

@@ -42,3 +42,34 @@ export function todayKind(s: TodayKindInput): TodayKind {
   if (!s.hasAction) return "no-action";
   return s.completedActions === 0 ? "first-run" : "active";
 }
+
+/** What Today's first load waits on (flows/today.md §3.7, "one skeleton, one
+ *  arrival: the masthead waits for streak and history"). Each flag is a
+ *  query's first load in flight; a query that failed is not loading, so a
+ *  failed read falls through to its own fallback rather than holding the
+ *  skeleton. */
+export type TodayLoadingInput = {
+  progress: boolean;
+  programs: boolean;
+  page: boolean;
+  /** Today's action, counted only while the day is open and needs it. */
+  action: boolean;
+  needsAction: boolean;
+  /** This program's completions, counted once there is a program. */
+  completions: boolean;
+  hasProgress: boolean;
+  /** Titles and dimensions of the kept days, counted once there are any. */
+  summaries: boolean;
+  keptDays: number;
+};
+
+export function todayLoading(s: TodayLoadingInput): boolean {
+  return (
+    s.progress ||
+    s.programs ||
+    s.page ||
+    (s.needsAction && s.action) ||
+    (s.hasProgress && s.completions) ||
+    (s.keptDays > 0 && s.summaries)
+  );
+}

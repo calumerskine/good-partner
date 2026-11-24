@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { todayKind } from "./today-kind.ts";
+import { todayKind, todayLoading } from "./today-kind.ts";
 
 const active = {
   loading: false,
@@ -60,4 +60,42 @@ test("S9 is an overlay: the kind never names the sheet", () => {
     todayKind({ ...active, complete: true }),
   ]);
   assert.deepEqual([...kinds].sort(), ["active", "done", "program-complete"]);
+});
+
+const settled = {
+  progress: false,
+  programs: false,
+  page: false,
+  action: false,
+  needsAction: true,
+  completions: false,
+  hasProgress: true,
+  summaries: false,
+  keptDays: 6,
+};
+
+test("loading: settled when every read has answered", () => {
+  assert.equal(todayLoading(settled), false);
+});
+
+test("loading: the history's titles and dimensions hold the skeleton", () => {
+  assert.equal(todayLoading({ ...settled, summaries: true }), true);
+  // Nothing kept yet: there is nothing to wait for.
+  assert.equal(todayLoading({ ...settled, summaries: true, keptDays: 0 }), false);
+});
+
+test("loading: the action counts only while the day needs it", () => {
+  assert.equal(todayLoading({ ...settled, action: true }), true);
+  assert.equal(todayLoading({ ...settled, action: true, needsAction: false }), false);
+});
+
+test("loading: completions count only once there is a program", () => {
+  assert.equal(todayLoading({ ...settled, completions: true }), true);
+  assert.equal(todayLoading({ ...settled, completions: true, hasProgress: false }), false);
+});
+
+test("loading: progress, programs and copy each hold it", () => {
+  assert.equal(todayLoading({ ...settled, progress: true }), true);
+  assert.equal(todayLoading({ ...settled, programs: true }), true);
+  assert.equal(todayLoading({ ...settled, page: true }), true);
 });
