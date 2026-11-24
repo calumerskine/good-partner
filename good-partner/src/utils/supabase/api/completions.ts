@@ -3,6 +3,7 @@ import type { CompletedAction } from "@/utils/supabase/types/completions";
 import type { Reflection } from "@/utils/supabase/types/database";
 import type { CompletionRow } from "@/utils/program/celebration-plan";
 import { computeStreak } from "@/utils/program/streak";
+import { NO_SESSION } from "@/utils/program/write-outcome";
 
 export const completedActionsQueryKey = (programId: number) =>
   ["completed-actions", programId] as const;
@@ -68,13 +69,14 @@ const COMPLETION_COLUMNS = "program_id, day_number, action_id";
 export async function fetchCompletion(
   programId: number,
   dayNumber: number,
+  signal?: AbortSignal,
 ): Promise<CompletionRow | null> {
-  const { data, error } = await supabase
+  const query = supabase
     .from("user_action_completions")
     .select(COMPLETION_COLUMNS)
     .eq("program_id", programId)
-    .eq("day_number", dayNumber)
-    .maybeSingle();
+    .eq("day_number", dayNumber);
+  const { data, error } = await (signal ? query.abortSignal(signal) : query).maybeSingle();
   if (error) throw error;
   return data;
 }
@@ -85,17 +87,20 @@ export async function fetchCompletion(
  * the existing row is read back and returned, so a retry resolves rather than
  * throws.
  */
-export async function insertCompletion(input: {
-  programId: number;
-  dayNumber: number;
-  actionId: string;
-}): Promise<CompletionRow> {
+export async function insertCompletion(
+  input: {
+    programId: number;
+    dayNumber: number;
+    actionId: string;
+  },
+  signal?: AbortSignal,
+): Promise<CompletionRow> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  if (!session) throw Object.assign(new Error("no session"), { code: "no-session" });
+  if (!session) throw Object.assign(new Error("no session"), { code: NO_SESSION });
 
-  const { data, error } = await supabase
+  const insert = supabase
     .from("user_action_completions")
     .insert({
       user_id: session.user.id,
@@ -103,13 +108,13 @@ export async function insertCompletion(input: {
       day_number: input.dayNumber,
       action_id: input.actionId,
     })
-    .select(COMPLETION_COLUMNS)
-    .single();
+    .select(COMPLETION_COLUMNS);
+  const { data, error } = await (signal ? insert.abortSignal(signal) : insert).single();
 
   if (!error) return data;
 
   if (error.code === DUPLICATE_KEY) {
-    const existing = await fetchCompletion(input.programId, input.dayNumber);
+    const existing = await fetchCompletion(input.programId, input.dayNumber, signal);
     if (existing) return existing;
   }
   throw error;

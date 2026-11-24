@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useStage } from "@/components/stage/stage";
+import { Motion } from "@/constants/motion";
 import { useAction } from "@/hooks/use-action";
 import { useAuth } from "@/hooks/use-auth";
 import { useDayKey } from "@/hooks/use-day-key";
@@ -11,19 +13,29 @@ import { getLastDealt, setLastDealt } from "@/utils/local/last-dealt";
 
 type Arrival = ReturnType<typeof dayArrival>;
 
+type Latch = {
+  key: string;
+  value: Arrival;
+  /** `lastDealtDay` is on disk (or there was nothing to write). */
+  settled: boolean;
+};
+
 /**
  * How Today arrives for the day it is showing: `deal` (a day-number not dealt
  * yet on this device), `fade` (same day, cold start) or `none` (resume).
  *
- * Decided once per (program, day-number, has-action) when the data is ready, and
- * held: re-renders, tab switches and keeping the day do not change the answer,
- * so the consumer plays it once. Until the load has settled without error it is
- * `none` and nothing is consumed — a missing action or a failed load never
- * writes `lastDealtDay`, so the first success of the day still deals. Rolling
- * past midnight (see `useDayKey`) moves the day-number and so deals again.
+ * Today is a kept region, mounted while another region is on stage, so the
+ * answer is decided and held only while Today is on stage; off stage it is
+ * `none` and nothing is written. A day that rolled over in the background deals
+ * on the next focus of Today (flows/today.md §3.8). Decided once per (program,
+ * day-number, has-action) when the data has settled without error, and held:
+ * re-renders do not change it, so the consumer plays it once per day-number.
+ * A missing action or a failed load decides nothing and consumes nothing.
  *
- * `deal` writes `lastDealtDay` as the arrival is decided. Must be used inside a
- * `<Stage>` (through `useDayKey`).
+ * `deal` writes `lastDealtDay` `Motion.delay.deal` after it is decided, the
+ * moment `deal-in` starts; leaving Today before then clears the timer and the
+ * deal is still owed. The value stays `deal` for the whole time Today is on
+ * stage, including after the write. Must be used inside a `<Stage>`.
  */
 export function useDayArrival(): Arrival {
   const userId = useAuth().session?.user?.id;
@@ -54,10 +66,11 @@ export function useDayArrival(): Arrival {
     (info?.actionId != null && actionQ.isLoading);
   const hasAction = !complete && !!actionQ.data;
 
-  const [latched, setLatched] = useState<{ key: string; value: Arrival } | null>(null);
+  const onStage = useStage().region === "today";
+  const [latched, setLatched] = useState<Latch | null>(null);
 
   const key =
-    !loading && !errored && userId && progress
+    onStage && !loading && !errored && userId && progress
       ? `${userId}:${progress.programId}:${dayNumber}:${hasAction ? "action" : "bare"}`
       : null;
 
@@ -65,24 +78,32 @@ export function useDayArrival(): Arrival {
   // render re-renders at once, before anything is drawn.
   let current = latched;
   if (key && latched?.key !== key && userId && progress) {
-    current = {
-      key,
-      value: dayArrival({
-        dayNumber,
-        lastDealtDay: getLastDealt(userId, progress.programId),
-        coldStart: latched === null,
-        hasAction,
-        errored,
-      }),
-    };
+    const value = dayArrival({
+      dayNumber,
+      lastDealtDay: getLastDealt(userId, progress.programId),
+      coldStart: latched === null,
+      hasAction,
+      errored,
+    });
+    current = { key, value, settled: value !== "deal" };
+    setLatched(current);
+  }
+  // Left Today with the arrival played: the next focus is a resume, not a replay.
+  if (!onStage && latched && latched.settled && latched.value !== "none") {
+    current = { ...latched, value: "none" };
     setLatched(current);
   }
 
-  const dealt = current?.value === "deal" ? current.key : null;
+  const owed = onStage && current && !current.settled ? current.key : null;
   const programId = progress?.programId;
   useEffect(() => {
-    if (dealt && userId && programId != null) setLastDealt(userId, programId, dayNumber);
-  }, [dealt, userId, programId, dayNumber]);
+    if (!owed || !userId || programId == null) return;
+    const timer = setTimeout(() => {
+      setLastDealt(userId, programId, dayNumber);
+      setLatched((l) => (l && l.key === owed ? { ...l, settled: true } : l));
+    }, Motion.delay.deal);
+    return () => clearTimeout(timer);
+  }, [owed, userId, programId, dayNumber]);
 
-  return errored || !current ? "none" : current.value;
+  return !onStage || errored || !current ? "none" : current.value;
 }

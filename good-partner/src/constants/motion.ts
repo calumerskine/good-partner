@@ -15,7 +15,9 @@ export const Motion = {
   // `stepGuard`: catalogue rule 15's arrival guard, applied to the wizard — the
   // finger that moved the step on is still on the footer, so the next step's
   // HUD ignores presses for its own arrival (`dur-base`). Input only.
-  delay: { advance: 350, spinner: 150, holdPressMin: 60, hapticGap: 80, stepGuard: 250 },
+  // `deal`: where Today's `deal-in` starts (flows/today.md §3.1, two `stagger.base`
+  // steps in) — the moment `lastDealtDay` is written.
+  delay: { advance: 350, spinner: 150, holdPressMin: 60, hapticGap: 80, stepGuard: 250, deal: 160 },
   easing: {
     out: Easing.bezier(0.33, 1, 0.68, 1),
     in: Easing.bezier(0.32, 0, 0.67, 0),

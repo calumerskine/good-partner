@@ -9,7 +9,11 @@ import { errorReason, track } from "@/utils/analytics";
 import { computeStreak } from "@/utils/program/streak";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import type { CompletionRow } from "@/utils/program/celebration-plan";
-import { writeOutcome } from "@/utils/program/write-outcome";
+import {
+  SERVER_CHECK_RESERVE_MS,
+  WRITE_BUDGET_MS,
+  writeOutcome,
+} from "@/utils/program/write-outcome";
 import {
   completedActionsQueryKey,
   fetchCompletion,
@@ -23,24 +27,26 @@ import {
 import type { CompletedAction } from "@/utils/supabase/types/completions";
 import type { UserProgress } from "@/utils/supabase/types/user-progress";
 
-/** The whole attempt, every retry included (spec §8 #7). */
-const BUDGET_MS = 10_000;
-/** Pause between attempts; each is also capped by what is left of the budget. */
+/** Pause between attempts; also capped by what is left of the insert's share of the budget. */
 const RETRY_PAUSE_MS = 600;
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-class Timeout extends Error {
-  code = "timeout";
-}
-
-/** Rejects when the budget runs out, so one hung request cannot hold the attempt open. */
-function within<T>(work: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
-  const clock = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Timeout("budget spent")), Math.max(ms, 0));
-  });
-  return Promise.race([work, clock]).finally(() => clearTimeout(timer));
+/**
+ * Runs `work` with a signal that aborts after `ms`, so a hung request is
+ * cancelled at the budget rather than left to land after the failure shows.
+ */
+async function abortingAfter<T>(
+  ms: number,
+  work: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(ms, 0));
+  try {
+    return await work(controller.signal);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** A Supabase error's code, or "network" for a failure that never reached Postgres. */
@@ -102,12 +108,19 @@ export function useCompleteDay(): CompleteDay {
       let kept: CompletionRow | null = null;
       let lastError: unknown = null;
 
+      const deadline = startedAt + WRITE_BUDGET_MS;
+      const left = () => deadline - Date.now();
+
       while (kept === null) {
+        // An insert gets the budget minus what the server check needs, so the
+        // whole attempt, check included, ends inside the budget.
+        const insertShare = left() - SERVER_CHECK_RESERVE_MS;
+        if (insertShare <= 0) break;
+
         let errorCode: string | null = null;
         try {
-          kept = await within(
-            insertCompletion(input),
-            BUDGET_MS - (Date.now() - startedAt),
+          kept = await abortingAfter(insertShare, (signal) =>
+            insertCompletion(input, signal),
           );
           break;
         } catch (e) {
@@ -118,9 +131,8 @@ export function useCompleteDay(): CompleteDay {
         // The write may have landed though the answer did not: ask the server.
         let existing: CompletionRow | null = null;
         try {
-          existing = await within(
-            fetchCompletion(input.programId, input.dayNumber),
-            Math.max(BUDGET_MS - (Date.now() - startedAt), 1_000),
+          existing = await abortingAfter(left(), (signal) =>
+            fetchCompletion(input.programId, input.dayNumber, signal),
           );
         } catch {
           // Offline, or the same trouble as the write: not kept as far as we know.
@@ -130,18 +142,16 @@ export function useCompleteDay(): CompleteDay {
           errorCode,
           serverHasRow: existing !== null,
           elapsedMs: Date.now() - startedAt,
-          budgetMs: BUDGET_MS,
+          budgetMs: WRITE_BUDGET_MS,
         });
         if (outcome === "success" && existing) {
           kept = existing;
-        } else if (outcome === "failed" || Date.now() - startedAt >= BUDGET_MS) {
-          // Also the case where a duplicate key said "kept" but the row could
-          // not be read back: the budget still bounds the attempt.
+        } else if (outcome === "failed") {
           break;
         } else {
-          await wait(
-            Math.min(RETRY_PAUSE_MS, Math.max(BUDGET_MS - (Date.now() - startedAt), 0)),
-          );
+          // A duplicate key that could not be read back lands here too: the
+          // loop's own budget check bounds it.
+          await wait(Math.min(RETRY_PAUSE_MS, Math.max(left() - SERVER_CHECK_RESERVE_MS, 0)));
         }
       }
 

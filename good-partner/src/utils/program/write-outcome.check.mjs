@@ -23,3 +23,18 @@ test('an error inside the budget retries; past it, fails', () => {
 test('a row on the server wins even after the budget is spent', () => {
   assert.equal(writeOutcome({ errorCode: 'network', serverHasRow: true, elapsedMs: 15000, budgetMs: 10000 }), 'success')
 })
+
+test('an error no retry can fix fails at once', () => {
+  for (const errorCode of ['42501', '23503', '23514', '23502', 'no-session']) {
+    assert.equal(writeOutcome({ errorCode, serverHasRow: false, elapsedMs: 200, budgetMs: 10000 }), 'failed', errorCode)
+  }
+})
+
+test('a permanent error whose write landed anyway is still success', () => {
+  assert.equal(writeOutcome({ errorCode: '42501', serverHasRow: true, elapsedMs: 200, budgetMs: 10000 }), 'success')
+})
+
+test('an unknown or empty code is treated as transient', () => {
+  assert.equal(writeOutcome({ errorCode: 'PGRST301', serverHasRow: false, elapsedMs: 200, budgetMs: 10000 }), 'retry')
+  assert.equal(writeOutcome({ errorCode: 'timeout', serverHasRow: false, elapsedMs: 200, budgetMs: 10000 }), 'retry')
+})
