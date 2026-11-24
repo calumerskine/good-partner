@@ -1,0 +1,97 @@
+// node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/components/onboarding/wizard-trail.check.mjs
+// The wizard's back history. A wrong pop re-runs sign-in sync (an account step landed on with a
+// session), strands a signed-in user on welcome, or — with indices instead of ids — skips the
+// trial when signing in shortens the flattened list.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { backTrail, hydrateTrail, trailTop } from './wizard-trail.ts'
+import { flattenSteps, getStepId } from './flatten-steps.ts'
+
+const quiz = (key, questionKeys, preamble) => ({
+  _type: 'quizStep',
+  _key: key,
+  title: key,
+  preamble: preamble ? { title: 'Ready?', ctaText: 'Start' } : undefined,
+  showPreamble: preamble,
+  questions: questionKeys.map((k) => ({ key: k, title: k, type: 'select_one' })),
+})
+
+// The live order (spec §7): the account step follows the overview, not the welcome.
+const flow = [
+  { _type: 'welcomeStep', _key: 'w', title: 'Hi', ctaText: 'Go' },
+  quiz('q1', ['a', 'b'], false),
+  quiz('q2', ['c'], true),
+  { _type: 'resultsStep', _key: 'r', title: 'Results', programCards: [] },
+  { _type: 'programOverviewStep', _key: 'o', title: 'Overview', freeWeekCta: 'Go' },
+  { _type: 'accountCreationStep', _key: 'acc', title: 'Account' },
+  { _type: 'paywallStep', _key: 'trial', title: 'Trial' },
+  { _type: 'bridgeStep', _key: 'bridge', title: 'Bridge' },
+]
+const listFor = (hasSession) =>
+  flattenSteps(flow, hasSession).map((s) => ({ id: getStepId(s), type: s._type }))
+const ids = (steps) => steps.map((s) => s.id)
+
+test('back pops one step at a time', () => {
+  const steps = listFor(false)
+  const rules = { minStep: 0, hasSession: false }
+  const trail = ['w', 'q1:a', 'q1:b']
+  assert.deepEqual(backTrail(trail, steps, rules), ['w', 'q1:a'])
+  assert.equal(backTrail(['w'], steps, rules), null, 'nothing before the first step')
+})
+
+test('back skips the account step once signed in', () => {
+  const steps = listFor(true)
+  const rules = { minStep: 1, hasSession: true }
+  const trail = ['q1:a', 'o', 'acc', 'trial']
+  assert.deepEqual(backTrail(trail, steps, rules), ['q1:a', 'o'])
+})
+
+test('back keeps the account step without a session', () => {
+  const steps = listFor(false)
+  const rules = { minStep: 0, hasSession: false }
+  assert.deepEqual(backTrail(['o', 'acc', 'trial'], steps, rules), ['o', 'acc'])
+})
+
+test('a signed-in user never goes back to welcome', () => {
+  const steps = listFor(true)
+  const rules = { minStep: 1, hasSession: true }
+  // Welcome → "Sign in" → signed in with no quiz data → restart at the first question.
+  assert.equal(backTrail(['w', 'acc', 'q1:a'], steps, rules), null)
+})
+
+test('signing in on the account step does not move the wizard on', () => {
+  // Before: the preamble is in the list. After: the session drops it, and every later index
+  // shifts by one. The trail's top must still resolve to the account step, so Continue lands
+  // on the trial rather than skipping it.
+  const before = listFor(false)
+  const after = listFor(true)
+  assert.equal(before.length - after.length, 1, 'the session drops the preamble')
+  const trail = ['w', 'q1:a', 'q1:b', 'q2:preamble', 'q2:c', 'r:scores', 'r:program', 'o', 'acc']
+  const at = trailTop(trail, after)
+  assert.equal(after[at].id, 'acc')
+  assert.equal(after[at + 1].id, 'trial', 'next is the trial')
+})
+
+test('a removed step is dropped on the way back', () => {
+  const after = listFor(true)
+  const trail = ['q1:b', 'q2:preamble', 'q2:c']
+  assert.deepEqual(backTrail(trail, after, { minStep: 1, hasSession: true }), ['q1:b'])
+})
+
+test('a resumed session rebuilds the straight-line trail', () => {
+  const steps = listFor(true)
+  const rules = { minStep: 1, hasSession: true }
+  const trial = ids(steps).indexOf('trial')
+  const trail = hydrateTrail(trial, steps, rules)
+  assert.equal(trail[0], 'q1:a', 'starts at the first step a session sees')
+  assert.equal(trail.at(-1), 'trial')
+  assert.ok(!trail.includes('acc'), 'leaves out the account step it would skip anyway')
+  assert.ok(!trail.includes('w'), 'leaves out welcome')
+  assert.deepEqual(hydrateTrail(1, steps, rules), ['q1:a'], 'the first step alone has no history')
+})
+
+test('trailTop is -1 for an empty trail or a vanished step', () => {
+  const steps = listFor(false)
+  assert.equal(trailTop([], steps), -1)
+  assert.equal(trailTop(['gone'], steps), -1)
+})

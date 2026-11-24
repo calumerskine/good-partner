@@ -96,11 +96,42 @@ export const configSchemaTypes = [
             type: 'screenState',
           }),
           defineField({
-            name: 'programLengthLabel',
-            title: 'Program Length',
-            description: 'Variables: {weeks}, {actions}. On the results and first-run screens.',
+            name: 'programWeeksLabel',
+            title: 'Program Length: Weeks',
+            description:
+              'Variable: {weeks}. The calendar chip on the program card and the overview.',
             type: 'string',
-            initialValue: '{weeks} weeks · {actions} daily actions',
+            initialValue: '{weeks} weeks',
+          }),
+          defineField({
+            name: 'programActionsLabel',
+            title: 'Program Length: Actions',
+            description:
+              'Variable: {actions}. The check chip beside the weeks on the program card and the overview.',
+            type: 'string',
+            initialValue: '{actions} daily actions',
+          }),
+          defineField({
+            name: 'effortLabels',
+            title: 'Effort Words',
+            description: 'The word beside the effort meter, by intensity.',
+            type: 'object',
+            options: {collapsible: true, collapsed: true},
+            fields: [
+              defineField({name: 'easy', title: 'Easy', type: 'string', initialValue: 'Easy'}),
+              defineField({
+                name: 'moderate',
+                title: 'Moderate',
+                type: 'string',
+                initialValue: 'Moderate',
+              }),
+              defineField({
+                name: 'vulnerable',
+                title: 'Vulnerable',
+                type: 'string',
+                initialValue: 'Vulnerable',
+              }),
+            ],
           }),
           defineField({name: 'continueCta', title: 'Onboarding "Continue"', type: 'string', initialValue: 'Continue'}),
           defineField({

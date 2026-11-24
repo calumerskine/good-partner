@@ -1,12 +1,14 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
 import { EventScreen } from "@/components/events/event-registry";
-import { flattenSteps } from "@/components/onboarding/flatten-steps";
+import { flattenSteps, type FlatStep } from "@/components/onboarding/flatten-steps";
+import { StepHudProvider } from "@/components/onboarding/step-hud";
 import { StepScreen } from "@/components/onboarding/step-registry";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { PrimitivesGallery } from "@/components/dev/primitives-gallery";
 import { useHomeScene } from "@/components/scenes/home-scene";
+import { useOnboardingHud } from "@/components/scenes/onboarding-scene";
 import { profileRowQueryKey } from "@/components/scenes/home/profile-region";
 import { Region } from "@/components/stage/region";
 import { Stage, useStageController } from "@/components/stage/stage";
@@ -69,12 +71,21 @@ function HomeAt({ region }: { region: "today" | "profile" }) {
   );
 }
 
-/** An onboarding step in the wizard's region of a stage. */
+/**
+ * An onboarding step in the wizard's region of a stage, with the HUD it asks
+ * for (top row, footer, night) drawn the way the onboarding scene draws it.
+ * The quiz bar rests a third of the way along.
+ */
 function InWizard({ children }: { children: ReactNode }) {
   const controller = useStageController("wizard");
+  const { host, hud } = useOnboardingHud(controller);
+  const progress = host.progress;
+  useEffect(() => progress.set(0.35), [progress]);
   return (
-    <Stage controller={controller}>
-      <Region id="wizard">{children}</Region>
+    <Stage controller={controller} {...hud}>
+      <StepHudProvider host={host}>
+        <Region id="wizard">{children}</Region>
+      </StepHudProvider>
     </Stage>
   );
 }
@@ -82,16 +93,21 @@ function InWizard({ children }: { children: ReactNode }) {
 /** One of each onboarding layout: quiz steps deduped to one per input type. */
 function pickUniqueSteps(steps: OnboardingStep[]) {
   const flat = flattenSteps(steps, false);
-  const items: { id: string; label: string; step: OnboardingStep }[] = [];
+  const items: { id: string; label: string; step: FlatStep }[] = [];
   const seenQuiz = new Set<string>();
 
   for (const step of flat) {
     if (step._type === "quizStep") {
+      // The preamble is its own flattened step (no question), so it is picked
+      // before the question check below would skip it.
+      if (step.part === "preamble") {
+        if (!items.some((i) => i.id === "quiz-preamble")) {
+          items.push({ id: "quiz-preamble", label: "Quiz · preamble", step });
+        }
+        continue;
+      }
       const q = step.questions[0];
       if (!q) continue;
-      if (step.preamble && !items.some((i) => i.id === "quiz-preamble")) {
-        items.push({ id: "quiz-preamble", label: "Quiz · preamble", step });
-      }
       if (seenQuiz.has(q.type)) continue;
       seenQuiz.add(q.type);
       items.push({
@@ -186,6 +202,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       <InWizard>
         <StepScreen
           step={item.step}
+          part={item.step.part}
           dimensions={ctx.dimensions}
           allQuestions={ctx.allQuestions}
           answers={captureAnswers(program, item.step._type)}
@@ -196,7 +213,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
           onSkipToSignIn={noop}
           isFirst={false}
           isLast={false}
-          transitionDirection="forward"
+          questionsLeft={5}
         />
       </InWizard>
     ),

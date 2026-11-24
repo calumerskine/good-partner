@@ -34,6 +34,20 @@ export const accountCreationStep = defineType({
       initialValue: 'Password ({min}+ characters)',
     }),
     defineField({
+      name: 'emailError',
+      title: 'Email Error',
+      description: 'Under the email field when the button is pressed with an invalid address.',
+      type: 'string',
+      initialValue: 'Enter a valid email address.',
+    }),
+    defineField({
+      name: 'passwordError',
+      title: 'Password Error',
+      description: 'Under the password field when it is too short. Variable: {min}',
+      type: 'string',
+      initialValue: 'Use at least {min} characters.',
+    }),
+    defineField({
       name: 'createAccountCta',
       title: 'Create Account Button',
       type: 'string',

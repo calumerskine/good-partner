@@ -1,8 +1,8 @@
 /**
  * Local fallbacks for CMS-driven copy. Every string here has a matching field
  * on the `config`, `todayPage`, `profilePage` or `paywallPage` singleton in
- * Sanity, or on the onboarding flow (`welcome`, `quiz`, `results`, `overview`,
- * `account`, `bridge`, `trial` — per step) — this is what renders when the
+ * Sanity, or on the onboarding flow (`welcome`, `quiz`, `results`, `account`,
+ * `bridge`, `trial` — per step) — this is what renders when the
  * field is empty or the fetch failed. `scripts/backfill-content.ts` in the
  * Studio seeds the CMS from these values.
  *
@@ -21,7 +21,15 @@ export const Copy = {
       body: "Please try again.",
       cta: "Try again",
     },
-    programLengthLabel: "{weeks} weeks · {actions} daily actions",
+    /** A program's length, as two meta chips: the calendar, then the check. */
+    programWeeksLabel: "{weeks} weeks",
+    programActionsLabel: "{actions} daily actions",
+    /** The effort meter's word, by week or action intensity. */
+    effortLabels: {
+      easy: "Easy",
+      moderate: "Moderate",
+      vulnerable: "Vulnerable",
+    },
     continueCta: "Continue",
     finishCta: "Get started",
     backCta: "Back",
@@ -33,9 +41,16 @@ export const Copy = {
     title: "One action a day. Starting now.",
     insight:
       "{dimension} was your lowest score at {score}. {program} opens on it — day one is {minutes} minutes.",
-    actionEyebrow: "Day 01",
     ctaLabel: "Commit to day 1",
     insightLabel: "Why this one",
+    weekCaption: "Week {week} of {weeks}",
+    tileLabel: "Day {day}",
+    todayTileLabel: "Day {day}, today",
+    cardFlipHint: "Why this works",
+    cardBackHint: "Back to the action",
+    minutesUnit: "min",
+    deckLabel: "{count} left",
+    deckA11yLabel: "{count} cards left in the deck",
   },
   welcome: { signInPrompt: "Already have an account? Sign in" },
   quiz: {
@@ -44,18 +59,16 @@ export const Copy = {
     numberError: "Please enter a number.",
     textError: "Please enter a response.",
     numberPlaceholder: "Enter a number",
+    preambleTimeLabel: "{time} minutes",
+    preambleNote: "No wrong answers",
   },
   results: {
     loadingLabel: "Loading your results…",
     scoresLabel: "Your scores",
     scoreA11yLabel: "{label}: {score} out of {max}.",
-    whereToStartLabel: "Where to start",
     scoreSentence: "Your {dimension} score {copy}",
-    whereToStartBody:
-      "{first} ({firstScore}) and {second} ({secondScore}) are your lowest scores. {program} is the program built around them.",
-    programsLabel: "Your program",
+    startHereLabel: "Start here",
     bestMatchLabel: "Best match",
-    alternativeLabel: "Alternative",
     chooseCta: "Choose this program",
     previewCta: "Preview",
     matchReasonWeakest: "Works {primary}, your lowest score, with {supporting}.",
@@ -65,13 +78,14 @@ export const Copy = {
     alternativesLabel: "Or start with",
     seeProgramCta: "See your program",
   },
-  overview: { firstActionLabel: "Your first action" },
   account: {
     dividerLabel: "or",
     emailSignUpCta: "Sign up with email",
     emailSignInCta: "Sign in with email",
     emailPlaceholder: "Email",
     passwordPlaceholder: "Password ({min}+ characters)",
+    emailError: "Enter a valid email address.",
+    passwordError: "Use at least {min} characters.",
     createAccountCta: "Create account",
     signInCta: "Sign in",
     toSignInLink: "Already have an account? Sign in",

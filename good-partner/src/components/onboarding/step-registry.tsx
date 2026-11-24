@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react'
 import { ScreenShell } from './screen-shell'
+import { useStepHud } from './step-hud'
+import { useChrome } from '@/hooks/use-app-config'
 import { ThemedText } from '@/components/themed-text'
 import type { StepScreenProps } from './step-types'
 import type { OnboardingStep } from '@/utils/sanity/types/onboarding'
@@ -11,9 +13,16 @@ import { AccountCreationStepScreen } from './steps/account-creation-step'
 import { PaywallStepScreen } from './steps/paywall-step'
 import { BridgeStepScreen } from './steps/bridge-step'
 
-function PlaceholderStepScreen({ step, onNext, onBack, isFirst, isLast }: StepScreenProps) {
+function PlaceholderStepScreen({ step, onNext, isFirst }: StepScreenProps) {
+  const chrome = useChrome()
+  useStepHud({
+    showBack: !isFirst,
+    showBar: false,
+    footer: { label: chrome.continueCta, state: 'ready', onPress: onNext },
+    night: false,
+  })
   return (
-    <ScreenShell onNext={onNext} onBack={onBack} isFirst={isFirst} isLast={isLast}>
+    <ScreenShell>
       <ThemedText type="heading">Unknown Step</ThemedText>
       <ThemedText type="caption">
         [Unknown step type: {(step as any)._type}]

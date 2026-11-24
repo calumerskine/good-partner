@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, View } from 'react-native'
+import { Alert, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
-import { useSharedValue, withTiming } from 'react-native-reanimated'
-import { ThemedText } from '@/components/themed-text'
+import { withSpring } from 'react-native-reanimated'
+import { StateView } from '@/components/state-view'
+import { Spinner } from '@/components/ui/spinner'
 import { Motion } from '@/constants/motion'
 import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { useOnboardingState } from '@/hooks/use-onboarding-state'
 import { useAuth } from '@/hooks/use-auth'
+import { useColorScheme } from '@/hooks/use-color-scheme'
+import { useReduceMotion } from '@/hooks/use-reduce-motion'
+import { Colors } from '@/theme'
 import { StepScreen } from './step-registry'
-import { ProgressCtx } from './quiz-progress-context'
+import { useProgressWidth } from './quiz-progress-context'
+import { useRegisterBack } from './step-hud'
 import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps'
+import { backTrail, hydrateTrail, trailTop, type TrailStep } from './wizard-trail'
 import { track } from '@/utils/analytics'
+import { setLastDealt } from '@/utils/local/last-dealt'
 import { calculateScores } from '@/utils/scoring/calculate-scores'
 import { weakestTwo } from '@/utils/scoring/weakest'
 import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
@@ -20,8 +27,17 @@ import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
 import type { OnboardingQuestion } from '@/utils/sanity/types/onboarding'
 import type { Program } from '@/utils/sanity/types/program'
-import type { TransitionDirection } from './step-types'
 import { useChrome } from '@/hooks/use-app-config'
+
+/** The flow, the saved step or the profile is on its way. */
+function Waiting() {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light'
+  return (
+    <View className="flex-1 items-center justify-center">
+      <Spinner color={Colors[scheme].contentMuted} />
+    </View>
+  )
+}
 
 type WizardProps = {
   dimensions: AppDimension[]
@@ -31,10 +47,18 @@ type WizardProps = {
 
 export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   const chrome = useChrome()
-  const { data: flow, isLoading: flowLoading, isError, error } = useOnboardingFlow()
+  const reduceMotion = useReduceMotion()
+  const { data: flow, isLoading: flowLoading, isError, error, refetch } = useOnboardingFlow()
   const { state: savedState, isLoading: stateLoading, saveState, clearState, error: sqliteError } = useOnboardingState()
 
   const steps = useMemo(() => flattenSteps(flow?.steps ?? [], !!session), [flow, session])
+  const trailSteps = useMemo<TrailStep[]>(
+    () => steps.map((s) => ({ id: getStepId(s), type: s._type })),
+    [steps],
+  )
+  // A signed-in user never sees welcome: the first step they can stand on.
+  const minStep = session ? 1 : 0
+  const trailRules = { minStep, hasSession: !!session }
 
   const allQuestions = useMemo<OnboardingQuestion[]>(() => {
     if (!flow) return []
@@ -43,42 +67,62 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     )
   }, [flow])
 
-  const [currentStep, setCurrentStep] = useState(0)
+  // The history: step ids, newest last. Advance pushes, back pops (see wizard-trail.ts for why
+  // ids and not indices).
+  const [trail, setTrail] = useState<string[]>([])
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const [hydrated, setHydrated] = useState(false)
-  const [direction, setDirection] = useState<TransitionDirection>('forward')
 
-  const quizCount = useMemo(
-    // A preamble is a screen of the quiz, not a question of it: counting it would run the
-    // bar a step ahead of the answers.
+  const top = trailTop(trail, trailSteps)
+  const currentStep = top >= 0 ? top : minStep
+
+  const quizIndices = useMemo(
     () =>
-      steps
-        .slice(0, currentStep + 1)
-        .filter((s) => s._type === 'quizStep' && s.part !== 'preamble').length,
-    [steps, currentStep],
+      steps.flatMap((s, i) => (s._type === 'quizStep' && s.part !== 'preamble' ? [i] : [])),
+    [steps],
   )
+  // A preamble is a screen of the quiz, not a question of it: counting it would run the bar a
+  // step ahead of the answers.
+  const quizCount = quizIndices.filter((i) => i <= currentStep).length
+  const questionsLeft = quizIndices.length - quizCount + (quizIndices.includes(currentStep) ? 1 : 0)
 
-  const progressWidth = useSharedValue(0)
-
+  // `progress-spring`: the bar springs to the share of questions reached, clamped on the way
+  // back; the first hydrated value is set without springing (a relaunch lands at rest).
+  const progress = useProgressWidth()
+  const lastProgress = useRef<number | null>(null)
   useEffect(() => {
-    const target = allQuestions.length > 0 ? (quizCount / allQuestions.length) * 100 : 0
-    progressWidth.value = withTiming(target, {
-      duration: Motion.duration.base,
-      easing: Motion.easing.out,
-    })
-  }, [quizCount, allQuestions.length, progressWidth])
+    if (!hydrated) return
+    const target = allQuestions.length > 0 ? quizCount / allQuestions.length : 0
+    const previous = lastProgress.current
+    lastProgress.current = target
+    if (previous === null || reduceMotion) {
+      progress.set(target)
+      return
+    }
+    if (previous === target) return
+    progress.set(
+      withSpring(target, { ...Motion.spring.settle, overshootClamping: target < previous }),
+    )
+  }, [hydrated, quizCount, allQuestions.length, progress, reduceMotion])
 
-  const handleSkipToSignIn = useCallback(() => {
+  // Plain functions: the React Compiler memoizes them.
+  const goTo = (index: number) => {
+    const id = trailSteps[index]?.id
+    if (!id) return
+    setTrail((prev) => [...prev, id])
+  }
+
+  const handleSkipToSignIn = () => {
     const idx = steps.findIndex((s) => s._type === 'accountCreationStep')
     if (idx < 0) return
-    setDirection('forward')
-    setCurrentStep(idx)
+    goTo(idx)
     setAnswers((prev) => ({ ...prev, _signInMode: true }))
-  }, [steps])
+  }
 
   const completingRef = useRef(false)
   const { refreshProfile } = useAuth()
   const queryClient = useQueryClient()
+  const onBridge = steps[currentStep]?._type === 'bridgeStep'
 
   const handleComplete = useCallback(async () => {
     if (completingRef.current) return
@@ -87,9 +131,12 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
       // The `session` prop lags a just-completed sign-up by a render.
       const { data } = await supabase.auth.getSession()
       const userId = data.session?.user?.id ?? session?.user?.id
+      const program = answers.selectedProgram as Program | null | undefined
       if (userId) {
-        // The account step runs before the quiz in the live flow, so this is
-        // the only place the scores and enrollment can be written.
+        // The account step follows the program overview in the live flow (spec §7), so it has
+        // usually saved these already; this is the write for a user who signed in before the
+        // quiz. Both calls are safe to repeat — a retry after a failed `refreshProfile` runs
+        // them again (see `onboarding.ts`).
         await saveOnboardingAnswers(userId, answers)
         await completeOnboarding(userId)
         await refreshProfile(userId)
@@ -97,16 +144,18 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
         // so the cache already holds the pre-enrolment `null` under the client's
         // 5-minute staleTime. Without this, Today mounts against that null and
         // shows "no active program" until the app is restarted. Awaited so the
-        // refetch lands before the tabs mount, rather than flashing the empty
+        // refetch lands before Today mounts, rather than flashing the empty
         // state for a frame.
         await queryClient.invalidateQueries({ queryKey: userProgressQueryKey })
+        // Day 1 was dealt on the bridge, so Today must not deal it again (spec §8 #12). Only
+        // once every write has landed: nothing here is optimistic.
+        if (onBridge && program) setLastDealt(userId, program.programId, 1)
       }
       // After the writes, so this only counts onboardings that actually landed
       // in Postgres — a throw above leaves the user mid-flow, which is a drop,
       // not a completion. Ids and dimension keys only; the answers themselves
       // stay on the device.
       const scores = answers.dimensionScores as Record<string, number> | undefined
-      const program = answers.selectedProgram as Program | null | undefined
       track('onboarding_completed', {
         weakest: scores ? (weakestTwo(scores, dimensions)[0]?.id ?? null) : null,
         program_id: program?.programId ?? null,
@@ -120,16 +169,15 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     } finally {
       completingRef.current = false
     }
-  }, [session, answers, dimensions, clearState, onComplete, refreshProfile, queryClient])
+  }, [session, answers, dimensions, clearState, onComplete, refreshProfile, queryClient, onBridge])
 
   // "Start" is the first quiz question, not index 1 — the account step itself
-  // sits at index 1 in the live flow, so jumping there goes nowhere.
-  const handleGoToStart = useCallback(() => {
+  // can sit anywhere in the flow, so jumping by position goes nowhere useful.
+  const handleGoToStart = () => {
     const idx = steps.findIndex((s) => s._type === 'quizStep')
     if (idx < 0) return
-    setDirection('forward')
-    setCurrentStep(idx)
-  }, [steps])
+    goTo(idx)
+  }
 
   // The onboarding funnel. Everything below is derived down to primitives on
   // purpose: `steps` is a fresh array whenever the flow query settles, and an
@@ -148,7 +196,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     // `savedState`, which can exist and still fail to resolve to a step — see
     // `resolveSavedStep` below.
     track('onboarding_started', {
-      resumed: currentStep > (session ? 1 : 0),
+      resumed: currentStep > minStep,
       signed_in: Boolean(session),
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot; reads the hydrated step, does not follow it
@@ -164,41 +212,49 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
     })
   }, [hydrated, stepId, stepType, currentStep, stepCount])
 
+  const previous = backTrail(trail, trailSteps, trailRules)
+
+  function handleBack() {
+    if (!previous) return
+    setTrail(previous)
+    const at = trailTop(previous, trailSteps)
+    if (at >= 0) saveState(trailSteps[at].id, answers)
+  }
+
+  // The HUD's back icon and Android's hardware back run this (the scene owns both).
+  useRegisterBack(handleBack)
+
   // One-shot hydration from the async flow + SQLite state. Adjusting state
   // during render (rather than in an effect) lets React re-render immediately
   // with the restored step, avoiding a flash of step 0.
   if (!hydrated && !flowLoading && !stateLoading) {
-    const minStep = session ? 1 : 0
-
+    let start = minStep
     if (savedState && steps.length > 0) {
       const idx = resolveSavedStep(savedState.currentStep, steps)
       if (idx >= 0) {
-        setCurrentStep(Math.max(minStep, idx))
+        start = Math.max(minStep, idx)
         setAnswers(savedState.answers)
-      } else if (session) {
-        setCurrentStep(minStep)
       }
-    } else if (session) {
-      setCurrentStep(minStep)
     }
-
+    setTrail(steps.length > 0 ? hydrateTrail(Math.min(start, steps.length - 1), trailSteps, trailRules) : [])
     setHydrated(true)
   }
 
   if (flowLoading || stateLoading || !hydrated) {
     return (
-      <View className="flex-1 items-center justify-center p-6">
-        <ThemedText>{chrome.loading}</ThemedText>
-      </View>
+      <Waiting />
     )
   }
 
   if (isError || sqliteError || !flow) {
     return (
-      <View className="flex-1 items-center justify-center p-6">
-        <ThemedText>
-          {sqliteError?.message ?? (error instanceof Error ? error.message : chrome.genericError.heading)}
-        </ThemedText>
+      <View className="flex-1 justify-center px-[20px]">
+        <StateView
+          kind="error"
+          heading={chrome.genericError.heading}
+          body={sqliteError?.message ?? (error instanceof Error ? error.message : chrome.genericError.body)}
+          action={sqliteError ? undefined : { label: chrome.retry, onPress: () => void refetch() }}
+        />
       </View>
     )
   }
@@ -206,9 +262,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   // Async gap: onNext() fired but profile state hasn't updated yet
   if (currentStep >= steps.length) {
     return (
-      <View className="flex-1 items-center justify-center">
-        <ActivityIndicator />
-      </View>
+      <Waiting />
     )
   }
 
@@ -225,23 +279,10 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   function handleNext() {
     const next = currentStep + 1
     const current = steps[currentStep]
-
-    // If leaving the last quiz question, pre-calculate dimension scores.
-    // `nextAnswers` exists because `setAnswers` does not update `answers` in
-    // this closure — saving `answers` below persisted the pre-score object
-    // against the results step, which then resumed with nothing to show.
-    let nextAnswers = answers
-    if (current._type === 'quizStep') {
-      const quizSteps = steps.filter((s) => s._type === 'quizStep' && s.part !== 'preamble')
-      const isLastQuiz = quizSteps.indexOf(current) === quizSteps.length - 1
-      if (isLastQuiz) {
-        nextAnswers = {
-          ...answers,
-          ...calculateScores({ questions: allQuestions, answers }),
-        }
-        setAnswers(nextAnswers)
-      }
-    }
+    const isLastQuiz =
+      current._type === 'quizStep' &&
+      current.part !== 'preamble' &&
+      quizIndices[quizIndices.length - 1] === currentStep
 
     if (next >= steps.length) {
       handleComplete().catch((e) =>
@@ -253,38 +294,38 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
       return
     }
 
-    setDirection('forward')
-    setCurrentStep(next)
-    saveState(getStepId(steps[next]), nextAnswers)
-  }
-
-  function handleBack() {
-    const minStep = session ? 1 : 0
-    if (currentStep <= minStep) return
-    const prev = currentStep - 1
-    setDirection('back')
-    setCurrentStep(prev)
-    saveState(getStepId(steps[prev]), answers)
+    goTo(next)
+    // Through the updater, not the `answers` this render closed over: a step
+    // that writes an answer and moves on in the same press (a program choice,
+    // an auto-advanced pick) has its write queued ahead of this one, so `prev`
+    // already holds it. Leaving the last question also scores the quiz here,
+    // so the results step resumes with scores rather than an empty skeleton.
+    setAnswers((prev) => {
+      const nextAnswers = isLastQuiz
+        ? { ...prev, ...calculateScores({ questions: allQuestions, answers: prev }) }
+        : prev
+      saveState(getStepId(steps[next]), nextAnswers)
+      return nextAnswers
+    })
   }
 
   return (
-    <ProgressCtx.Provider value={progressWidth}>
-      <StepScreen
-        key={getStepId(step)}
-        step={step}
-        dimensions={dimensions}
-        allQuestions={allQuestions}
-        answers={answers}
-        onAnswer={handleAnswer}
-        onNext={handleNext}
-        onBack={handleBack}
-        onComplete={handleComplete}
-        onSkipToSignIn={handleSkipToSignIn}
-        onGoToStart={handleGoToStart}
-        isFirst={currentStep <= (session ? 1 : 0)}
-        isLast={currentStep === steps.length - 1}
-        transitionDirection={direction}
-      />
-    </ProgressCtx.Provider>
+    <StepScreen
+      key={getStepId(step)}
+      step={step}
+      part={step.part}
+      dimensions={dimensions}
+      allQuestions={allQuestions}
+      answers={answers}
+      onAnswer={handleAnswer}
+      onNext={handleNext}
+      onBack={previous ? handleBack : undefined}
+      onComplete={handleComplete}
+      onSkipToSignIn={handleSkipToSignIn}
+      onGoToStart={handleGoToStart}
+      isFirst={!previous}
+      isLast={currentStep === steps.length - 1}
+      questionsLeft={questionsLeft}
+    />
   )
 }

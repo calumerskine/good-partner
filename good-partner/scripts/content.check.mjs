@@ -275,7 +275,7 @@ if (bridgeSteps.length === 1) {
 // seeds all of these.
 
 const REQUIRED = {
-  config: [config?.chrome, ['todayTabLabel', 'profileTabLabel', 'retryCta', 'loadingLabel', 'genericErrorState', 'programLengthLabel', 'continueCta', 'finishCta', 'backCta', 'closeCta']],
+  config: [config?.chrome, ['todayTabLabel', 'profileTabLabel', 'retryCta', 'loadingLabel', 'genericErrorState', 'programWeeksLabel', 'programActionsLabel', 'effortLabels', 'continueCta', 'finishCta', 'backCta', 'closeCta']],
   todayPage: [todayPage, ['title', 'streakLabel', 'stepCaption', 'actionTitle', 'completeCta', 'rationaleLabel', 'doneTodayHeading', 'doneTodayBody', 'historyLabel', 'historyRowLabel', 'focusLabel', 'firstRunCta', 'firstRunCaption', 'reflectionPrompt', 'celebrationContinueCta', 'celebrationFinalCta', 'programCompleteState', 'actionCompleteState', 'weekCompleteState', 'programCompleteEventState', 'celebrationErrorState', 'errorState', 'noProgramState', 'noActionState']],
   profilePage: [profilePage, ['title', 'proLabel', 'livingSituationLabels', 'statActionsLabel', 'statStreakLabel', 'statFocusLabel', 'statEmptyValue', 'chartTitle', 'strengthLabel', 'focusLabel', 'manageSubscriptionLabel', 'noScoresState', 'errorState', 'reminderTitle', 'reminderSubtitle', 'reminderPresets', 'reminderNotificationTitle', 'reminderNotificationBody', 'reminderDeniedState']],
   paywallPage: [paywallPage, ['title', 'subtitle', 'ctaLabel', 'footnote', 'restoreLabel', 'dismissLabel', 'termsLabel', 'privacyLabel', 'noOfferingState', 'loadingPlansLabel', 'purchaseErrorMessage', 'restoreErrorMessage']],
@@ -286,10 +286,9 @@ for (const [name, [doc, fields]] of Object.entries(REQUIRED)) {
 }
 const STEP_FIELDS = {
   welcomeStep: ['signInPrompt'],
-  resultsStep: ['loadingLabel', 'scoresLabel', 'scoreA11yLabel', 'whereToStartLabel', 'scoreSentence', 'whereToStartBody', 'programsLabel', 'bestMatchLabel', 'alternativeLabel', 'chooseCta', 'previewCta', 'matchReasonWeakest', 'matchReasonDefault', 'programTitle', 'programSubtitle', 'alternativesLabel', 'seeProgramCta'],
-  programOverviewStep: ['firstActionLabel'],
-  accountCreationStep: ['dividerLabel', 'emailSignUpCta', 'emailSignInCta', 'emailPlaceholder', 'passwordPlaceholder', 'createAccountCta', 'signInCta', 'toSignInLink', 'toSignUpLink', 'googleCta', 'connectionError', 'syncFailedMessage', 'retryFailedMessage', 'saveFailedMessage', 'confirmEmailState'],
-  bridgeStep: ['insightLabel'],
+  resultsStep: ['loadingLabel', 'scoresLabel', 'scoreA11yLabel', 'scoreSentence', 'startHereLabel', 'bestMatchLabel', 'chooseCta', 'previewCta', 'matchReasonWeakest', 'matchReasonDefault', 'programTitle', 'programSubtitle', 'alternativesLabel', 'seeProgramCta'],
+  accountCreationStep: ['dividerLabel', 'emailSignUpCta', 'emailSignInCta', 'emailPlaceholder', 'passwordPlaceholder', 'emailError', 'passwordError', 'createAccountCta', 'signInCta', 'toSignInLink', 'toSignUpLink', 'googleCta', 'connectionError', 'syncFailedMessage', 'retryFailedMessage', 'saveFailedMessage', 'confirmEmailState'],
+  bridgeStep: ['insightLabel', 'weekCaption', 'tileLabel', 'todayTileLabel', 'cardFlipHint', 'cardBackHint', 'minutesUnit', 'deckLabel', 'deckA11yLabel'],
 }
 for (const step of onboardingFlow?.steps ?? []) {
   for (const f of STEP_FIELDS[step._type] ?? []) check(filled(step[f]), `onboardingFlow ${step._type}.${f} is empty`)

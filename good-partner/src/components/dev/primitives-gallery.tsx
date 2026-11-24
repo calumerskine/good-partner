@@ -18,6 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Board } from "@/components/ui/board";
 import { Card } from "@/components/ui/card";
 import { DayNumeral } from "@/components/ui/day-numeral";
+import { CardBack } from "@/components/table/card-back";
+import { QuestionCard } from "@/components/table/question-card";
 import { DealtCard } from "@/components/ui/dealt-card";
 import { HistoryList } from "@/components/ui/history-list";
 import { KeptCard } from "@/components/ui/kept-card";
@@ -1102,6 +1104,15 @@ export function PrimitivesGallery() {
 
         <DimensionPieces />
         <DayPieces press={press} />
+
+        <Heading>Table · question card (flat, outlined) and a card back</Heading>
+        <QuestionCard>
+          <ThemedText type="heading">What is your living situation?</ThemedText>
+          <ThemedText type="body">Answers go here.</ThemedText>
+        </QuestionCard>
+        <View className="h-[210px] w-[150px]">
+          <CardBack />
+        </View>
       </ScrollView>
     </View>
   );

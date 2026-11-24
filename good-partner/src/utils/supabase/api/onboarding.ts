@@ -46,7 +46,8 @@ export async function saveOnboardingResults(
 }
 
 /**
- * Persist the wizard's answer blob. Safe to call more than once: the profile
+ * Persist the wizard's answer blob. Safe to call more than once — the bridge
+ * runs it again when a retry follows a failed `refreshProfile`: the profile
  * write is an update and `enrollInProgram` no-ops on an existing enrollment.
  */
 export async function saveOnboardingAnswers(
@@ -69,27 +70,43 @@ export async function saveOnboardingAnswers(
   }
 }
 
+/**
+ * Stamp the profile as onboarded. Safe to call more than once: only an
+ * unstamped profile is written, so a retry keeps the first completion time
+ * (and updating no rows is not an error).
+ */
 export async function completeOnboarding(userId: string): Promise<void> {
   const { error } = await supabase
     .from("profiles")
     .update({ onboarding_completed_at: new Date().toISOString() })
-    .eq("id", userId);
+    .eq("id", userId)
+    .is("onboarding_completed_at", null);
 
   if (error) throw error;
 }
 
+/** Postgres `unique_violation`: here, `user_programs_one_active`. */
+const UNIQUE_VIOLATION = "23505";
+
+/**
+ * Enrol the user in a program, unless they already have an active one. Safe to
+ * call more than once: a second call finds the active row and stops, and if
+ * that read fails (or two calls race past it) the insert hits the
+ * one-active-program index and that is counted as already enrolled. Not an
+ * upsert, because PostgREST cannot target a partial unique index.
+ */
 export async function enrollInProgram(
   userId: string,
   program: Program
 ): Promise<void> {
-  const { data: existing } = await supabase
+  const { data: existing, error: readError } = await supabase
     .from("user_programs")
     .select("id")
     .eq("user_id", userId)
     .eq("status", "active")
     .maybeSingle();
 
-  if (existing) return;
+  if (existing && !readError) return;
 
   const insert: UserProgramInsert = {
     user_id: userId,
@@ -101,5 +118,5 @@ export async function enrollInProgram(
   };
   const { error } = await supabase.from("user_programs").insert(insert);
 
-  if (error) throw error;
+  if (error && error.code !== UNIQUE_VIOLATION) throw error;
 }

@@ -20,13 +20,6 @@ export const programOverviewStep = defineType({
       description:
         'e.g. "Browse all programs" — shown as back button. Superseded by controlsConfig.backLabel.',
     }),
-    defineField({name: 'firstActionPreview', title: 'First Action Preview', type: 'string'}),
-    defineField({
-      name: 'firstActionLabel',
-      title: 'First Action Label',
-      type: 'string',
-      initialValue: 'Your first action',
-    }),
     defineField({
       name: 'controlsConfig',
       title: 'Controls',

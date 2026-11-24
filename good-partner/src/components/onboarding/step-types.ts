@@ -1,22 +1,27 @@
 // src/components/onboarding/step-types.ts
 import type { AppDimension } from '@/utils/sanity/types/app-config'
 import type { OnboardingQuestion } from '@/utils/sanity/types/onboarding'
-import type { FlatStep } from './flatten-steps'
+import type { FlatStep, StepPart } from './flatten-steps'
 
-export type TransitionDirection = 'forward' | 'back'
+export type { StepHud } from './step-hud'
 
 export type StepScreenProps = {
   step: FlatStep
+  /** Which screen of a split step this is — the same as `step.part`. */
+  part?: StepPart
   dimensions: AppDimension[]
   allQuestions: OnboardingQuestion[]
   answers: Record<string, any>
   onAnswer: (key: string, value: any) => void
   onNext: () => void
+  /** The wizard's back. The HUD's back icon runs it; a step only says whether it shows. */
   onBack?: () => void
   onComplete: () => void | Promise<void>
   onSkipToSignIn?: () => void
   onGoToStart?: () => void
+  /** Nothing to go back to: the step shows no back icon. */
   isFirst: boolean
   isLast: boolean
-  transitionDirection: TransitionDirection
+  /** Questions still to come in the quiz, this one included: the deck's count. */
+  questionsLeft?: number
 }

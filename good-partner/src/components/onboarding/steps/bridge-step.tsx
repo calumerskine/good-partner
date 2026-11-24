@@ -1,187 +1,212 @@
-import { FadeIn } from "@/components/animation";
+import { useState } from "react";
+import { AccessibilityInfo, View } from "react-native";
+import { Rise } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
+import { useStepHud } from "@/components/onboarding/step-hud";
+import { Deck } from "@/components/table/deck";
 import { ThemedText } from "@/components/themed-text";
-import { ActionCard } from "@/components/ui/action-card";
-import { RulerProgress } from "@/components/ui/ruler-progress";
+import { Card } from "@/components/ui/card";
+import { DealtCard } from "@/components/ui/dealt-card";
+import { DimensionLabel } from "@/components/ui/dimension-token";
+import { Icon } from "@/components/ui/icon";
+import { WeekTrack } from "@/components/ui/week-track";
 import { Copy } from "@/constants/copy";
-import { Motion } from "@/constants/motion";
 import { useAction } from "@/hooks/use-action";
 import { useChrome } from "@/hooks/use-app-config";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Colors } from "@/theme";
 import { fill } from "@/utils/fill";
-import { computeCurrentDayInfo } from "@/utils/program/compute-day";
-import { programCounts } from "@/utils/program/program-length";
+import { haptics } from "@/utils/haptics";
+import { computeCurrentDayInfo, DAYS_PER_WEEK } from "@/utils/program/compute-day";
 import type { Program } from "@/utils/sanity/types/program";
 import { weakestTwo } from "@/utils/scoring/weakest";
-import { useCallback, useState } from "react";
-import { Alert, View } from "react-native";
 import type { StepScreenProps } from "../step-types";
+
+/** `inline-notice`: the write failed, said in place above the button that will retry it. */
+function Notice({ message }: { message: string }) {
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  return (
+    <View
+      accessibilityRole="alert"
+      className="flex-row items-center gap-[8px] rounded-[14px] border-[2px] border-danger bg-card px-[10px] py-[8px] dark:border-danger-dark dark:bg-card-dark"
+    >
+      <Icon name="warn" size={18} color={Colors[scheme].danger} />
+      <ThemedText className="shrink text-[14px] leading-[20px] font-gabarito-medium text-danger dark:text-danger-dark">
+        {message}
+      </ThemedText>
+    </View>
+  );
+}
 
 /**
  * The last onboarding screen, and the one press that writes `user_programs`.
  *
- * Deliberately near-empty — a label, a sentence, an unmarked rule, one card.
- * The ruler is handed over blank (`currentStep={0}`, accent pointed at muted
- * ink, so the numeral reads a grey `00`) so the first thing Today does is put
- * a mark on an object the user has already held. Nothing is explained; that is
- * the teaching. Don't fill this page.
+ * The quietest screen in the flow: the dimension it starts on, one line, the
+ * week ahead with day 1 lit, why this card, and the card itself — dealt from
+ * the program's deck. "Commit to day 1" is the only `press` in onboarding.
+ * Nothing is optimistic: a failed write leaves the user here with a notice,
+ * and the card is only marked as dealt once every write has landed.
  */
 export function BridgeStepScreen({
   step,
   dimensions,
   answers,
-  onBack,
   onComplete,
   isFirst,
-  isLast,
 }: StepScreenProps) {
   const chrome = useChrome();
   const selectedProgram = answers.selectedProgram as Program | null | undefined;
-  const dimensionScores = answers.dimensionScores as
-    Record<string, number> | undefined;
-
+  const dimensionScores = answers.dimensionScores as Record<string, number> | undefined;
+  const b = step._type === "bridgeStep" ? step : undefined;
 
   // Day 1's action, via the same helper Today uses — it owns the `action-`
   // prefix strip, and a second copy of that regex is a second thing to keep
   // in step.
   const { data: action } = useAction(
-    (selectedProgram
-      ? computeCurrentDayInfo(1, selectedProgram).actionId
-      : null) ?? undefined,
+    (selectedProgram ? computeCurrentDayInfo(1, selectedProgram).actionId : null) ??
+      undefined,
   );
 
   const [committing, setCommitting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [flipped, setFlipped] = useState(false);
 
-  const handleCommit = useCallback(async () => {
+  // The heading may already end in punctuation; never print "..".
+  const failure = `${chrome.genericError.heading.replace(/[.!?…]+$/, "")}. ${chrome.genericError.body}`;
+
+  const handleCommit = async () => {
     if (committing) return;
     setCommitting(true);
+    setFailed(false);
     try {
       await onComplete();
-    } catch (e) {
-      // `handleComplete` is guarded against a double tap, but only the
-      // wizard's own `handleNext` path wraps it in an Alert.
+      // Not cleared on success: the wizard leaves this step.
+    } catch {
       setCommitting(false);
-      Alert.alert(
-        chrome.genericError.heading,
-        e instanceof Error ? e.message : chrome.genericError.body,
-      );
+      setFailed(true);
+      haptics.warn();
+      AccessibilityInfo.announceForAccessibility(failure);
     }
-    // Not cleared on success: the wizard unmounts.
-  }, [committing, onComplete, chrome.genericError.heading, chrome.genericError.body]);
+  };
 
-  // Hooks must run before any early return, or the hook order changes between
-  // renders when the step type does.
-  if (step._type !== "bridgeStep") return null;
+  // Every hook runs before the early return below. The back icon goes while
+  // the commit is in flight: the write is already on its way.
+  useStepHud({
+    showBack: !isFirst && !committing,
+    showBar: false,
+    night: false,
+    footer: b
+      ? {
+          label: b.controlsConfig?.ctaLabel ?? b.ctaLabel ?? Copy.bridge.ctaLabel,
+          state: committing ? "loading" : "ready",
+          haptic: "press",
+          onPress: () => void handleCommit(),
+        }
+      : null,
+  });
 
-  const weakest = dimensionScores
-    ? weakestTwo(dimensionScores, dimensions)[0]
-    : undefined;
+  if (!b) return null;
+
+  const weakest = dimensionScores ? weakestTwo(dimensionScores, dimensions)[0] : undefined;
   const weeks = selectedProgram?.weeks.length ?? 0;
-  const days = weeks * 5;
-  const minutes = action?.estimatedMinutes ?? 0;
-
+  const days = weeks * DAYS_PER_WEEK;
   const vars = {
     dimension: weakest?.name ?? "",
     score: weakest?.score ?? 0,
     program: selectedProgram?.name ?? "",
     days,
     weeks,
-    minutes,
+    week: 1,
+    minutes: action?.estimatedMinutes ?? 0,
     action: action?.title ?? "",
   };
+  const cardDimension = action?.primaryDimensionTag ?? weakest?.id ?? null;
+  const cardDimensionName =
+    dimensions.find((d) => d.id === cardDimension)?.name ?? "";
+  const left = Math.max(0, days - 1);
 
-  // Every block below can be missing; the title and the CTA cannot. This is
-  // the last thing between the user and the app.
   return (
     <ScreenShell
-      onNext={handleCommit}
-      onBack={onBack}
-      isFirst={isFirst}
-      isLast={isLast}
-      nextLabel={fill(step.ctaLabel ?? Copy.bridge.ctaLabel, vars)}
-      nextLoading={committing}
-      // The commit's haptic, on the press frame with the travel.
-      nextHaptic="press"
-      controlsConfig={step.controlsConfig}
+      deck={
+        days > 0 ? (
+          <Deck
+            count={left}
+            label={b.deckLabel ?? Copy.bridge.deckLabel}
+            accessibilityLabel={fill(b.deckA11yLabel ?? Copy.bridge.deckA11yLabel, { count: left })}
+          />
+        ) : undefined
+      }
     >
-      {weakest ? (
-        <FadeIn>
-          <ThemedText
-            type="overline"
-            className="text-accent dark:text-accent-dark"
-          >
-            {fill(step.contextLabel ?? Copy.bridge.contextLabel, vars)}
+      <Rise index={0}>
+        <View className="gap-[12px]">
+          {weakest ? (
+            <DimensionLabel
+              dimensionId={weakest.id}
+              name={fill(b.contextLabel ?? Copy.bridge.contextLabel, vars)}
+            />
+          ) : null}
+          <ThemedText type="display" accessibilityRole="header">
+            {fill(b.title || Copy.bridge.title, vars)}
           </ThemedText>
-        </FadeIn>
-      ) : null}
-
-      <FadeIn delay={Motion.stagger.base}>
-        <ThemedText type="display">
-          {fill(step.title || Copy.bridge.title, vars)}
-        </ThemedText>
-      </FadeIn>
+        </View>
+      </Rise>
 
       {selectedProgram && days > 0 ? (
-        <FadeIn delay={Motion.stagger.base * 2}>
-          {/* No `reveal` — the bridge's ruler is static and unmarked. The
-              draw belongs to Today. The caption says only what the program
-              already knows, so it cannot change under the user while the
-              action loads. */}
-          <RulerProgress
-            currentStep={0}
-            totalSteps={days}
-            accentToken="contentMuted"
-            label={fill(chrome.programLength, programCounts(selectedProgram))}
+        <Rise index={1}>
+          {/* Day 1 lit, nothing kept: the first thing Today does is put a mark
+              on a track the user has already held. */}
+          <WeekTrack
+            day={1}
+            keptToday={false}
+            totalDays={days}
+            caption={fill(b.weekCaption ?? Copy.bridge.weekCaption, vars)}
+            tileLabel={(day, state) =>
+              fill(
+                state === "today"
+                  ? (b.todayTileLabel ?? Copy.bridge.todayTileLabel)
+                  : (b.tileLabel ?? Copy.bridge.tileLabel),
+                { day },
+              )
+            }
           />
-        </FadeIn>
+        </Rise>
       ) : null}
 
       {/* Gated on `action` as well as the scores: the authored sentence ends
           in "day one is {minutes} minutes", and an unresolved action would
-          print "0 minutes" — the same wrong-thing-rendered the card below
-          refuses to show. */}
+          print "0 minutes". The card and its reason arrive together. */}
       {weakest && selectedProgram && action ? (
-        <FadeIn delay={Motion.stagger.base * 3}>
-          {/* Same accent-ruled aside as Today's "why this matters". */}
-          <View className="gap-2 border-l-2 border-accent dark:border-accent-dark pl-4">
-            <ThemedText
-              type="overline"
-              className="text-content-muted dark:text-content-muted-dark"
-            >
-              {step.insightLabel ?? Copy.bridge.insightLabel}
+        <Rise index={2}>
+          <Card className="gap-[4px]">
+            <ThemedText type="label">{b.insightLabel ?? Copy.bridge.insightLabel}</ThemedText>
+            <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
+              {fill(b.insight ?? Copy.bridge.insight, vars)}
             </ThemedText>
-            <ThemedText type="body">
-              {fill(step.insight ?? Copy.bridge.insight, vars)}
-            </ThemedText>
-          </View>
-        </FadeIn>
+          </Card>
+        </Rise>
       ) : null}
 
       {/* Nothing in its place while the action loads — a spinner under a
-          commit button would flicker a loading state at the worst moment. The
-          missing `footer` is the point: this is tomorrow's card, minus the
-          button they haven't earned. */}
+          commit button would flicker a loading state at the worst moment. */}
       {action ? (
-        <FadeIn delay={Motion.stagger.base * 4}>
-          <ActionCard
-            eyebrow={fill(
-              step.actionEyebrow ?? Copy.bridge.actionEyebrow,
-              vars,
-            )}
-            meta={
-              action.intensityLevel ? (
-                <ThemedText
-                  type="overline"
-                  className="text-accent dark:text-accent-dark"
-                >
-                  {action.intensityLevel}
-                </ThemedText>
-              ) : null
-            }
+        <Rise index={3}>
+          <DealtCard
+            dimensionId={cardDimension}
+            dimensionName={cardDimensionName}
             title={action.title}
             body={action.description}
+            why={action.rationale}
+            minutes={action.estimatedMinutes}
+            minutesUnit={b.minutesUnit ?? Copy.bridge.minutesUnit}
+            flipped={flipped}
+            onFlip={() => setFlipped((f) => !f)}
+            hintFront={b.cardFlipHint ?? Copy.bridge.cardFlipHint}
+            hintBack={b.cardBackHint ?? Copy.bridge.cardBackHint}
           />
-        </FadeIn>
+        </Rise>
       ) : null}
+
+      {failed ? <Notice message={failure} /> : null}
     </ScreenShell>
   );
 }

@@ -25,12 +25,9 @@ export const onboardingFlowQuery = /* groq */ `
       loadingLabel,
       scoresLabel,
       scoreA11yLabel,
-      whereToStartLabel,
       scoreSentence,
-      whereToStartBody,
-      programsLabel,
+      startHereLabel,
       bestMatchLabel,
-      alternativeLabel,
       chooseCta,
       previewCta,
       matchReasonWeakest,
@@ -43,8 +40,6 @@ export const onboardingFlowQuery = /* groq */ `
       tagline,
       freeWeekCta,
       backCtaLabel,
-      firstActionPreview,
-      firstActionLabel,
       // ControlsConfig (all step types)
       controlsConfig { showControls, showBack, backLabel, ctaLabel },
       // AccountCreationStep
@@ -53,6 +48,8 @@ export const onboardingFlowQuery = /* groq */ `
       emailSignInCta,
       emailPlaceholder,
       passwordPlaceholder,
+      emailError,
+      passwordError,
       createAccountCta,
       signInCta,
       toSignInLink,
@@ -72,9 +69,19 @@ export const onboardingFlowQuery = /* groq */ `
       // BridgeStep
       contextLabel,
       insight,
-      actionEyebrow,
-      insightLabel
+      insightLabel,
+      weekCaption,
+      tileLabel,
+      todayTileLabel,
+      cardFlipHint,
+      cardBackHint,
+      minutesUnit,
+      deckLabel,
+      deckA11yLabel
     },
-    quizMessages { selectOneError, selectManyError, numberError, textError, numberPlaceholder }
+    quizMessages {
+      selectOneError, selectManyError, numberError, textError, numberPlaceholder,
+      preambleTimeLabel, preambleNote
+    }
   }
 `

@@ -74,14 +74,11 @@ export type ResultsStep = {
   scoresLabel?: string;
   /** Screen-reader label per score. Variables: {label}, {score}, {max}. */
   scoreA11yLabel?: string;
-  whereToStartLabel?: string;
-  /** Variables: {dimension} (lower-cased), {copy} (the score band's fragment). */
+  /** Variables: {dimension} (lower-cased, set in bold), {copy} (the score band's fragment). */
   scoreSentence?: string;
-  /** Variables: {first}, {firstScore}, {second}, {secondScore}, {program}. */
-  whereToStartBody?: string;
-  programsLabel?: string;
+  /** The legend beside "Your scores", and what a lowest row says to a screen reader. */
+  startHereLabel?: string;
   bestMatchLabel?: string;
-  alternativeLabel?: string;
   chooseCta?: string;
   previewCta?: string;
   /** Variables: {primary}, {supporting}. */
@@ -91,7 +88,7 @@ export type ResultsStep = {
   programTitle?: string;
   /** Under the program heading. Variables: {first}, {second}. */
   programSubtitle?: string;
-  /** Over the alternatives, under the best match. */
+  /** Over the alternative, under the best match. */
   alternativesLabel?: string;
   /** The scores screen's button, which opens the program screen. */
   seeProgramCta?: string;
@@ -105,8 +102,6 @@ export type ProgramOverviewStep = {
   tagline?: string;
   freeWeekCta: string;
   backCtaLabel?: string;
-  firstActionPreview?: string;
-  firstActionLabel?: string;
   controlsConfig?: ControlsConfig;
 };
 
@@ -121,6 +116,10 @@ export type AccountCreationStep = {
   emailPlaceholder?: string;
   /** Variable: {min}. */
   passwordPlaceholder?: string;
+  /** Under the email field when Create account is pressed with an invalid address. */
+  emailError?: string;
+  /** Under the password field when it is too short. Variable: {min}. */
+  passwordError?: string;
   createAccountCta?: string;
   signInCta?: string;
   toSignInLink?: string;
@@ -160,9 +159,24 @@ export type BridgeStep = {
   contextLabel?: string;
   title: string;
   insight?: string;
-  actionEyebrow?: string;
   insightLabel?: string;
   ctaLabel?: string;
+  /** Under the week track. Variables: {week}, {weeks}. */
+  weekCaption?: string;
+  /** A tile, spoken. Variable: {day}. */
+  tileLabel?: string;
+  /** Today's tile, spoken. Variable: {day}. */
+  todayTileLabel?: string;
+  /** The dealt card's flip hint; also heads its back. */
+  cardFlipHint?: string;
+  /** The back's way home. */
+  cardBackHint?: string;
+  /** After the action's minutes on the card. */
+  minutesUnit?: string;
+  /** The deck's count pill. Variable: {count}, set in bold. */
+  deckLabel?: string;
+  /** The deck's count, spoken. Variable: {count}. */
+  deckA11yLabel?: string;
   controlsConfig?: ControlsConfig;
 };
 
@@ -185,5 +199,9 @@ export type OnboardingFlow = {
     numberError?: string;
     textError?: string;
     numberPlaceholder?: string;
+    /** The preamble's time chip. Variable: {time} — the quiz step's estimated time. */
+    preambleTimeLabel?: string;
+    /** The preamble's second chip. */
+    preambleNote?: string;
   };
 };

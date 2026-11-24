@@ -20,12 +20,15 @@ type RiseProps = {
  * `content-rise`: a block of content arrives 12 px low and eases up into
  * place over `Motion.duration.base`, cubic out. Delay is 100 ms plus 80 ms per
  * block, capped at the fifth (320 ms). Under Reduce Motion it is the Fade
- * form: opacity only, 100 ms, no travel.
+ * form: opacity only, 100 ms, no travel and no delay.
  */
 export function Rise({ index = 0, children }: RiseProps) {
   const progress = useSharedValue(0)
   const reduceMotion = useReduceMotion()
-  const delay = 100 + Math.min(Motion.stagger.base * index, Motion.stagger.base * 4)
+  // Reduce Motion is the Fade form with no stagger: every block lands together.
+  const delay = reduceMotion
+    ? 0
+    : 100 + Math.min(Motion.stagger.base * index, Motion.stagger.base * 4)
 
   useEffect(() => {
     progress.set(

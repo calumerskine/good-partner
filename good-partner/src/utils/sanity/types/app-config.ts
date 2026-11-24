@@ -21,7 +21,11 @@ export type AppChrome = {
   retryCta?: string
   loadingLabel?: string
   genericErrorState?: ScreenState
-  programLengthLabel?: string
+  /** Variable: {weeks}. */
+  programWeeksLabel?: string
+  /** Variable: {actions}. */
+  programActionsLabel?: string
+  effortLabels?: { easy?: string; moderate?: string; vulnerable?: string }
   continueCta?: string
   finishCta?: string
   backCta?: string

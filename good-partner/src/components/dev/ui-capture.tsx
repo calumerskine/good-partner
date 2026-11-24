@@ -18,9 +18,7 @@ import {
   View,
   type ColorSchemeName,
 } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ProgressCtx } from "@/components/onboarding/quiz-progress-context";
 import { ThemedText } from "@/components/themed-text";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useAuth } from "@/hooks/use-auth";
@@ -65,14 +63,7 @@ function ScenarioView({ scenario }: { scenario: Scenario }) {
       scenario.seed,
     ),
   );
-  const progressWidth = useSharedValue(35);
-  return (
-    <QueryClientProvider client={qc}>
-      <ProgressCtx.Provider value={progressWidth}>
-        {scenario.render()}
-      </ProgressCtx.Provider>
-    </QueryClientProvider>
-  );
+  return <QueryClientProvider client={qc}>{scenario.render()}</QueryClientProvider>;
 }
 
 export function UiCapture({ onClose }: { onClose: () => void }) {

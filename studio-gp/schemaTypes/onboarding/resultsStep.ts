@@ -42,34 +42,20 @@ export const resultsStep = defineType({
       initialValue: '{label}: {score} out of {max}.',
     }),
     defineField({
-      name: 'whereToStartLabel',
-      title: 'Where-To-Start Eyebrow',
-      type: 'string',
-      initialValue: 'Where to start',
-    }),
-    defineField({
       name: 'scoreSentence',
       title: 'Lowest-Score Sentence',
       description:
-        "Under the where-to-start note. Variables: {dimension} (lower-cased), {copy} — the score band's fragment from App Config.",
+        "Under the scores. Variables: {dimension} (lower-cased, set in bold), {copy} — the score band's fragment from App Config.",
       type: 'string',
       initialValue: 'Your {dimension} score {copy}',
     }),
     defineField({
-      name: 'whereToStartBody',
-      title: 'Where-To-Start Sentence',
-      type: 'text',
-      rows: 3,
+      name: 'startHereLabel',
+      title: 'Start-Here Legend',
       description:
-        'Variables: {first}, {firstScore}, {second}, {secondScore}, {program} — {program} is set in bold.',
-      initialValue:
-        '{first} ({firstScore}) and {second} ({secondScore}) are your lowest scores. {program} is the program built around them.',
-    }),
-    defineField({
-      name: 'programsLabel',
-      title: 'Programs Section',
+        'Beside "Your scores", with a star; also read aloud after each of the two lowest scores.',
       type: 'string',
-      initialValue: 'Your program',
+      initialValue: 'Start here',
     }),
     defineField({
       name: 'bestMatchLabel',
@@ -78,23 +64,17 @@ export const resultsStep = defineType({
       initialValue: 'Best match',
     }),
     defineField({
-      name: 'alternativeLabel',
-      title: 'Alternative Tag',
-      type: 'string',
-      initialValue: 'Alternative',
-    }),
-    defineField({
       name: 'chooseCta',
       title: 'Choose CTA',
       type: 'string',
-      description: 'Best-match card, when Program Cards sets no label.',
+      description: 'The program card\'s button, when Program Cards sets no label.',
       initialValue: 'Choose this program',
     }),
     defineField({
       name: 'previewCta',
       title: 'Preview CTA',
       type: 'string',
-      description: 'Alternative cards, when Program Cards sets no label.',
+      description: 'The text button under Choose on the program card.',
       initialValue: 'Preview',
     }),
     defineField({
@@ -128,7 +108,7 @@ export const resultsStep = defineType({
     defineField({
       name: 'alternativesLabel',
       title: 'Alternatives Label',
-      description: 'Over the other programs, under the best match.',
+      description: 'Over the other program, under the program card.',
       type: 'string',
       initialValue: 'Or start with',
     }),

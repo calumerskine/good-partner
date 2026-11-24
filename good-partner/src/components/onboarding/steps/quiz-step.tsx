@@ -1,13 +1,24 @@
-import { useCallback, useState } from "react";
-import { View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { FadeIn } from "@/components/animation";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AccessibilityInfo, View } from "react-native";
+import { Rise } from "@/components/animation";
+import { MetaChip } from "@/components/onboarding/program-meta";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
+import { useStepHud } from "@/components/onboarding/step-hud";
+import { Deck } from "@/components/table/deck";
+import { QuestionCard } from "@/components/table/question-card";
 import { ThemedText } from "@/components/themed-text";
+import { Card } from "@/components/ui/card";
+import { DimensionToken } from "@/components/ui/dimension-token";
+import { Icon } from "@/components/ui/icon";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
+import { useChrome } from "@/hooks/use-app-config";
+import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
-import { useProgressWidth } from "../quiz-progress-context";
+import { useScreenReader } from "@/hooks/use-screen-reader";
+import { Colors } from "@/theme";
+import { fill } from "@/utils/fill";
+import { haptics } from "@/utils/haptics";
 import { SelectOneInput } from "../inputs/select-one-input";
 import { SelectManyInput } from "../inputs/select-many-input";
 import { NumberInput } from "../inputs/number-input";
@@ -49,12 +60,19 @@ function validateAnswer(
   }
 }
 
-function renderQuestion(
-  question: OnboardingQuestion,
-  value: any,
-  onChange: (v: any) => void,
-  numberPlaceholder: string,
-) {
+function QuestionInput({
+  question,
+  value,
+  onChange,
+  numberPlaceholder,
+  error,
+}: {
+  question: OnboardingQuestion;
+  value: any;
+  onChange: (v: any) => void;
+  numberPlaceholder: string;
+  error: string | null;
+}) {
   switch (question.type) {
     case "select_one":
       return (
@@ -78,6 +96,7 @@ function renderQuestion(
           value={value}
           onChange={onChange}
           placeholder={question.placeholder ?? numberPlaceholder}
+          error={error ?? undefined}
         />
       );
     case "text":
@@ -86,188 +105,232 @@ function renderQuestion(
           value={value}
           onChange={onChange}
           placeholder={question.placeholder}
+          error={error ?? undefined}
         />
       );
+    default:
+      return null;
   }
 }
 
-/**
- * Read-only view of the wizard's progress. The Wizard owns the shared value and
- * animates it as the step changes; a second writer here would fight that animation.
- */
-function ProgressBar() {
-  const progressWidth = useProgressWidth();
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    width: `${progressWidth.value}%`,
-  }));
-
-  // A hairline rule that fills, not a rounded capsule: the same measuring line
-  // `RulerProgress` draws on Today, and the accent is the system's progress
-  // colour. The quiz's progress is continuous, so it stays a bar rather than
-  // becoming ticks.
+/** `field-error` for an option group: the warning glyph and the message, under the answers. */
+function OptionsError({ message }: { message: string }) {
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   return (
-    <View className="w-full h-0.5 bg-track dark:bg-track-dark overflow-hidden">
-      <Animated.View
-        className="h-full bg-accent dark:bg-accent-dark"
-        style={animatedStyle}
-      />
+    <View className="flex-row items-center gap-[6px]">
+      <Icon name="warn" size={16} color={Colors[scheme].danger} />
+      <ThemedText
+        type="caption"
+        role="alert"
+        className="shrink text-danger dark:text-danger-dark"
+      >
+        {message}
+      </ThemedText>
     </View>
   );
 }
 
+/**
+ * A quiz screen: the preamble, or one question drawn as a card on the table
+ * with the program's deck at the top-right edge. The back icon and the bar
+ * are the HUD's; so is Continue, which stays in the footer, dimmed until the
+ * question is answered.
+ *
+ * `select_one` moves on by itself `Motion.delay.advance` after a pick that
+ * changed the answer (`quiz-auto-advance`), unless a screen reader is on:
+ * then Continue is the only way on.
+ */
 export function QuizStepScreen({
   step,
   answers,
   onAnswer,
   onNext,
-  onBack,
   isFirst,
-  isLast,
+  dimensions,
+  questionsLeft = 0,
 }: StepScreenProps) {
-  // Aliased so TypeScript still narrows `step` while every hook below stays
-  // unconditional — an early return here would change hook order between renders.
-  const isQuizStep = step._type === "quizStep";
-
-  // Flow-level, not per step: the same five strings on every quiz screen.
+  const chrome = useChrome();
+  // Flow-level, not per step: the same strings on every quiz screen.
   const quizCopy = useOnboardingFlow().data?.quizMessages;
-  const numberPlaceholder =
-    quizCopy?.numberPlaceholder ?? Copy.quiz.numberPlaceholder;
+  const screenReader = useScreenReader();
 
-  // The preamble is its own flattened step: its CTA moves on like any other screen.
-  const showPreamble = isQuizStep && step.part === "preamble";
-  const [visible, setVisible] = useState(true);
+  // Aliased so every hook below stays unconditional — an early return before
+  // them would change the hook order between renders.
+  const quiz = step._type === "quizStep" ? step : undefined;
+  const isPreamble = quiz?.part === "preamble";
+  const question = quiz && !isPreamble ? quiz.questions[0] : undefined;
+  const value = question ? answers[question.key] : undefined;
+
   const [error, setError] = useState<string | null>(null);
 
-  const question = isQuizStep ? step.questions[0] : undefined;
-
-  const handleAnswer = useCallback(
-    (v: any) => {
-      if (!question) return;
-      onAnswer(question.key, v);
-      setError(null);
+  // The auto-advance timer, and the guard that stops a timer and a Continue
+  // (or two timers) both moving the wizard on.
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const advanced = useRef(false);
+  // The wizard's `onNext` reads the answers it closed over, so the timer must
+  // call the one from the render after the pick, not the one it was set in.
+  const onNextRef = useRef(onNext);
+  useLayoutEffect(() => {
+    onNextRef.current = onNext;
+  });
+  // Unmount (a back press, or any other way off this step) clears the timer.
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
     },
-    [onAnswer, question],
+    [],
   );
 
-  const handleStartQuiz = useCallback(() => {
-    setVisible(false);
-    setTimeout(onNext, Motion.duration.base);
-  }, [onNext]);
+  const messages: QuizMessages = {
+    selectOneError: quizCopy?.selectOneError ?? Copy.quiz.selectOneError,
+    selectManyError: quizCopy?.selectManyError ?? Copy.quiz.selectManyError,
+    numberError: quizCopy?.numberError ?? Copy.quiz.numberError,
+    textError: quizCopy?.textError ?? Copy.quiz.textError,
+  };
+  const invalid = question ? validateAnswer(question, value, messages) : null;
 
-  const handleNext = useCallback(() => {
+  const advance = () => {
+    if (advanced.current) return;
+    advanced.current = true;
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    onNextRef.current();
+  };
+
+  const handleAnswer = (next: any) => {
     if (!question) return;
-    const validationError = validateAnswer(
-      question,
-      answers[question.key],
-      {
-        selectOneError: quizCopy?.selectOneError ?? Copy.quiz.selectOneError,
-        selectManyError: quizCopy?.selectManyError ?? Copy.quiz.selectManyError,
-        numberError: quizCopy?.numberError ?? Copy.quiz.numberError,
-        textError: quizCopy?.textError ?? Copy.quiz.textError,
-      },
-    );
-    if (validationError) {
-      setError(validationError);
+    const changed = next !== value;
+    onAnswer(question.key, next);
+    setError(null);
+    // A pick of the answer already chosen (say, after coming back) starts no
+    // timer: Continue is the way on from there.
+    if (question.type !== "select_one" || !changed || screenReader) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(advance, Motion.delay.advance);
+  };
+
+  // A dimmed Continue still presses (PAT-3): it shows why, and warns.
+  const handleContinue = () => {
+    if (invalid) {
+      setError(invalid);
+      haptics.warn();
+      AccessibilityInfo.announceForAccessibility(invalid);
       return;
     }
-    setVisible(false);
-    setTimeout(onNext, Motion.duration.base);
-  }, [question, answers, onNext, quizCopy]);
+    advance();
+  };
 
-  const handleBack = useCallback(() => {
-    if (!onBack) return;
-    setVisible(false);
-    setTimeout(onBack, Motion.duration.base);
-  }, [onBack]);
+  useStepHud({
+    showBack: !isFirst,
+    showBar: !!question && quiz?.showProgressBar !== false,
+    night: false,
+    footer: quiz
+      ? isPreamble
+        ? {
+            label: quiz.preamble?.ctaText ?? chrome.continueCta,
+            state: "ready",
+            onPress: advance,
+          }
+        : {
+            label: quiz.controlsConfig?.ctaLabel ?? chrome.continueCta,
+            state: invalid ? "dimmed" : "ready",
+            onPress: handleContinue,
+          }
+      : null,
+  });
 
-  if (!isQuizStep) return null;
+  if (!quiz) return null;
 
-  // Preamble sub-screen
-  if (showPreamble && step.preamble) {
+  const deck = <Deck count={questionsLeft} />;
+
+  if (isPreamble) {
+    const preamble = quiz.preamble;
     return (
-      <ScreenShell
-        onNext={handleStartQuiz}
-        onBack={handleBack}
-        isFirst={isFirst}
-        isLast={isLast}
-        nextLabel={step.preamble.ctaText}
-        controlsConfig={step.controlsConfig}
-      >
-        <FadeIn visible={visible}>
-          <ThemedText type="display">{step.preamble.title}</ThemedText>
-        </FadeIn>
-        {step.preamble.subtitle ? (
-          <FadeIn visible={visible} delay={Motion.stagger.base}>
-            <ThemedText
-              type="body"
-              className="text-content-muted dark:text-content-muted-dark"
-            >
-              {step.preamble.subtitle}
-            </ThemedText>
-          </FadeIn>
-        ) : null}
-        {step.preamble.estimatedTime ? (
-          <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
-            {/* A duration is something you count — an overline, like every other. */}
-            <ThemedText
-              type="overline"
-              className="text-content-muted dark:text-content-muted-dark"
-            >
-              {step.preamble.estimatedTime}
-            </ThemedText>
-          </FadeIn>
+      <ScreenShell deck={deck}>
+        <Rise index={0}>
+          <View className="gap-[8px]">
+            <ThemedText type="display">{preamble?.title ?? quiz.title}</ThemedText>
+            {preamble?.subtitle ? (
+              <ThemedText
+                type="body"
+                className="text-content-muted dark:text-content-muted-dark"
+              >
+                {preamble.subtitle}
+              </ThemedText>
+            ) : null}
+          </View>
+        </Rise>
+        <Rise index={1}>
+          <View className="flex-row flex-wrap gap-[14px]">
+            {preamble?.estimatedTime ? (
+              <MetaChip
+                icon="clock"
+                muted={false}
+                label={fill(quizCopy?.preambleTimeLabel ?? Copy.quiz.preambleTimeLabel, {
+                  time: preamble.estimatedTime,
+                })}
+              />
+            ) : null}
+            <MetaChip
+              icon="check"
+              muted={false}
+              label={quizCopy?.preambleNote ?? Copy.quiz.preambleNote}
+            />
+          </View>
+        </Rise>
+        {dimensions.length > 0 ? (
+          <Rise index={2}>
+            {/* The six things the quiz scores: static tokens, flat. */}
+            <Card className="flex-row flex-wrap gap-y-[14px]">
+              {dimensions.map((d) => (
+                <View key={d.id} className="w-1/3 items-center gap-[6px]">
+                  <DimensionToken dimensionId={d.id} size={44} />
+                  <ThemedText className="text-center text-[14px] leading-[18px] font-gabarito-semi-bold">
+                    {d.name}
+                  </ThemedText>
+                </View>
+              ))}
+            </Card>
+          </Rise>
         ) : null}
       </ScreenShell>
     );
   }
 
-  // Question screen
   if (!question) return null;
 
   return (
-    <ScreenShell
-      onNext={handleNext}
-      onBack={handleBack}
-      isFirst={isFirst}
-      isLast={isLast}
-      controlsConfig={step.controlsConfig}
-    >
-      {step.showProgressBar ? <ProgressBar /> : null}
-      <FadeIn visible={visible}>
-        <ThemedText type="heading">{question.title}</ThemedText>
-      </FadeIn>
-      {question.subtext ? (
-        <FadeIn visible={visible} delay={Motion.stagger.base}>
-          <ThemedText
-            type="body"
-            className="text-content-muted dark:text-content-muted-dark"
-          >
-            {question.subtext}
+    <ScreenShell deck={deck}>
+      <QuestionCard>
+        <View className="gap-[4px]">
+          <ThemedText type="heading" accessibilityRole="header">
+            {question.title}
           </ThemedText>
-        </FadeIn>
-      ) : null}
-      <FadeIn
-        visible={visible}
-        delay={question.subtext ? Motion.stagger.base * 2 : Motion.stagger.base}
-      >
-        <View style={{ gap: 8 }}>
-          {renderQuestion(
-            question,
-            answers[question.key],
-            handleAnswer,
-            numberPlaceholder,
-          )}
-          {error ? (
+          {question.subtext ? (
             <ThemedText
               type="caption"
-              className="text-danger dark:text-danger-dark"
+              className="text-content-muted dark:text-content-muted-dark"
             >
-              {error}
+              {question.subtext}
             </ThemedText>
           ) : null}
         </View>
-      </FadeIn>
+        <View className="gap-[8px]">
+          <QuestionInput
+            question={question}
+            value={value}
+            onChange={handleAnswer}
+            numberPlaceholder={quizCopy?.numberPlaceholder ?? Copy.quiz.numberPlaceholder}
+            // Shown only after a press that failed, never before the user has tried.
+            error={question.type === "number" || question.type === "text" ? error : null}
+          />
+          {error && (question.type === "select_one" || question.type === "select_many") ? (
+            <OptionsError message={error} />
+          ) : null}
+        </View>
+      </QuestionCard>
     </ScreenShell>
   );
 }

@@ -1,139 +1,156 @@
-import { useCallback, useState } from "react";
 import { View } from "react-native";
-import { FadeIn } from "@/components/animation";
+import { Rise } from "@/components/animation";
+import { ProgramMeta } from "@/components/onboarding/program-meta";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
+import { useStepHud } from "@/components/onboarding/step-hud";
 import { ThemedText } from "@/components/themed-text";
-import { Copy } from "@/constants/copy";
-import { Motion } from "@/constants/motion";
-import type { StepScreenProps } from "../step-types";
+import { Card } from "@/components/ui/card";
+import { DimensionLabel, DimensionToken } from "@/components/ui/dimension-token";
+import { EffortMeter } from "@/components/ui/effort-meter";
+import { useChrome } from "@/hooks/use-app-config";
+import type { AppDimension } from "@/utils/sanity/types/app-config";
 import type { Program, ProgramWeek } from "@/utils/sanity/types/program";
+import type { StepScreenProps } from "../step-types";
+
+/** A week's dimension: its own focus, or the program's lead. */
+const weekDimension = (week: ProgramWeek, program: Program) =>
+  week.focusDimension ?? program.primaryDimension;
 
 /**
- * One week of the plan, as a ledger row: ordinal in the margin, the
- * theme, the outcome under it, ruled off from the next.
- *
- * This replaced a timeline of dimension icons in circles joined by a track.
- * Six hand-mapped lucide glyphs were carrying no information the week's own
- * theme didn't already say, and every one of them was a decision the CMS
- * couldn't reach.
+ * The four weeks at a glance (`miniTrack`): each week's dimension as a disc
+ * with its number, joined by a rule. Static and flat.
  */
-function WeekRow({ week, isLast }: { week: ProgramWeek; isLast: boolean }) {
+function MiniTrack({ program }: { program: Program }) {
   return (
     <View
-      className={
-        isLast
-          ? "flex-row gap-5 py-4"
-          : "flex-row gap-5 border-b border-border dark:border-border-dark py-4"
-      }
+      className="flex-row items-center"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
     >
-      <ThemedText
-        type="ledgerNumber"
-        className="pt-1 text-content-muted dark:text-content-muted-dark"
-      >
-        {String(week.weekNumber).padStart(2, "0")}
-      </ThemedText>
-      <View className="flex-1 gap-2">
-        <ThemedText type="subhead">{week.theme}</ThemedText>
-        <ThemedText
-          type="caption"
-          className="text-content-muted dark:text-content-muted-dark"
-        >
-          {week.outcome ?? week.primaryFocus}
-        </ThemedText>
-      </View>
+      {program.weeks.map((week, i) => (
+        <View key={week.weekNumber} className={i === 0 ? "flex-row items-center" : "flex-1 flex-row items-center"}>
+          {i > 0 ? <View className="h-[4px] flex-1 bg-border-strong dark:bg-border-strong-dark" /> : null}
+          <DimensionToken
+            dimensionId={weekDimension(week, program)}
+            size={44}
+            label={String(week.weekNumber)}
+          />
+        </View>
+      ))}
     </View>
   );
 }
 
+/**
+ * The plan, week by week (`pathV2`): a numbered disc on a rule down the left,
+ * and a flat card with the week's theme, what you do, its dimension and its
+ * effort. The disc wears a ring of paper so the rule stops short of it.
+ */
+function WeekPath({ program, dimensions }: { program: Program; dimensions: AppDimension[] }) {
+  const chrome = useChrome();
+  return (
+    <View className="gap-[12px]">
+      <View
+        pointerEvents="none"
+        className="rounded-[4px] bg-border-strong dark:bg-border-strong-dark"
+        style={{ position: "absolute", left: 18, top: 24, bottom: 24, width: 4 }}
+      />
+      {program.weeks.map((week) => {
+        const dimensionId = weekDimension(week, program);
+        const name = dimensions.find((d) => d.id === dimensionId)?.name ?? "";
+        return (
+          <View key={week.weekNumber} className="flex-row items-start gap-[12px]">
+            <View className="pt-[16px]">
+              {/* The paper ring takes no room: it only cuts the rule behind the disc. */}
+              <View className="-m-[4px] rounded-full bg-canvas p-[4px] dark:bg-canvas-dark">
+                <DimensionToken dimensionId={dimensionId} size={40} label={String(week.weekNumber)} />
+              </View>
+            </View>
+            <Card className="flex-1 gap-[4px]">
+              <ThemedText type="subhead">{week.theme}</ThemedText>
+              <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+                {week.outcome ?? week.primaryFocus}
+              </ThemedText>
+              <View className="mt-[6px] flex-row items-center justify-between gap-[12px]">
+                <DimensionLabel dimensionId={dimensionId} name={name} />
+                {week.intensityTarget ? (
+                  <EffortMeter
+                    level={week.intensityTarget}
+                    label={chrome.effort[week.intensityTarget]}
+                  />
+                ) : null}
+              </View>
+            </Card>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * The chosen program before the account: its name and length, the four
+ * weeks as a track, then the path. Nothing on it presses but the footer.
+ */
 export function ProgramOverviewStepScreen({
   step,
   answers,
+  dimensions,
   onNext,
-  onBack,
   isFirst,
-  isLast,
 }: StepScreenProps) {
   const selectedProgram = answers.selectedProgram as Program | null | undefined;
-  const [visible, setVisible] = useState(true);
+  const s = step._type === "programOverviewStep" ? step : undefined;
 
-  const handleNext = useCallback(() => {
-    setVisible(false);
-    setTimeout(onNext, Motion.duration.base);
-  }, [onNext]);
+  // Every hook runs before the early return below.
+  useStepHud({
+    showBack: !isFirst,
+    showBar: false,
+    night: false,
+    footer: s
+      ? {
+          label: s.controlsConfig?.ctaLabel ?? s.freeWeekCta,
+          state: "ready",
+          onPress: onNext,
+        }
+      : null,
+  });
 
-  const handleBack = useCallback(() => {
-    if (!onBack) return;
-    setVisible(false);
-    setTimeout(onBack, Motion.duration.base);
-  }, [onBack]);
-
-  // Hooks must run before any early return, or the hook order changes
-  // between renders when the step type does.
-  if (step._type !== "programOverviewStep") return null;
-  const s = step;
+  if (!s) return null;
 
   return (
-    <ScreenShell
-      onNext={handleNext}
-      onBack={handleBack}
-      isFirst={isFirst}
-      isLast={isLast}
-      nextLabel={s.freeWeekCta}
-      backLabel={s.backCtaLabel}
-      controlsConfig={s.controlsConfig}
-    >
-      <FadeIn visible={visible}>
-        <ThemedText
-          type="overline"
-          className="text-content-muted dark:text-content-muted-dark"
-        >
-          {s.title}
-        </ThemedText>
-      </FadeIn>
-      {selectedProgram ? (
-        <FadeIn visible={visible} delay={Motion.stagger.base}>
-          <ThemedText type="display">{selectedProgram.name}</ThemedText>
-        </FadeIn>
-      ) : null}
-      {s.tagline ? (
-        <FadeIn visible={visible} delay={Motion.stagger.base * 2}>
-          <ThemedText
-            type="body"
-            className="text-content-muted dark:text-content-muted-dark"
-          >
-            {s.tagline}
+    <ScreenShell>
+      <Rise index={0}>
+        <View className="gap-[4px]">
+          <ThemedText type="overline" className="text-content-muted dark:text-content-muted-dark">
+            {s.title}
           </ThemedText>
-        </FadeIn>
-      ) : null}
-      {selectedProgram ? (
-        <FadeIn
-          visible={visible}
-          delay={Motion.stagger.base * (s.tagline ? 3 : 2)}
-        >
-          <View className="border-t border-border dark:border-border-dark">
-            {selectedProgram.weeks.map((week, index) => (
-              <WeekRow
-                key={week.weekNumber}
-                week={week}
-                isLast={index === selectedProgram.weeks.length - 1}
-              />
-            ))}
-          </View>
-        </FadeIn>
-      ) : null}
-      {s.firstActionPreview ? (
-        <FadeIn visible={visible} delay={Motion.stagger.base * 4}>
-          {/* Same accent-ruled aside as Today's "why this matters". */}
-          <View className="gap-2 border-l-2 border-accent dark:border-accent-dark pl-4">
-            <ThemedText
-              type="overline"
-              className="text-content-muted dark:text-content-muted-dark"
-            >
-              {s.firstActionLabel ?? Copy.overview.firstActionLabel}
+          {selectedProgram ? (
+            <ThemedText type="display" accessibilityRole="header">
+              {selectedProgram.name}
             </ThemedText>
-            <ThemedText type="body">{s.firstActionPreview}</ThemedText>
-          </View>
-        </FadeIn>
+          ) : null}
+          {s.tagline ? (
+            <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
+              {s.tagline}
+            </ThemedText>
+          ) : null}
+          {selectedProgram ? (
+            <View className="mt-[4px]">
+              <ProgramMeta program={selectedProgram} />
+            </View>
+          ) : null}
+        </View>
+      </Rise>
+      {selectedProgram ? (
+        <>
+          <Rise index={1}>
+            <MiniTrack program={selectedProgram} />
+          </Rise>
+          <Rise index={2}>
+            <WeekPath program={selectedProgram} dimensions={dimensions} />
+          </Rise>
+        </>
       ) : null}
     </ScreenShell>
   );

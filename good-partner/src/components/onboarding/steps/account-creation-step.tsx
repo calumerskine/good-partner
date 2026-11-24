@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, Keyboard, Platform, TextInput, View } from 'react-native'
-import { FadeIn } from '@/components/animation'
+import { AccessibilityInfo, Keyboard, Platform, TextInput, View } from 'react-native'
+import { Rise } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
-import { fieldClasses, fieldInputStyleSingle } from '@/components/onboarding/inputs/field'
+import { useStepHud } from '@/components/onboarding/step-hud'
+import { FieldError, fieldClasses, fieldInputStyleSingle } from '@/components/onboarding/inputs/field'
 import { ThemedText } from '@/components/themed-text'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { Link } from '@/components/ui/link'
 import { AppleButton } from '@/components/ui/apple-button'
 import { GoogleButton } from '@/components/ui/google-button'
 import { Copy } from '@/constants/copy'
-import { Motion } from '@/constants/motion'
 import { useChrome } from '@/hooks/use-app-config'
 import { fill } from '@/utils/fill'
 import { Colors } from '@/theme'
 import { useAuth } from '@/hooks/use-auth'
 import { useColorScheme } from '@/hooks/use-color-scheme'
 import { errorReason, track } from '@/utils/analytics'
+import { haptics } from '@/utils/haptics'
 import { supabase } from '@/utils/supabase/client'
 import { saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
 import {
@@ -54,6 +56,8 @@ function accountCopy(step: StepScreenProps['step']) {
     emailSignInCta: s?.emailSignInCta ?? c.emailSignInCta,
     emailPlaceholder: s?.emailPlaceholder ?? c.emailPlaceholder,
     passwordPlaceholder: fill(s?.passwordPlaceholder ?? c.passwordPlaceholder, { min: MIN_PASSWORD }),
+    emailError: s?.emailError ?? c.emailError,
+    passwordError: fill(s?.passwordError ?? c.passwordError, { min: MIN_PASSWORD }),
     createAccountCta: s?.createAccountCta ?? c.createAccountCta,
     signInCta: s?.signInCta ?? c.signInCta,
     toSignInLink: s?.toSignInLink ?? c.toSignInLink,
@@ -68,15 +72,15 @@ function accountCopy(step: StepScreenProps['step']) {
   }
 }
 
+/** The "or" between the providers and email: a word, no rules (no hairlines between blocks). */
 function Divider({ label }: { label: string }) {
   return (
-    <View className="flex-row items-center gap-3 py-1">
-      <View className="h-px flex-1 bg-border dark:bg-border-dark" />
-      <ThemedText type="overline" className="text-content-muted dark:text-content-muted-dark">
-        {label}
-      </ThemedText>
-      <View className="h-px flex-1 bg-border dark:bg-border-dark" />
-    </View>
+    <ThemedText
+      type="caption"
+      className="pb-[8px] pt-[2px] text-center text-content-muted dark:text-content-muted-dark"
+    >
+      {label}
+    </ThemedText>
   )
 }
 
@@ -84,7 +88,6 @@ export function AccountCreationStepScreen({
   step,
   answers,
   onNext,
-  onBack,
   onComplete,
   onGoToStart,
   isFirst,
@@ -116,18 +119,24 @@ export function AccountCreationStepScreen({
   const [focusedField, setFocusedField] = useState<'email' | 'password' | null>(
     null,
   )
+  const [fieldError, setFieldError] = useState<{ email?: string; password?: string }>({})
+  // The form holds until the session check settles: a signed-in user passes
+  // straight through and never sees it (onboarding flow §4.8, states).
+  const [checked, setChecked] = useState(false)
   const passwordRef = useRef<TextInput>(null)
 
-  // The inline message sits below the submit button, so the keyboard hides it
-  // on exactly the paths that can fail — mirror it into an alert.
+  // `inline-notice`: in place, directly above the controls that failed, and
+  // said aloud. No alert — the notice sits clear of the keyboard.
   const showError = useCallback((message: string) => {
     setError(message)
-    Alert.alert(chrome.genericError.heading, message)
-  }, [chrome.genericError.heading])
+    haptics.warn()
+    AccessibilityInfo.announceForAccessibility(message)
+  }, [])
 
-  const showNotice = useCallback((title: string, message: string) => {
+  // Informational: nothing failed, so no `warn`.
+  const showNotice = useCallback((message: string) => {
     setNotice(message)
-    Alert.alert(title, message)
+    AccessibilityInfo.announceForAccessibility(message)
   }, [])
 
   /**
@@ -195,6 +204,9 @@ export function AccountCreationStepScreen({
           `${chrome.genericError.heading.replace(/[.!?…]+$/, '')}. ${chrome.genericError.body}`,
         ),
       )
+      // After a pass-through the wizard has already moved on in the same
+      // update, so this never paints the form under a signed-in user.
+      .finally(() => setChecked(true))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot on mount
   }, [])
 
@@ -243,7 +255,7 @@ export function AccountCreationStepScreen({
           // Sign-up succeeded but Supabase is configured to require email
           // confirmation, so there is no session to continue with yet.
           track('auth_failed', { method: kind, reason: 'confirmation_required' })
-          showNotice(a.confirmEmailHeading, a.confirmEmailBody)
+          showNotice(`${a.confirmEmailHeading}. ${a.confirmEmailBody}`)
           setIsSignInOverride(true)
           return
         }
@@ -274,76 +286,135 @@ export function AccountCreationStepScreen({
   )
 
   const trimmedEmail = email.trim()
-  const canSubmitEmail =
-    EMAIL_RE.test(trimmedEmail) && password.length >= MIN_PASSWORD && !pending
+  const emailValid = EMAIL_RE.test(trimmedEmail)
+  const passwordValid = password.length >= MIN_PASSWORD
+  const canSubmitEmail = emailValid && passwordValid
 
-  const submitEmail = useCallback(() => {
-    if (!canSubmitEmail) return
+  // A dimmed submit still presses (PAT-3): it names the first field that is
+  // wrong, and warns.
+  const submitEmail = () => {
+    if (pending) return
+    if (!canSubmitEmail) {
+      const next = !emailValid ? { email: a.emailError } : { password: a.passwordError }
+      setFieldError(next)
+      haptics.warn()
+      AccessibilityInfo.announceForAccessibility(next.email ?? next.password ?? '')
+      if (!emailValid) return
+      passwordRef.current?.focus()
+      return
+    }
+    setFieldError({})
     handleAuth('email', () =>
       isSignIn
         ? signInWithEmail(trimmedEmail, password)
         : signUpWithEmail(trimmedEmail, password)
     )
-  }, [canSubmitEmail, handleAuth, isSignIn, trimmedEmail, password])
+  }
+
+  // Every hook runs before the early return below. No footer: each way in is
+  // its own button on the screen. Back goes inert while a request is out.
+  useStepHud({
+    showBack: !isFirst && !pending,
+    showBar: false,
+    night: false,
+    footer: null,
+  })
 
   if (step._type !== 'accountCreationStep') return null
   const s = step
+  const inkColor = scheme === 'dark' ? Colors.dark.content : Colors.light.content
 
+  const errorNotice = error ? (
+    <View className="gap-[4px]">
+      <View
+        accessibilityRole="alert"
+        className="flex-row items-center gap-[8px] rounded-[14px] border-[2px] border-danger bg-card px-[10px] py-[8px] dark:border-danger-dark dark:bg-card-dark"
+      >
+        <Icon name="warn" size={18} color={scheme === 'dark' ? Colors.dark.danger : Colors.light.danger} />
+        <ThemedText className="shrink text-[14px] leading-[20px] font-gabarito-medium text-danger dark:text-danger-dark">
+          {error}
+        </ThemedText>
+      </View>
+      {retryUserId ? (
+        <Button
+          variant="text"
+          intent="destructive"
+          loading={pending === 'retry'}
+          onPress={handleRetry}
+        >
+          {chrome.retry}
+        </Button>
+      ) : null}
+    </View>
+  ) : null
+
+  const noticeLine = notice ? (
+    <ThemedText
+      type="caption"
+      role="alert"
+      className="text-content-muted dark:text-content-muted-dark"
+    >
+      {notice}
+    </ThemedText>
+  ) : null
+
+  // Held until the session check settles (see `checked`).
+  if (!checked) return <ScreenShell>{null}</ScreenShell>
 
   return (
-    <ScreenShell
-      onNext={onNext}
-      onBack={onBack}
-      isFirst={isFirst}
-      isLast={isLast}
-      controlsConfig={s.controlsConfig}
-      showCta={false}
-    >
-      <FadeIn>
-        <ThemedText type="display">{s.title}</ThemedText>
-      </FadeIn>
-
-      {s.subtitle ? (
-        <FadeIn delay={Motion.stagger.base}>
-          <ThemedText
-            type="body"
-            className="text-content-muted dark:text-content-muted-dark"
-          >
-            {s.subtitle}
+    <ScreenShell>
+      <Rise index={0}>
+        <View className="gap-[8px]">
+          <ThemedText type="display" accessibilityRole="header">
+            {s.title}
           </ThemedText>
-        </FadeIn>
-      ) : null}
-
-      <FadeIn delay={Motion.stagger.base * (s.subtitle ? 2 : 1)}>
-        <View className="gap-4">
-          {Platform.OS === 'ios' ? (
-            <AppleButton
-              onPress={() => handleAuth('apple', signInWithApple)}
-              loading={pending === 'apple'}
-            />
+          {s.subtitle ? (
+            <ThemedText
+              type="body"
+              className="text-content-muted dark:text-content-muted-dark"
+            >
+              {s.subtitle}
+            </ThemedText>
           ) : null}
+        </View>
+      </Rise>
 
-          <GoogleButton
-            label={a.googleCta}
-            onPress={() => handleAuth('google', signInWithGoogle)}
-            loading={pending === 'google'}
-          />
-
-          <Divider label={a.dividerLabel} />
-
-          {!emailExpanded ? (
+      <Rise index={1}>
+        {!emailExpanded ? (
+          <View className="gap-[8px]">
+            {/* A failed provider says so above the providers. */}
+            {errorNotice}
+            {noticeLine}
+            {Platform.OS === 'ios' ? (
+              <AppleButton
+                onPress={() => handleAuth('apple', signInWithApple)}
+                loading={pending === 'apple'}
+              />
+            ) : null}
+            <GoogleButton
+              label={a.googleCta}
+              onPress={() => handleAuth('google', signInWithGoogle)}
+              loading={pending === 'google'}
+            />
+            <Divider label={a.dividerLabel} />
             <Button
               variant="outline"
               intent="neutral"
+              icon={<Icon name="mail" size={20} color={inkColor} />}
               onPress={() => setEmailExpanded(true)}
             >
               {isSignIn ? a.emailSignInCta : a.emailSignUpCta}
             </Button>
-          ) : (
-            <View className="gap-4">
+          </View>
+        ) : (
+          <View className="gap-[12px]">
+            <View>
               <TextInput
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(v) => {
+                  setEmail(v)
+                  setFieldError({})
+                }}
                 placeholder={a.emailPlaceholder}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -355,14 +426,20 @@ export function AccountCreationStepScreen({
                 submitBehavior="submit"
                 onFocus={() => setFocusedField('email')}
                 onBlur={() => setFocusedField(null)}
-                className={fieldClasses({ focused: focusedField === 'email' })}
+                className={fieldClasses({ focused: focusedField === 'email', error: !!fieldError.email })}
                 style={fieldInputStyleSingle}
                 placeholderTextColor={placeholderColor}
               />
+              <FieldError message={fieldError.email} />
+            </View>
+            <View>
               <TextInput
                 ref={passwordRef}
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(v) => {
+                  setPassword(v)
+                  setFieldError({})
+                }}
                 placeholder={a.passwordPlaceholder}
                 secureTextEntry
                 autoComplete={isSignIn ? 'current-password' : 'new-password'}
@@ -371,59 +448,33 @@ export function AccountCreationStepScreen({
                 onSubmitEditing={submitEmail}
                 onFocus={() => setFocusedField('password')}
                 onBlur={() => setFocusedField(null)}
-                className={fieldClasses({ focused: focusedField === 'password' })}
+                className={fieldClasses({ focused: focusedField === 'password', error: !!fieldError.password })}
                 style={fieldInputStyleSingle}
                 placeholderTextColor={placeholderColor}
               />
-              <Button
-                variant="filled"
-                intent="primary"
-                disabled={!canSubmitEmail}
-                loading={pending === 'email'}
-                onPress={submitEmail}
-              >
-                {isSignIn ? a.signInCta : a.createAccountCta}
-              </Button>
-
-              <Link onPress={() => setIsSignInOverride(!isSignIn)}>
-                {isSignIn ? a.toSignUpLink : a.toSignInLink}
-              </Link>
+              <FieldError message={fieldError.password} />
             </View>
-          )}
-
-          {notice ? (
-            <ThemedText
-              type="caption"
-              role="alert"
-              className="text-content-muted dark:text-content-muted-dark"
+            {/* A failed request says so directly above the button that sent it. */}
+            {errorNotice}
+            {noticeLine}
+            <Button
+              variant="filled"
+              intent="primary"
+              dimmed={!canSubmitEmail}
+              loading={pending === 'email'}
+              onPress={submitEmail}
             >
-              {notice}
-            </ThemedText>
-          ) : null}
+              {isSignIn ? a.signInCta : a.createAccountCta}
+            </Button>
+          </View>
+        )}
+      </Rise>
 
-          {error ? (
-            <View className="gap-1">
-              <ThemedText
-                type="caption"
-                role="alert"
-                className="text-danger dark:text-danger-dark"
-              >
-                {error}
-              </ThemedText>
-              {retryUserId ? (
-                <Button
-                  variant="text"
-                  intent="destructive"
-                  loading={pending === 'retry'}
-                  onPress={handleRetry}
-                >
-                  {chrome.retry}
-                </Button>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-      </FadeIn>
+      <Rise index={2}>
+        <Link onPress={() => setIsSignInOverride(!isSignIn)}>
+          {isSignIn ? a.toSignUpLink : a.toSignInLink}
+        </Link>
+      </Rise>
     </ScreenShell>
   )
 }

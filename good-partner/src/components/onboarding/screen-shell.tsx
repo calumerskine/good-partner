@@ -1,80 +1,50 @@
-import { Button } from "../ui/button";
-import { Screen } from "@/components/screen";
-import type { ControlsConfig } from "@/utils/sanity/types/onboarding";
-import { useChrome } from "@/hooks/use-app-config";
+import type { ReactNode } from "react";
+import { ScrollView, View } from "react-native";
+import { useHudInsets } from "@/components/stage/stage";
+import { NavyScreen } from "@/components/ui/navy";
+import { ScreenGutter, Spacing } from "@/theme";
 
 type ScreenShellProps = {
-  children: React.ReactNode;
-  onNext: () => void;
-  onBack?: () => void;
-  isFirst?: boolean;
-  isLast?: boolean;
-  nextLabel?: string;
-  nextLoading?: boolean;
-  /** The Next button's haptic, fired on press-in. A step that commits (the
-   *  bridge) passes `press`; everything else keeps `tap`. */
-  nextHaptic?: "tap" | "press" | "none";
-  backLabel?: string;
-  background?: React.ReactNode;
-  controlsConfig?: ControlsConfig;
-  /**
-   * Screens whose only way forward is an action inside the screen (signing in)
-   * opt out of the CTA — otherwise it advances past them.
-   */
-  showCta?: boolean;
+  children: ReactNode;
+  /** The program's stack, at the region's top-right edge, outside the scroll. */
+  deck?: ReactNode;
+  /** The night ground under the content: welcome only (spec §1.3). */
+  night?: boolean;
 };
 
-export function ScreenShell({
-  children,
-  onNext,
-  onBack,
-  isFirst = false,
-  isLast = false,
-  nextLabel,
-  nextLoading = false,
-  nextHaptic = "tap",
-  backLabel,
-  background,
-  controlsConfig,
-  showCta = true,
-}: ScreenShellProps) {
-  const chrome = useChrome();
-  const showControls = controlsConfig?.showControls ?? true;
-  const showBackBtn = controlsConfig?.showBack === true ? !!onBack : false;
-  const ctaLabel = controlsConfig?.ctaLabel ?? nextLabel ?? (isLast ? chrome.finishCta : chrome.continueCta);
-  const backBtnLabel = controlsConfig?.backLabel ?? backLabel ?? chrome.backCta;
-
-  const controls =
-    showControls && (showBackBtn || showCta) ? (
-      <>
-        {showBackBtn ? (
-          <Button onPress={onBack!} variant="text">
-            {backBtnLabel}
-          </Button>
-        ) : null}
-        {showCta ? (
-          <Button
-            onPress={onNext}
-            variant="filled"
-            intent="primary"
-            loading={nextLoading}
-            haptic={nextHaptic}
-          >
-            {ctaLabel}
-          </Button>
-        ) : null}
-      </>
-    ) : null;
-
-  return (
-    <Screen
-      scroll
-      background={background}
-      padding={{ top: 32 }}
-      contentContainerStyle={{ gap: 24, paddingBottom: 24 }}
-      footer={controls}
-    >
-      {children}
-    </Screen>
+/**
+ * A step's content and nothing else. The back icon, the quiz bar and the
+ * footer button are the step's HUD (`useStepHud`), drawn by the onboarding
+ * scene outside the camera; this only lays the content out between them.
+ *
+ * The scroll view sits between the HUD's top row and its footer rather than
+ * under them, so content never scrolls behind the chrome and neither needs a
+ * ground of its own. The gaps are the reference's `.phone .body`: 16 above,
+ * 24 between blocks, 24 below.
+ */
+export function ScreenShell({ children, deck, night = false }: ScreenShellProps) {
+  const hud = useHudInsets();
+  const content = (
+    <View className="flex-1">
+      <View className="flex-1" style={{ paddingTop: hud.top, paddingBottom: hud.bottom }}>
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{
+            flexGrow: 1,
+            gap: Spacing.lg,
+            paddingTop: Spacing.md,
+            paddingBottom: Spacing.lg,
+            paddingHorizontal: ScreenGutter,
+          }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+          {children}
+        </ScrollView>
+      </View>
+      {deck}
+    </View>
   );
+  return night ? <NavyScreen>{content}</NavyScreen> : content;
 }

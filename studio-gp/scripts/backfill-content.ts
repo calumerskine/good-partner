@@ -4,7 +4,8 @@
  *   npx sanity exec scripts/backfill-content.ts --with-user-token
  *
  * 1. Pins each singleton to `_id === type` (the Studio structure opens that id).
- * 2. Drops todayPage's dead fields.
+ * 2. Drops todayPage's dead fields, and the onboarding and chrome fields the
+ *    app no longer reads.
  * 3. Fills every empty CMS field from the app's local fallbacks
  *    (`good-partner/src/constants/copy.ts`), creating paywallPage if it is missing.
  * 4. Deletes the orphan `brandTheme` document(s).
@@ -63,6 +64,25 @@ async function dropDeadTodayFields() {
     .unset(['progressStyle', 'subtitle', 'dayCounterLabel', 'durationLabel'])
     .commit()
   console.log('todayPage: dead fields removed')
+}
+
+/** Copy the v2 onboarding screens stopped drawing (Task 13). Unknown to the
+ *  schema now, so the Studio would only show them as stray values. */
+async function dropRetiredOnboardingFields() {
+  await client
+    .patch('onboardingFlow')
+    .unset([
+      'steps[_type=="resultsStep"].programsLabel',
+      'steps[_type=="resultsStep"].alternativeLabel',
+      'steps[_type=="resultsStep"].whereToStartLabel',
+      'steps[_type=="resultsStep"].whereToStartBody',
+      'steps[_type=="programOverviewStep"].firstActionLabel',
+      'steps[_type=="programOverviewStep"].firstActionPreview',
+      'steps[_type=="bridgeStep"].actionEyebrow',
+    ])
+    .commit()
+  await client.patch('config').unset(['chrome.programLengthLabel']).commit()
+  console.log('onboardingFlow, config: retired fields removed')
 }
 
 async function backfillSteps(stepType: string, fields: Record<string, unknown>) {
@@ -156,6 +176,7 @@ async function main() {
     return
   }
   await dropDeadTodayFields()
+  await dropRetiredOnboardingFields()
   await backfillActionMinutes()
 
   const t = Copy.today
@@ -243,7 +264,9 @@ async function main() {
       'chrome.retryCta': ch.retryCta,
       'chrome.loadingLabel': ch.loading,
       'chrome.genericErrorState': state(ch.genericErrorState),
-      'chrome.programLengthLabel': ch.programLengthLabel,
+      'chrome.programWeeksLabel': ch.programWeeksLabel,
+      'chrome.programActionsLabel': ch.programActionsLabel,
+      'chrome.effortLabels': ch.effortLabels,
       'chrome.continueCta': ch.continueCta,
       'chrome.finishCta': ch.finishCta,
       'chrome.backCta': ch.backCta,
@@ -254,13 +277,20 @@ async function main() {
 
   await backfillSteps('welcomeStep', Copy.welcome)
   await backfillSteps('resultsStep', Copy.results)
-  await backfillSteps('programOverviewStep', Copy.overview)
   await backfillSteps('accountCreationStep', {
     ...Copy.account,
     confirmEmailState: state(Copy.account.confirmEmailState),
   })
-  await backfillSteps('bridgeStep', {insightLabel: Copy.bridge.insightLabel})
-  await client.patch('onboardingFlow').setIfMissing({quizMessages: Copy.quiz}).commit()
+  await backfillSteps('bridgeStep', Copy.bridge)
+  // Field by field: a whole-object setIfMissing skips every new message once
+  // the object exists.
+  await client.patch('onboardingFlow').setIfMissing({quizMessages: {}}).commit()
+  await client
+    .patch('onboardingFlow')
+    .setIfMissing(
+      Object.fromEntries(Object.entries(Copy.quiz).map(([k, v]) => [`quizMessages.${k}`, v])),
+    )
+    .commit()
   console.log('onboardingFlow: filled missing quiz messages')
 
   await backfillPaywallStep()

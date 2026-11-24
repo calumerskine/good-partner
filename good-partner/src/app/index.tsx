@@ -60,6 +60,7 @@ function AppStage({
 }: AppStageProps) {
   const controller = useStageController(scene === 'home' ? 'today' : 'wizard')
   const onboarding = useOnboardingScene({
+    controller,
     dimensions,
     session,
     onComplete: () => {

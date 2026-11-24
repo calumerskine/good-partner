@@ -4,10 +4,11 @@ import type { Program } from "@/utils/sanity/types/program";
 
 /**
  * Weeks and daily actions in a program — the variables for the CMS
- * `chrome.programLengthLabel` template. Shared by the results step and the
- * first-run bridge so the two screens cannot count the same program differently.
+ * `chrome.programWeeksLabel` and `chrome.programActionsLabel` templates. Shared
+ * by the program card, the overview and the bridge so no two screens count the
+ * same program differently.
  *
- * ponytail: the template has no plural form, so a one-week program reads
+ * ponytail: the templates have no plural form, so a one-week program reads
  * "1 weeks". Every published program is four weeks; add a singular field if
  * that ever changes.
  */
