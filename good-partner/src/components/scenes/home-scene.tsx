@@ -137,16 +137,19 @@ export function useHomeScene({
   // Continue, no tab bar — it is modal, and nothing beneath it is live.
   if (celebration.hud) return { hud: celebration.hud, regions, today };
 
-  const footer = controller.region === "today" ? today.footer : null;
+  // Today's footer stays for a move away from Today, stepping aside as it goes.
+  const onToday = controller.region === "today" || controller.leaving === "today";
+  const footer = onToday ? today.footer : null;
 
   return {
     hud: {
       footer: footer ? <TodayFooter today={today} footer={footer} stage={controller} /> : undefined,
+      footerRegion: "today",
       tabs: (
         <TabBar
           active={tab}
-          // Today ↔ Profile is a 460 ms pan with a 4% pull-out (spec §9); a cut
-          // until the camera animates behind `go`.
+          // Today ↔ Profile is a 460 ms pan with a 4% pull-out (spec §9). A tab
+          // pressed mid-pan ends that pan first, then starts its own.
           onChange={(t) => {
             controller.snap();
             controller.go(t, { kind: "pan", ...Motion.camera.tabPan });

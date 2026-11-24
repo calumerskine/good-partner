@@ -15,6 +15,7 @@ import { NavyCard } from "@/components/ui/navy";
 import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatTiles } from "@/components/ui/stat-tiles";
+import { useRegionHeading } from "@/components/stage/region";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useAppConfig, useChrome } from "@/hooks/use-app-config";
@@ -82,11 +83,12 @@ function Identity({
   livingLabel: string | null;
   proLabel: string | null;
 }) {
+  const heading = useRegionHeading();
   return (
     <View className="flex-row items-center gap-[14px]">
       <Avatar />
       <View className="flex-1 gap-[4px]">
-        <ThemedText type="subhead" numberOfLines={1}>
+        <ThemedText ref={heading} type="subhead" accessibilityRole="header" numberOfLines={1}>
           {email}
         </ThemedText>
         {livingLabel ? (

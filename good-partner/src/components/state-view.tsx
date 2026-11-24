@@ -1,5 +1,6 @@
 import { View } from "react-native";
 import { Screen } from "@/components/screen";
+import { useRegionHeading } from "@/components/stage/region";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { MarkArt } from "@/components/ui/mark-art";
@@ -21,11 +22,14 @@ export type StateViewProps = {
  * content, so it sits inside a screen, a card or a region of the table.
  */
 export function StateView({ kind, heading, body, action, notice }: StateViewProps) {
+  const headingRef = useRegionHeading();
   return (
     <View className="items-start gap-[20px]">
       <MarkArt kind={kind} />
       <View className="gap-[4px]">
-        <ThemedText type="heading">{heading}</ThemedText>
+        <ThemedText ref={headingRef} type="heading" accessibilityRole="header">
+          {heading}
+        </ThemedText>
         {body ? (
           <ThemedText
             type="body"

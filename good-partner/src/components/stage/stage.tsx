@@ -1,4 +1,11 @@
-import { createContext, use, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   StyleSheet,
   useWindowDimensions,
@@ -7,18 +14,29 @@ import {
 } from "react-native";
 import Animated, {
   cancelAnimation,
+  interpolate,
   interpolateColor,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { Colors } from "@/theme";
-import { cameraAt, worldTransform, type Cell, type Size } from "./camera";
+import { CarryFlights, CarryProvider, type Rect } from "./carry";
+import {
+  cameraAt,
+  panAt,
+  worldTransform,
+  type Camera,
+  type Cell,
+  type Size,
+} from "./camera";
 
 /**
  * The one stage (spec §10 A). The app is a tabletop seen from above; every
@@ -36,9 +54,12 @@ import { cameraAt, worldTransform, type Cell, type Size } from "./camera";
  * are scenes on the same table (the wizard one screen left of Today), so a
  * hand-off between them is a camera move, not a remount (spec §10 A, C).
  *
- * Its seam is `go(region, move)`. In this build every `Move` is a cut — which is
- * also the Reduce Motion form — so the whole app runs on the stage before any
- * camera animation exists. Pans, drops and pull-outs land behind `go`.
+ * Its seam is `go(region, move)`. A `pan` or a `drop` animates the camera on
+ * `Motion.easing.inOut`, pulling out a little at the middle of the move
+ * (`panAt`); a `cut` — and every move under Reduce Motion — jumps. While a
+ * move is in flight the region being left stays mounted (`leaving`) so both
+ * ends are on screen; it takes no touches and is hidden from the screen
+ * reader. `pull-out` is the finale's (Task 26) and is a cut until then.
  */
 
 export type RegionId = "wizard" | "today" | "board" | "profile";
@@ -76,16 +97,42 @@ export type Move =
 
 export type StageController = {
   region: RegionId;
+  /** The region the camera is moving away from, while a move is in flight. */
+  leaving: RegionId | null;
+  /** Counts the moves that have landed — a region focuses its heading on each. */
+  arrivals: number;
   go(to: RegionId, move?: Move): void;
   /** Ends any move in flight at its destination. A HUD press calls this first. */
   snap(): void;
-  camera: { x: SharedValue<number>; y: SharedValue<number>; k: SharedValue<number> };
+  /** Where the camera is going (or resting) — ahead of `region` inside a handler. */
+  destination: SharedValue<RegionId>;
+  camera: {
+    x: SharedValue<number>;
+    y: SharedValue<number>;
+    k: SharedValue<number>;
+  };
+  /** The move in flight, 0..1 eased; 1 at rest. The HUD reads it to step aside. */
+  progress: SharedValue<number>;
   /** 0 = day (canvas ground), 1 = night (navy ground). */
   night: SharedValue<number>;
   setNight(on: boolean, ms?: number): void;
   /** The stage's measured size. Written by `Stage`; read by `go` to place the camera. */
   size: SharedValue<Size>;
 };
+
+/** How long a move takes and how far it pulls out; null is a cut. */
+function moveShape(move: Move): { ms: number; pull: number } | null {
+  switch (move.kind) {
+    case "pan":
+      return { ms: move.ms, pull: move.pull };
+    case "drop":
+      return Motion.camera.drop;
+    // The finale's pull-out is its own clip (Task 26); until then, a cut.
+    case "pull-out":
+    case "cut":
+      return null;
+  }
+}
 
 /**
  * The app's one controller. `initial` is read once — the camera starts at rest
@@ -95,6 +142,8 @@ export function useStageController(initial: RegionId): StageController {
   const win = useWindowDimensions();
   const reduceMotion = useReduceMotion();
   const [region, setRegion] = useState<RegionId>(initial);
+  const [leaving, setLeaving] = useState<RegionId | null>(null);
+  const [arrivals, setArrivals] = useState(0);
   const [start] = useState(() =>
     cameraAt(CELLS[initial], { w: win.width, h: win.height }),
   );
@@ -107,9 +156,31 @@ export function useStageController(initial: RegionId): StageController {
   // Where the camera is going, not where the render that made this closure
   // thought it was: `go(a)` then `snap()` in one handler must stay on `a`.
   const destination = useSharedValue<RegionId>(initial);
+  // The move in flight: `progress` runs 0..1 (already eased) and the reaction
+  // below writes the camera from it. `moving` gates the reaction, so a cut
+  // that lands mid-move is never overwritten by a late frame of the move.
+  const progress = useSharedValue(1);
+  const moving = useSharedValue(false);
+  const from = useSharedValue<Camera>(start);
+  const to = useSharedValue<Camera>(start);
+  const pull = useSharedValue(0);
 
-  const cutTo = (to: RegionId) => {
-    const c = cameraAt(CELLS[to], size.get());
+  useAnimatedReaction(
+    () => progress.get(),
+    (u) => {
+      if (!moving.get()) return;
+      const c = panAt(from.get(), to.get(), u, pull.get());
+      x.set(c.x);
+      y.set(c.y);
+      k.set(c.k);
+    },
+  );
+
+  const cutTo = (target: RegionId) => {
+    moving.set(false);
+    cancelAnimation(progress);
+    progress.set(1);
+    const c = cameraAt(CELLS[target], size.get());
     cancelAnimation(x);
     cancelAnimation(y);
     cancelAnimation(k);
@@ -118,21 +189,61 @@ export function useStageController(initial: RegionId): StageController {
     k.set(c.k);
   };
 
+  const land = (target: RegionId) => {
+    // A newer move has taken over: it lands on its own.
+    if (destination.get() !== target) return;
+    moving.set(false);
+    setLeaving(null);
+    setArrivals((n) => n + 1);
+  };
+
   return {
     region,
-    // Every move is a cut in this build; `move` names the intent so the camera
-    // animation can land behind this seam without touching a caller.
-    go(to) {
-      destination.set(to);
-      cutTo(to);
-      setRegion(to);
+    leaving,
+    arrivals,
+    go(target, move = { kind: "cut" }) {
+      const was = destination.get();
+      destination.set(target);
+      const shape = moveShape(move);
+      if (shape === null || reduceMotion || was === target) {
+        cutTo(target);
+        setLeaving(null);
+        setRegion(target);
+        setArrivals((n) => n + 1);
+        return;
+      }
+      // From wherever the camera is now — a move begun mid-move starts there.
+      from.set({ x: x.get(), y: y.get(), k: k.get() });
+      to.set(cameraAt(CELLS[target], size.get()));
+      pull.set(shape.pull);
+      cancelAnimation(progress);
+      progress.set(0);
+      moving.set(true);
+      progress.set(
+        withTiming(
+          1,
+          { duration: shape.ms, easing: Motion.easing.inOut },
+          (finished) => {
+            if (finished) scheduleOnRN(land, target);
+          },
+        ),
+      );
+      setLeaving(was);
+      setRegion(target);
     },
     snap() {
+      const wasMoving = moving.get();
       cutTo(destination.get());
       cancelAnimation(night);
       night.set(nightTarget.get());
+      if (wasMoving) {
+        setLeaving(null);
+        setArrivals((n) => n + 1);
+      }
     },
+    destination,
     camera: { x, y, k },
+    progress,
     night,
     setNight(on, ms = 0) {
       const target = on ? 1 : 0;
@@ -140,7 +251,9 @@ export function useStageController(initial: RegionId): StageController {
       cancelAnimation(night);
       // Reduce Motion: Snap — the same end state, no fade.
       if (ms > 0 && !reduceMotion) {
-        night.set(withTiming(target, { duration: ms, easing: Motion.easing.inOut }));
+        night.set(
+          withTiming(target, { duration: ms, easing: Motion.easing.inOut }),
+        );
       } else {
         night.set(target);
       }
@@ -224,6 +337,12 @@ export function useModalOverlay(open: boolean): void {
 export type StageHud = {
   top?: ReactNode;
   footer?: ReactNode;
+  /**
+   * The region the footer belongs to. A camera move away from it fades the
+   * footer out (and it takes no touches); a move onto it fades it in late —
+   * the footer steps aside while the table moves (spec §9, Today ↔ Profile).
+   */
+  footerRegion?: RegionId;
   tabs?: ReactNode;
   overlay?: ReactNode;
 };
@@ -233,7 +352,15 @@ type StageProps = StageHud & {
   children: ReactNode;
 };
 
-export function Stage({ controller, top, footer, tabs, overlay, children }: StageProps) {
+export function Stage({
+  controller,
+  top,
+  footer,
+  footerRegion,
+  tabs,
+  overlay,
+  children,
+}: StageProps) {
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
@@ -242,8 +369,15 @@ export function Stage({ controller, top, footer, tabs, overlay, children }: Stag
   const [bottomHeight, setBottomHeight] = useState(0);
   const [covers, setCovers] = useState(0);
   const [modals, setModals] = useState(0);
+  const root = useRef<View>(null);
 
-  const { camera, night, size: sizeValue } = controller;
+  const { camera, night, size: sizeValue, progress } = controller;
+  const footerLeaving =
+    footerRegion != null && controller.leaving === footerRegion;
+  const footerArriving =
+    footerRegion != null &&
+    controller.leaving !== null &&
+    controller.region === footerRegion;
   const day = Colors[scheme].canvas;
   const navy = Colors[scheme].navy;
 
@@ -269,6 +403,37 @@ export function Stage({ controller, top, footer, tabs, overlay, children }: Stag
       ],
     };
   });
+
+  // The footer steps aside for a move: out over the first 40%, in over the last.
+  const footerStyle = useAnimatedStyle(() => {
+    const u = progress.get();
+    const opacity = footerLeaving
+      ? interpolate(u, [0, 0.4], [1, 0], "clamp")
+      : footerArriving
+        ? interpolate(u, [0.6, 1], [0, 1], "clamp")
+        : 1;
+    return {
+      opacity,
+      transform: [{ translateY: (1 - opacity) * Motion.distance.nudge }],
+    };
+  });
+
+  // A box measured on the table now, moved to where it will be once the camera
+  // has landed: back to world space through the current camera, then out
+  // through the destination's camera at rest.
+  const toRest = (r: Rect): Rect => {
+    const s = sizeValue.get();
+    const k = camera.k.get();
+    const at = cameraAt(CELLS[controller.destination.get()], s);
+    const wx = (r.x - s.w / 2) / k + camera.x.get();
+    const wy = (r.y - s.h / 2) / k + camera.y.get();
+    return {
+      x: wx - at.x + s.w / 2,
+      y: wy - at.y + s.h / 2,
+      w: r.w / k,
+      h: r.h / k,
+    };
+  };
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width: w, height: h } = e.nativeEvent.layout;
@@ -298,68 +463,91 @@ export function Stage({ controller, top, footer, tabs, overlay, children }: Stag
 
   return (
     <StageCtx value={{ controller, size, hud, setCovers, setModals }}>
-      <View className="flex-1 overflow-hidden" onLayout={onLayout}>
-        <Animated.View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, groundStyle]}
-        />
-        <Animated.View
-          accessibilityElementsHidden={modals > 0}
-          importantForAccessibility={modals > 0 ? "no-hide-descendants" : "auto"}
-          style={[
-            {
-              position: "absolute",
-              left: WORLD.col * size.w,
-              top: WORLD.row * size.h,
-              width: WORLD.cols * size.w,
-              height: WORLD.rows * size.h,
-            },
-            worldStyle,
-          ]}
-        >
-          {children}
-        </Animated.View>
-        {overlay != null ? (
-          <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-            {overlay}
-          </View>
-        ) : null}
-        {showTop ? (
-          <View
-            pointerEvents="box-none"
-            className="absolute left-0 right-0 top-0"
-            style={{ paddingTop: insets.top }}
-            onLayout={(e) => setTopHeight(e.nativeEvent.layout.height)}
+      <CarryProvider root={root} toRest={toRest}>
+        <View ref={root} className="flex-1 overflow-hidden" onLayout={onLayout}>
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, groundStyle]}
+          />
+          <Animated.View
+            accessibilityElementsHidden={modals > 0}
+            importantForAccessibility={
+              modals > 0 ? "no-hide-descendants" : "auto"
+            }
+            style={[
+              {
+                position: "absolute",
+                left: WORLD.col * size.w,
+                top: WORLD.row * size.h,
+                width: WORLD.cols * size.w,
+                height: WORLD.rows * size.h,
+              },
+              worldStyle,
+            ]}
           >
-            {top}
-          </View>
-        ) : null}
-        {showBottom ? (
-          <View
-            pointerEvents="box-none"
-            className="absolute bottom-0 left-0 right-0"
-            onLayout={(e) => setBottomHeight(e.nativeEvent.layout.height)}
-          >
-            {footer != null ? (
-              // The footer sits on the ground, so at night it is navy too.
-              <Animated.View
-                className={
-                  tabs != null
-                    ? "gap-[8px] px-[20px] pb-[14px] pt-[14px]"
-                    : "gap-[8px] px-[20px] pt-[14px]"
-                }
-                style={[
-                  tabs != null ? null : { paddingBottom: Math.max(insets.bottom, FOOTER_FLOOR) },
-                  groundStyle,
-                ]}
-              >
-                {footer}
-              </Animated.View>
-            ) : null}
-            {tabs}
-          </View>
-        ) : null}
-      </View>
+            {children}
+          </Animated.View>
+          {overlay != null ? (
+            <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+              {overlay}
+            </View>
+          ) : null}
+          {/* Carried objects fly above the table and its overlay, under the HUD. */}
+          <CarryFlights />
+          {showTop ? (
+            <View
+              pointerEvents="box-none"
+              className="absolute left-0 right-0 top-0"
+              style={{ paddingTop: insets.top }}
+              onLayout={(e) => setTopHeight(e.nativeEvent.layout.height)}
+            >
+              {top}
+            </View>
+          ) : null}
+          {showBottom ? (
+            <View
+              pointerEvents="box-none"
+              className="absolute bottom-0 left-0 right-0"
+              onLayout={(e) => setBottomHeight(e.nativeEvent.layout.height)}
+            >
+              {footer != null ? (
+                // The footer sits on the ground, so at night it is navy too.
+                <Animated.View
+                  pointerEvents={footerLeaving ? "none" : "auto"}
+                  className={
+                    tabs != null
+                      ? "gap-[8px] px-[20px] pb-[14px] pt-[14px]"
+                      : "gap-[8px] px-[20px] pt-[14px]"
+                  }
+                  style={[
+                    tabs != null
+                      ? null
+                      : {
+                          paddingBottom: Math.max(insets.bottom, FOOTER_FLOOR),
+                        },
+                    // Leaving, it is lifted out of the HUD's layout (sat just
+                    // above the tab bar), so the region arriving is padded for
+                    // the HUD it will have, not the one fading out.
+                    footerLeaving
+                      ? {
+                          position: "absolute",
+                          left: 0,
+                          right: 0,
+                          bottom: "100%",
+                        }
+                      : null,
+                    groundStyle,
+                    footerStyle,
+                  ]}
+                >
+                  {footer}
+                </Animated.View>
+              ) : null}
+              {tabs}
+            </View>
+          ) : null}
+        </View>
+      </CarryProvider>
     </StageCtx>
   );
 }

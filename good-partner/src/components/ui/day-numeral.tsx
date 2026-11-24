@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { useRegionHeading } from "@/components/stage/region";
 import { ThemedText } from "@/components/themed-text";
 import { cn } from "@/utils/cn";
 import { useOnNavy } from "./navy";
@@ -18,9 +19,12 @@ type DayNumeralProps = {
  */
 export function DayNumeral({ day, label, dayWord }: DayNumeralProps) {
   const onNavy = useOnNavy();
+  const heading = useRegionHeading();
   return (
     <View
+      ref={heading}
       accessible
+      accessibilityRole="header"
       accessibilityLabel={label === "" ? `${dayWord} ${day}` : `${label}, ${dayWord} ${day}`}
       className="shrink gap-[4px]"
     >

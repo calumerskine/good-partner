@@ -1,5 +1,6 @@
 import { useOnNavy } from "@/components/ui/navy";
 import { cn } from "@/utils/cn";
+import type { Ref } from "react";
 import { Text, type TextProps } from "react-native";
 
 const baseClasses = "text-content dark:text-content-dark";
@@ -52,6 +53,8 @@ export type TextVariant = keyof typeof typeClasses;
 
 export type ThemedTextProps = TextProps & {
   type?: TextVariant;
+  /** Passed through to the `Text` (a region's heading takes focus by it). */
+  ref?: Ref<Text>;
 };
 
 export function ThemedText({
