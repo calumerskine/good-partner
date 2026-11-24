@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, Platform, View } from "react-native";
 import type { CustomerInfo, PurchasesPackage } from "react-native-purchases";
 import RevenueCatUI from "react-native-purchases-ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -219,7 +219,11 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
               type="caption"
               className="text-center text-content-muted dark:text-content-muted-dark"
             >
-              {c?.footnote ?? Copy.paywall.footnote}
+              {/* Each store has its own small print — Android never falls back to
+                  the iOS line, which names the App Store. */}
+              {Platform.OS === "android"
+                ? (c?.footnoteAndroid ?? Copy.paywall.footnoteAndroid)
+                : (c?.footnote ?? Copy.paywall.footnote)}
             </ThemedText>
           </View>
         </FadeIn>

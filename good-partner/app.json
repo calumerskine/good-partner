@@ -72,7 +72,8 @@
           "iosUrlScheme": "com.googleusercontent.apps.5682679949-5re3mpoa581di3rf57mos5g1cmti3bil"
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      "./plugins/with-android-launch-mode"
     ],
     "experiments": {
       "typedRoutes": true,

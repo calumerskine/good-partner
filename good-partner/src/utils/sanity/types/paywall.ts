@@ -40,6 +40,7 @@ export type PaywallPage = {
   purchaseErrorMessage?: string;
   restoreErrorMessage?: string;
   footnote?: string;
+  footnoteAndroid?: string;
   restoreLabel?: string;
   dismissLabel?: string;
   termsLabel?: string;

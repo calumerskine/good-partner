@@ -55,7 +55,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else if (!nextUserId) {
           currentUserId = null
           setProfile(null)
-          Purchases.logOut().catch(() => {})
+          // Only an identified user can be logged out — on a signed-out cold
+          // start RevenueCat is already anonymous, and logOut() would log an
+          // error on every launch.
+          Purchases.isAnonymous()
+            .then((anonymous) => (anonymous ? undefined : Purchases.logOut()))
+            .catch(() => {})
           // Back to a fresh anonymous id — otherwise the next person to use the
           // device is attributed to the account that just signed out.
           resetAnalytics()

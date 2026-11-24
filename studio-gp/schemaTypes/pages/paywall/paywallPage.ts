@@ -136,7 +136,16 @@ export const paywallPage = defineType({
     defineField({
       name: 'footnote',
       title: 'Footnote',
-      description: 'The small print under the CTA. e.g. Cancel anytime in Settings.',
+      description: 'The small print under the CTA on iOS. e.g. Billed through the App Store. Cancel anytime in Settings.',
+      type: 'text',
+      rows: 2,
+      group: 'footer',
+    }),
+    defineField({
+      name: 'footnoteAndroid',
+      title: 'Footnote (Android)',
+      description:
+        'The small print under the CTA on Android. Leave empty for the app default, which names Google Play.',
       type: 'text',
       rows: 2,
       group: 'footer',
