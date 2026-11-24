@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View, TextInput as RNTextInput } from "react-native";
 import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { FieldError, fieldClasses } from "./field";
+import { FieldError, fieldClasses, fieldInputStyle } from "./field";
 
 type Props = {
   value: string | undefined;
@@ -26,6 +26,7 @@ export function TextInput({ value, onChange, placeholder, error }: Props) {
         className={fieldClasses({ focused, error: !!error }, "min-h-[120px]")}
         multiline={true}
         textAlignVertical="top"
+        style={fieldInputStyle}
         value={value ?? ""}
         onChangeText={onChange}
         onFocus={() => setFocused(true)}

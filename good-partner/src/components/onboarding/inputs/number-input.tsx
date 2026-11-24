@@ -2,7 +2,7 @@ import { useState } from "react";
 import { TextInput, View } from "react-native";
 import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { FieldError, fieldClasses } from "./field";
+import { FieldError, fieldClasses, fieldInputStyleSingle } from "./field";
 
 type Props = {
   value: number | undefined;
@@ -22,6 +22,7 @@ export function NumberInput({ value, onChange, placeholder, error }: Props) {
     <View>
       <TextInput
         className={fieldClasses({ focused, error: !!error }, "tabular-nums")}
+        style={fieldInputStyleSingle}
         keyboardType="numeric"
         value={value !== undefined ? String(value) : ""}
         onChangeText={(text) => {

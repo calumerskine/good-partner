@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Keyboard, Platform, TextInput, View } from 'react-native'
 import { FadeIn } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
-import { fieldClasses } from '@/components/onboarding/inputs/field'
+import { fieldClasses, fieldInputStyleSingle } from '@/components/onboarding/inputs/field'
 import { ThemedText } from '@/components/themed-text'
 import { Button } from '@/components/ui/button'
 import { Link } from '@/components/ui/link'
@@ -356,6 +356,7 @@ export function AccountCreationStepScreen({
                 onFocus={() => setFocusedField('email')}
                 onBlur={() => setFocusedField(null)}
                 className={fieldClasses({ focused: focusedField === 'email' })}
+                style={fieldInputStyleSingle}
                 placeholderTextColor={placeholderColor}
               />
               <TextInput
@@ -371,6 +372,7 @@ export function AccountCreationStepScreen({
                 onFocus={() => setFocusedField('password')}
                 onBlur={() => setFocusedField(null)}
                 className={fieldClasses({ focused: focusedField === 'password' })}
+                style={fieldInputStyleSingle}
                 placeholderTextColor={placeholderColor}
               />
               <Button

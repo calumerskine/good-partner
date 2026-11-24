@@ -1,3 +1,4 @@
+import type { TextStyle } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { cn } from "@/utils/cn";
 
@@ -30,6 +31,27 @@ export function fieldClasses(
     face,
   );
 }
+
+/**
+ * The field's inset, as a style rather than classes. On Android a `TextInput`
+ * brings its own default padding and the `px-` / `py-` classes did not win
+ * against it (the text sat flush with the border); an explicit style does, and
+ * it is the same 14 / 12 as the classes, so iOS is unchanged.
+ * `includeFontPadding: false` drops the extra ascender space Android adds
+ * above the text, so a single line centres in the box. Pass it as `style` on
+ * every `TextInput` that wears `fieldClasses`.
+ */
+export const fieldInputStyle: TextStyle = {
+  paddingHorizontal: 14,
+  paddingVertical: 12,
+  includeFontPadding: false,
+};
+
+/** Single-line fields also centre their text vertically on Android. */
+export const fieldInputStyleSingle: TextStyle = {
+  ...fieldInputStyle,
+  textAlignVertical: "center",
+};
 
 /** The message under a field in error. Nothing at all without one. */
 export function FieldError({ message }: { message?: string }) {
