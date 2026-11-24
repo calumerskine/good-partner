@@ -6,7 +6,7 @@ import { ReminderCard } from "@/components/reminder-card";
 import { Link } from "@/components/ui/link";
 import { SpiderGraph } from "@/components/onboarding/spider-graph";
 import { Section } from "@/components/ui/section";
-import { StateView } from "@/components/state-view";
+import { StateScreen } from "@/components/state-view";
 import { Copy } from "@/constants/copy";
 import { BottomTabInset } from "@/theme";
 import { useAppConfig, useChrome } from "@/hooks/use-app-config";
@@ -161,7 +161,7 @@ export default function ProfileScreen() {
   if (page.isError || !page.data) {
     // page.data is what holds the CMS copy, so this state can only ever use
     // the local fallback.
-    return <StateView fallback={Copy.profile.errorState} />;
+    return <StateScreen kind="error" fallback={Copy.profile.errorState} />;
   }
 
   const c = page.data;

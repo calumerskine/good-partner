@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  resolveBadge,
   resolveProgressStyle,
   resolveVisualStyle,
+  tagLabel,
 } from "./visual-style.ts";
 
 test("an empty document gets the house style", () => {
@@ -47,26 +47,18 @@ test("progress style falls back to dots", () => {
   assert.equal(resolveProgressStyle("spiral"), "dots");
 });
 
-test("a mapped badge uses its authored label, tone and shape", () => {
+test("a mapped tag uses its authored label, as written", () => {
   const map = [
     { value: "insightful", label: "Insightful", tone: "indigo", variant: "bare" },
-    { value: "easy", label: "Easy", tone: "emerald", variant: "soft" },
+    { value: "easy", label: "easy going", tone: "emerald", variant: "soft" },
   ];
-  const b = resolveBadge(map, "easy");
-  assert.equal(b.label, "EASY");
-  assert.match(b.textClass, /text-success/);
-  assert.match(b.containerClass, /rounded-pill/);
-  assert.equal(resolveBadge(map, "insightful").containerClass, "");
+  assert.equal(tagLabel(map, "insightful"), "Insightful");
+  assert.equal(tagLabel(map, "easy"), "easy going");
 });
 
-test("uppercase can be turned off per tag", () => {
-  const b = resolveBadge([{ value: "easy", label: "Easy", uppercase: false }], "easy");
-  assert.equal(b.label, "Easy");
-});
-
-// A new action tag must not blank out its own badge while an editor catches up.
+// A new action tag must not blank out while an editor catches up.
 test("an unmapped tag still renders, as its own name", () => {
-  assert.equal(resolveBadge([], "vulnerable").label, "VULNERABLE");
-  assert.equal(resolveBadge(undefined, "vulnerable").label, "VULNERABLE");
-  assert.equal(resolveBadge([], undefined), null);
+  assert.equal(tagLabel([], "vulnerable"), "vulnerable");
+  assert.equal(tagLabel(undefined, "vulnerable"), "vulnerable");
+  assert.equal(tagLabel([], undefined), null);
 });

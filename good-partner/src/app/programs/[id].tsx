@@ -2,24 +2,20 @@ import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Screen } from "@/components/screen";
-import { StateView } from "@/components/state-view";
+import { StateScreen } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { Section } from "@/components/ui/section";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { Copy } from "@/constants/copy";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { usePrograms } from "@/hooks/use-programs";
 import { useUserProgress } from "@/hooks/use-user-progress";
 import { programsQueryKey } from "@/utils/sanity/api/programs";
-import type { BadgeStyle } from "@/utils/theme/visual-style";
+import { tagLabel, type BadgeStyle } from "@/utils/theme/visual-style";
 import type { ProgramWeek } from "@/utils/sanity/types/program";
 
 /**
- * One week of the plan. The intensity tag goes through `StatusBadge` and the
+ * One week of the plan. The intensity tag is a plain word, labelled from the
  * CMS's `config.badgeStyles` — the same map the action tags on Today use.
- * This screen used to carry its own hardcoded `bg-green-100`/`bg-rose-900`
- * table, so the identical value rendered in two different colours depending
- * on which screen you were looking at.
  */
 function WeekRow({
   week,
@@ -49,7 +45,14 @@ function WeekRow({
           <ThemedText type="subhead" className="flex-1">
             {week.theme}
           </ThemedText>
-          <StatusBadge value={week.intensityTarget} styles={badgeStyles} />
+          {week.intensityTarget ? (
+            <ThemedText
+              type="overline"
+              className="text-accent dark:text-accent-dark"
+            >
+              {tagLabel(badgeStyles, week.intensityTarget)}
+            </ThemedText>
+          ) : null}
         </View>
         <ThemedText
           type="caption"
@@ -86,7 +89,8 @@ export default function ProgramDetailScreen() {
 
   if (isError) {
     return (
-      <StateView
+      <StateScreen
+        kind="error"
         fallback={{
           heading: "Couldn't load this program.",
           cta: Copy.chrome.retryCta,
@@ -102,7 +106,8 @@ export default function ProgramDetailScreen() {
 
   if (!program) {
     return (
-      <StateView
+      <StateScreen
+        kind="empty"
         fallback={{
           heading: "Program not found.",
           body: "It may have been unpublished since you opened this link.",

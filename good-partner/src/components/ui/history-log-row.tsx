@@ -1,8 +1,7 @@
 import { View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/utils/cn";
-import type { BadgeStyle } from "@/utils/theme/visual-style";
+import { tagLabel, type BadgeStyle } from "@/utils/theme/visual-style";
 
 type HistoryLogRowProps = {
   /** Day number. Zero-padded by the caller so the column aligns. */
@@ -15,7 +14,7 @@ type HistoryLogRowProps = {
 };
 
 /**
- * One line of the log: `07 │ Eye contact check-in │ INSIGHTFUL`.
+ * One line of the log: `07 │ Eye contact check-in │ Insightful`.
  *
  * A ledger, not a list — step number, tag, a hairline between rows
  * and no bullets or checkmarks. The record is that the day happened; a row of
@@ -44,7 +43,14 @@ export function HistoryLogRow({
       <ThemedText type="body" numberOfLines={1} className="flex-1">
         {title}
       </ThemedText>
-      <StatusBadge value={tag} styles={badgeStyles} />
+      {tag ? (
+        <ThemedText
+          type="overline"
+          className="text-content-muted dark:text-content-muted-dark"
+        >
+          {tagLabel(badgeStyles, tag)}
+        </ThemedText>
+      ) : null}
     </View>
   );
 }

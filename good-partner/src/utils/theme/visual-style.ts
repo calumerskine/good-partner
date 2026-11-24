@@ -55,21 +55,6 @@ const ACCENT_TEXT: Record<AccentName, string> = {
   muted: "text-content-muted dark:text-content-muted-dark",
 };
 
-const ACCENT_BORDER: Record<AccentName, string> = {
-  indigo: "border-accent dark:border-accent-dark",
-  ink: "border-content dark:border-content-dark",
-  emerald: "border-success dark:border-success-dark",
-  muted: "border-border-strong dark:border-border-strong-dark",
-};
-
-/** Soft fills exist only for the two accents that have a checked pale pair. */
-const ACCENT_SOFT: Record<AccentName, string> = {
-  indigo: "bg-accent-soft dark:bg-accent-soft-dark",
-  ink: "bg-canvas-subtle dark:bg-canvas-subtle-dark",
-  emerald: "bg-success-soft dark:bg-success-soft-dark",
-  muted: "bg-canvas-subtle dark:bg-canvas-subtle-dark",
-};
-
 const TINT_SURFACE: Record<TintName, string> = {
   none: "bg-surface dark:bg-surface-dark",
   indigo: "bg-accent-soft dark:bg-accent-soft-dark",
@@ -110,35 +95,16 @@ export type BadgeStyle = {
   uppercase?: boolean;
 };
 
-export type ResolvedBadge = {
-  label: string;
-  containerClass: string;
-  textClass: string;
-};
-
 /**
- * Looks a tag value up in the CMS-authored badge map. An unmapped value still
- * renders — as its own name in the muted bare style — because a new action tag
- * shipping before its badge entry must not blank the tag out.
+ * The words for one tag value (`easy`, `insightful`, …): the CMS-authored label,
+ * or the value itself, so a new action tag shipping before its map entry still
+ * reads as something. Sentence case is the caller's — nothing is uppercased.
  */
-export function resolveBadge(
+export function tagLabel(
   styles: BadgeStyle[] | undefined | null,
   value: string | undefined | null,
-): ResolvedBadge | null {
+): string | null {
   if (!value) return null;
   const found = (styles ?? []).find((s) => s?.value === value);
-  const tone = oneOf(AccentNames, found?.tone, "indigo");
-  const variant = oneOf(BadgeVariants, found?.variant, "bare");
-  const label = found?.label?.trim() || value;
-
-  return {
-    label: found?.uppercase === false ? label : label.toUpperCase(),
-    containerClass:
-      variant === "soft"
-        ? `rounded-pill px-2.5 py-1 ${ACCENT_SOFT[tone]}`
-        : variant === "outline"
-          ? `rounded-pill border px-2.5 py-1 ${ACCENT_BORDER[tone]}`
-          : "",
-    textClass: ACCENT_TEXT[tone],
-  };
+  return found?.label?.trim() || value;
 }

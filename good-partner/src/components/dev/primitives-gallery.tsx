@@ -7,12 +7,22 @@
 import { useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { OptionRow } from "@/components/onboarding/inputs/option-row";
+import { NumberInput } from "@/components/onboarding/inputs/number-input";
+import { TextInput } from "@/components/onboarding/inputs/text-input";
+import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { AppleButton } from "@/components/ui/apple-button";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { GoogleButton } from "@/components/ui/google-button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Ledge } from "@/components/ui/ledge";
+import { Link } from "@/components/ui/link";
+import { NavyCard } from "@/components/ui/navy";
+import { Pill } from "@/components/ui/pill";
+import { Section } from "@/components/ui/section";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FAMILY, FamilyNames } from "@/utils/theme/family";
 
 const THREE_LINES =
@@ -58,12 +68,23 @@ function Heading({ children }: { children: string }) {
   );
 }
 
+const OPTION_LONG =
+  "I try to put my phone away, but most evenings one of us ends up scrolling while the other one is still talking";
+const PILLS = ["Morning", "Lunch", "Evening", "Late"] as const;
+
 export function PrimitivesGallery() {
   const insets = useSafeAreaInsets();
   // Shows the last piece that fired `onPress`: a drag-off must leave it
   // unchanged, and a tap just outside the 32px piece must name it.
   const [last, setLast] = useState("nothing yet");
   const press = (name: string) => () => setLast(name);
+  const [radio, setRadio] = useState<string | null>("b");
+  const [checks, setChecks] = useState<string[]>(["a", "c"]);
+  const [text, setText] = useState<string | undefined>();
+  const [age, setAge] = useState<number | undefined>();
+  const [pill, setPill] = useState<string>("Evening");
+  const toggle = (k: string) =>
+    setChecks((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]));
 
   return (
     <View className="flex-1 bg-canvas dark:bg-canvas-dark">
@@ -402,6 +423,167 @@ export function PrimitivesGallery() {
               accessibilityLabel="Close"
               onPress={press("icon close navy")}
             />
+          </View>
+        </View>
+
+        <ThemedText type="subhead" className="mt-10">
+          Options, fields, cards
+        </ThemedText>
+
+        <Heading>OptionRow · radio</Heading>
+        <View className="gap-2">
+          {[
+            ["a", "Rarely"],
+            ["b", "Sometimes (selected)"],
+            ["c", "Most days"],
+          ].map(([k, label]) => (
+            <OptionRow
+              key={k}
+              role="radio"
+              label={label}
+              selected={radio === k}
+              onPress={() => {
+                setRadio(k);
+                setLast(`radio ${k}`);
+              }}
+            />
+          ))}
+        </View>
+
+        <Heading>OptionRow · checkbox, long label</Heading>
+        <View className="gap-2">
+          {[
+            ["a", "Listening without fixing"],
+            ["b", OPTION_LONG],
+            ["c", "Saying thank you out loud"],
+          ].map(([k, label]) => (
+            <OptionRow
+              key={k}
+              role="checkbox"
+              label={label}
+              selected={checks.includes(k)}
+              onPress={() => {
+                toggle(k);
+                setLast(`check ${k}`);
+              }}
+            />
+          ))}
+        </View>
+
+        <Heading>Fields · blurred, focused (tap), error, multiline</Heading>
+        <View className="gap-3">
+          <TextInput
+            value={text}
+            onChange={setText}
+            placeholder="Blurred; tap to focus (multiline)"
+          />
+          <NumberInput value={age} onChange={setAge} placeholder="Number, tabular" />
+          <NumberInput
+            value={age}
+            onChange={setAge}
+            placeholder="Number in error"
+            error="Enter a number between 18 and 99."
+          />
+          <TextInput
+            value="Something they asked me to stop doing"
+            onChange={setText}
+            error="Tell us a little more."
+          />
+        </View>
+
+        <Heading>Card · flat, radius 20</Heading>
+        <Card className="gap-2">
+          <ThemedText type="subhead">A flat white card</ThemedText>
+          <ThemedText
+            type="body"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
+            No slab and no outline: a slab means it presses.
+          </ThemedText>
+        </Card>
+
+        <Heading>NavyCard · the anchor</Heading>
+        <NavyCard>
+          <ThemedText type="overline" className="text-navy-muted dark:text-navy-muted-dark">
+            Chosen for you
+          </ThemedText>
+          <ThemedText type="heading">Seven days of showing up</ThemedText>
+          <ThemedText type="body" className="text-navy-muted dark:text-navy-muted-dark">
+            Text on navy reads the navy ink; a button on it follows.
+          </ThemedText>
+          <Button onPress={press("navy filled")}>Start here</Button>
+          <Button variant="outline" intent="neutral" onPress={press("navy outline")}>
+            Outline on navy
+          </Button>
+          <Link onPress={press("navy link")}>A link on navy</Link>
+        </NavyCard>
+
+        <Heading>Pill · plain, selectable, selected</Heading>
+        <View className="flex-row flex-wrap gap-2">
+          <Pill>Plain badge</Pill>
+          {PILLS.map((p) => (
+            <Pill
+              key={p}
+              selected={pill === p}
+              onPress={() => {
+                setPill(p);
+                setLast(`pill ${p}`);
+              }}
+            >
+              {p}
+            </Pill>
+          ))}
+        </View>
+
+        <Heading>Section · label and gap, no rule</Heading>
+        <Section label="Your focus" meta={<Link onPress={press("section meta")}>See all</Link>}>
+          <Card>
+            <ThemedText type="body">Inside a section</ThemedText>
+          </Card>
+        </Section>
+
+        <ThemedText type="subhead" className="mt-10">
+          State views
+        </ThemedText>
+
+        <Heading>Error · with action</Heading>
+        <StateView
+          kind="error"
+          heading="Couldn't load today's action."
+          body="Your streak is safe. Try again in a moment."
+          action={{ label: "Try again", onPress: press("state retry") }}
+        />
+        <Heading>Offline · loading action, notice</Heading>
+        <StateView
+          kind="offline"
+          heading="Plans aren't available right now."
+          body="Check your connection and try again."
+          action={{ label: "Try again", onPress: press("state offline"), loading: true }}
+          notice="Still offline."
+        />
+        <Heading>Empty</Heading>
+        <StateView
+          kind="empty"
+          heading="No program yet"
+          body="Finish the quiz and we'll build your first week."
+          action={{ label: "Finish the quiz", onPress: press("state empty") }}
+        />
+        <Heading>Empty · inside a card, no action</Heading>
+        <Card>
+          <StateView
+            kind="empty"
+            heading="Your six dimensions"
+            body="They appear here once you finish the quiz."
+          />
+        </Card>
+
+        <Heading>Skeleton group</Heading>
+        <View className="gap-3">
+          <Skeleton className="h-[20px] w-[40%]" />
+          <Skeleton className="h-[120px] w-full rounded-[20px]" />
+          <View className="flex-row gap-3">
+            <Skeleton className="h-[56px] flex-1" />
+            <Skeleton className="h-[56px] w-[56px] rounded-[999px]" />
           </View>
         </View>
       </ScrollView>

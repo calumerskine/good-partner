@@ -3,7 +3,7 @@ import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
-import { Surface } from "@/components/ui/surface";
+import { Card } from "@/components/ui/card";
 import { Motion } from "@/constants/motion";
 import { usePrograms } from "@/hooks/use-programs";
 import { programCounts } from "@/utils/program/program-length";
@@ -316,11 +316,15 @@ export function ResultsStepScreen({
               const isBestMatch = index === 0 && eligible;
               return (
                 // Boxed on purpose — the one screen whose job is comparing
-                // several things side by side.
-                <Surface
+                // several things side by side. The best match wears a lavender
+                // frame; the 2px comes out of the padding so nothing shifts.
+                <Card
                   key={program._id}
-                  emphasized={isBestMatch}
-                  className="gap-4"
+                  className={
+                    isBestMatch
+                      ? "gap-4 border-[2px] border-action-face p-[16px] dark:border-action-face-dark"
+                      : "gap-4"
+                  }
                 >
                   <ThemedText
                     type="overline"
@@ -368,7 +372,7 @@ export function ResultsStepScreen({
                         ? (step.chooseCta ?? r.chooseCta)
                         : (step.previewCta ?? r.previewCta))}
                   </Button>
-                </Surface>
+                </Card>
               );
             })
           )}

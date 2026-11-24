@@ -3,12 +3,12 @@ import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
 import { ActionCard } from "@/components/ui/action-card";
 import { RulerProgress } from "@/components/ui/ruler-progress";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useAction } from "@/hooks/use-action";
 import { useAppConfig, useChrome } from "@/hooks/use-app-config";
 import { fill } from "@/utils/fill";
+import { tagLabel } from "@/utils/theme/visual-style";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import { programCounts } from "@/utils/program/program-length";
 import type { Program } from "@/utils/sanity/types/program";
@@ -170,10 +170,14 @@ export function BridgeStepScreen({
               vars,
             )}
             meta={
-              <StatusBadge
-                value={action.intensityLevel}
-                styles={config.data?.badgeStyles}
-              />
+              action.intensityLevel ? (
+                <ThemedText
+                  type="overline"
+                  className="text-accent dark:text-accent-dark"
+                >
+                  {tagLabel(config.data?.badgeStyles, action.intensityLevel)}
+                </ThemedText>
+              ) : null
             }
             title={action.title}
             body={action.description}

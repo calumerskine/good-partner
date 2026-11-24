@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Linking, View } from "react-native";
 import type { CustomerInfo, PurchasesPackage } from "react-native-purchases";
 import RevenueCatUI from "react-native-purchases-ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { PaywallTimeline } from "@/components/paywall/paywall-timeline";
 import { Screen } from "@/components/screen";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
+import { Ledge } from "@/components/ui/ledge";
 import { Link } from "@/components/ui/link";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
@@ -19,8 +20,6 @@ import {
 } from "@/hooks/use-subscription";
 import { usePaywallPage } from "@/hooks/use-pages";
 import { errorReason, track } from "@/utils/analytics";
-import { cn } from "@/utils/cn";
-import { cardClasses } from "@/components/ui/card";
 import { mergePaywallPackages, type PaywallRow } from "@/utils/paywall/merge-packages";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
 import { syncSubscription } from "@/utils/supabase/api/subscription";
@@ -263,17 +262,16 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
             </View>
           ) : (
             rows.map((row) => (
-              <Pressable
+              <Ledge
                 key={row.pkg.identifier}
+                // Same selection piece as the quiz options.
+                selected={row.pkg.identifier === selected?.identifier}
                 onPress={() => setSelectedId(row.pkg.identifier)}
+                haptic={row.pkg.identifier === selected?.identifier ? "none" : "select"}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: row.pkg.identifier === selected?.identifier }}
                 accessibilityLabel={`${row.title}, ${row.priceString}`}
-                className={cn(
-                  // Same selection card as the quiz options.
-                  cardClasses(row.pkg.identifier === selected?.identifier),
-                  "gap-2 active:opacity-70",
-                )}
+                faceClassName="gap-2 p-[14px]"
               >
                 <View className="flex-row items-start justify-between gap-3">
                   <View className="flex-1 gap-1">
@@ -289,7 +287,7 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
                   </View>
                   <View className="items-end gap-1">
                     {row.badge ? (
-                      <ThemedText type="statusBadge" className="text-accent dark:text-accent-dark">
+                      <ThemedText type="overline" className="text-accent dark:text-accent-dark">
                         {row.badge}
                       </ThemedText>
                     ) : null}
@@ -306,7 +304,7 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
                     {feature}
                   </ThemedText>
                 ))}
-              </Pressable>
+              </Ledge>
             ))
           )}
           {error ? (

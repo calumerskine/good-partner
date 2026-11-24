@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { Screen } from "@/components/screen";
-import { StateView } from "@/components/state-view";
+import { StateScreen } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { Copy } from "@/constants/copy";
 import { BottomTabInset } from "@/theme";
@@ -80,7 +80,8 @@ export default function ProgramsScreen() {
 
   if (isError) {
     return (
-      <StateView
+      <StateScreen
+        kind="error"
         fallback={{
           heading: "Couldn't load programs.",
           cta: Copy.chrome.retryCta,
@@ -94,7 +95,8 @@ export default function ProgramsScreen() {
 
   if (!programs?.length) {
     return (
-      <StateView
+      <StateScreen
+        kind="empty"
         fallback={{
           heading: "No programs yet.",
           body: "Add program documents in Sanity Studio and they'll appear here.",

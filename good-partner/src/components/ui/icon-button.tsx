@@ -3,13 +3,15 @@ import { Colors, Families } from "@/theme";
 import { cn } from "@/utils/cn";
 import { Icon, type IconName } from "./icon";
 import { Ledge } from "./ledge";
+import { useOnNavy } from "./navy";
 
 type IconButtonProps = {
   name: IconName;
   onPress: () => void;
   /** Required: an icon alone says nothing to a screen reader. */
   accessibilityLabel: string;
-  /** On the navy ground: the `navy-2` face and the `navy-ink` glyph. */
+  /** On the navy ground: the `navy-2` face and the `navy-ink` glyph. Defaults
+   *  to whether the button sits inside a `NavyCard` or `NavyScreen`. */
   onNavy?: boolean;
 };
 
@@ -21,8 +23,10 @@ export function IconButton({
   name,
   onPress,
   accessibilityLabel,
-  onNavy = false,
+  onNavy: onNavyProp,
 }: IconButtonProps) {
+  const onNavyContext = useOnNavy();
+  const onNavy = onNavyProp ?? onNavyContext;
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const color = onNavy ? Colors[scheme].navyInk : Families.neutral[scheme].on;
 

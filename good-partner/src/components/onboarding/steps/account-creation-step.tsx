@@ -355,7 +355,7 @@ export function AccountCreationStepScreen({
                 submitBehavior="submit"
                 onFocus={() => setFocusedField('email')}
                 onBlur={() => setFocusedField(null)}
-                className={fieldClasses(focusedField === 'email')}
+                className={fieldClasses({ focused: focusedField === 'email' })}
                 placeholderTextColor={placeholderColor}
               />
               <TextInput
@@ -370,7 +370,7 @@ export function AccountCreationStepScreen({
                 onSubmitEditing={submitEmail}
                 onFocus={() => setFocusedField('password')}
                 onBlur={() => setFocusedField(null)}
-                className={fieldClasses(focusedField === 'password')}
+                className={fieldClasses({ focused: focusedField === 'password' })}
                 placeholderTextColor={placeholderColor}
               />
               <Button

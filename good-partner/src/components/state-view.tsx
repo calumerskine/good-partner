@@ -2,36 +2,29 @@ import { View } from "react-native";
 import { Screen } from "@/components/screen";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
+import { MarkArt } from "@/components/ui/mark-art";
 import type { ScreenState } from "@/utils/sanity/types/pages";
 
-type StateViewProps = {
-  /** CMS copy. May be missing entirely, or missing individual fields. */
-  state?: ScreenState;
-  /** Local copy used per-field wherever the CMS has nothing. */
-  fallback: ScreenState;
-  /** Omit to render without a button. */
-  onPress?: () => void;
+export type StateViewProps = {
+  kind: "error" | "offline" | "empty";
+  heading: string;
+  body?: string;
+  action?: { label: string; onPress: () => void; loading?: boolean };
+  /** An inline line under the action: a retry that failed again, say. */
+  notice?: string;
 };
 
 /**
- * Full-screen empty / blocked / error state. Falls back field by field rather
- * than object by object, so a partially filled CMS document can never render a
- * blank screen.
+ * `stateView` in the reference: the mark with its badge, one heading, one
+ * line, one action. Left-aligned like every other screen, and sized to its
+ * content, so it sits inside a screen, a card or a region of the table.
  */
-export function StateView({ state, fallback, onPress }: StateViewProps) {
-  const heading = state?.heading ?? fallback.heading;
-  const body = state?.body ?? fallback.body;
-  const cta = state?.cta ?? fallback.cta;
-
+export function StateView({ kind, heading, body, action, notice }: StateViewProps) {
   return (
-    <Screen
-      padding={{ top: 32 }}
-      footer={cta && onPress ? <Button onPress={onPress}>{cta}</Button> : null}
-    >
-      {/* Left-aligned, like every other screen. A centred column of small text
-          is the house style of an error dialog; this is still a page. */}
-      <View className="flex-1 justify-center gap-2">
-        {heading ? <ThemedText type="heading">{heading}</ThemedText> : null}
+    <View className="items-start gap-[20px]">
+      <MarkArt kind={kind} />
+      <View className="gap-[4px]">
+        <ThemedText type="heading">{heading}</ThemedText>
         {body ? (
           <ThemedText
             type="body"
@@ -40,6 +33,66 @@ export function StateView({ state, fallback, onPress }: StateViewProps) {
             {body}
           </ThemedText>
         ) : null}
+      </View>
+      {action ? (
+        <Button
+          variant="outline"
+          intent="neutral"
+          loading={action.loading}
+          onPress={action.onPress}
+        >
+          {action.label}
+        </Button>
+      ) : null}
+      {notice ? (
+        <ThemedText
+          type="caption"
+          role="alert"
+          className="text-content-muted dark:text-content-muted-dark"
+        >
+          {notice}
+        </ThemedText>
+      ) : null}
+    </View>
+  );
+}
+
+type StateScreenProps = {
+  kind: StateViewProps["kind"];
+  /** CMS copy. May be missing entirely, or missing individual fields. */
+  state?: ScreenState;
+  /** Local copy used per-field wherever the CMS has nothing. */
+  fallback: ScreenState;
+  /** Omit to render without a button. */
+  onPress?: () => void;
+  loading?: boolean;
+};
+
+/**
+ * A `StateView` that is the whole screen, with its copy resolved the way every
+ * screen does it: field by field from the CMS, then the local fallback, so a
+ * partly filled document can never render a blank page.
+ */
+export function StateScreen({
+  kind,
+  state,
+  fallback,
+  onPress,
+  loading,
+}: StateScreenProps) {
+  const heading = state?.heading ?? fallback.heading;
+  const body = state?.body ?? fallback.body;
+  const cta = state?.cta ?? fallback.cta;
+
+  return (
+    <Screen padding={{ top: 32 }}>
+      <View className="flex-1 justify-center">
+        <StateView
+          kind={kind}
+          heading={heading ?? ""}
+          body={body}
+          action={cta && onPress ? { label: cta, onPress, loading } : undefined}
+        />
       </View>
     </Screen>
   );

@@ -4,12 +4,13 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Depth, Families, Radii } from "@/theme";
+import { Colors, Depth, Families, Radii } from "@/theme";
 import { cn } from "@/utils/cn";
 import { haptics } from "@/utils/haptics";
 import { FAMILY, type FamilyName } from "@/utils/theme/family";
 import { ThemedText } from "../themed-text";
 import { Ledge } from "./ledge";
+import { useOnNavy } from "./navy";
 
 type Variant = "filled" | "outline" | "text";
 type Intent = "primary" | "success" | "destructive" | "neutral";
@@ -76,6 +77,7 @@ export function Button({
   haptic = "tap",
 }: ButtonProps) {
   const scheme = useColorScheme();
+  const onNavy = useOnNavy();
 
   // A request that finishes inside `delay.spinner` never shows a spinner, so a
   // fast write does not flicker. The timer lives in an effect; its cleanup
@@ -95,8 +97,19 @@ export function Button({
   const familyName = filled ? FILLED_FAMILY[intent] : INK_FAMILY[intent];
   const family = FAMILY[familyName];
   const roles = Families[familyName][scheme === "dark" ? "dark" : "light"];
-  const labelClass = filled ? family.onText : family.inkText;
-  const spinnerColor = filled ? roles.on : roles.ink;
+  // An outline or text button has no face of its own, so on navy its ink
+  // (navy on navy) gives way to the navy ink.
+  const onNavyInk = !filled && onNavy;
+  const labelClass = filled
+    ? family.onText
+    : onNavyInk
+      ? "text-navy-ink dark:text-navy-ink-dark"
+      : family.inkText;
+  const spinnerColor = filled
+    ? roles.on
+    : onNavyInk
+      ? Colors[scheme === "dark" ? "dark" : "light"].navyInk
+      : roles.ink;
 
   // Never undefined while loading: `Ledge` remounts its children when
   // `onPress` appears or disappears, which would restart the spinner.
@@ -153,7 +166,12 @@ export function Button({
       className={cn(
         "w-full items-center justify-center px-[16px]",
         variant === "outline"
-          ? "min-h-[56px] border-2 border-card-ledge dark:border-card-ledge-dark"
+          ? cn(
+              "min-h-[56px] border-2",
+              onNavy
+                ? "border-navy-track dark:border-navy-track-dark"
+                : "border-card-ledge dark:border-card-ledge-dark",
+            )
           : "min-h-[44px]",
         faded && "opacity-50",
         !inert && "active:opacity-60",

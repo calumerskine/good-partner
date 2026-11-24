@@ -90,7 +90,7 @@ test("every font token names a file that exists and is embedded", () => {
 test("the ramp declares every variant, and only those", () => {
   const classes = typeClasses(themedText);
   assert.deepEqual(
-    Object.keys(classes).filter((k) => k !== "statusBadge").sort(),
+    Object.keys(classes).sort(),
     [...VARIANTS].sort(),
   );
 });
@@ -126,8 +126,6 @@ test("the button label is large text", () => {
 
 test("no variant is uppercase", () => {
   for (const [variant, cls] of Object.entries(typeClasses(themedText))) {
-    // `statusBadge` is the one v1 survivor; Task 8 removes it with StatusBadge.
-    if (variant === "statusBadge") continue;
     assert.doesNotMatch(cls, /(?<![\w-])uppercase(?![\w-])/, variant);
     assert.doesNotMatch(cls, /tracking-\[0?\.\d+px\]/, `${variant}: positive tracking`);
   }

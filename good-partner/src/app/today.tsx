@@ -2,13 +2,12 @@ import { FadeIn } from "@/components/animation";
 import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { Screen } from "@/components/screen";
-import { StateView } from "@/components/state-view";
+import { StateScreen } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { ActionCard } from "@/components/ui/action-card";
 import { Button } from "@/components/ui/button";
 import { HistoryLogRow } from "@/components/ui/history-log-row";
 import { RulerProgress } from "@/components/ui/ruler-progress";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useAccess } from "@/hooks/use-access";
@@ -36,7 +35,7 @@ import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
 import { userProgressQueryKey } from "@/utils/supabase/api/user-progress";
 import { supabase } from "@/utils/supabase/client";
 import type { UserProgress } from "@/utils/supabase/types/user-progress";
-import { resolveVisualStyle } from "@/utils/theme/visual-style";
+import { resolveVisualStyle, tagLabel } from "@/utils/theme/visual-style";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
@@ -261,7 +260,8 @@ export default function TodayScreen() {
   // screen for both used to send users back through onboarding for a network blip.
   if (progressError || programsError) {
     return (
-      <StateView
+      <StateScreen
+        kind="error"
         state={c?.errorState}
         fallback={Copy.today.errorState}
         onPress={() => {
@@ -274,7 +274,8 @@ export default function TodayScreen() {
 
   if (!progress) {
     return (
-      <StateView
+      <StateScreen
+        kind="empty"
         state={c?.noProgramState}
         fallback={Copy.today.noProgramState}
       />
@@ -446,10 +447,14 @@ export default function TodayScreen() {
                   : (c?.actionTitle ?? Copy.today.actionTitle)
               }
               meta={
-                <StatusBadge
-                  value={action.intensityLevel}
-                  styles={badgeStyles}
-                />
+                action.intensityLevel ? (
+                  <ThemedText
+                    type="overline"
+                    className="text-accent dark:text-accent-dark"
+                  >
+                    {tagLabel(badgeStyles, action.intensityLevel)}
+                  </ThemedText>
+                ) : null
               }
               title={action.title}
               body={action.description}

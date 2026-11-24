@@ -1,7 +1,11 @@
+import { useOnNavy } from "@/components/ui/navy";
 import { cn } from "@/utils/cn";
 import { Text, type TextProps } from "react-native";
 
 const baseClasses = "text-content dark:text-content-dark";
+/** Inside a `NavyCard` or `NavyScreen`: the same in both schemes. A caller's
+ *  own colour class (`text-navy-muted`) still wins. */
+const onNavyClasses = "text-navy-ink dark:text-navy-ink-dark";
 
 /**
  * One typeface — Gabarito, six static weights, each registered as its own
@@ -36,8 +40,6 @@ const typeClasses = {
 
   /** Counters, durations, section eyebrows. Sentence case. */
   overline: "text-[14px] leading-[20px] font-gabarito-semi-bold",
-  /** Difficulty / reflection tag. Removed in Task 8 with its last user. */
-  statusBadge: "text-[12px] leading-4 font-gabarito-bold uppercase tracking-[0.8px]",
   /** Ledger row number — tabular figures so the column of days aligns. */
   ledgerNumber: "text-[14px] leading-[20px] font-gabarito-semi-bold tabular-nums",
 
@@ -57,7 +59,15 @@ export function ThemedText({
   type = "default",
   ...rest
 }: ThemedTextProps) {
+  const onNavy = useOnNavy();
   return (
-    <Text className={cn(baseClasses, typeClasses[type], className)} {...rest} />
+    <Text
+      className={cn(
+        onNavy ? onNavyClasses : baseClasses,
+        typeClasses[type],
+        className,
+      )}
+      {...rest}
+    />
   );
 }
