@@ -7,6 +7,7 @@ import { EventScreen } from "@/components/events/event-registry";
 import { flattenSteps } from "@/components/onboarding/flatten-steps";
 import { StepScreen } from "@/components/onboarding/step-registry";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
+import { PrimitivesGallery } from "@/components/dev/primitives-gallery";
 import { customerInfoQueryKey, offeringQueryKey } from "@/hooks/use-subscription";
 import { ENTITLEMENT_ID } from "@/utils/supabase/api/subscription";
 import { appConfigQueryKey } from "@/utils/sanity/api/app-config";
@@ -36,7 +37,7 @@ import {
 
 export type Scenario = {
   id: string;
-  group: "Onboarding" | "Today" | "Celebrations" | "Profile" | "Paywall";
+  group: "Onboarding" | "Today" | "Celebrations" | "Profile" | "Paywall" | "Primitives";
   label: string;
   render: () => ReactNode;
   seed?: (qc: QueryClient) => void;
@@ -178,8 +179,18 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
     ),
   }));
 
+  // Last, so the screen states keep the numbers the baseline captures carry.
+  const primitives: Scenario[] = [
+    {
+      id: "primitives.all",
+      group: "Primitives",
+      label: "Ledge: families, states, depths, long labels, a 32px piece",
+      render: () => <PrimitivesGallery />,
+    },
+  ];
+
   // Everything below needs a real program to hang user state on.
-  if (!program) return onboarding;
+  if (!program) return [...onboarding, ...primitives];
 
   const today = (id: string, label: string, seed: Scenario["seed"]): Scenario => ({
     id: `today.${id}`,
@@ -344,5 +355,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       seed: (qc) => seedPaywall(qc, { availablePackages: [] }),
       render: () => <PaywallScreen dismissible source="week_one" onDismiss={noop} />,
     },
+
+    ...primitives,
   ];
 }

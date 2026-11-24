@@ -79,6 +79,11 @@
   --color-navy-track-dark:  #49516F;
   --color-navy-ink-dark:    #FFFFFF;
 
+  /* A piece's lit top edge: 2px of white at 22% (0x38) over whatever face it
+     rides. The same light falls on both schemes. */
+  --color-lit:      #FFFFFF38;
+  --color-lit-dark: #FFFFFF38;
+
   /* Families, named by meaning rather than hue. Roles: `face` and `ledge`
      (the piece and its slab), `on` (label or glyph on the face), `soft` and
      `soft-ledge` (the wash and its slab), `ink` (text on paper). face, ledge
