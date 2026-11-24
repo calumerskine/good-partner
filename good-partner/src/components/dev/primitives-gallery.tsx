@@ -160,7 +160,11 @@ function WhiteOnNavy() {
         faceClassName="flex-row items-center gap-3 border-navy-track bg-navy-2 p-[14px] dark:border-navy-track-dark dark:bg-navy-2-dark"
       >
         <DimensionToken dimensionId="resilience" size={36} />
-        <ThemedText type="label">A navy-faced Ledge: rim and navy ink</ThemedText>
+        {/* `shrink`: a Text in a row does not shrink by default in RN, so a long
+            label ran past the face's right padding on a narrow screen. */}
+        <ThemedText type="label" className="shrink">
+          A navy-faced Ledge: rim and navy ink
+        </ThemedText>
       </Ledge>
     </NavyScreen>
   );

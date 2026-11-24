@@ -124,3 +124,12 @@ test("text on its wash is legible", () => {
     legible("success", "success-soft", scheme);
   }
 });
+
+test("paper text is legible on the lifted navy-2 surface in dark", () => {
+  // A Card, a neutral Ledge and the dealt card's back stand on `navy-2` in dark
+  // (a raised surface, not a hole in the navy). They keep the paper text tokens,
+  // which are light in dark.
+  for (const fg of ["content", "content-muted", "neutral-ink", "accent"]) {
+    legible(fg, "navy-2", "dark");
+  }
+});

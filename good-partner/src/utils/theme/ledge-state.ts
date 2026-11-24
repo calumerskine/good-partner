@@ -20,6 +20,11 @@ export function ledgeOffset(s: {
   return s.pressed && !s.disabled ? s.depth : 0;
 }
 
+/** The light class is the neutral soft piece's own, so light is unchanged. */
+const RAISED_FACE = "bg-neutral-soft dark:bg-navy-2-dark";
+const RAISED_SLAB = "bg-neutral-soft-ledge dark:bg-navy-track-dark";
+const RAISED_OUTLINE = "border-neutral-soft-ledge dark:border-navy-track-dark";
+
 /**
  * The classes that paint a piece: face, slab, and the face's 2px outline,
  * which is always the slab's colour so the two read as one object.
@@ -28,15 +33,28 @@ export function ledgeOffset(s: {
  * lavender (`action-face`) — the frame says "chosen", the face still says
  * what it is.
  *
- * Every value is a literal from `FAMILY`, never assembled from a name.
+ * `raised`: a soft neutral piece standing on the navy ground. In light it is
+ * the same white piece as anywhere. In dark its own fill (`card`, darker than
+ * the navy) would read as a hole in the ground, so it is lifted to `navy-2`
+ * with a `navy-track` outline and slab: a raised surface. The text on it keeps
+ * the paper tokens, which are light in dark.
+ *
+ * Every value is a literal from `FAMILY` (or one of the literals below), never
+ * assembled from a name.
  */
 export function ledgeClasses(s: {
   family: FamilyName;
   tone: LedgeTone;
   selected: boolean;
+  raised?: boolean;
 }): { face: string; slab: string; outline: string } {
   const f = FAMILY[s.family];
-  const face = s.tone === "solid" ? f.faceBg : f.softBg;
+  let face = s.tone === "solid" ? f.faceBg : f.softBg;
+  const lift = !!s.raised && s.family === "neutral" && s.tone === "soft";
+  if (lift) face = RAISED_FACE;
+  if (lift && !s.selected) {
+    return { face, slab: RAISED_SLAB, outline: RAISED_OUTLINE };
+  }
   if (s.selected) {
     return {
       face,

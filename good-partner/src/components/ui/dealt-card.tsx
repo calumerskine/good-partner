@@ -55,8 +55,9 @@ type Side = "front" | "back";
  * - **Front**: navy, the dimension's token and name, the title and body, then
  *   the flip hint and the duration. The dimension's colour is a disc that
  *   breaks the top-right corner.
- * - **Back**: white with a 14px spine in the dimension's colour, a navy frame,
- *   the reason at 22 ExtraBold.
+ * - **Back**: white (in dark, the lifted `navy-2`) with a 14px spine in the
+ *   dimension's colour, a navy frame (`navy-track` in dark), the reason at 22
+ *   ExtraBold.
  *
  * The flip here is a plain swap; the turn is a later task. Both faces stay
  * mounted so the card keeps the taller one's height and the page below does
@@ -138,18 +139,23 @@ export function DealtCard({
               }}
             />
           </View>
-          <View className="grow gap-[12px] px-[20px] pb-[20px] pt-[18px]">
+          {/* Three groups, `justify-between`: both faces share the taller one's
+              height, and the slack falls in two even gaps (head | text | foot)
+              rather than one hole above the footer. */}
+          <View className="grow justify-between gap-[12px] px-[20px] pb-[20px] pt-[18px]">
             <View className="flex-row items-center gap-[10px]">
               <DimensionToken dimensionId={dimensionId} size={36} />
               {dimensionName === "" ? null : (
                 <ThemedText type="label">{dimensionName}</ThemedText>
               )}
             </View>
-            <ThemedText type="heading">{title}</ThemedText>
-            <ThemedText type="body" className="text-navy-muted dark:text-navy-muted-dark">
-              {body}
-            </ThemedText>
-            <View className="mt-auto flex-row items-center justify-between gap-[12px] pt-[6px]">
+            <View className="gap-[12px]">
+              <ThemedText type="heading">{title}</ThemedText>
+              <ThemedText type="body" className="text-navy-muted dark:text-navy-muted-dark">
+                {body}
+              </ThemedText>
+            </View>
+            <View className="flex-row items-center justify-between gap-[12px] pt-[6px]">
               <View className="shrink flex-row items-center gap-[6px]">
                 <Icon name="flip" size={18} color={navyInk} />
                 <ThemedText type="label" className="shrink">
@@ -185,12 +191,14 @@ export function DealtCard({
           onPress={onFlip}
           className="grow"
           faceClassName={cn(
-            "border-navy border-l-[14px] dark:border-navy-track-dark",
+            // In dark the paper side is lifted to `navy-2` so it steps away from
+            // the navy front; the spine carries the dimension.
+            "border-navy border-l-[14px] dark:border-navy-track-dark dark:bg-navy-2-dark",
             known ? SPINE[family] : SPINE_NEUTRAL,
           )}
           slabClassName="bg-navy-2 dark:bg-navy-2-dark"
         >
-          <View className="grow gap-[12px] px-[20px] pb-[20px] pt-[18px]">
+          <View className="grow justify-between gap-[12px] px-[20px] pb-[20px] pt-[18px]">
             <View className="flex-row items-center gap-[10px]">
               <DimensionToken dimensionId={dimensionId} size={28} />
               <ThemedText
@@ -200,16 +208,18 @@ export function DealtCard({
                 {hintFront}
               </ThemedText>
             </View>
-            <ThemedText className="text-[22px] leading-[28px] font-gabarito-extra-bold tracking-[-0.3px]">
-              {why}
-            </ThemedText>
-            <ThemedText
-              type="caption"
-              className="text-content-muted dark:text-content-muted-dark"
-            >
-              {dimensionName === "" ? title : `${dimensionName} · ${title}`}
-            </ThemedText>
-            <View className="mt-auto flex-row items-center gap-[6px] pt-[6px]">
+            <View className="gap-[12px]">
+              <ThemedText className="text-[22px] leading-[28px] font-gabarito-extra-bold tracking-[-0.3px]">
+                {why}
+              </ThemedText>
+              <ThemedText
+                type="caption"
+                className="text-content-muted dark:text-content-muted-dark"
+              >
+                {dimensionName === "" ? title : `${dimensionName} · ${title}`}
+              </ThemedText>
+            </View>
+            <View className="flex-row items-center gap-[6px] pt-[6px]">
               <Icon name="flip" size={18} color={accent} />
               <ThemedText type="label" className="shrink text-accent dark:text-accent-dark">
                 {hintBack}

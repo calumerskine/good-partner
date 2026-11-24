@@ -10,7 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Motion } from "@/constants/motion";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
-import { OnNavyProvider } from "@/components/ui/navy";
+import { OnNavyProvider, useOnNavy } from "@/components/ui/navy";
 import { Depth, Radii } from "@/theme";
 import { cn } from "@/utils/cn";
 import { haptics } from "@/utils/haptics";
@@ -134,7 +134,10 @@ function StaticLedge({
   accessibilityLabel,
   testID,
 }: LedgeProps) {
-  const classes = ledgeClasses({ family, tone, selected });
+  // Read before the face resets the context below: a light face stood on the
+  // navy ground is lifted in dark (see `ledgeClasses`).
+  const standsOnNavy = useOnNavy();
+  const classes = ledgeClasses({ family, tone, selected, raised: standsOnNavy && !onNavy });
   const r = Radii[radius];
   return (
     <View
@@ -186,7 +189,10 @@ function PressableLedge({
     transform: [{ translateY: offset.get() }],
   }));
 
-  const classes = ledgeClasses({ family, tone, selected });
+  // Read before the face resets the context below: a light face stood on the
+  // navy ground is lifted in dark (see `ledgeClasses`).
+  const standsOnNavy = useOnNavy();
+  const classes = ledgeClasses({ family, tone, selected, raised: standsOnNavy && !onNavy });
   const d = Depth[depth];
   const r = Radii[radius];
 
