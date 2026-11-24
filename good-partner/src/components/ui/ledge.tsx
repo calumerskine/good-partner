@@ -10,6 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Motion } from "@/constants/motion";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
+import { OnNavyReset } from "@/components/ui/navy";
 import { Depth, Radii } from "@/theme";
 import { cn } from "@/utils/cn";
 import { haptics } from "@/utils/haptics";
@@ -42,6 +43,14 @@ export type LedgeProps = {
   disabled?: boolean;
   /** Fires on press-in, on the same frame the face starts to travel. Default `tap`. */
   haptic?: "tap" | "select" | "press" | "none";
+  /** The face keeps its content height instead of growing to fill the piece.
+   *  Set it on a piece that is `self-start` / `items-start`, or that sits in a
+   *  wrapping row: there the default `flexGrow` on the face makes Yoga blow the
+   *  first line up to several times its height (observed on iOS, a Pill in a
+   *  `flex-row flex-wrap`). The cost is that a piece stretched by a taller
+   *  sibling shows more than `depth` of slab, so use it only where the pieces
+   *  are the same height. */
+  fit?: boolean;
   /** On the outer piece (margins, width, flex). */
   className?: string;
   /** On the face (padding, layout of the children). */
@@ -65,6 +74,16 @@ const MIN_TARGET = 44;
  * pushes the face into the slab, release springs it back. Every pressable
  * piece in the app (buttons, options, pills, tiles, the dealt card) is one of
  * these; no screen re-implements the travel.
+ *
+ * **Layout rule.** The face has `flexGrow: 1`, so a piece stretched by its row
+ * grows its face, not its slab. The same grow breaks a wrapping row when a
+ * piece is `self-start` or the row is `items-start`: the line renders at a
+ * multiple of its height. Either size the piece with width classes and leave
+ * the alignment alone, or pass `fit`, which drops the grow.
+ *
+ * The face is a surface of its own, so it resets the on-navy context: text
+ * inside a neutral or soft piece on a `NavyScreen` reads as ink on a light
+ * face, not as the navy ink.
  *
  * Without `onPress` it is a static piece: the same face and outline lying
  * flat, with no slab — a slab means it presses (spec §1.4).
@@ -103,6 +122,7 @@ function StaticLedge({
   selected = false,
   dimmed = false,
   disabled = false,
+  fit = false,
   className,
   faceClassName,
   accessibilityLabel,
@@ -119,10 +139,10 @@ function StaticLedge({
     >
       <View
         className={cn(classes.face, classes.outline, faceClassName)}
-        style={{ borderRadius: r, borderWidth: EDGE, flexGrow: 1 }}
+        style={{ borderRadius: r, borderWidth: EDGE, flexGrow: fit ? 0 : 1 }}
       >
         <LitEdge radius={r} />
-        {children}
+        <OnNavyReset>{children}</OnNavyReset>
       </View>
     </View>
   );
@@ -140,6 +160,7 @@ function PressableLedge({
   dimmed = false,
   disabled = false,
   haptic = "tap",
+  fit = false,
   className,
   faceClassName,
   slabClassName,
@@ -251,10 +272,10 @@ function PressableLedge({
         className={cn(classes.face, classes.outline, faceClassName)}
         // `flexGrow`: a piece stretched by its row (a taller sibling) grows its
         // face, not its slab — the slab only ever shows `depth`.
-        style={[{ borderRadius: r, borderWidth: EDGE, flexGrow: 1 }, faceStyle]}
+        style={[{ borderRadius: r, borderWidth: EDGE, flexGrow: fit ? 0 : 1 }, faceStyle]}
       >
         <LitEdge radius={r} />
-        {children}
+        <OnNavyReset>{children}</OnNavyReset>
       </Animated.View>
     </Pressable>
   );

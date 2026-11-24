@@ -40,10 +40,11 @@ export function Pill({
       haptic={selected ? "none" : "select"}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      // No `self-start`: in a wrapping row it makes the whole line twice as
-      // tall. A plain badge has no slab, so it takes the slab's 4px as padding
-      // and stands as tall as the pieces beside it.
-      className={cn(!onPress && "pb-[4px]", className)}
+      // `fit`: pills live in wrapping rows, where a face that grows to fill the
+      // piece blows the line up (see `Ledge`). It also keeps a plain badge's
+      // face as tall as its pressable neighbours' without padding for the slab.
+      fit
+      className={className}
       faceClassName="flex-row items-center gap-[6px] px-[14px] py-[8px]"
     >
       {icon}

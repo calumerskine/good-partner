@@ -1,4 +1,5 @@
 import { View, type ViewProps } from "react-native";
+import { OnNavyReset } from "@/components/ui/navy";
 import { cn } from "@/utils/cn";
 
 type CardProps = ViewProps & {
@@ -9,7 +10,8 @@ type CardProps = ViewProps & {
 /**
  * A flat white card, radius 20 (the `sheet` radius), padding 18. A slab means
  * it presses, and a card does not, so there is no slab and no outline. It
- * replaces `Surface` and `cardClasses`.
+ * replaces `Surface` and `cardClasses`. It is a light surface wherever it
+ * stands, so on a `NavyScreen` it ends the navy context for its children.
  */
 export function Card({ children, className, ...rest }: CardProps) {
   return (
@@ -20,7 +22,7 @@ export function Card({ children, className, ...rest }: CardProps) {
       )}
       {...rest}
     >
-      {children}
+      <OnNavyReset>{children}</OnNavyReset>
     </View>
   );
 }

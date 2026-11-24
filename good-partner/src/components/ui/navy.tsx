@@ -14,6 +14,15 @@ export function useOnNavy(): boolean {
   return useContext(OnNavyContext);
 }
 
+/**
+ * Ends the navy context for what is inside: a white `Card` or a `Ledge` face
+ * stood on the navy ground is a light surface, and its text, links and outline
+ * buttons must read as ink on light, not as the navy ink.
+ */
+export function OnNavyReset({ children }: { children: React.ReactNode }) {
+  return <OnNavyContext.Provider value={false}>{children}</OnNavyContext.Provider>;
+}
+
 type NavyCardProps = {
   children: React.ReactNode;
   className?: string;

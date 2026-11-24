@@ -19,7 +19,7 @@ import { GoogleButton } from "@/components/ui/google-button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Ledge } from "@/components/ui/ledge";
 import { Link } from "@/components/ui/link";
-import { NavyCard } from "@/components/ui/navy";
+import { NavyCard, NavyScreen } from "@/components/ui/navy";
 import { Pill } from "@/components/ui/pill";
 import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,6 +54,89 @@ function LoadingDemo({ ms, label }: { ms: number; label: string }) {
     >
       {label}
     </Button>
+  );
+}
+
+/** A Ledge piece with the same face the pill wears, for the wrap-row repro. */
+function Chip({
+  label,
+  onPress,
+  className,
+}: {
+  label: string;
+  onPress?: () => void;
+  className?: string;
+}) {
+  return (
+    <Ledge
+      radius="pill"
+      depth="sm"
+      fit
+      onPress={onPress}
+      className={className}
+      faceClassName="flex-row items-center gap-[6px] px-[14px] py-[8px]"
+    >
+      <ThemedText type="label">{label}</ThemedText>
+    </Ledge>
+  );
+}
+
+/** Each row is followed by a caption: if the row doubled in height, the caption
+ *  sits a whole line lower than it should. */
+function WrapRepro() {
+  const none = () => {};
+  const more = (
+    <>
+      <Chip label="Morning" onPress={none} />
+      <Chip label="Lunch" onPress={none} />
+      <Chip label="Evening" onPress={none} />
+      <Chip label="Late" onPress={none} />
+    </>
+  );
+  return (
+    <View className="gap-1">
+      <ThemedText type="caption">A · static self-start, wraps</ThemedText>
+      <View className="flex-row flex-wrap gap-2">
+        <Chip label="Static" className="self-start" />
+        {more}
+      </View>
+      <ThemedText type="caption">B · pressable self-start, wraps</ThemedText>
+      <View className="flex-row flex-wrap gap-2">
+        <Chip label="self-start" onPress={none} className="self-start" />
+        {more}
+      </View>
+      <ThemedText type="caption">C · row items-start, wraps</ThemedText>
+      <View className="flex-row flex-wrap items-start gap-2">
+        <Chip label="Static" />
+        {more}
+      </View>
+      <ThemedText type="caption">D · plain wrap (control)</ThemedText>
+      <View className="flex-row flex-wrap gap-2">
+        <Chip label="Static" />
+        {more}
+      </View>
+      <ThemedText type="caption">End of the repro</ThemedText>
+    </View>
+  );
+}
+
+/** A white `Card` and a neutral `Ledge` on the navy ground: both are light
+ *  surfaces, so their text and links read as ink, not as the navy ink. */
+function WhiteOnNavy() {
+  return (
+    <NavyScreen className="flex-none gap-4 rounded-[20px] p-[18px]">
+      <ThemedText type="label">Text on the ground</ThemedText>
+      <Card>
+        <ThemedText type="label">A white Card on navy</ThemedText>
+        <ThemedText type="caption" className="mt-1">
+          Ink on white, not white on white.
+        </ThemedText>
+        <Link onPress={() => {}}>A link inside the card</Link>
+      </Card>
+      <Ledge radius="card" faceClassName="p-[14px]">
+        <ThemedText type="label">A neutral Ledge on navy</ThemedText>
+      </Ledge>
+    </NavyScreen>
   );
 }
 
@@ -534,6 +617,12 @@ export function PrimitivesGallery() {
             </Pill>
           ))}
         </View>
+
+        <Heading>Wrap row · self-start and items-start, with fit</Heading>
+        <WrapRepro />
+
+        <Heading>White surfaces on navy · Card and Ledge reset the ink</Heading>
+        <WhiteOnNavy />
 
         <Heading>Section · label and gap, no rule</Heading>
         <Section label="Your focus" meta={<Link onPress={press("section meta")}>See all</Link>}>
