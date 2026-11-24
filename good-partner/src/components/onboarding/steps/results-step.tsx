@@ -268,7 +268,7 @@ export function ResultsStepScreen({
     footer:
       results && !isProgramPart && dimensionScores
         ? {
-            label: results.seeProgramCta ?? r.seeProgramCta,
+            label: results.seeProgramCta || r.seeProgramCta,
             state: "ready",
             onPress: onNext,
           }

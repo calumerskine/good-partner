@@ -1,8 +1,8 @@
 /**
  * Local fallbacks for CMS-driven copy. Every string here has a matching field
  * on the `config`, `todayPage`, `profilePage` or `paywallPage` singleton in
- * Sanity, or on the onboarding flow (`welcome`, `quiz`, `results`, `account`,
- * `bridge`, `trial` — per step) — this is what renders when the
+ * Sanity, or on the onboarding flow (`welcome`, `quiz`, `results`, `overview`,
+ * `account`, `bridge`, `trial` — per step) — this is what renders when the
  * field is empty or the fetch failed. `scripts/backfill-content.ts` in the
  * Studio seeds the CMS from these values.
  *
@@ -52,7 +52,7 @@ export const Copy = {
     deckLabel: "{count} left",
     deckA11yLabel: "{count} cards left in the deck",
   },
-  welcome: { signInPrompt: "Already have an account? Sign in" },
+  welcome: { ctaText: "Get started", signInPrompt: "Already have an account? Sign in" },
   quiz: {
     selectOneError: "Please select an option.",
     selectManyError: "Please select at least one option.",
@@ -78,6 +78,7 @@ export const Copy = {
     alternativesLabel: "Or start with",
     seeProgramCta: "See your program",
   },
+  overview: { freeWeekCta: "Create account & start week 1" },
   account: {
     dividerLabel: "or",
     emailSignUpCta: "Sign up with email",

@@ -4,7 +4,8 @@
 // trial when signing in shortens the flattened list.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { backTrail, hydrateTrail, trailTop } from './wizard-trail.ts'
+import { backTrail, hydrateTrail, pushTrail, trailTop } from './wizard-trail.ts'
+import { acceptsPress } from './hud-guard.ts'
 import { flattenSteps, getStepId } from './flatten-steps.ts'
 
 const quiz = (key, questionKeys, preamble) => ({
@@ -94,4 +95,20 @@ test('trailTop is -1 for an empty trail or a vanished step', () => {
   const steps = listFor(false)
   assert.equal(trailTop([], steps), -1)
   assert.equal(trailTop(['gone'], steps), -1)
+})
+
+test('advancing to the step already on top does not stack it', () => {
+  assert.deepEqual(pushTrail(['w', 'q1:a'], 'q1:b'), ['w', 'q1:a', 'q1:b'])
+  assert.deepEqual(pushTrail(['w', 'q1:a'], 'q1:a'), ['w', 'q1:a'], 'a double advance is one step')
+  assert.deepEqual(pushTrail([], 'w'), ['w'])
+})
+
+test('the HUD ignores presses during a new step\'s arrival', () => {
+  const window = 250
+  assert.equal(acceptsPress(1000, null, window), true, 'before any step, presses count')
+  assert.equal(acceptsPress(1000, 1000, window), false, 'the frame the step arrives')
+  // The second tap of a double tap, 150–250 ms after the first, must not reach the next step.
+  assert.equal(acceptsPress(1200, 1000, window), false)
+  assert.equal(acceptsPress(1249, 1000, window), false)
+  assert.equal(acceptsPress(1250, 1000, window), true, 'live once the arrival is over')
 })

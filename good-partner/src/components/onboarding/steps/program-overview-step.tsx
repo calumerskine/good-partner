@@ -7,6 +7,7 @@ import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
 import { DimensionLabel, DimensionToken } from "@/components/ui/dimension-token";
 import { EffortMeter } from "@/components/ui/effort-meter";
+import { Copy } from "@/constants/copy";
 import { useChrome } from "@/hooks/use-app-config";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 import type { Program, ProgramWeek } from "@/utils/sanity/types/program";
@@ -109,7 +110,7 @@ export function ProgramOverviewStepScreen({
     night: false,
     footer: s
       ? {
-          label: s.controlsConfig?.ctaLabel ?? s.freeWeekCta,
+          label: s.controlsConfig?.ctaLabel || s.freeWeekCta || Copy.overview.freeWeekCta,
           state: "ready",
           onPress: onNext,
         }

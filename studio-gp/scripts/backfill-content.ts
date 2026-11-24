@@ -277,6 +277,7 @@ async function main() {
 
   await backfillSteps('welcomeStep', Copy.welcome)
   await backfillSteps('resultsStep', Copy.results)
+  await backfillSteps('programOverviewStep', Copy.overview)
   await backfillSteps('accountCreationStep', {
     ...Copy.account,
     confirmEmailState: state(Copy.account.confirmEmailState),

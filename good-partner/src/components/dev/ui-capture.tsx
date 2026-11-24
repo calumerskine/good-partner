@@ -13,6 +13,7 @@ import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import {
   Appearance,
+  LogBox,
   Pressable,
   SectionList,
   View,
@@ -111,6 +112,10 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
     });
     return [...groups].map(([title, data]) => ({ title, data }));
   }, [scenarios]);
+
+  // RevenueCat's dev-only warnings put a LogBox toast over every frame's
+  // footer. Hidden for the rest of the session once the gallery opens.
+  useEffect(() => LogBox.ignoreLogs([/\[RevenueCat\]/]), []);
 
   // However the gallery goes away, the app goes back to the system theme.
   useEffect(() => () => Appearance.setColorScheme("unspecified"), []);

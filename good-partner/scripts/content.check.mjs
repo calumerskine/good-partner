@@ -285,8 +285,9 @@ for (const [name, [doc, fields]] of Object.entries(REQUIRED)) {
   for (const f of fields) check(filled(doc?.[f]), `${name}.${f} is empty — renders from local fallback`)
 }
 const STEP_FIELDS = {
-  welcomeStep: ['signInPrompt'],
+  welcomeStep: ['ctaText', 'signInPrompt'],
   resultsStep: ['loadingLabel', 'scoresLabel', 'scoreA11yLabel', 'scoreSentence', 'startHereLabel', 'bestMatchLabel', 'chooseCta', 'previewCta', 'matchReasonWeakest', 'matchReasonDefault', 'programTitle', 'programSubtitle', 'alternativesLabel', 'seeProgramCta'],
+  programOverviewStep: ['freeWeekCta'],
   accountCreationStep: ['dividerLabel', 'emailSignUpCta', 'emailSignInCta', 'emailPlaceholder', 'passwordPlaceholder', 'emailError', 'passwordError', 'createAccountCta', 'signInCta', 'toSignInLink', 'toSignUpLink', 'googleCta', 'connectionError', 'syncFailedMessage', 'retryFailedMessage', 'saveFailedMessage', 'confirmEmailState'],
   bridgeStep: ['insightLabel', 'weekCaption', 'tileLabel', 'todayTileLabel', 'cardFlipHint', 'cardBackHint', 'minutesUnit', 'deckLabel', 'deckA11yLabel'],
 }

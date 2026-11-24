@@ -29,11 +29,11 @@ export function WelcomeStepScreen({ step, onNext, onSkipToSignIn }: StepScreenPr
     night: true,
     footer: s
       ? {
-          label: s.controlsConfig?.ctaLabel ?? s.ctaText,
+          label: s.controlsConfig?.ctaLabel || s.ctaText || Copy.welcome.ctaText,
           state: 'ready',
           onPress: onNext,
           link: onSkipToSignIn
-            ? { label: s.signInPrompt ?? Copy.welcome.signInPrompt, onPress: onSkipToSignIn }
+            ? { label: s.signInPrompt || Copy.welcome.signInPrompt, onPress: onSkipToSignIn }
             : undefined,
         }
       : null,

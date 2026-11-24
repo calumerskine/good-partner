@@ -32,7 +32,7 @@ export function PaywallStepScreen({ step, onNext, isFirst }: StepScreenProps) {
     night: false,
     footer: s
       ? {
-          label: s.controlsConfig?.ctaLabel ?? s.ctaLabel ?? Copy.trial.ctaLabel,
+          label: s.controlsConfig?.ctaLabel || s.ctaLabel || Copy.trial.ctaLabel,
           state: "ready",
           onPress: onNext,
         }

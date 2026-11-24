@@ -15,7 +15,7 @@ import { StepScreen } from './step-registry'
 import { useProgressWidth } from './quiz-progress-context'
 import { useRegisterBack } from './step-hud'
 import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps'
-import { backTrail, hydrateTrail, trailTop, type TrailStep } from './wizard-trail'
+import { backTrail, hydrateTrail, pushTrail, trailTop, type TrailStep } from './wizard-trail'
 import { track } from '@/utils/analytics'
 import { setLastDealt } from '@/utils/local/last-dealt'
 import { calculateScores } from '@/utils/scoring/calculate-scores'
@@ -109,7 +109,7 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
   const goTo = (index: number) => {
     const id = trailSteps[index]?.id
     if (!id) return
-    setTrail((prev) => [...prev, id])
+    setTrail((prev) => pushTrail(prev, id))
   }
 
   const handleSkipToSignIn = () => {
@@ -139,6 +139,11 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
         // them again (see `onboarding.ts`).
         await saveOnboardingAnswers(userId, answers)
         await completeOnboarding(userId)
+        // Day 1 was dealt on the bridge, so Today must not deal it again (spec
+        // §8 #12). Written once the record writes have landed (nothing here is
+        // optimistic) and before `refreshProfile`, which flips the app to home
+        // and cuts the camera to Today.
+        if (onBridge && program) setLastDealt(userId, program.programId, 1)
         await refreshProfile(userId)
         // `useReminder()` in AppShell reads user-progress from the first render,
         // so the cache already holds the pre-enrolment `null` under the client's
@@ -147,9 +152,6 @@ export function Wizard({ dimensions, onComplete, session }: WizardProps) {
         // refetch lands before Today mounts, rather than flashing the empty
         // state for a frame.
         await queryClient.invalidateQueries({ queryKey: userProgressQueryKey })
-        // Day 1 was dealt on the bridge, so Today must not deal it again (spec §8 #12). Only
-        // once every write has landed: nothing here is optimistic.
-        if (onBridge && program) setLastDealt(userId, program.programId, 1)
       }
       // After the writes, so this only counts onboardings that actually landed
       // in Postgres — a throw above leaves the user mid-flow, which is a drop,

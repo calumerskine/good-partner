@@ -97,7 +97,7 @@ export function BridgeStepScreen({
     night: false,
     footer: b
       ? {
-          label: b.controlsConfig?.ctaLabel ?? b.ctaLabel ?? Copy.bridge.ctaLabel,
+          label: b.controlsConfig?.ctaLabel || b.ctaLabel || Copy.bridge.ctaLabel,
           state: committing ? "loading" : "ready",
           haptic: "press",
           onPress: () => void handleCommit(),

@@ -12,7 +12,10 @@ export const Motion = {
     instant: 0, press: 90, fast: 150, base: 250, slow: 400, xslow: 600,
     spin: 800, flipOut: 120, flipIn: 160, sheetOut: 220, fall: 2400, skeleton: 1400, ambientLife: 8000, glow: [14000, 17000, 20000],
   },
-  delay: { advance: 350, spinner: 150, holdPressMin: 60, hapticGap: 80 },
+  // `stepGuard`: catalogue rule 15's arrival guard, applied to the wizard — the
+  // finger that moved the step on is still on the footer, so the next step's
+  // HUD ignores presses for its own arrival (`dur-base`). Input only.
+  delay: { advance: 350, spinner: 150, holdPressMin: 60, hapticGap: 80, stepGuard: 250 },
   easing: {
     out: Easing.bezier(0.33, 1, 0.68, 1),
     in: Easing.bezier(0.32, 0, 0.67, 0),

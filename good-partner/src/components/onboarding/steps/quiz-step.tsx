@@ -229,12 +229,12 @@ export function QuizStepScreen({
     footer: quiz
       ? isPreamble
         ? {
-            label: quiz.preamble?.ctaText ?? chrome.continueCta,
+            label: quiz.preamble?.ctaText || chrome.continueCta,
             state: "ready",
             onPress: advance,
           }
         : {
-            label: quiz.controlsConfig?.ctaLabel ?? chrome.continueCta,
+            label: quiz.controlsConfig?.ctaLabel || chrome.continueCta,
             state: invalid ? "dimmed" : "ready",
             onPress: handleContinue,
           }

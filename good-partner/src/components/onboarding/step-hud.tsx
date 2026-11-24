@@ -1,4 +1,4 @@
-import { createContext, use, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSharedValue, type SharedValue } from "react-native-reanimated";
 import { ProgressCtx } from "./quiz-progress-context";
 
@@ -26,13 +26,16 @@ export type StepHud = {
   night: boolean;
 };
 
+/** What reaches the scene: the HUD, and which step instance published it. */
+export type PublishedHud = StepHud & { owner: string };
+
 /**
  * The scene's side of the contract: the HUD the active step published, the
  * back handler the wizard registered, and the quiz bar's progress (0 to 1).
  */
 export type StepHudHost = {
-  hud: StepHud | null;
-  publish: (hud: StepHud | null) => void;
+  hud: PublishedHud | null;
+  publish: (hud: PublishedHud | null) => void;
   /** Runs the wizard's back. A no-op until the wizard registers one. */
   back: () => void;
   setBack: (back: (() => void) | null) => void;
@@ -43,7 +46,7 @@ const HostCtx = createContext<StepHudHost | null>(null);
 
 /** Owned by the onboarding scene, which reads `hud` to draw the stage's HUD. */
 export function useStepHudHost(): StepHudHost {
-  const [hud, setHud] = useState<StepHud | null>(null);
+  const [hud, setHud] = useState<PublishedHud | null>(null);
   const backRef = useRef<(() => void) | null>(null);
   const progress = useSharedValue(0);
   return {
@@ -79,6 +82,9 @@ export function StepHudProvider({ host, children }: { host: StepHudHost; childre
 export function useStepHud(hud: StepHud): void {
   const host = use(HostCtx);
   const publish = host?.publish;
+  // One per step instance: the wizard keys each step, so a new step is a new
+  // owner, and the scene can tell a new step from a step updating its HUD.
+  const owner = useId();
   const pressRef = useRef<(() => void) | undefined>(undefined);
   const linkRef = useRef<(() => void) | undefined>(undefined);
 
@@ -97,6 +103,7 @@ export function useStepHud(hud: StepHud): void {
   useLayoutEffect(() => {
     if (!publish) return;
     publish({
+      owner,
       showBack,
       showBar,
       night,
@@ -114,7 +121,7 @@ export function useStepHud(hud: StepHud): void {
             }
           : null,
     });
-  }, [publish, showBack, showBar, night, hasFooter, label, state, haptic, linkLabel]);
+  }, [publish, owner, showBack, showBar, night, hasFooter, label, state, haptic, linkLabel]);
 
   useLayoutEffect(() => {
     if (!publish) return;

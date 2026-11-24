@@ -14,6 +14,8 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Link } from "@/components/ui/link";
 import { OnNavyProvider } from "@/components/ui/navy";
 import { QuizBar } from "@/components/ui/quiz-bar";
+import { acceptsPress } from "@/components/onboarding/hud-guard";
+import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 
@@ -43,18 +45,32 @@ export function useOnboardingHud(controller: StageController): {
     controller.setNight(night);
   }, [night, controller]);
 
+  // The HUD outlives the step under it, so each new step's HUD ignores
+  // presses for `Motion.delay.stepGuard`: the second tap of a double tap would
+  // otherwise land on the next step's footer and skip it — on the trial, it
+  // would commit the bridge unseen. Keyed on the step instance, so a step
+  // updating its own HUD (Continue going ready) does not re-arm it.
+  const owner = step?.owner ?? null;
+  const armedAt = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (owner !== null) armedAt.current = Date.now();
+  }, [owner]);
+  const live = () => acceptsPress(Date.now(), armedAt.current, Motion.delay.stepGuard);
+
   // Android's hardware back runs the same handler as the icon, and only when
-  // the icon is showing (not during a commit, not on the first step). With no
-  // step up (the camera is on Today) it falls through to the home scene.
+  // the icon is showing (not during a commit, not on the first step) and the
+  // camera is on the wizard: its region can stay mounted under Today for a
+  // render. Otherwise it falls through to the home scene.
   const back = host.back;
+  const onWizard = controller.region === "wizard";
   useEffect(() => {
-    if (!showBack) return;
+    if (!showBack || !onWizard) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      back();
+      if (acceptsPress(Date.now(), armedAt.current, Motion.delay.stepGuard)) back();
       return true;
     });
     return () => sub.remove();
-  }, [showBack, back]);
+  }, [showBack, onWizard, back]);
 
   const top =
     step && (step.showBack || step.showBar) ? (
@@ -63,6 +79,7 @@ export function useOnboardingHud(controller: StageController): {
           <IconButton
             name="back"
             onPress={() => {
+              if (!live()) return;
               controller.snap();
               back();
             }}
@@ -83,6 +100,7 @@ export function useOnboardingHud(controller: StageController): {
         loading={step.footer.state === "loading"}
         haptic={step.footer.haptic ?? "tap"}
         onPress={() => {
+          if (!live()) return;
           controller.snap();
           step.footer?.onPress();
         }}
@@ -90,7 +108,12 @@ export function useOnboardingHud(controller: StageController): {
         {step.footer.label}
       </Button>
       {step.footer.link ? (
-        <Link onPress={step.footer.link.onPress} className="pt-[6px]">
+        <Link
+          onPress={() => {
+            if (live()) step.footer?.link?.onPress();
+          }}
+          className="pt-[6px]"
+        >
           {step.footer.link.label}
         </Link>
       ) : null}

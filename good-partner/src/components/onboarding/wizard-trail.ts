@@ -18,6 +18,14 @@ function lands(i: number, steps: readonly TrailStep[], { minStep, hasSession }: 
   return i >= minStep && !(hasSession && steps[i]?.type === "accountCreationStep");
 }
 
+/**
+ * The trail after advancing to `id`. Idempotent: a second advance to the step
+ * already on top (a double press, a timer and a press) does not stack it.
+ */
+export function pushTrail(trail: readonly string[], id: string): string[] {
+  return trail[trail.length - 1] === id ? [...trail] : [...trail, id];
+}
+
 /** Where the wizard is: the index of the trail's last step, or -1 if it is no longer in the list. */
 export function trailTop(trail: readonly string[], steps: readonly TrailStep[]): number {
   const top = trail[trail.length - 1];
