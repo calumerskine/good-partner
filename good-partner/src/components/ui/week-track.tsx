@@ -1,0 +1,92 @@
+import { View } from "react-native";
+import { ThemedText } from "@/components/themed-text";
+import { cn } from "@/utils/cn";
+import { tileState, weekDays, weekOf, type TileState } from "@/utils/program/tile-state";
+import { useOnNavy } from "./navy";
+import { Tile } from "./tile";
+
+type WeekTrackProps = {
+  /** The program's current day, 1-based. One past the last day means all kept. */
+  day: number;
+  /** Today's action is done: today's tile is `just`, tomorrow's is `next`. */
+  keptToday: boolean;
+  /** Under the track, beside the week pips: "Week 2 · Showing up". */
+  caption: string;
+  /** Spoken for each tile: "Day 3, kept". */
+  tileLabel: (day: number, state: TileState) => string;
+  /** Makes the kept tiles (and today's, once done) presses; gets the day. */
+  onPressKept?: (day: number) => void;
+  /** Default 20. Sets how many week pips there are. */
+  totalDays?: number;
+};
+
+/**
+ * The current week as five tiles (`weekTrack`), the caption and a pip for each
+ * week of the program: mint for a week kept, lavender for this one.
+ */
+export function WeekTrack({
+  day,
+  keptToday,
+  caption,
+  tileLabel,
+  onPressKept,
+  totalDays = 20,
+}: WeekTrackProps) {
+  const onNavy = useOnNavy();
+  const week = weekOf(day, totalDays);
+  const weeks = Math.max(1, Math.ceil(totalDays / 5));
+  return (
+    <View className="gap-[12px]">
+      <View className="flex-row items-end gap-[10px]">
+        {weekDays(day, totalDays).map((n) => {
+          const state = tileState(n, day, keptToday);
+          const pressable = onPressKept && (state === "kept" || state === "just");
+          return (
+            <View key={n} className="flex-1">
+              <Tile
+                day={n}
+                state={state}
+                accessibilityLabel={tileLabel(n, state)}
+                onPress={pressable ? () => onPressKept(n) : undefined}
+              />
+            </View>
+          );
+        })}
+      </View>
+      <View className="flex-row items-center justify-between gap-[12px]">
+        <ThemedText
+          type="caption"
+          className={cn(
+            "shrink",
+            onNavy
+              ? "text-navy-muted dark:text-navy-muted-dark"
+              : "text-content-muted dark:text-content-muted-dark",
+          )}
+        >
+          {caption}
+        </ThemedText>
+        <View
+          className="flex-row gap-[4px]"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {Array.from({ length: weeks }, (_, i) => (
+            <View
+              key={i}
+              className={cn(
+                "h-[6px] w-[18px] rounded-full",
+                i + 1 < week
+                  ? "bg-done-face dark:bg-done-face-dark"
+                  : i + 1 === week
+                    ? "bg-action-face dark:bg-action-face-dark"
+                    : onNavy
+                      ? "bg-navy-track dark:bg-navy-track-dark"
+                      : "bg-track dark:bg-track-dark",
+              )}
+            />
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}

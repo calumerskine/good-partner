@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, View } from "react-native";
+import { useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OptionRow } from "@/components/onboarding/inputs/option-row";
 import { NumberInput } from "@/components/onboarding/inputs/number-input";
@@ -14,7 +15,17 @@ import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { AppleButton } from "@/components/ui/apple-button";
 import { Button } from "@/components/ui/button";
+import { Board } from "@/components/ui/board";
 import { Card } from "@/components/ui/card";
+import { DayNumeral } from "@/components/ui/day-numeral";
+import { DealtCard } from "@/components/ui/dealt-card";
+import { HistoryList } from "@/components/ui/history-list";
+import { KeptCard } from "@/components/ui/kept-card";
+import { QuizBar } from "@/components/ui/quiz-bar";
+import { StatTiles } from "@/components/ui/stat-tiles";
+import { StreakPiece } from "@/components/ui/streak-piece";
+import { Tile } from "@/components/ui/tile";
+import { WeekTrack } from "@/components/ui/week-track";
 import { BestMatchTag } from "@/components/ui/best-match-tag";
 import { DimensionLabel, DimensionToken } from "@/components/ui/dimension-token";
 import { DimensionTile } from "@/components/ui/dimension-tile";
@@ -27,6 +38,8 @@ import { Link } from "@/components/ui/link";
 import { NavyCard, NavyScreen } from "@/components/ui/navy";
 import { Pill } from "@/components/ui/pill";
 import { Section } from "@/components/ui/section";
+import { Motion } from "@/constants/motion";
+import type { TileState } from "@/utils/program/tile-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FAMILY, FamilyNames } from "@/utils/theme/family";
 
@@ -277,6 +290,284 @@ function Heading({ children }: { children: string }) {
     >
       {children}
     </ThemedText>
+  );
+}
+
+const TILE_STATES: { state: TileState; pressable: boolean; caption: string }[] = [
+  { state: "kept", pressable: true, caption: "kept" },
+  { state: "kept", pressable: false, caption: "static" },
+  { state: "just", pressable: true, caption: "just" },
+  { state: "today", pressable: false, caption: "today" },
+  { state: "next", pressable: false, caption: "next" },
+  { state: "future", pressable: false, caption: "future" },
+];
+
+const tileLabel = (day: number, state: TileState) => `Day ${day}, ${state}`;
+const weekLabel = (week: number) => `W${week}`;
+
+/** Every state at one size: a kept tile that presses and one that does not,
+ *  then the rest. Faces share a floor whether or not a slab is under them. */
+function TileStatesRow({ size, press }: { size: "track" | "board"; press: (name: string) => () => void }) {
+  return (
+    <View className="flex-row items-end gap-[10px]">
+      {TILE_STATES.map(({ state, pressable, caption }, i) => (
+        <View key={caption} className="flex-1">
+          <Tile
+            day={i + 1}
+            state={state}
+            size={size}
+            accessibilityLabel={tileLabel(i + 1, state)}
+            onPress={pressable ? press(`tile ${size} ${caption}`) : undefined}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Muted({ children }: { children: string }) {
+  return (
+    <ThemedText type="caption" className="mb-2 mt-4 text-content-muted dark:text-content-muted-dark">
+      {children}
+    </ThemedText>
+  );
+}
+
+const ACTION = {
+  title: "Put the phones away at dinner",
+  body: "Leave them in another room, and say why before you sit down, so the quiet reads as a gift.",
+  why: "Attention is the thing they can feel. Ten phone-free minutes tells them they are the most interesting thing in the room.",
+};
+
+const NAMES: Record<string, string> = Object.fromEntries(
+  DIMENSION_IDS.map((id) => [id, id[0].toUpperCase() + id.slice(1)]),
+);
+
+function DealtPair({ id, press }: { id: string | null; press: (name: string) => () => void }) {
+  return (
+    <View className="gap-6">
+      <DealtCard
+        dimensionId={id}
+        dimensionName={id ? NAMES[id] : ""}
+        {...ACTION}
+        minutes={5}
+        minutesUnit="min"
+        flipped={false}
+        onFlip={press(`dealt front ${id ?? "none"}`)}
+        hintFront="Why this works"
+        hintBack="Back to the action"
+      />
+      <DealtCard
+        dimensionId={id}
+        dimensionName={id ? NAMES[id] : ""}
+        {...ACTION}
+        minutes={5}
+        minutesUnit="min"
+        flipped
+        onFlip={press(`dealt back ${id ?? "none"}`)}
+        hintFront="Why this works"
+        hintBack="Back to the action"
+      />
+    </View>
+  );
+}
+
+/** One card that flips on tap, to feel the swap and check the card holds its height. */
+function FlipDemo() {
+  const [flipped, setFlipped] = useState(false);
+  return (
+    <DealtCard
+      dimensionId="resilience"
+      dimensionName="Resilience"
+      {...ACTION}
+      minutes={5}
+      minutesUnit="min"
+      flipped={flipped}
+      onFlip={() => setFlipped((f) => !f)}
+      hintFront="Why this works"
+      hintBack="Back to the action"
+    />
+  );
+}
+
+function QuizBarRow({ progress }: { progress: SharedValue<number> }) {
+  return (
+    <View className="flex-row items-center gap-[14px]">
+      <IconButton name="back" accessibilityLabel="Back" onPress={() => {}} />
+      <QuizBar progress={progress} />
+    </View>
+  );
+}
+
+function QuizBars() {
+  const empty = useSharedValue(0);
+  const part = useSharedValue(0.45);
+  const full = useSharedValue(1);
+  const live = useSharedValue(0.2);
+  return (
+    <View className="gap-4">
+      <QuizBarRow progress={empty} />
+      <QuizBarRow progress={part} />
+      <QuizBarRow progress={full} />
+      <QuizBarRow progress={live} />
+      <Button
+        variant="outline"
+        onPress={() => {
+          const next = live.get() >= 1 ? 0.2 : Math.min(1, live.get() + 0.2);
+          live.set(withTiming(next, { duration: Motion.duration.slow, easing: Motion.easing.out }));
+        }}
+      >
+        Advance the last bar
+      </Button>
+    </View>
+  );
+}
+
+const HISTORY = [
+  { key: "7", number: "07", title: "Put the phones away at dinner", feel: "Easy" },
+  { key: "6", number: "06", title: "Say the thing you keep meaning to say", feel: "Hard" },
+  { key: "5", number: "05", title: "Ask what made them laugh today and then hear the whole story", feel: "Good" },
+];
+
+/** Task 10: the day's pieces. */
+function DayPieces({ press }: { press: (name: string) => () => void }) {
+  return (
+    <>
+      <ThemedText type="subhead" className="mt-10">
+        Day pieces
+      </ThemedText>
+
+      <Heading>Tiles · track (56), kept pressable and static, just, today, next, future</Heading>
+      <TileStatesRow size="track" press={press} />
+      <Heading>Tiles · board (44)</Heading>
+      <TileStatesRow size="board" press={press} />
+      <Muted>On navy (the flat states read navy-track, the ring turns white)</Muted>
+      <NavyScreen className="flex-none gap-6 rounded-[20px] p-[18px]">
+        <TileStatesRow size="track" press={press} />
+        <TileStatesRow size="board" press={press} />
+      </NavyScreen>
+
+      <Heading>Week track · day 1, day 3, day 5 kept</Heading>
+      <View className="gap-8">
+        <WeekTrack
+          day={1}
+          keptToday={false}
+          caption="Week 1 · Showing up"
+          tileLabel={tileLabel}
+          totalDays={20}
+        />
+        <WeekTrack
+          day={3}
+          keptToday={false}
+          caption="Week 1 · Showing up"
+          tileLabel={tileLabel}
+          onPressKept={(d) => press(`track kept ${d}`)()}
+        />
+        <WeekTrack
+          day={5}
+          keptToday
+          caption="Week 1 · Showing up"
+          tileLabel={tileLabel}
+          onPressKept={(d) => press(`track kept ${d}`)()}
+        />
+        <WeekTrack day={7} keptToday={false} caption="Week 2 · Asking" tileLabel={tileLabel} />
+      </View>
+      <Muted>On navy</Muted>
+      <NavyScreen className="flex-none gap-8 rounded-[20px] p-[18px]">
+        <WeekTrack day={3} keptToday={false} caption="Week 1 · Showing up" tileLabel={tileLabel} />
+        <WeekTrack day={9} keptToday caption="Week 2 · Asking" tileLabel={tileLabel} />
+      </NavyScreen>
+
+      <Heading>Board · day 12, and all kept (day 21)</Heading>
+      <Board
+        day={12}
+        keptToday={false}
+        totalDays={20}
+        tileLabel={tileLabel}
+        weekLabel={weekLabel}
+        onPressKept={(d) => press(`board kept ${d}`)()}
+      />
+      <NavyScreen className="mt-4 flex-none gap-6 rounded-[20px] p-[18px]">
+        <Board day={12} keptToday tileLabel={tileLabel} weekLabel={weekLabel} totalDays={20} />
+        <Board day={21} keptToday={false} tileLabel={tileLabel} weekLabel={weekLabel} totalDays={20} />
+      </NavyScreen>
+
+      <Heading>Day numeral and streak piece · masthead, on paper and navy</Heading>
+      <View className="flex-row items-end justify-between">
+        <DayNumeral day={7} label="Seven days of showing up" dayWord="Day" />
+        <StreakPiece count={4} label="day streak" />
+      </View>
+      <NavyScreen className="mt-4 flex-none gap-4 rounded-[20px] p-[18px]">
+        <View className="flex-row items-end justify-between">
+          <DayNumeral day={12} label="Seven days of showing up" dayWord="Day" />
+          <StreakPiece count={12} label="day streak" />
+        </View>
+      </NavyScreen>
+      <ThemedText type="caption" className="mt-3 text-content-muted dark:text-content-muted-dark">
+        Streak of 0 draws nothing; the line below is where it would be.
+      </ThemedText>
+      <View className="mt-2 flex-row items-end justify-between">
+        <DayNumeral day={1} label="" dayWord="Day" />
+        <StreakPiece count={0} label="day streak" />
+      </View>
+
+      <Heading>Kept card</Heading>
+      <View className="gap-3">
+        <KeptCard title="Kept for today" body="Day 8 opens tomorrow." />
+        <KeptCard title="Program complete" body="All 20 days of Seven days of showing up, kept." />
+      </View>
+
+      <Heading>Stat tiles · in the navy card, and bare on paper</Heading>
+      <NavyCard>
+        <StatTiles
+          items={[
+            { label: "Actions done", value: "12" },
+            { label: "Day streak", value: "4" },
+            {
+              label: "Focus",
+              children: (
+                <View className="items-start gap-[4px]">
+                  <DimensionToken dimensionId="reliability" size={26} />
+                  <ThemedText
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    className="text-[15px] leading-[18px] font-gabarito-black"
+                  >
+                    Reliability
+                  </ThemedText>
+                </View>
+              ),
+            },
+          ]}
+        />
+      </NavyCard>
+      <View className="mt-4">
+        <StatTiles
+          items={[
+            { label: "Actions done", value: "—" },
+            { label: "Day streak", value: "—" },
+            { label: "Focus", value: "—" },
+          ]}
+        />
+      </View>
+
+      <Heading>History list · three rows, one long title</Heading>
+      <HistoryList label="Kept so far" rows={HISTORY} />
+
+      <Heading>Quiz bar · 0, 0.45, 1, and one that moves</Heading>
+      <QuizBars />
+
+      <Heading>Dealt card · tap to flip (a swap; the card holds its height)</Heading>
+      <FlipDemo />
+
+      <Heading>Dealt card · each dimension, front then back, then none</Heading>
+      <View className="gap-12">
+        {DIMENSION_IDS.map((id) => (
+          <DealtPair key={id} id={id} press={press} />
+        ))}
+        <DealtPair id={null} press={press} />
+      </View>
+    </>
   );
 }
 
@@ -806,6 +1097,7 @@ export function PrimitivesGallery() {
         </View>
 
         <DimensionPieces />
+        <DayPieces press={press} />
       </ScrollView>
     </View>
   );

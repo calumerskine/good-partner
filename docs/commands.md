@@ -40,7 +40,7 @@ Manual pass: `docs/release-smoke-checklist.md`.
 - **`npm run check`** runs every `*.check.mjs` through Node's built-in `--test` runner: `fill`,
   `compute-day`, `streak`, `reminder-dates` (+ `done-today`), `post-auth-route`,
   `calculate-scores`, `weakest`, `match-program`, `flatten-steps`, `ruler-ticks`,
-  `reveal-schedule`, `visual-style`, `tokens`, `redact`, `capture-fixtures`, `capture-client`, `one-figure`, `filled`. Node 24 strips types on import, so a
+  `reveal-schedule`, `visual-style`, `tokens`, `redact`, `capture-fixtures`, `capture-client`, `one-figure`, `filled`, `tile-state`. Node 24 strips types on import, so a
   check imports the real `.ts` module — no build step, no duplicated implementation. **The one
   constraint:** a module under check may only import `@/…` paths as `import type`, because Node
   cannot resolve the alias and type imports are erased before resolution. New checks are picked
