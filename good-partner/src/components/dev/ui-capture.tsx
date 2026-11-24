@@ -36,6 +36,7 @@ import {
 import { programsQueryKey } from "@/utils/sanity/api/programs";
 import { createCaptureClient, type CaptureContent } from "./capture-client";
 import { buildScenarios, type Scenario } from "./capture-scenarios";
+import { SpikeIndex } from "./spike/spike-index";
 
 const CONTENT_KEYS = [
   appConfigQueryKey,
@@ -79,6 +80,9 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
   const paywallPage = usePaywallPage();
   const [index, setIndex] = useState<number | null>(null);
   const [theme, setTheme] = useState(0);
+  // The Task 19 device spike: outside the scenario list, so the capture run's
+  // numbering and its Maestro ids are untouched.
+  const [spike, setSpike] = useState(false);
 
   const loading = [flow, config, programs, todayPage, profilePage, paywallPage].some(
     (q) => q.isLoading,
@@ -126,6 +130,7 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
     Appearance.setColorScheme(THEMES[next].value);
   };
 
+  if (spike) return <SpikeIndex onClose={() => setSpike(false)} />;
 
   if (loading) {
     return (
@@ -203,6 +208,9 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
       <View className="flex-row items-center justify-between px-6 pb-4">
         <ThemedText type="heading">UI capture</ThemedText>
         <View className="flex-row items-center gap-5">
+          <Pressable accessibilityLabel="Open device spike" testID="open-spike" onPress={() => setSpike(true)}>
+            <ThemedText type="overline">Spike</ThemedText>
+          </Pressable>
           <Pressable accessibilityLabel="Cycle theme" onPress={cycleTheme}>
             <ThemedText type="overline">Theme: {THEMES[theme].label}</ThemedText>
           </Pressable>
