@@ -1,7 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
-import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
-import { EventScreen } from "@/components/events/event-registry";
+import type { CelebrationCapture } from "@/components/celebrations/celebration-host";
 import { flattenSteps, type FlatStep } from "@/components/onboarding/flatten-steps";
 import { StepHudProvider } from "@/components/onboarding/step-hud";
 import { StepScreen } from "@/components/onboarding/step-registry";
@@ -72,7 +71,7 @@ function HomeAt({
   capture = {},
 }: {
   region: "today" | "profile";
-  capture?: { keptDay?: number; writeFailed?: boolean };
+  capture?: { keptDay?: number; writeFailed?: boolean; celebration?: CelebrationCapture };
 }) {
   const controller = useStageController(region);
   // `capture` is always set here: it keeps Today from writing the fixture's
@@ -187,29 +186,19 @@ function seedToday(
   qc.setQueryData(eventQueueQueryKey, []);
 }
 
-function mockEvent(
+/** An unacknowledged queue row, for the launch recovery to find. */
+function queueRow(
   type: EventQueueItem["event_type"],
-  program: Program,
+  payload: EventQueueItem["payload"],
 ): EventQueueItem {
-  const base = {
+  return {
     id: `capture-${type}`,
     user_id: "capture",
+    event_type: type,
+    payload,
     created_at: new Date().toISOString(),
     processed_at: null,
   };
-  if (type === "action_complete")
-    return {
-      ...base,
-      event_type: type,
-      payload: { program_id: program.programId, day_number: 8, action_id: "capture" },
-    };
-  if (type === "week_complete")
-    return {
-      ...base,
-      event_type: type,
-      payload: { program_name: program.name, week_number: 1 },
-    };
-  return { ...base, event_type: type, payload: { program_name: program.name } };
 }
 
 /** Every state the gallery can show, in reading order. */
@@ -274,20 +263,27 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
     ),
   };
 
+  // Each tier at rest, as the director leaves it: the real home scene with a
+  // celebration already on the table. Continue in the gallery cuts back to
+  // Today and acknowledges nothing (the sandbox never writes).
   const celebration = (
     id: string,
     label: string,
-    type: EventQueueItem["event_type"],
     seed: Scenario["seed"],
-    isLast = true,
+    celebrate: CelebrationCapture,
   ): Scenario => ({
     id: `celebration.${id}`,
     group: "Celebrations",
     label,
     seed,
-    render: () => (
-      <EventScreen event={mockEvent(type, program)} onDismiss={noop} isLast={isLast} />
-    ),
+    render: () => <HomeAt region="today" capture={{ celebration: celebrate }} />,
+  });
+  const completed = (day: number, tiers: ("action" | "week" | "program")[], continues = 0) => ({
+    day,
+    events: [
+      { type: "completed" as const, tiers },
+      ...Array.from({ length: continues }, () => ({ type: "continue" as const })),
+    ],
   });
 
   const profileRow = (scores: typeof FIXTURE_SCORES | null) => ({
@@ -339,29 +335,47 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       seedToday(qc, program, "program-complete"),
     ),
 
-    celebration("action", "Action · last", "action_complete", (qc) =>
-      seedToday(qc, program, "done-today"),
+    celebration(
+      "action",
+      "Action · plaque, pills (Done)",
+      (qc) => seedToday(qc, program, "done-today"),
+      completed(8, ["action"]),
     ),
     celebration(
       "action-more",
-      "Action · more follow (Continue)",
-      "action_complete",
+      "Action · a week follows (Continue)",
+      (qc) => seedToday(qc, program, "week-kept"),
+      completed(10, ["action", "week"]),
+    ),
+    celebration(
+      "week",
+      "Week · the board, page open, row filed",
+      (qc) => seedToday(qc, program, "week-kept"),
+      completed(10, ["action", "week"], 1),
+    ),
+    celebration(
+      "program",
+      "Program · night, the book, the emblem",
+      (qc) => seedToday(qc, program, "program-complete"),
+      completed(program.weeks.flatMap((w) => w.actions ?? []).length, ["action", "week", "program"], 2),
+    ),
+    celebration(
+      "error",
+      "Couldn't load the celebration",
       (qc) => seedToday(qc, program, "done-today"),
-      false,
+      { day: 8, events: [{ type: "failed" }] },
     ),
-    celebration("week", "Week", "week_complete", (qc) =>
-      seedToday(qc, program, "done-today", { completedActions: 5, currentDay: 6 }),
+    celebration(
+      "recovered-week",
+      "Week · recovered at launch",
+      (qc) => {
+        seedToday(qc, program, "week-kept");
+        qc.setQueryData(eventQueueQueryKey, [
+          queueRow("week_complete", { program_name: program.name, week_number: 2 }),
+        ]);
+      },
+      { recover: true },
     ),
-    celebration("program", "Program", "program_complete", (qc) =>
-      seedToday(qc, program, "program-complete"),
-    ),
-    {
-      id: "celebration.error",
-      group: "Celebrations",
-      label: "Queue failed to load",
-      seed: (qc) => failed(qc, eventQueueQueryKey),
-      render: () => <EventQueueConsumer onComplete={noop} />,
-    },
 
     {
       id: "profile.loading",

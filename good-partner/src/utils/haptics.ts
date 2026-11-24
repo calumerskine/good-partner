@@ -1,6 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
 
+import { Motion } from "@/constants/motion";
 import { allowHaptic } from "@/utils/haptic-gap";
 
 /**
@@ -69,9 +70,11 @@ export const haptics = {
   /** Picking a reflection. */
   select: () => fire(() => Haptics.selectionAsync()),
   /** Finishing the whole program. Twice, spaced, so it reads as bigger than
-   *  every other tier rather than merely different. */
-  triumph: () => {
+   *  every other tier rather than merely different. Returns a cancel for the
+   *  second heavy: a screen that leaves inside the gap must not buzz after. */
+  triumph: (): (() => void) => {
     haptics.heavy();
-    setTimeout(() => haptics.heavy(), 140);
+    const second = setTimeout(() => haptics.heavy(), Motion.delay.triumph);
+    return () => clearTimeout(second);
   },
 };

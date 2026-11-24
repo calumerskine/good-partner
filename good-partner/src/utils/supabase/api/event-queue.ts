@@ -16,16 +16,7 @@ export async function fetchEventQueue() {
   return data ?? []
 }
 
-export async function acknowledgeEvent(id: string) {
-  const { error } = await supabase
-    .from('user_event_queue')
-    .update({ processed_at: new Date().toISOString() })
-    .eq('id', id)
-
-  if (error) throw error
-}
-
-/** One update for a whole plan's worth of rows — recovery acknowledges several at once. */
+/** One update for a whole celebration's rows: the batch acknowledgement (§5.3). */
 export async function acknowledgeEvents(ids: string[]): Promise<void> {
   if (ids.length === 0) return
   const { error } = await supabase

@@ -134,6 +134,7 @@ export const Copy = {
     subtitle: "Your free week is done. Keep the daily loop going.",
     ctaLabel: "Continue",
     footnote: "Billed through the App Store. Cancel anytime in Settings.",
+    footnoteAndroid: "Billed through Google Play. Cancel anytime in the Play Store.",
     pitchLabel: "With Pro",
     features: [
       "A new action every day, matched to you",
@@ -212,10 +213,16 @@ export const Copy = {
       { value: "insightful", label: "Insightful" },
       { value: "challenging", label: "Challenging" },
     ],
+    // The plaque's heading and line, and its two counters ("Days kept 6 of 20").
     actionComplete: {
       heading: "Another day kept",
       body: "That's one more day of showing up for them.",
     },
+    plaqueKeptLabel: "Days kept",
+    plaqueWeekLabel: "This week",
+    plaqueOfLabel: "of {total}",
+    // Above the week's pop-up page on the board.
+    weekBoardOverline: "{program} · your board",
     weekComplete: {
       heading: "Week {week} complete",
       body: "{program}, one week deeper. Consistency is the whole trick.",
@@ -223,9 +230,13 @@ export const Copy = {
     programComplete: {
       heading: "{program} complete",
       body: "Every day of it, done. Take a look at how your profile has shifted.",
+      cta: "See how you've changed",
     },
+    // The finale's board, read as one element.
+    finaleBoardLabel: "{total} days, every one kept",
     errorState: {
-      heading: "Couldn't load your celebrations.",
+      heading: "Couldn't load your celebration.",
+      body: "Your day is still kept.",
       cta: "Back to Today",
     },
   },

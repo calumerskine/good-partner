@@ -225,11 +225,12 @@ export const todayPage = defineType({
       group: 'sheet',
     }),
 
-    // ── Celebrations (rendered as an overlay over Today) ─────────────
+    // ── Celebrations (end states on the table: the day on Today, the week on
+    // the board, the program on the board at night) ────────────────────
     defineField({
       name: 'reflectionPrompt',
       title: 'Reflection Prompt',
-      description: 'Question asked on the celebration screen, e.g. "How did that feel?"',
+      description: 'Under the plaque when a day is kept, e.g. "How did that feel?"',
       type: 'string',
       group: 'celebration',
     }),
@@ -262,29 +263,72 @@ export const todayPage = defineType({
     }),
     defineField({
       name: 'actionCompleteState',
-      title: 'Action Complete Screen',
-      description: 'The ruler numeral shows the day. The heading must not repeat it. Variable: {day}',
+      title: 'Day Kept (Plaque)',
+      description:
+        'The plaque dealt into the slot the card left: heading and line. Its counters show the day, so the copy need not. Variable: {day}',
       type: 'screenState',
+      group: 'celebration',
+    }),
+    defineField({
+      name: 'plaqueKeptLabel',
+      title: 'Plaque: Days Kept Counter',
+      description: 'Above the days-kept count, e.g. "Days kept"',
+      type: 'string',
+      initialValue: 'Days kept',
+      group: 'celebration',
+    }),
+    defineField({
+      name: 'plaqueWeekLabel',
+      title: 'Plaque: This Week Counter',
+      description: "Above this week's count, e.g. \"This week\"",
+      type: 'string',
+      initialValue: 'This week',
+      group: 'celebration',
+    }),
+    defineField({
+      name: 'plaqueOfLabel',
+      title: 'Plaque: Counter Total',
+      description: 'Beside each count, small, e.g. "of {total}". Variable: {total}',
+      type: 'string',
+      initialValue: 'of {total}',
       group: 'celebration',
     }),
     defineField({
       name: 'weekCompleteState',
-      title: 'Week Complete Screen',
-      description: 'The ruler numeral shows days kept — do not repeat {days}. Variables: {week}, {program}, {days}',
+      title: 'Week Kept',
+      description:
+        "Beside the week badge on the board, under the program's lead tile. Variables: {week}, {program}, {theme}, {days}",
       type: 'screenState',
       group: 'celebration',
     }),
     defineField({
+      name: 'weekBoardOverline',
+      title: 'Week Kept: Board Label',
+      description: 'Above the pop-up page, e.g. "{program} · your board". Variable: {program}',
+      type: 'string',
+      initialValue: '{program} · your board',
+      group: 'celebration',
+    }),
+    defineField({
       name: 'programCompleteEventState',
-      title: 'Program Complete Screen',
-      description: 'Variable: {program}',
+      title: 'Program Complete (Night)',
+      description:
+        'Under the open book. The button goes to Profile, e.g. "See how you\'ve changed". Variables: {program}, {total}',
       type: 'screenState',
+      group: 'celebration',
+    }),
+    defineField({
+      name: 'finaleBoardLabel',
+      title: 'Program Complete: Board (Screen Reader)',
+      description: 'The finished board, read as one element. Variable: {total}',
+      type: 'string',
+      initialValue: '{total} days, every one kept',
       group: 'celebration',
     }),
     defineField({
       name: 'celebrationContinueCta',
       title: 'Celebration "Continue"',
-      description: 'Shown when more celebrations follow.',
+      description: 'Shown when another celebration (or the week-one paywall) follows.',
       type: 'string',
       initialValue: 'Continue',
       group: 'celebration',
@@ -292,7 +336,7 @@ export const todayPage = defineType({
     defineField({
       name: 'celebrationFinalCta',
       title: 'Celebration "Done"',
-      description: 'Shown on the last celebration in the queue.',
+      description: 'Shown on the last celebration of a day or a week.',
       type: 'string',
       initialValue: 'Done',
       group: 'celebration',
@@ -300,7 +344,8 @@ export const todayPage = defineType({
     defineField({
       name: 'celebrationErrorState',
       title: 'Celebration Error',
-      description: 'The button is the only way out of the overlay — always give it a label.',
+      description:
+        'When a celebration cannot be drawn. Say the day is still kept. The button goes back to Today and is the only way out — always give it a label.',
       type: 'screenState',
       group: 'celebration',
     }),

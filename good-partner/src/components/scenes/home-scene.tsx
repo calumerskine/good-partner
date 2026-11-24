@@ -1,4 +1,8 @@
 import type { ReactNode } from "react";
+import {
+  useCelebrationHost,
+  type CelebrationCapture,
+} from "@/components/celebrations/celebration-host";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { BoardRegion } from "@/components/scenes/home/board-region";
 import { ProfileRegion } from "@/components/scenes/home/profile-region";
@@ -27,8 +31,9 @@ type HomeSceneProps = {
   onBypassPaywall: () => void;
   /** Today's "Finish the quiz": back to the wizard's first question. */
   onFinishQuiz: () => void;
-  /** The UI capture gallery only: Today with its sheet open or a failed write. */
-  capture?: { keptDay?: number; writeFailed?: boolean };
+  /** The UI capture gallery only: Today with its sheet open or a failed write,
+   *  or a celebration on the table. */
+  capture?: { keptDay?: number; writeFailed?: boolean; celebration?: CelebrationCapture };
 };
 
 /**
@@ -78,9 +83,10 @@ function TodayFooter({
  *
  * A scene, not a stage: the app has one `Stage` for its whole life, and each
  * scene hands it two things — its HUD and overlay (here the tab bar, Today's
- * footer button and kept-day sheet, or the paywall gate) and its regions. The
- * scene owns the state that decides the HUD — Today's controller included —
- * and the regions draw only what the camera sees.
+ * footer button and kept-day sheet, a celebration's Continue, or the paywall)
+ * and its regions. The scene owns the state that decides the HUD — Today's
+ * controller and the celebrations' director included — and the regions draw
+ * only what the camera sees.
  */
 export function useHomeScene({
   controller,
@@ -91,6 +97,16 @@ export function useHomeScene({
 }: HomeSceneProps): { hud: StageHud; regions: ReactNode; today: TodayController } {
   const chrome = useChrome();
   const today = useTodayController({ region: controller.region, onFinishQuiz, capture });
+  // The director: celebrations as end states on the table, started from the
+  // row Today's write returns (or, at launch, a queue left unfinished).
+  const celebration = useCelebrationHost({
+    controller,
+    today,
+    locked,
+    // Only a gallery scenario's celebration: Today's own scenarios never
+    // start one, nor read the seeded queue for a recovery.
+    capture: capture ? (capture.celebration ?? {}) : undefined,
+  });
   const tab = controller.region === "profile" ? "profile" : "today";
 
   // The gate is the paywall as it always was: nothing beneath it, no tab bar.
@@ -102,6 +118,24 @@ export function useHomeScene({
       today,
     };
   }
+
+  const regions = (
+    <>
+      <Region id="today">
+        <TodayRegion today={today} celebration={celebration.today} />
+      </Region>
+      <Region id="board">
+        <BoardRegion today={today} celebration={celebration.board} />
+      </Region>
+      <Region id="profile">
+        <ProfileRegion onFinishQuiz={onFinishQuiz} />
+      </Region>
+    </>
+  );
+
+  // A celebration (or the week-one paywall after one) has the HUD: its own
+  // Continue, no tab bar — it is modal, and nothing beneath it is live.
+  if (celebration.hud) return { hud: celebration.hud, regions, today };
 
   const footer = controller.region === "today" ? today.footer : null;
 
@@ -131,19 +165,7 @@ export function useHomeScene({
         </Sheet>
       ),
     },
-    regions: (
-      <>
-        <Region id="today">
-          <TodayRegion today={today} />
-        </Region>
-        <Region id="board">
-          <BoardRegion today={today} />
-        </Region>
-        <Region id="profile">
-          <ProfileRegion onFinishQuiz={onFinishQuiz} />
-        </Region>
-      </>
-    ),
+    regions,
     today,
   };
 }

@@ -276,7 +276,7 @@ if (bridgeSteps.length === 1) {
 
 const REQUIRED = {
   config: [config?.chrome, ['todayTabLabel', 'profileTabLabel', 'retryCta', 'loadingLabel', 'genericErrorState', 'programWeeksLabel', 'programActionsLabel', 'effortLabels', 'continueCta', 'finishCta', 'backCta', 'closeCta']],
-  todayPage: [todayPage, ['dayWord', 'streakUnit', 'weekCaption', 'tileLabel', 'keptTileLabel', 'todayTileLabel', 'nextTileLabel', 'boardWeekLabel', 'deckLabel', 'deckA11yLabel', 'cardFlipHint', 'cardBackHint', 'minutesUnit', 'completeCta', 'writeFailedNotice', 'loadFailedNotice', 'doneTodayHeading', 'doneTodayBody', 'historyLabel', 'historyRowLabel', 'keptSheetTitle', 'keptSheetFeelLabel', 'keptSheetKeptLabel', 'firstRunCta', 'firstRunCaption', 'reflectionPrompt', 'celebrationContinueCta', 'celebrationFinalCta', 'programCompleteState', 'actionCompleteState', 'weekCompleteState', 'programCompleteEventState', 'celebrationErrorState', 'errorState', 'noProgramState', 'noActionState']],
+  todayPage: [todayPage, ['dayWord', 'streakUnit', 'weekCaption', 'tileLabel', 'keptTileLabel', 'todayTileLabel', 'nextTileLabel', 'boardWeekLabel', 'deckLabel', 'deckA11yLabel', 'cardFlipHint', 'cardBackHint', 'minutesUnit', 'completeCta', 'writeFailedNotice', 'loadFailedNotice', 'doneTodayHeading', 'doneTodayBody', 'historyLabel', 'historyRowLabel', 'keptSheetTitle', 'keptSheetFeelLabel', 'keptSheetKeptLabel', 'firstRunCta', 'firstRunCaption', 'reflectionPrompt', 'celebrationContinueCta', 'celebrationFinalCta', 'programCompleteState', 'actionCompleteState', 'weekCompleteState', 'programCompleteEventState', 'celebrationErrorState', 'plaqueKeptLabel', 'plaqueWeekLabel', 'plaqueOfLabel', 'weekBoardOverline', 'finaleBoardLabel', 'errorState', 'noProgramState', 'noActionState']],
   profilePage: [profilePage, ['title', 'proLabel', 'livingSituationLabels', 'statActionsLabel', 'statStreakLabel', 'statFocusLabel', 'statEmptyValue', 'chartTitle', 'chartLabel', 'chartValueLabel', 'strengthLabel', 'focusLabel', 'manageSubscriptionLabel', 'noScoresState', 'errorState', 'reminderTitle', 'reminderSubtitle', 'reminderPresets', 'reminderNotificationTitle', 'reminderNotificationBody', 'reminderDeniedState']],
   paywallPage: [paywallPage, ['title', 'subtitle', 'pitchLabel', 'features', 'ctaLabel', 'footnote', 'restoreLabel', 'dismissLabel', 'termsLabel', 'privacyLabel', 'noOfferingState', 'loadingPlansLabel', 'purchaseErrorMessage', 'restoreErrorMessage']],
 }
@@ -284,6 +284,9 @@ for (const [name, [doc, fields]] of Object.entries(REQUIRED)) {
   check(doc != null, `${name}: no published document — the screen renders from local fallbacks`)
   for (const f of fields) check(filled(doc?.[f]), `${name}.${f} is empty — renders from local fallback`)
 }
+// A screen state counts as filled by its heading; these parts are drawn too.
+check(filled(todayPage?.programCompleteEventState?.cta), 'todayPage.programCompleteEventState.cta is empty — "See how you\'ve changed" renders from local fallback')
+check(filled(todayPage?.celebrationErrorState?.body), 'todayPage.celebrationErrorState.body is empty — renders from local fallback')
 const STEP_FIELDS = {
   welcomeStep: ['ctaText', 'signInPrompt'],
   resultsStep: ['loadingLabel', 'scoresLabel', 'scoreA11yLabel', 'scoreSentence', 'startHereLabel', 'bestMatchLabel', 'chooseCta', 'previewCta', 'matchReasonWeakest', 'matchReasonDefault', 'programTitle', 'programSubtitle', 'alternativesLabel', 'seeProgramCta'],

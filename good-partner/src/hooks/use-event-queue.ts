@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  acknowledgeEvents,
   eventQueueQueryKey,
   fetchEventQueue,
-  acknowledgeEvent,
-  acknowledgeEvents,
 } from '@/utils/supabase/api/event-queue'
-import { userProgressQueryKey } from '@/utils/supabase/api/user-progress'
-import { planFromQueue } from '@/utils/program/celebration-plan'
 
+/**
+ * The unacknowledged event queue. Read by the celebrations' host once, at
+ * launch, to recover a celebration the app was killed before finishing; it is
+ * never what a live completion plays from.
+ */
 export function useEventQueue() {
   return useQuery({
     queryKey: eventQueueQueryKey,
@@ -15,33 +17,20 @@ export function useEventQueue() {
   })
 }
 
-/** The unacknowledged queue as a plan: tiers in rank order, and every id to acknowledge. */
-export function useQueuePlan() {
-  return useQuery({
-    queryKey: eventQueueQueryKey,
-    queryFn: fetchEventQueue,
-    select: (rows) => planFromQueue(rows),
-  })
-}
-
-export function useAcknowledgeEvent() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: acknowledgeEvent,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: eventQueueQueryKey })
-      queryClient.invalidateQueries({ queryKey: userProgressQueryKey })
-    },
-  })
-}
-
+/**
+ * Acknowledges a played celebration in one request. Ids for a recovered plan;
+ * `"all"` for a live completion, whose rows the trigger wrote in the same
+ * transaction as the day — read at the moment of acknowledging, never before.
+ * Retried, then left: an unacknowledged row is recovered on a later launch.
+ */
 export function useAcknowledgeEvents() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: acknowledgeEvents,
-    onSuccess: () => {
+    mutationFn: async (ids: string[] | 'all') =>
+      acknowledgeEvents(ids === 'all' ? (await fetchEventQueue()).map((r) => r.id) : ids),
+    retry: 2,
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: eventQueueQueryKey })
     },
   })

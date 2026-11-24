@@ -240,6 +240,14 @@ async function main() {
     celebrationContinueCta: cel.continueCta,
     celebrationFinalCta: cel.finalCta,
     celebrationErrorState: state(cel.errorState),
+    // Parts the v2 celebrations (Task 18) added to objects that already exist.
+    'programCompleteEventState.cta': cel.programComplete.cta,
+    'celebrationErrorState.body': cel.errorState.body,
+    plaqueKeptLabel: cel.plaqueKeptLabel,
+    plaqueWeekLabel: cel.plaqueWeekLabel,
+    plaqueOfLabel: cel.plaqueOfLabel,
+    weekBoardOverline: cel.weekBoardOverline,
+    finaleBoardLabel: cel.finaleBoardLabel,
   })
 
   const p = Copy.profile

@@ -56,6 +56,11 @@ export type TodayPage = {
   celebrationContinueCta?: string;
   celebrationFinalCta?: string;
   celebrationErrorState?: ScreenState;
+  plaqueKeptLabel?: string;
+  plaqueWeekLabel?: string;
+  plaqueOfLabel?: string;
+  weekBoardOverline?: string;
+  finaleBoardLabel?: string;
   errorState?: ScreenState;
   noProgramState?: ScreenState;
   noActionState?: ScreenState;

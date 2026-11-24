@@ -30,6 +30,10 @@ const done = todayFixture('done-today', program, now)
 assert.equal(isTodaysActionDone(done.progress.lastCompletedAt, now), true, 'done: today is kept')
 assert.equal(done.progress.currentDay, done.progress.completedActions + 1)
 
+const week = todayFixture('week-kept', program, now)
+assert.equal(week.progress.completedActions, 10, 'week: the second week filed')
+assert.equal(isTodaysActionDone(week.progress.lastCompletedAt, now), true, 'week: day 10 kept today')
+
 const complete = todayFixture('program-complete', program, now)
 assert.equal(complete.progress.completedActions, complete.progress.totalActions)
 assert.equal(complete.progress.totalActions, 20)

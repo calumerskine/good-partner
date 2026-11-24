@@ -1,10 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
-import { FadeIn } from "@/components/animation";
-import { EventQueueConsumer } from "@/components/events/event-queue-consumer";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
-import { PaywallScreen } from "@/components/paywall/paywall-screen";
-import { useCoverHud } from "@/components/stage/stage";
 import { StateView } from "@/components/state-view";
 import { Deck } from "@/components/table/deck";
 import { Board } from "@/components/ui/board";
@@ -14,78 +10,70 @@ import { KeptCard } from "@/components/ui/kept-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WeekTrack } from "@/components/ui/week-track";
 import { Motion } from "@/constants/motion";
-import { useAccess } from "@/hooks/use-access";
 import { useChrome } from "@/hooks/use-app-config";
-import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { fill } from "@/utils/fill";
-import { DAYS_PER_WEEK } from "@/utils/program/compute-day";
-import { isRevenueCatConfigured } from "@/utils/revenuecat";
 import { tileLabelFor, type TodayController } from "./today-controller";
 import { TodayMasthead } from "./today-masthead";
+
+type TodayRegionProps = {
+  today: TodayController;
+  /** The day's celebration at rest: the track on the day just kept, mint, and
+   *  the plaque and pills in the slot the card left. */
+  celebration?: { day: number; slot: ReactNode } | null;
+};
 
 /**
  * Today's region. Draws what the controller (held by the home scene) says,
  * one component per kind; the footer button and the kept-day sheet are the
- * scene's, outside the camera.
- *
- * Still carries the queue-driven celebration and the week-one paywall prompt
- * as full-screen overlays: Task 18 replaces both with the director, fed from
- * `today.complete.row`.
+ * scene's, outside the camera. While the day's celebration plays, the card's
+ * slot holds it instead.
  */
-export function TodayRegion({ today }: { today: TodayController }) {
-  const [showEvents, setShowEvents] = useState(false);
-  const [showPaywall, setShowPaywall] = useState(false);
-  useCoverHud(showEvents || showPaywall);
-  const access = useAccess();
-  const reduceMotion = useReduceMotion();
-  const overlayFadeDuration = reduceMotion ? 0 : Motion.duration.base;
-
-  // The write resolving is T0: a new kept row raises the celebration. Render-
-  // phase, keyed on the row, so it plays once per write.
-  const row = today.complete.row;
-  const [seenRow, setSeenRow] = useState(row);
-  if (row !== seenRow) {
-    setSeenRow(row);
-    if (row) setShowEvents(true);
+export function TodayRegion({ today, celebration }: TodayRegionProps) {
+  if (celebration && today.program) {
+    return <TodayCelebrating today={today} day={celebration.day} slot={celebration.slot} />;
   }
+  return <TodayBody today={today} />;
+}
 
-  // The first week's actions are done — the free week has made its case, so
-  // this is where the real paywall is asked for, once the celebrations are out
-  // of the way. Read after the write, when the day on screen is the one kept.
-  const hideEvents = () => {
-    setShowEvents(false);
-    if (
-      isRevenueCatConfigured &&
-      access.state === "trial" &&
-      today.keptToday &&
-      today.day === DAYS_PER_WEEK
-    ) {
-      setShowPaywall(true);
-    }
-  };
-
+/**
+ * `celebrate-action` at rest on Today: the masthead and the week track with
+ * the day just kept mint and the streak one up, and the celebration in the
+ * card's slot. The tiles take no presses: nothing beneath a celebration is
+ * live.
+ */
+function TodayCelebrating({
+  today,
+  day,
+  slot,
+}: {
+  today: TodayController;
+  day: number;
+  slot: ReactNode;
+}) {
+  const { copy } = today;
+  const program = today.program;
+  if (!program) return null;
+  const weekCaption = fill(copy.weekCaption, { week: program.week, theme: program.weekTheme })
+    .replace(/\s*·\s*$/, "");
   return (
-    <View className="flex-1">
-      <TodayBody today={today} />
-
-      {showEvents ? (
-        <FadeIn slide={false} duration={overlayFadeDuration} className="absolute inset-0">
-          <View className="flex-1 bg-canvas dark:bg-canvas-dark">
-            <EventQueueConsumer onComplete={hideEvents} />
-          </View>
-        </FadeIn>
-      ) : null}
-
-      {/* The week-one prompt. Same screen as the day-8 gate, but dismissible —
-          the free week is not over yet, so this asks rather than blocks. */}
-      {showPaywall ? (
-        <FadeIn slide={false} duration={overlayFadeDuration} className="absolute inset-0">
-          <View className="flex-1 bg-canvas dark:bg-canvas-dark">
-            <PaywallScreen dismissible source="week_one" onDismiss={() => setShowPaywall(false)} />
-          </View>
-        </FadeIn>
-      ) : null}
-    </View>
+    <ScreenShell>
+      <TodayMasthead
+        day={day}
+        programName={program.name}
+        dayWord={copy.dayWord}
+        streak={today.streak}
+        streakUnit={copy.streakUnit}
+      >
+        <WeekTrack
+          day={day}
+          keptToday
+          totalDays={today.totalDays}
+          caption={weekCaption}
+          tileLabel={tileLabelFor(copy)}
+        />
+      </TodayMasthead>
+      {slot}
+    </ScreenShell>
   );
 }
 

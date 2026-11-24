@@ -8,12 +8,15 @@ export type TodayKind =
   | "first-run"
   | "mid-program"
   | "done-today"
+  | "week-kept"
   | "program-complete";
 
 const KEPT: Record<TodayKind, (total: number) => number> = {
   "first-run": () => 0,
   "mid-program": () => 7,
   "done-today": () => 8,
+  // Day 10 kept today: the second week just filed.
+  "week-kept": () => 10,
   "program-complete": (total) => total,
 };
 
@@ -21,7 +24,7 @@ const REFLECTIONS = ["easy", "insightful", "challenging", null] as const;
 
 /**
  * User state that puts Today in exactly one of its branches. Completions are one
- * a day ending yesterday — or ending today for the two "kept today" kinds — so
+ * a day ending yesterday — or ending today for the "kept today" kinds — so
  * the streak and the done-today check agree with the kind's name.
  */
 export function todayFixture(
@@ -34,7 +37,7 @@ export function todayFixture(
     .map((id) => id.replace(/^action-/, ""));
   const total = actionIds.length;
   const kept = KEPT[kind](total);
-  const endsToday = kind === "done-today" || kind === "program-complete";
+  const endsToday = kind === "done-today" || kind === "week-kept" || kind === "program-complete";
   const dayAt = (daysAgo: number) =>
     new Date(
       now.getFullYear(),

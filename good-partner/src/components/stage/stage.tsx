@@ -104,6 +104,9 @@ export function useStageController(initial: RegionId): StageController {
   const k = useSharedValue(start.k);
   const night = useSharedValue(0);
   const nightTarget = useSharedValue(0);
+  // Where the camera is going, not where the render that made this closure
+  // thought it was: `go(a)` then `snap()` in one handler must stay on `a`.
+  const destination = useSharedValue<RegionId>(initial);
 
   const cutTo = (to: RegionId) => {
     const c = cameraAt(CELLS[to], size.get());
@@ -120,11 +123,12 @@ export function useStageController(initial: RegionId): StageController {
     // Every move is a cut in this build; `move` names the intent so the camera
     // animation can land behind this seam without touching a caller.
     go(to) {
+      destination.set(to);
       cutTo(to);
       setRegion(to);
     },
     snap() {
-      cutTo(region);
+      cutTo(destination.get());
       cancelAnimation(night);
       night.set(nightTarget.get());
     },
@@ -183,11 +187,10 @@ export function useHudInsets(): { top: number; bottom: number } {
 }
 
 /**
- * A region that draws a full-screen modal of its own — Today's queue-driven
- * celebration and its week-one paywall prompt — takes the HUD away while it is
- * up, so the tab bar does not sit on top of the modal's own button. A bridge
- * for the old overlays; the celebrations that replace them (Task 18) draw their
- * Continue in the HUD instead.
+ * An overlay that draws a full-screen modal of its own (the kept-day sheet)
+ * takes the HUD away while it is up, so the tab bar does not sit on top of the
+ * modal's own controls. The celebrations draw their Continue in the HUD
+ * instead, and the scene hands the stage no tab bar while one plays.
  */
 export function useCoverHud(covered: boolean): void {
   // Off a stage (the capture gallery's bare screens) there is no HUD to cover.
