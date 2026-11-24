@@ -24,6 +24,7 @@ import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useAccess } from "@/hooks/use-access";
 import { useAppConfig } from "@/hooks/use-app-config";
+import { useAuth } from "@/hooks/use-auth";
 import { useAcknowledgeEvents, useEventQueue } from "@/hooks/use-event-queue";
 import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
@@ -149,7 +150,8 @@ export type CelebrationHost = {
  * - **completed**: the row the day's write returned (`today.complete.row`), at
  *   the moment it arrives. Never from the event queue.
  * - **recovered**: at launch only, an unacknowledged queue (the app was killed
- *   before Continue). Read once, the first time the queue and Today have both
+ *   before Continue). Read once per signed-in user, the first time their
+ *   queue (never an anonymous read: see `useEventQueue`) and Today have both
  *   settled; never again, so a live completion's own rows — the queue is
  *   re-read after every write — never play a second time.
  *
@@ -166,6 +168,9 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
   const config = useAppConfig();
   const programsQ = usePrograms();
   const access = useAccess();
+  const userId = useAuth().session?.user?.id ?? null;
+  // The signed-in user's queue only: not fetched without a session, keyed by
+  // the user, so an anonymous empty read can never count as "nothing to recover".
   const queue = useEventQueue();
   const acknowledge = useAcknowledgeEvents();
 
@@ -181,7 +186,8 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
       : EMPTY,
   );
   const [seenRow, setSeenRow] = useState(today.complete.row);
-  const [recoveryChecked, setRecoveryChecked] = useState(false);
+  // The user whose launch queue has been read: once per user, never per fetch.
+  const [recoveryCheckedFor, setRecoveryCheckedFor] = useState<string | null>(null);
   const [paywall, setPaywall] = useState(false);
 
   const copy = celebrationCopy(page.data ?? undefined);
@@ -211,8 +217,14 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
   const queueSettled = queue.isSuccess || queue.isError;
   const mayRecover =
     !locked && controller.region !== "wizard" && (capture ? capture.recover === true : true);
-  if (!recoveryChecked && mayRecover && queueSettled && today.kind !== "loading") {
-    setRecoveryChecked(true);
+  if (
+    userId !== null &&
+    recoveryCheckedFor !== userId &&
+    mayRecover &&
+    queueSettled &&
+    today.kind !== "loading"
+  ) {
+    setRecoveryCheckedFor(userId);
     const rows = queue.data ?? [];
     const untouched =
       director.phase === "idle" && today.complete.row === null && today.complete.state === "idle";

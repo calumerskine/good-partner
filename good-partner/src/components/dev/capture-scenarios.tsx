@@ -26,7 +26,7 @@ import {
   completedActionsQueryKey,
   lifetimeStatsQueryKey,
 } from "@/utils/supabase/api/completions";
-import { eventQueueQueryKey } from "@/utils/supabase/api/event-queue";
+import { userEventQueueQueryKey } from "@/utils/supabase/api/event-queue";
 import {
   latestProgramQueryKey,
   userProgressQueryKey,
@@ -183,7 +183,6 @@ function seedToday(
   // Today reads the latest program (active, else the last completed one).
   qc.setQueryData(latestProgramQueryKey, { ...progress, ...patch });
   qc.setQueryData(completedActionsQueryKey(program.programId), completions);
-  qc.setQueryData(eventQueueQueryKey, []);
 }
 
 /** An unacknowledged queue row, for the launch recovery to find. */
@@ -370,7 +369,8 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       "Week · recovered at launch",
       (qc) => {
         seedToday(qc, program, "week-kept");
-        qc.setQueryData(eventQueueQueryKey, [
+        // The signed-in user's queue: the host reads it by user id.
+        qc.setQueryData(userEventQueueQueryKey(userId ?? ""), [
           queueRow("week_complete", { program_name: program.name, week_number: 2 }),
         ]);
       },

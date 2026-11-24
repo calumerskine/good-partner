@@ -1,19 +1,28 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '@/hooks/use-auth'
 import {
   acknowledgeEvents,
   eventQueueQueryKey,
   fetchEventQueue,
+  userEventQueueQueryKey,
 } from '@/utils/supabase/api/event-queue'
 
 /**
- * The unacknowledged event queue. Read by the celebrations' host once, at
- * launch, to recover a celebration the app was killed before finishing; it is
- * never what a live completion plays from.
+ * The signed-in user's unacknowledged event queue. Read by the celebrations'
+ * host once, at launch, to recover a celebration the app was killed before
+ * finishing; it is never what a live completion plays from.
+ *
+ * Not fetched without a session, and keyed by the user: the home scene's hooks
+ * run through onboarding too, and an anonymous read (empty through RLS) cached
+ * under a shared key would let the recovery latch on "nothing to recover" for
+ * a user who then signs in to an account with an unfinished celebration.
  */
 export function useEventQueue() {
+  const userId = useAuth().session?.user?.id ?? ''
   return useQuery({
-    queryKey: eventQueueQueryKey,
+    queryKey: userEventQueueQueryKey(userId),
     queryFn: fetchEventQueue,
+    enabled: userId !== '',
   })
 }
 
