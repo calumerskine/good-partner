@@ -66,6 +66,21 @@ description: What's implemented, what's not, and the phased finish-line plan to 
 - **Not verified on Android:** Sign in with Apple (iOS-only by design), Google sign-in, push
   notifications, auth persistence, RevenueCat purchase flow.
 
+## Ledge v2 — Phase 4, the Table (2026-11-24): built, not yet seen on a device
+
+Tasks 19–26 of `docs/superpowers/plans/2026-11-23-ledge-style-port.md` are committed on
+`feat/ledge-v2` (`765363b` … `4a07994`). Lint, typecheck and `npm run check` are clean (224/0). **No
+motion has been run on hardware**: the emulator was unusable under host load. Open:
+
+- **Checkpoint C (the spike)**: the five probes are in the dev gallery (UI → Spike), not deleted;
+  results table in the spec above §16 is empty. Tasks 20–26 were built "as specified" meanwhile.
+- **Checkpoint D (tuning)**: every `Motion` value is a starting value. Fallback switches, one constant
+  each: `Motion.flip.style` (`"fade"`), `Motion.week.style` (`"drop"`), `Motion.program.style`
+  (`"emblem"`), `Motion.program.confetti.count` (27), `WELCOME_GLOW` in `table/welcome-field.tsx`.
+- **New copy field** `todayPage.finaleBookCaption`: `check:content` fails until the Studio deploy + backfill.
+- **Tab bar fix** (`7a2c5a1`, the second tab drew as a square on Android): unverified on device.
+- Task 27 (Android back, screen readers, targets, device floor) and Task 28 (docs, builds) remain.
+
 **Known asymmetry (by design, flagged not fixed):** the `process_action_completion_events` trigger emits *only* `program_complete` on the final day — no `action_complete` for the last action, and no 4th `week_complete`. Every other day emits `action_complete` (plus `week_complete` on multiples of 5). If the last day should also celebrate the action, change the `if new.day_number >= v_total_days` branch in the migration.
 
 ---
