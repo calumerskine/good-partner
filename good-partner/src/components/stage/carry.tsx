@@ -13,10 +13,12 @@ import Animated, {
   useDerivedValue,
   useSharedValue,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { Motion } from "@/constants/motion";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
+import { Colors } from "@/theme";
 import { GroundShadow } from "./ground-shadow";
 
 /** A box in the stage's own coordinates. */
@@ -32,13 +34,40 @@ export type CarrySpec = {
   lift?: number;
   /** The copy that flies: drawn at the `from` box's size, scaled to the `to` box. */
   render: () => ReactNode;
+  /** A white ring that grows to this many px as it lands (a token reaching navy). */
+  rim?: number;
+  /** Moves the measured slot further, after the stage's own correction: a slot
+   *  inside something the caller is moving itself (a wizard step mid-pan). */
+  toAdjust?: (r: Rect) => Rect;
+  /** Called once both ends are measured, on the frame the copy appears. */
+  onStart?: () => void;
 };
 
-type Flight = { key: number; from: Rect; to: Rect; ms: number; lift: number; render: () => ReactNode; land: () => void };
+type Flight = {
+  key: number;
+  from: Rect;
+  to: Rect;
+  ms: number;
+  lift: number;
+  rim: number;
+  render: () => ReactNode;
+  land: () => void;
+};
+
+/** A named piece that can travel: its view, and how to draw its copy. */
+type Slot = { node: View; render: () => ReactNode };
+
+type CarryCtxValue = {
+  fly: CarryApi;
+  flights: Flight[];
+  slots: Map<string, Map<string, Slot>>;
+  hidden: ReadonlySet<string>;
+  setHidden: (update: (h: ReadonlySet<string>) => ReadonlySet<string>) => void;
+};
 
 type CarryApi = (spec: CarrySpec) => Promise<void>;
 
-const CarryCtx = createContext<{ fly: CarryApi; flights: Flight[] } | null>(null);
+const CarryCtx = createContext<CarryCtxValue | null>(null);
 
 const DEFAULT_LIFT = 14;
 
@@ -98,7 +127,9 @@ export function CarryProvider({
     const [origin, a, b] = await Promise.all([measure(root), measure(spec.from), measure(spec.to)]);
     if (!origin || !a || !b || a.w === 0 || a.h === 0) return;
     const from = { x: a.x - origin.x, y: a.y - origin.y, w: a.w, h: a.h };
-    const to = rest.current({ x: b.x - origin.x, y: b.y - origin.y, w: b.w, h: b.h });
+    const atRest = rest.current({ x: b.x - origin.x, y: b.y - origin.y, w: b.w, h: b.h });
+    const to = spec.toAdjust ? spec.toAdjust(atRest) : atRest;
+    spec.onStart?.();
     await new Promise<void>((resolve) => {
       const key = next.current++;
       const land = () => {
@@ -107,12 +138,136 @@ export function CarryProvider({
       };
       setFlights((all) => [
         ...all,
-        { key, from, to, ms: spec.ms, lift: spec.lift ?? DEFAULT_LIFT, render: spec.render, land },
+        {
+          key,
+          from,
+          to,
+          ms: spec.ms,
+          lift: spec.lift ?? DEFAULT_LIFT,
+          rim: spec.rim ?? 0,
+          render: spec.render,
+          land,
+        },
       ]);
     });
   };
 
-  return <CarryCtx value={{ fly, flights }}>{children}</CarryCtx>;
+  // Every slot on the stage, by scope then name. Written by the slots' ref
+  // callbacks, read when a carry starts: never rendered from.
+  const [slots] = useState(() => new Map<string, Map<string, Slot>>());
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+
+  return (
+    <CarryCtx value={{ fly, flights, slots, hidden, setHidden }}>{children}</CarryCtx>
+  );
+}
+
+const ScopeCtx = createContext<string>("");
+
+/** Names the scope the `CarrySlot`s inside it belong to (a wizard step, say). */
+export function CarryScope({ name, children }: { name: string; children: ReactNode }) {
+  return <ScopeCtx value={name}>{children}</ScopeCtx>;
+}
+
+const slotKey = (scope: string, name: string) => `${scope}/${name}`;
+
+/**
+ * A piece that can travel to a slot of the same name in another scope
+ * (`useCarryBetween`). It hides while its copy is in the air, at both ends.
+ * Off a stage it is a plain view.
+ */
+export function CarrySlot({
+  name,
+  scope,
+  render,
+  children,
+}: {
+  name: string;
+  /** Overrides the surrounding `CarryScope`. */
+  scope?: string;
+  /** The copy that flies from here: the piece drawn on its own. */
+  render: () => ReactNode;
+  children: ReactNode;
+}) {
+  const ctx = use(CarryCtx);
+  const inherited = use(ScopeCtx);
+  const at = scope ?? inherited;
+  const key = slotKey(at, name);
+  const hidden = ctx?.hidden.has(key) ?? false;
+  const slots = ctx?.slots;
+  return (
+    <View
+      style={hidden ? { opacity: 0 } : undefined}
+      ref={(node) => {
+        if (!slots || !node) return;
+        let named = slots.get(at);
+        if (!named) {
+          named = new Map();
+          slots.set(at, named);
+        }
+        named.set(name, { node, render });
+        return () => {
+          if (slots.get(at)?.get(name)?.node === node) slots.get(at)?.delete(name);
+        };
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
+export type CarryBetween = {
+  /** The scopes: the pieces leave `from` for the slots of the same names in `to`. */
+  from: string;
+  to: string;
+  names: readonly string[];
+  ms: number;
+  lift?: number;
+  rim?: number;
+  toAdjust?: (r: Rect) => Rect;
+};
+
+/**
+ * Carries every named piece found in both scopes, at once; resolves when all
+ * have landed. Both ends of each stay hidden while its copy flies. Under
+ * Reduce Motion, nothing flies.
+ */
+export function useCarryBetween(): (c: CarryBetween) => Promise<void> {
+  const ctx = use(CarryCtx);
+  return async (c) => {
+    if (!ctx) return;
+    const { slots, fly, setHidden } = ctx;
+    const flights = c.names.flatMap((name) => {
+      const a = slots.get(c.from)?.get(name);
+      const b = slots.get(c.to)?.get(name);
+      if (!a || !b) return [];
+      const ends = [slotKey(c.from, name), slotKey(c.to, name)];
+      return [
+        fly({
+          from: { current: a.node },
+          to: { current: b.node },
+          ms: c.ms,
+          lift: c.lift,
+          rim: c.rim,
+          toAdjust: c.toAdjust,
+          render: a.render,
+          onStart: () =>
+            setHidden((h) => {
+              const next = new Set(h);
+              for (const k of ends) next.add(k);
+              return next;
+            }),
+        }).finally(() =>
+          setHidden((h) => {
+            const next = new Set(h);
+            for (const k of ends) next.delete(k);
+            return next;
+          }),
+        ),
+      ];
+    });
+    await Promise.all(flights);
+  };
 }
 
 /** The flights in the air, drawn where the stage puts its overlay. */
@@ -129,7 +284,7 @@ export function CarryFlights() {
 }
 
 function FlightView({ flight }: { flight: Flight }) {
-  const { from, to, ms, lift, land } = flight;
+  const { from, to, ms, lift, rim, land } = flight;
   // Raw time for the height, eased time for the travel: two timings of one length.
   const q = useSharedValue(0);
   const u = useSharedValue(0);
@@ -174,6 +329,21 @@ function FlightView({ flight }: { flight: Flight }) {
     >
       <GroundShadow lift={air} width={from.w} height={from.h} rest={0} peak={0.28} />
       {flight.render()}
+      {rim > 0 ? <Rim u={u} width={rim} radius={Math.min(from.w, from.h) / 2} /> : null}
     </Animated.View>
+  );
+}
+
+/** A white ring that grows round the copy as it travels (`carry`'s `rim`). */
+function Rim({ u, width, radius }: { u: SharedValue<number>; width: number; radius: number }) {
+  const style = useAnimatedStyle(() => {
+    const w = width * u.get();
+    return { borderWidth: w, top: -w, left: -w, right: -w, bottom: -w, borderRadius: radius + w };
+  });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: "absolute", borderColor: Colors.light.navyInk }, style]}
+    />
   );
 }

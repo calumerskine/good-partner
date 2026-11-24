@@ -123,6 +123,52 @@ export const Motion = {
     inOut: [0.37, 0, 0.63, 1],
     dealFlight: [0.3, 0.55, 0.25, 1],
   },
+  /**
+   * `table-flow` (`effects-table.js`), the onboarding table:
+   * - `throw`: the old question card is thrown down and away (`discardClip`):
+   *   `ms` on `bezier.in`, to `x`/`y` px, tipped `rx`° and turned `rz`°, its
+   *   width scaled by `sx`, seen through `perspective`.
+   * - `draw`: the next card drawn from the deck `at` ms in, on `QDEAL`'s shape
+   *   (a livelier deal than the day's, for a card that is a question).
+   * - `night`: `night-exit` / `night-return` — the ground swaps over
+   *   `duration.slow`; welcome's content leaves over `duration.fast` by `exitY`
+   *   px; the step coming back to welcome leaves by `exitX` and welcome
+   *   arrives `returnAt` ms in over `duration.base` from `-distance.slide`.
+   * - `carry`: `ms` and `lift` for what travels — the two lowest-score tokens
+   *   to the program card (with a white `rim` px ring), and the day's card and
+   *   week track from the bridge to Today. `tabRiseAt`: the tab bar rises from
+   *   this far into the hand-off, over `duration.slow`.
+   */
+  table: {
+    throw: { ms: 380, x: -80, y: 600, rx: 26, rz: -20, sx: 0.1, perspective: 1000 },
+    draw: {
+      at: 140,
+      shape: {
+        wind: 80, flight: 400, arc: 40, sway: 4, tilt: 14, lift: 0.06, flipBy: 0.62,
+        squash: 0.014, press: 2, rock: 0.5, settle: 520,
+      },
+    },
+    night: { exitY: -12, exitX: 12, returnAt: 100 },
+    carry: {
+      tokens: { ms: 500, lift: 24, rim: 2 },
+      card: { ms: 580, lift: 30 },
+      track: { ms: 560, lift: 6 },
+    },
+    tabRiseAt: 120,
+  },
+  /**
+   * `welcome-ambient`: 34 faint shapes (`welcomeField` in `screens-v2.js`,
+   * seed 9, 18–92px) each fading in, drifting and fading out over its own life
+   * (`tempo` ± `lifeSpread`; Medium, 8 s, is the default — spec §14 Q2), the
+   * fill at `fillAlpha`, a ring's edge at `ringAlpha`. In: 0 → `inAt` of the
+   * life; out: `outAt` → 1. The glow's three blooms drift over
+   * `duration.glow`.
+   */
+  welcome: {
+    pieces: 34, seed: 9, min: 18, max: 92, tempo: 8000, lifeSpread: 0.3,
+    fillAlpha: 0.11, ringAlpha: 0.16, ringEdge: 0.12, inAt: 0.22, outAt: 0.7,
+    turn: 14, popFrom: 0.7, outScale: 0.92, quietPad: 24,
+  },
   /** Reduce Motion's Fade form: opacity only. */
   reduce: { fade: 100 },
 } as const;

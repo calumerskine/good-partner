@@ -61,8 +61,11 @@ const D = Motion.deal;
  *
  * Reduce Motion: Fade — the card fades in at rest over `reduce.fade` and the
  * deck's count ticks at once.
+ *
+ * `ready` holds the arrival back (the card stays hidden) until the card's place
+ * has stopped moving: the bridge is dealt only once the table has panned to it.
  */
-export function useDeal(arrival: DealArrival): Deal {
+export function useDeal(arrival: DealArrival, ready = true): Deal {
   const on = useSharedValue(false);
   const from = useSharedValue<DealFrom>({ dx: 0, dy: 0, sx: 1, sy: 1 });
   const appear = useSharedValue(arrival === "deal" || arrival === "fade" ? 0 : 1);
@@ -95,7 +98,7 @@ export function useDeal(arrival: DealArrival): Deal {
 
   // `fromLayout`: the card has been laid out, so a failed measure is final.
   const start = async (fromLayout: boolean) => {
-    if (started.current) return;
+    if (started.current || !ready) return;
     if (arrival === "fade") {
       started.current = true;
       appear.set(withTiming(1, { duration: Motion.duration.fast, easing: Motion.easing.out }));
@@ -138,9 +141,10 @@ export function useDeal(arrival: DealArrival): Deal {
     start(false);
   });
   useEffect(() => {
+    if (!ready) return;
     const frame = requestAnimationFrame(() => arrived());
     return () => cancelAnimationFrame(frame);
-  }, [arrival]);
+  }, [arrival, ready]);
 
   return {
     t: clip.t,

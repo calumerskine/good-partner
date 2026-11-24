@@ -2,6 +2,7 @@ import {
   createContext,
   use,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -19,6 +20,7 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
@@ -85,6 +87,9 @@ export const WORLD = {
   cols: Math.max(...cols) - Math.min(...cols) + 1,
   rows: Math.max(...rows) - Math.min(...rows) + 1,
 };
+
+/** How far below its place the tab bar starts when it rises: past the screen's edge. */
+const TAB_RISE = 140;
 
 /** The reference's footer bottom padding (`.hud-foot`), a floor where there is no home indicator. */
 const FOOTER_FLOOR = 22;
@@ -370,6 +375,7 @@ export function Stage({
   const [covers, setCovers] = useState(0);
   const [modals, setModals] = useState(0);
   const root = useRef<View>(null);
+  const reduceMotion = useReduceMotion();
 
   const { camera, night, size: sizeValue, progress } = controller;
   const footerLeaving =
@@ -446,6 +452,29 @@ export function Stage({
     camera.y.set(c.y);
     camera.k.set(c.k);
   };
+
+  // The tab bar rises when it arrives with a move (the hand-off to Today,
+  // `table-flow`): `table.tabRiseAt` in, over `duration.slow`. Anywhere else —
+  // a launch onto Today, a celebration ending — it is simply there.
+  const hasTabs = tabs != null;
+  const hadTabs = useRef(hasTabs);
+  const tabsRise = useSharedValue(1);
+  const moving = controller.leaving !== null;
+  useLayoutEffect(() => {
+    if (hasTabs && !hadTabs.current && moving && !reduceMotion) {
+      tabsRise.set(0);
+      tabsRise.set(
+        withDelay(
+          Motion.table.tabRiseAt,
+          withTiming(1, { duration: Motion.duration.slow, easing: Motion.easing.out }),
+        ),
+      );
+    }
+    hadTabs.current = hasTabs;
+  }, [hasTabs, moving, reduceMotion, tabsRise]);
+  const tabsStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - tabsRise.get()) * TAB_RISE }],
+  }));
 
   const covered = covers > 0;
   const hasTop = top != null;
@@ -543,7 +572,7 @@ export function Stage({
                   {footer}
                 </Animated.View>
               ) : null}
-              {tabs}
+              {tabs != null ? <Animated.View style={tabsStyle}>{tabs}</Animated.View> : null}
             </View>
           ) : null}
         </View>
