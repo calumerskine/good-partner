@@ -6,7 +6,7 @@ import { flattenSteps } from "@/components/onboarding/flatten-steps";
 import { StepScreen } from "@/components/onboarding/step-registry";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { PrimitivesGallery } from "@/components/dev/primitives-gallery";
-import { HomeScene } from "@/components/scenes/home-scene";
+import { useHomeScene } from "@/components/scenes/home-scene";
 import { profileRowQueryKey } from "@/components/scenes/home/profile-region";
 import { Region } from "@/components/stage/region";
 import { Stage, useStageController } from "@/components/stage/stage";
@@ -61,7 +61,12 @@ const asyncNoop = async () => {};
  */
 function HomeAt({ region }: { region: "today" | "profile" }) {
   const controller = useStageController(region);
-  return <HomeScene controller={controller} locked={false} onBypassPaywall={noop} />;
+  const home = useHomeScene({ controller, locked: false, onBypassPaywall: noop });
+  return (
+    <Stage controller={controller} {...home.hud}>
+      {home.regions}
+    </Stage>
+  );
 }
 
 /** An onboarding step in the wizard's region of a stage. */

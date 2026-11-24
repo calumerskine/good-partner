@@ -32,6 +32,10 @@ import { cameraAt, worldTransform, type Cell, type Size } from "./camera";
  *   HUD      — the top row, the footer button and the tab bar. Outside the
  *              camera, never moves with it, and owns the safe-area insets.
  *
+ * The app mounts exactly one stage, for its whole life: onboarding and home
+ * are scenes on the same table (the wizard one screen left of Today), so a
+ * hand-off between them is a camera move, not a remount (spec §10 A, C).
+ *
  * Its seam is `go(region, move)`. In this build every `Move` is a cut — which is
  * also the Reduce Motion form — so the whole app runs on the stage before any
  * camera animation exists. Pans, drops and pull-outs land behind `go`.
@@ -84,7 +88,7 @@ export type StageController = {
 };
 
 /**
- * One controller per scene. `initial` is read once — the camera starts at rest
+ * The app's one controller. `initial` is read once — the camera starts at rest
  * on that region, so the first frame is already the right one.
  */
 export function useStageController(initial: RegionId): StageController {
@@ -194,12 +198,19 @@ export function useCoverHud(covered: boolean): void {
   }, [covered, setCovers]);
 }
 
-type StageProps = {
-  controller: StageController;
+/**
+ * What a scene hands the stage: its HUD (top row, footer, tab bar) and its
+ * overlay (sheets, the paywall gate) — everything outside the camera.
+ */
+export type StageHud = {
   top?: ReactNode;
   footer?: ReactNode;
   tabs?: ReactNode;
   overlay?: ReactNode;
+};
+
+type StageProps = StageHud & {
+  controller: StageController;
   children: ReactNode;
 };
 

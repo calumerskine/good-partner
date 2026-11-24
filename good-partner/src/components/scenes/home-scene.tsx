@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { BoardRegion } from "@/components/scenes/home/board-region";
 import { ProfileRegion } from "@/components/scenes/home/profile-region";
 import { TodayRegion } from "@/components/scenes/home/today-region";
 import { Region } from "@/components/stage/region";
-import { Stage, type StageController } from "@/components/stage/stage";
+import type { StageController, StageHud } from "@/components/stage/stage";
 import { TabBar } from "@/components/tab-bar";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
@@ -17,31 +18,33 @@ type HomeSceneProps = {
 };
 
 /**
- * The signed-in table: Today, the board below it, Profile to its right. The
- * scene owns the HUD — here, the tab bar — and hands it to the `Stage`; the
- * regions draw only what the camera sees.
+ * The signed-in table: Today, the board below it, Profile to its right.
+ *
+ * A scene, not a stage: the app has one `Stage` for its whole life, and each
+ * scene hands it two things — its HUD and overlay (here the tab bar, or the
+ * paywall gate) and its regions. The scene owns the state that decides the
+ * HUD; the regions draw only what the camera sees.
  */
-export function HomeScene({ controller, locked, onBypassPaywall }: HomeSceneProps) {
+export function useHomeScene({
+  controller,
+  locked,
+  onBypassPaywall,
+}: HomeSceneProps): { hud: StageHud; regions: ReactNode } {
   const chrome = useChrome();
   const tab = controller.region === "profile" ? "profile" : "today";
 
   // The gate is the paywall as it always was: nothing beneath it, no tab bar.
   // It blocks every region at once rather than sitting on Today.
   if (locked) {
-    return (
-      <Stage
-        controller={controller}
-        overlay={<PaywallScreen source="gate" onDismiss={onBypassPaywall} />}
-      >
-        {null}
-      </Stage>
-    );
+    return {
+      hud: { overlay: <PaywallScreen source="gate" onDismiss={onBypassPaywall} /> },
+      regions: null,
+    };
   }
 
-  return (
-    <Stage
-      controller={controller}
-      tabs={
+  return {
+    hud: {
+      tabs: (
         <TabBar
           active={tab}
           // Today ↔ Profile is a 460 ms pan with a 4% pull-out (spec §9); a cut
@@ -52,17 +55,20 @@ export function HomeScene({ controller, locked, onBypassPaywall }: HomeSceneProp
           }}
           labels={{ today: chrome.todayTab, profile: chrome.profileTab }}
         />
-      }
-    >
-      <Region id="today">
-        <TodayRegion />
-      </Region>
-      <Region id="board">
-        <BoardRegion />
-      </Region>
-      <Region id="profile">
-        <ProfileRegion />
-      </Region>
-    </Stage>
-  );
+      ),
+    },
+    regions: (
+      <>
+        <Region id="today">
+          <TodayRegion />
+        </Region>
+        <Region id="board">
+          <BoardRegion />
+        </Region>
+        <Region id="profile">
+          <ProfileRegion />
+        </Region>
+      </>
+    ),
+  };
 }

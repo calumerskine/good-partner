@@ -1,12 +1,12 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import type { Session } from '@supabase/supabase-js'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { UiCapture } from '@/components/dev/ui-capture'
-import { HomeScene } from '@/components/scenes/home-scene'
-import { OnboardingScene } from '@/components/scenes/onboarding-scene'
-import { useStageController } from '@/components/stage/stage'
+import { useHomeScene } from '@/components/scenes/home-scene'
+import { useOnboardingScene } from '@/components/scenes/onboarding-scene'
+import { Stage, useStageController } from '@/components/stage/stage'
 import { ThemedText } from '@/components/themed-text'
 import { useAccess } from '@/hooks/use-access'
 import { useAppConfig } from '@/hooks/use-app-config'
@@ -43,11 +43,12 @@ type AppStageProps = {
 }
 
 /**
- * One stage controller per scene, created already resting on the scene's first
- * region — so the first frame is the right one, with no catch-up cut. Keyed by
- * scene in `AppShell`: the scene can flip without a handler (a sign-in to an
- * account that finished onboarding elsewhere refreshes the profile), and a fresh
- * controller is the only way to start on the right region on that frame.
+ * The app's one stage and its one controller, mounted once the auth and config
+ * gates have passed — so the controller is created already resting on the
+ * right region (`today` for a returning user, `wizard` for a new one) and never
+ * shows a frame of the other. It stays mounted for the app's life: onboarding
+ * and home are two scenes on the same table, and the hand-off between them is
+ * `go("today")` — a cut today, the bridge → Today carry in Phase 4.
  */
 function AppStage({
   scene,
@@ -58,22 +59,43 @@ function AppStage({
   onBypassPaywall,
 }: AppStageProps) {
   const controller = useStageController(scene === 'home' ? 'today' : 'wizard')
-  return scene === 'home' ? (
-    <HomeScene controller={controller} locked={locked} onBypassPaywall={onBypassPaywall} />
-  ) : (
-    <OnboardingScene
-      controller={controller}
-      dimensions={dimensions}
-      session={session}
-      onComplete={onOnboardingComplete}
-    />
+  const onboarding = useOnboardingScene({
+    dimensions,
+    session,
+    onComplete: () => {
+      onOnboardingComplete()
+      controller.go('today')
+    },
+  })
+  const home = useHomeScene({ controller, locked, onBypassPaywall })
+
+  // The scene can flip with no handler: the wizard refreshes the profile (which
+  // sets `onboarding_completed_at`) a render before it calls `onComplete`, and a
+  // sign-in to an account that finished onboarding elsewhere does the same. The
+  // wizard region is still mounted and on camera on that commit, so cutting
+  // here — before paint — shows neither a blank nor a wrong-region frame.
+  const onWizard = controller.region === 'wizard'
+  useLayoutEffect(() => {
+    if (scene === 'home' && onWizard) controller.go('today')
+    else if (scene === 'onboarding' && !onWizard) controller.go('wizard')
+  }, [scene, onWizard, controller])
+
+  // The HUD follows the camera, not the flag: until the cut lands the wizard is
+  // what is on screen, so it keeps the onboarding HUD (no tab bar over it).
+  const hud = onWizard ? onboarding.hud : home.hud
+
+  return (
+    <Stage controller={controller} {...hud}>
+      {onboarding.regions}
+      {scene === 'home' || !onWizard ? home.regions : null}
+    </Stage>
   )
 }
 
 /**
- * The app is one screen: a stage holding either the onboarding scene (the
- * wizard's region) or the home scene (Today, the board, Profile and the tab
- * bar). Moving between regions is state, not routes (spec §10 A).
+ * The app is one screen: one stage holding both scenes — onboarding (the
+ * wizard's region) and home (Today, the board, Profile and the tab bar).
+ * Moving between regions is state, not routes (spec §10 A).
  */
 function AppShell() {
   const { session, profile, isLoading: authLoading } = useAuth()
@@ -117,7 +139,6 @@ function AppShell() {
   return (
     <View className="flex-1">
       <AppStage
-        key={scene}
         scene={scene}
         dimensions={config.dimensions}
         session={session}
