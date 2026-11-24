@@ -199,7 +199,9 @@ export function ProfileRegion({ onFinishQuiz }: { onFinishQuiz: () => void }) {
   const c: ProfilePage = page.data ?? {};
 
   const loading = config.isLoading || row.isLoading || page.isLoading;
-  const failed = config.isError || row.isError;
+  // Only a read that has nothing to show: a background refetch that fails on
+  // top of good data keeps the Profile the user already has.
+  const failed = (config.isError && !config.data) || (row.isError && !row.data);
   const retrying = config.isFetching || row.isFetching || stats.isFetching || page.isFetching;
 
   if (loading) {

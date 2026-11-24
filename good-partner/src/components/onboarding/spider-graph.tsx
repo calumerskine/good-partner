@@ -167,26 +167,25 @@ function Vertex({
   face,
   rim,
   chart,
-  scores,
+  score,
   progress,
 }: {
   index: number;
   face: string;
   rim: string;
-  chart: SharedValue<{ centerX: number; centerY: number; chartRadius: number; count: number }>;
-  scores: SharedValue<number[]>;
+  chart: { centerX: number; centerY: number; chartRadius: number; count: number };
+  score: number;
   progress: SharedValue<number>;
 }) {
-  const cx = useDerivedValue(() => {
-    const { centerX, centerY, chartRadius, count } = chart.get();
-    const radius = (scores.get()[index] ?? 0) * chartRadius * progress.get();
-    return polarPoint(centerX, centerY, radius, dimensionAngle(index, count)).x;
-  });
-  const cy = useDerivedValue(() => {
-    const { centerX, centerY, chartRadius, count } = chart.get();
-    const radius = (scores.get()[index] ?? 0) * chartRadius * progress.get();
-    return polarPoint(centerX, centerY, radius, dimensionAngle(index, count)).y;
-  });
+  const { centerX, centerY, chartRadius, count } = chart;
+  const cx = useDerivedValue(
+    () =>
+      polarPoint(centerX, centerY, score * chartRadius * progress.get(), dimensionAngle(index, count)).x,
+  );
+  const cy = useDerivedValue(
+    () =>
+      polarPoint(centerX, centerY, score * chartRadius * progress.get(), dimensionAngle(index, count)).y,
+  );
   const opacity = useDerivedValue(() => progress.get());
 
   return (
@@ -295,16 +294,7 @@ export function SpiderGraph({
     [dimensions],
   );
 
-  const scoresShared = useSharedValue(scores);
-  const chartShared = useSharedValue({ ...layout, count });
-
-  useEffect(() => {
-    scoresShared.set(scores);
-  }, [scores, scoresShared]);
-
-  useEffect(() => {
-    chartShared.set({ ...layout, count });
-  }, [chartShared, count, layout]);
+  const chart = useMemo(() => ({ ...layout, count }), [layout, count]);
 
   const axisLayout = useMemo(() => {
     if (count === 0) return [];
@@ -347,17 +337,16 @@ export function SpiderGraph({
   const ringOpacity = useDerivedValue(() => axesProgress.get());
   const fillOpacity = useDerivedValue(() => fillProgress.get() * FILL_OPACITY);
 
-  const shapePath = useDerivedValue(() => {
-    const { centerX, centerY, chartRadius, count: dimensionCount } = chartShared.get();
-    return buildSpiderPath(
-      centerX,
-      centerY,
-      chartRadius,
-      dimensionCount,
-      scoresShared.get(),
+  const shapePath = useDerivedValue(() =>
+    buildSpiderPath(
+      chart.centerX,
+      chart.centerY,
+      chart.chartRadius,
+      chart.count,
+      scores,
       lineProgress.get(),
-    );
-  });
+    ),
+  );
 
   // Dark's `ledge` is 2.4:1 on the card: the stroke is the face there, which
   // clears 3:1 for a graphic.
@@ -414,8 +403,8 @@ export function SpiderGraph({
                 index={index}
                 face={axis.face}
                 rim={colors.canvas}
-                chart={chartShared}
-                scores={scoresShared}
+                chart={chart}
+                score={scores[index] ?? 0}
                 progress={lineProgress}
               />
             ))}
