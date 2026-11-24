@@ -10,7 +10,7 @@ appId: com.goodpartner.app
 - launchApp
 - extendedWaitUntil:
     visible: "Open UI capture"
-    timeout: 25000
+    timeout: 60000
 # RN LogBox snackbar steals taps at the bottom of the list
 - tapOn:
     text: "Close"

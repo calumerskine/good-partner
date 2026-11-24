@@ -65,7 +65,8 @@ Manual pass: `docs/release-smoke-checklist.md`.
   mid-streak / done / failed…), rendered from fixture user data over live CMS copy in a sandboxed
   QueryClient that blocks writes. Add a state by adding a scenario — the Maestro flow is
   id-agnostic, and runs twice — light, then dark (`dark-NN-<id>.png`). The gallery's header
-  cycles System / Light / Dark.
+  cycles System / Light / Dark. `./scripts/capture-ui.sh --platform android` runs the same flow
+  against an `adb` device and writes to `docs/design/screenshots/android/`.
 - **Studio migration check:** `cd studio-gp && node --test scripts/pin-decision.check.mjs` covers
   the singleton-ID decision in `scripts/backfill-content.ts`. Export a backup first
   (`npx sanity dataset export production ../.backup-sanity/<date>.tar.gz`) before running the backfill.

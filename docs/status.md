@@ -37,6 +37,35 @@ description: What's implemented, what's not, and the phased finish-line plan to 
 - [x] ~~**Dead code:** `matchProgram`~~ — deleted (2026-07-30). `rankPrograms` is the only export and is now covered by `match-program.check.mjs`.
 - [~] EAS Build / release config — project linked (`@thoughts-words-actions/good-partner`), `expo-dev-client` installed; first build needs the interactive Apple login below
 
+## Android baseline (2026-11-24, before any Ledge v2 styling)
+
+`npx expo run:android` on the `Pixel_8_Pro` AVD (JDK 17, Gradle 9.3.1): the native build succeeds
+(~4.5 min cold), installs, and the dev client bundles and boots. What did and did not work:
+
+- **Boots to welcome only on a clean install.** The emulator had Android Auto Backup data from a
+  June install, so the first launch resumed an old onboarding session at `program-overview` with an
+  empty body. `adb shell pm clear com.goodpartner.app` fixed it; after that: welcome renders.
+  Capture runs should start from a cleared app, or the Maestro flow still works but Today/Profile
+  show restored state.
+- **`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is not in `.env.local`** (it is in `.env.example`). Google
+  sign-in on Android will fail with `DEVELOPER_ERROR` until the owner supplies it. Not exercised.
+- **RevenueCat logs an error-level line on launch** (`Called logOut but the current user is
+  anonymous`), which surfaces as a LogBox snackbar over the bottom CTA of every screen on both
+  platforms in dev. Harmless, but it covers the primary button in screenshots.
+- **The dev client's floating "Tools" gear button** sits under the top-right on every screen (iOS and
+  Android) and appears in captures. Toggle it off in the dev menu before a clean capture pass.
+- **The dev-menu first-run sheet** appears once per install and must be dismissed (Continue, then X).
+- **Capture:** `./scripts/capture-ui.sh --platform android` ran end to end (Maestro, shared flow,
+  no selector changes needed) and wrote 35 light + 33 dark frames to
+  `docs/design/screenshots/android/`. `dark-25-celebration.program-ruler` is missing: the two
+  program celebrations took 3-4 minutes each on the emulator and the ruler frame was not written.
+  Re-run to fill the gap.
+- **iOS capture** re-run on the iPhone 17 Pro simulator: 35 light + 34 dark frames, replacing the stale
+  17-frame set. A cold iOS relaunch takes 30-45 s to load the bundle, so the flow's first wait was
+  raised from 25 s to 60 s.
+- **Not verified on Android:** Sign in with Apple (iOS-only by design), Google sign-in, push
+  notifications, auth persistence, RevenueCat purchase flow.
+
 **Known asymmetry (by design, flagged not fixed):** the `process_action_completion_events` trigger emits *only* `program_complete` on the final day — no `action_complete` for the last action, and no 4th `week_complete`. Every other day emits `action_complete` (plus `week_complete` on multiples of 5). If the last day should also celebrate the action, change the `if new.day_number >= v_total_days` branch in the migration.
 
 ---
