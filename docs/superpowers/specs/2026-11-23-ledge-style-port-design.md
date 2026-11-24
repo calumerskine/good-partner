@@ -502,6 +502,40 @@ spring read as springy (fallback: damping 15 / stiffness 250)? Does the navy anc
 separate from dark paper at low brightness? Do Cyan and Lime glare at night (fallback: dim
 those faces ~10% in dark)?
 
+### Device spike results (plan Task 19)
+
+**Status: built 2026-11-24, not yet run on hardware.** The emulator was unusable under host
+load that day and the owner's phone was not driven. On the owner's instruction the build did
+not block on Checkpoint C: Tasks 20+ proceed on the **"build as specified"** default for every
+effect, and each verdict below can still switch an effect to its named fallback (§12) before
+the tuning pass (Checkpoint D).
+
+**How to run.** A `__DEV__` build (`npx expo start --dev-client`), the "UI" chip top-right →
+**Spike** (beside Theme) → a probe. Each probe has Replay and a frame readout (UI-thread worst
+frame, mean fps, and how many frames ran past 60 fps's ~17.5 ms budget since Replay). The code
+is `good-partner/src/components/dev/spike/`, outside the capture scenario list; delete the
+folder (and the Spike button in `ui-capture.tsx`) once the verdicts are in.
+
+| Probe / effect | Toggle to compare | Device | 60 fps (y/n) | Worst frame | Looks right | Notes | Verdict (as specified / fallback / stop) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 Camera — scroll, type, hit-test at rest | — | | | | | | |
+| 1 Camera — the same mid-pan (Slow, Hold mid) | Hold mid, Speed | | | | | **Fail on either platform = stop: architecture B** | |
+| 2 3D — card flip | Flip: 3d / flat (cross-fade) | | | | | | |
+| 2 3D — two-leaf hinge (week page) | Hinge: 3d / flat (tile-drop) | | | | | | |
+| 2 3D — four-page turn (book) | Book: 3d / flat (cross-fade) | | | | | | |
+| 3 Hit-stop — freeze reads as weight | Hit-stop: 70 ms / off | | | | | | |
+| 3 Hit-stop — `press` then `thud` read as two | thud: on / off | | | | | Rule 9: if mush, `thud` goes | |
+| 3 Hit-stop — `tick` ladder as separate beats | Ladder | | | | | Android flattens the ladder (§12) | |
+| 4 Load — confetti 54 | Confetti: 54 | | | | | | |
+| 4 Load — confetti 27 (cull) | Confetti: 27 | | | | | | |
+| 4 Load — welcome field, blurred glow | Glow: blur | | | | | | |
+| 4 Load — welcome field, pre-blurred glow | Glow: pre-blurred / none | | | | | | |
+| 4 Load — cascade, 26 Views on one clock | Cascade | | | | | | |
+| 5 Carry — copy lands on the slot during a pan | Pan: with carry / off | | | | | Landing miss is shown in px; > 1 px is a seam | |
+
+Devices to fill: the oldest iPhone and Android phone to hand, and a current one of each (the
+owner's Galaxy S23 is the current Android).
+
 ## 16. Calls made here that are taste, and reversible
 
 1. Families named by meaning (`action`, `done`) rather than hue.
