@@ -45,8 +45,17 @@ export const paywallPage = defineType({
       group: 'copy',
     }),
     defineField({
+      name: 'pitchLabel',
+      title: 'Pitch label',
+      description: 'The small line above the feature list in the navy pitch card.',
+      type: 'string',
+      initialValue: 'With Pro',
+      group: 'copy',
+    }),
+    defineField({
       name: 'features',
       title: 'Features',
+      description: 'Ticked in the navy pitch card.',
       type: 'array',
       of: [{type: 'string'}],
       group: 'copy',

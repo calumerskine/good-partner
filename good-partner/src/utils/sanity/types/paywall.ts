@@ -28,6 +28,8 @@ export type PaywallPage = {
   title?: string;
   subtitle?: string;
   timeline?: PaywallTimelineEntry[];
+  /** The pitch card's overline, over the features. */
+  pitchLabel?: string;
   features?: string[];
   useRevenueCatPaywall?: boolean;
   offeringId?: string;

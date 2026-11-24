@@ -134,6 +134,12 @@ export const Copy = {
     subtitle: "Your free week is done. Keep the daily loop going.",
     ctaLabel: "Continue",
     footnote: "Billed through the App Store. Cancel anytime in Settings.",
+    pitchLabel: "With Pro",
+    features: [
+      "A new action every day, matched to you",
+      "All six dimensions, tracked over time",
+      "Every program, unlocked",
+    ],
     restoreLabel: "Restore purchase",
     dismissLabel: "Not now",
     termsLabel: "Terms of Service",
@@ -143,7 +149,7 @@ export const Copy = {
     restoreError: "No previous purchase found.",
     noOfferingState: {
       heading: "Plans aren't available right now.",
-      body: "Check your connection and try again — you can keep going in the meantime.",
+      body: "Check your connection and try again. You can keep going in the meantime.",
       cta: "Continue",
     },
   },

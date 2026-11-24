@@ -6,10 +6,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { FadeIn } from "@/components/animation";
 import { PaywallTimeline } from "@/components/paywall/paywall-timeline";
 import { Screen } from "@/components/screen";
+import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { Ledge } from "@/components/ui/ledge";
 import { Link } from "@/components/ui/link";
+import { NavyCard } from "@/components/ui/navy";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import {
@@ -18,11 +21,15 @@ import {
   usePurchase,
   useRestorePurchases,
 } from "@/hooks/use-subscription";
+import { useColorScheme } from "@/hooks/use-color-scheme";
 import { usePaywallPage } from "@/hooks/use-pages";
+import { Families } from "@/theme";
 import { errorReason, track } from "@/utils/analytics";
+import { cn } from "@/utils/cn";
 import { mergePaywallPackages, type PaywallRow } from "@/utils/paywall/merge-packages";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
 import { syncSubscription } from "@/utils/supabase/api/subscription";
+import { FAMILY } from "@/utils/theme/family";
 
 type PaywallScreenProps = {
   /**
@@ -184,6 +191,8 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
     );
   }
 
+  const features = c?.features?.length ? c.features : Copy.paywall.features;
+
   return (
     <Screen
       scroll
@@ -191,17 +200,20 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
       contentContainerStyle={{ gap: 24, paddingBottom: 24 }}
       footer={
         <FadeIn delay={Motion.stagger.base * 4}>
-          <View className="gap-2">
+          <View className="gap-[8px]">
             <Button
               onPress={handlePurchase}
               // Disabled while the offering is in flight: with no row resolved yet
               // the CTA would fall through to "dismiss" and wave the gate away.
               disabled={isLoading}
               loading={purchase.isPending || restore.isPending}
+              // Continuing with a plan selected is a commit that changes the
+              // record; with nothing to sell it is only a way out.
+              haptic={selected ? "press" : "tap"}
             >
               {nothingToSell
-                ? (c?.noOfferingState?.cta ?? Copy.paywall.noOfferingState.cta)
-                : (c?.ctaLabel ?? Copy.paywall.ctaLabel)}
+                ? c?.noOfferingState?.cta || Copy.paywall.noOfferingState.cta
+                : c?.ctaLabel || Copy.paywall.ctaLabel}
             </Button>
             <ThemedText
               type="caption"
@@ -214,101 +226,125 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
       }
     >
       <FadeIn>
-        <View className="gap-2">
-          <ThemedText type="display">{c?.title ?? Copy.paywall.title}</ThemedText>
+        <View className="gap-[8px]">
+          <ThemedText type="display" accessibilityRole="header">
+            {c?.title ?? Copy.paywall.title}
+          </ThemedText>
           <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
             {c?.subtitle ?? Copy.paywall.subtitle}
           </ThemedText>
         </View>
       </FadeIn>
 
-      {timeline.length > 0 ? (
+      {/* The pitch: the screen's one navy anchor — what the plan is about. A
+          store with nothing to sell has nothing to pitch, so it is not drawn. */}
+      {nothingToSell ? null : (
         <FadeIn delay={Motion.stagger.base}>
+          <NavyCard>
+            <ThemedText
+              type="overline"
+              className="text-navy-muted dark:text-navy-muted-dark"
+            >
+              {c?.pitchLabel || Copy.paywall.pitchLabel}
+            </ThemedText>
+            <View className="gap-[12px]">
+              {features.map((feature, index) => (
+                <View key={index} className="flex-row items-center gap-[12px]">
+                  <TickDot />
+                  <ThemedText
+                    type="body"
+                    className="flex-1 text-navy-muted dark:text-navy-muted-dark"
+                  >
+                    {feature}
+                  </ThemedText>
+                </View>
+              ))}
+            </View>
+          </NavyCard>
+        </FadeIn>
+      )}
+
+      {timeline.length > 0 ? (
+        <FadeIn delay={Motion.stagger.base * 2}>
           <PaywallTimeline entries={timeline} />
         </FadeIn>
       ) : null}
 
-      {c?.features?.length ? (
-        <FadeIn delay={Motion.stagger.base * 2}>
-          {/* Features as a ruled list, not ticks: the checkmark column was the
-              one place `success` appeared outside a completion. */}
-          <View className="border-t border-border dark:border-border-dark">
-            {c.features.map((feature, index) => (
-              <View key={index} className="border-b border-border dark:border-border-dark py-4">
-                <ThemedText type="body">{feature}</ThemedText>
-              </View>
-            ))}
-          </View>
-        </FadeIn>
-      ) : null}
-
       <FadeIn delay={Motion.stagger.base * 3}>
-        <View className="gap-2">
+        <View className="gap-[8px]">
           {isLoading ? (
             <ThemedText type="overline" className="text-content-muted dark:text-content-muted-dark">
-              {c?.loadingPlansLabel ?? Copy.paywall.loadingPlans}
+              {c?.loadingPlansLabel || Copy.paywall.loadingPlans}
             </ThemedText>
           ) : nothingToSell ? (
-            <View className="gap-2">
-              <ThemedText type="body">
-                {c?.noOfferingState?.heading ?? Copy.paywall.noOfferingState.heading}
-              </ThemedText>
-              <ThemedText
-                type="caption"
-                className="text-content-muted dark:text-content-muted-dark"
-              >
-                {c?.noOfferingState?.body ?? Copy.paywall.noOfferingState.body}
-              </ThemedText>
-            </View>
+            <StateView
+              kind="offline"
+              heading={c?.noOfferingState?.heading || Copy.paywall.noOfferingState.heading}
+              body={c?.noOfferingState?.body || Copy.paywall.noOfferingState.body}
+            />
           ) : (
-            rows.map((row) => (
-              <Ledge
-                key={row.pkg.identifier}
-                // Same selection piece as the quiz options.
-                selected={row.pkg.identifier === selected?.identifier}
-                onPress={() => setSelectedId(row.pkg.identifier)}
-                haptic={row.pkg.identifier === selected?.identifier ? "none" : "select"}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: row.pkg.identifier === selected?.identifier }}
-                accessibilityLabel={`${row.title}, ${row.priceString}`}
-                faceClassName="gap-2 p-[14px]"
-              >
-                <View className="flex-row items-start justify-between gap-3">
-                  <View className="flex-1 gap-1">
-                    <ThemedText type="label">{row.title}</ThemedText>
-                    {row.subtitle ? (
+            rows.map((row) => {
+              const isSelected = row.pkg.identifier === selected?.identifier;
+              return (
+                <Ledge
+                  key={row.pkg.identifier}
+                  // Same selection piece as the quiz options.
+                  selected={isSelected}
+                  onPress={() => setSelectedId(row.pkg.identifier)}
+                  haptic={isSelected ? "none" : "select"}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`${row.title}, ${row.priceString}`}
+                  faceClassName="gap-[8px] p-[14px]"
+                >
+                  <View className="flex-row items-start justify-between gap-[12px]">
+                    <View className="flex-1 gap-[4px]">
                       <ThemedText
-                        type="caption"
-                        className="text-content-muted dark:text-content-muted-dark"
+                        type="label"
+                        className={cn(
+                          isSelected && cn(FAMILY.action.inkText, "font-gabarito-semi-bold"),
+                        )}
                       >
-                        {row.subtitle}
+                        {row.title}
                       </ThemedText>
-                    ) : null}
+                      {row.subtitle ? (
+                        <ThemedText
+                          type="caption"
+                          className="text-content-muted dark:text-content-muted-dark"
+                        >
+                          {row.subtitle}
+                        </ThemedText>
+                      ) : null}
+                    </View>
+                    <View className="items-end gap-[4px]">
+                      {row.badge ? (
+                        <ThemedText type="overline" className="text-accent dark:text-accent-dark">
+                          {row.badge}
+                        </ThemedText>
+                      ) : null}
+                      {/* The one string that never comes from the CMS. */}
+                      <ThemedText type="ledgerNumber">{row.priceString}</ThemedText>
+                    </View>
                   </View>
-                  <View className="items-end gap-1">
-                    {row.badge ? (
-                      <ThemedText type="overline" className="text-accent dark:text-accent-dark">
-                        {row.badge}
-                      </ThemedText>
-                    ) : null}
-                    {/* The one string that never comes from the CMS. */}
-                    <ThemedText type="ledgerNumber">{row.priceString}</ThemedText>
-                  </View>
-                </View>
-                {row.features.map((feature, index) => (
-                  <ThemedText
-                    key={index}
-                    type="caption"
-                    className="text-content-muted dark:text-content-muted-dark"
-                  >
-                    {feature}
-                  </ThemedText>
-                ))}
-              </Ledge>
-            ))
+                  {row.features.map((feature, index) => (
+                    <ThemedText
+                      key={index}
+                      type="caption"
+                      className="text-content-muted dark:text-content-muted-dark"
+                    >
+                      {feature}
+                    </ThemedText>
+                  ))}
+                </Ledge>
+              );
+            })
           )}
           {error ? (
-            <ThemedText type="caption" className="text-danger dark:text-danger-dark">
+            <ThemedText
+              type="caption"
+              role="alert"
+              className="text-danger dark:text-danger-dark"
+            >
               {error}
             </ThemedText>
           ) : null}
@@ -316,29 +352,48 @@ export function PaywallScreen({ dismissible = false, source, onDismiss }: Paywal
       </FadeIn>
 
       <FadeIn delay={Motion.stagger.base * 4}>
-        <View className="gap-4">
+        <View className="items-center gap-[12px]">
           {isRevenueCatConfigured ? (
-            <Link onPress={handleRestore}>{c?.restoreLabel ?? Copy.paywall.restoreLabel}</Link>
+            <Link onPress={handleRestore}>
+              {c?.restoreLabel || Copy.paywall.restoreLabel}
+            </Link>
           ) : null}
           {/* Store review requires both to be reachable from the paywall. They
               are only rendered when authored — a link to nowhere is worse. */}
-          <View className="flex-row justify-center gap-6">
+          <View className="flex-row justify-center gap-[24px]">
             {c?.termsUrl ? (
               <Link onPress={() => void Linking.openURL(c.termsUrl!)}>
-                {c.termsLabel ?? Copy.paywall.termsLabel}
+                {c.termsLabel || Copy.paywall.termsLabel}
               </Link>
             ) : null}
             {c?.privacyUrl ? (
               <Link onPress={() => void Linking.openURL(c.privacyUrl!)}>
-                {c.privacyLabel ?? Copy.paywall.privacyLabel}
+                {c.privacyLabel || Copy.paywall.privacyLabel}
               </Link>
             ) : null}
           </View>
           {showDismiss && !nothingToSell ? (
-            <Link onPress={handleDismiss}>{c?.dismissLabel ?? Copy.paywall.dismissLabel}</Link>
+            <Link onPress={handleDismiss}>
+              {c?.dismissLabel || Copy.paywall.dismissLabel}
+            </Link>
           ) : null}
         </View>
       </FadeIn>
     </Screen>
+  );
+}
+
+/**
+ * `tickdot` in the reference: a 26px disc in the done family with a check in
+ * it. Mint means done, and the free week's worth is already in the bag.
+ */
+function TickDot() {
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  return (
+    <View
+      className="h-[26px] w-[26px] items-center justify-center rounded-pill bg-done-face dark:bg-done-face-dark"
+    >
+      <Icon name="check" size={14} color={Families.done[scheme].on} />
+    </View>
   );
 }

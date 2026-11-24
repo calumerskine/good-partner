@@ -28,6 +28,7 @@ export const paywallPageQuery = /* groq */ `
     title,
     subtitle,
     timeline[] { _key, label, title, body },
+    pitchLabel,
     features,
     useRevenueCatPaywall,
     offeringId,

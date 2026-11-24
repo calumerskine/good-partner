@@ -242,6 +242,8 @@ async function main() {
   await backfillPage('paywallPage', {
     title: w.title,
     subtitle: w.subtitle,
+    pitchLabel: w.pitchLabel,
+    features: w.features,
     ctaLabel: w.ctaLabel,
     footnote: w.footnote,
     restoreLabel: w.restoreLabel,
