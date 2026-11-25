@@ -31,9 +31,12 @@ import { useSplashGone } from "@/utils/splash";
 export type { TodayKind } from "@/utils/program/today-kind";
 
 /** Every string Today draws: the CMS field, else the local fallback. `||`, so
- *  an emptied field falls back too rather than drawing a blank. */
-function todayCopy(c: TodayPage | undefined) {
+ *  an emptied field falls back too rather than drawing a blank. The
+ *  next-program screen draws from the same document (`nextProgram`). */
+export function todayCopy(c: TodayPage | undefined) {
   const t = Copy.today;
+  const n = c?.nextProgram;
+  const nf = t.nextProgram;
   const state = (
     s: { heading?: string; body?: string; cta?: string } | undefined,
     f: { heading: string; body?: string; cta?: string },
@@ -72,6 +75,17 @@ function todayCopy(c: TodayPage | undefined) {
     errorState: state(c?.errorState, t.errorState),
     noProgramState: state(c?.noProgramState, t.noProgramState),
     noActionState: state(c?.noActionState, t.noActionState),
+    nextProgram: {
+      overline: n?.overline || nf.overline,
+      title: n?.title || nf.title,
+      stateLabel: n?.stateLabel || nf.stateLabel,
+      chooseCta: n?.chooseCta || nf.chooseCta,
+      lockedLabelOne: n?.lockedLabelOne || nf.lockedLabelOne,
+      lockedLabelOther: n?.lockedLabelOther || nf.lockedLabelOther,
+      startError: n?.startError || nf.startError,
+      backA11y: n?.backA11y || nf.backA11y,
+      emptyState: state(n?.emptyState, nf.emptyState),
+    },
   };
 }
 

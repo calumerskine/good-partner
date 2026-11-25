@@ -385,6 +385,7 @@ for (const [name, [doc, fields]] of Object.entries(REQUIRED)) {
 // A screen state counts as filled by its heading; these parts are drawn too.
 check(filled(todayPage?.programCompleteEventState?.cta), 'todayPage.programCompleteEventState.cta is empty — "See how you\'ve changed" renders from local fallback')
 check(filled(todayPage?.programCompleteState?.cta), 'todayPage.programCompleteState.cta is empty — "Choose your next program" renders from local fallback')
+check(filled(todayPage?.nextProgram?.emptyState?.cta), 'todayPage.nextProgram.emptyState.cta is empty — the next-program screen\'s "Back to Today" renders from local fallback')
 check(filled(todayPage?.celebrationErrorState?.body), 'todayPage.celebrationErrorState.body is empty — renders from local fallback')
 const STEP_FIELDS = {
   welcomeStep: ['ctaText', 'signInPrompt'],

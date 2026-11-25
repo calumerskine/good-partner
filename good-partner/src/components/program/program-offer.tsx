@@ -50,6 +50,13 @@ export function matchReason(
  * best-match tab on its top edge, the two dimensions it works, its name and
  * why, its length, and the choice. Preview is drawn only when there is an
  * overview to open (`onPreview`).
+ *
+ * On the quiz's results the card and its two tokens are carried pieces
+ * (`CarrySlot`s named `PROGRAM_SLOT` and `tok:<dimension>`): the tokens fly in
+ * from the score rows and the card is shelved into the deck. `carry={false}`
+ * draws the same card with no slots, for a screen nothing is carried to or
+ * from (the next-program screen), so it can never be found by, or hidden for,
+ * a carry of the same name elsewhere on the stage.
  */
 export function ProgramHero({
   program,
@@ -60,6 +67,8 @@ export function ProgramHero({
   previewLabel,
   onChoose,
   onPreview,
+  loading = false,
+  carry = true,
 }: {
   program: Program;
   bestMatch: boolean;
@@ -71,6 +80,10 @@ export function ProgramHero({
   onChoose: () => void;
   /** The program overview, then the account from there. Omitted → no Preview. */
   onPreview?: () => void;
+  /** The choice is being written: the button shows its spinner and takes no press. */
+  loading?: boolean;
+  /** Register the card and its tokens as carried pieces. Default true. */
+  carry?: boolean;
 }) {
   const card = (
       <NavyCard>
@@ -79,15 +92,19 @@ export function ProgramHero({
           {/* Where the two lowest scores land when they travel from the
               scores (`table-flow`), and leave from on the way back. */}
           <View className="flex-row gap-[6px]">
-            {[program.primaryDimension, program.supportingDimension].map((id, i) => (
-              <CarrySlot
-                key={`${id}-${i}`}
-                name={`tok:${id}`}
-                render={() => <DimensionToken dimensionId={id} size={30} />}
-              >
-                <DimensionToken dimensionId={id} size={30} />
-              </CarrySlot>
-            ))}
+            {[program.primaryDimension, program.supportingDimension].map((id, i) =>
+              carry ? (
+                <CarrySlot
+                  key={`${id}-${i}`}
+                  name={`tok:${id}`}
+                  render={() => <DimensionToken dimensionId={id} size={30} />}
+                >
+                  <DimensionToken dimensionId={id} size={30} />
+                </CarrySlot>
+              ) : (
+                <DimensionToken key={`${id}-${i}`} dimensionId={id} size={30} />
+              ),
+            )}
           </View>
           <View className="gap-[4px]">
             <ThemedText type="heading">{program.name}</ThemedText>
@@ -97,7 +114,7 @@ export function ProgramHero({
           </View>
           <ProgramMeta program={program} />
           <View className="mt-[4px] gap-[4px]">
-            <Button variant="filled" intent="primary" onPress={onChoose}>
+            <Button variant="filled" intent="primary" loading={loading} onPress={onChoose}>
               {chooseLabel}
             </Button>
             {onPreview ? (
@@ -120,6 +137,7 @@ export function ProgramHero({
     </View>
   );
   // Shelved into the deck when chosen (`toBridge`), tab and all, and back out on Back.
+  if (!carry) return hero;
   return (
     <CarrySlot name={PROGRAM_SLOT} render={() => hero}>
       {hero}
