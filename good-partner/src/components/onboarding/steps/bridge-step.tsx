@@ -17,6 +17,7 @@ import { Motion } from "@/constants/motion";
 import { Copy } from "@/constants/copy";
 import { useAction } from "@/hooks/use-action";
 import { useChrome } from "@/hooks/use-app-config";
+import { actionTags } from "@/utils/action/action-tags";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo, DAYS_PER_WEEK } from "@/utils/program/compute-day";
@@ -120,6 +121,15 @@ export function BridgeStepScreen({
   const cardDimension = action?.primaryDimensionTag ?? weakest?.id ?? null;
   const cardDimensionName =
     dimensions.find((d) => d.id === cardDimension)?.name ?? "";
+  // The same tag line Today's card prints, so the card that flies there is the
+  // card that lands.
+  const tags = action
+    ? actionTags(action, {
+        minutesUnit: b.minutesUnit ?? Copy.bridge.minutesUnit,
+        moments: Copy.today.momentLabels,
+        effort: chrome.effort,
+      })
+    : undefined;
   // The card on its own, as it flies to Today.
   const card = action ? (
     <DealtCard
@@ -128,8 +138,7 @@ export function BridgeStepScreen({
       title={action.title}
       body={action.description}
       why={action.rationale}
-      minutes={action.estimatedMinutes}
-      minutesUnit={b.minutesUnit ?? Copy.bridge.minutesUnit}
+      tags={tags}
       flipped={flipped}
       onFlip={() => {}}
       hintFront={b.cardFlipHint ?? Copy.bridge.cardFlipHint}
@@ -219,8 +228,7 @@ export function BridgeStepScreen({
             title={action.title}
             body={action.description}
             why={action.rationale}
-            minutes={action.estimatedMinutes}
-            minutesUnit={b.minutesUnit ?? Copy.bridge.minutesUnit}
+            tags={tags}
             flipped={flipped}
             onFlip={() => setFlipped((f) => !f)}
             hintFront={b.cardFlipHint ?? Copy.bridge.cardFlipHint}

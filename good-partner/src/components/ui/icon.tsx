@@ -9,6 +9,7 @@ import { BellIcon } from "phosphor-react-native/src/icons/Bell";
 import { CalendarBlankIcon } from "phosphor-react-native/src/icons/CalendarBlank";
 import { CaretLeftIcon } from "phosphor-react-native/src/icons/CaretLeft";
 import { CaretRightIcon } from "phosphor-react-native/src/icons/CaretRight";
+import { ChatCircleIcon } from "phosphor-react-native/src/icons/ChatCircle";
 import { CheckIcon } from "phosphor-react-native/src/icons/Check";
 import { CircleIcon } from "phosphor-react-native/src/icons/Circle";
 import { ClockIcon } from "phosphor-react-native/src/icons/Clock";
@@ -60,7 +61,8 @@ export type UiIconName =
   | "trophy"
   | "retry"
   | "calfill"
-  | "userfill";
+  | "userfill"
+  | "chat";
 
 export type IconName = GlyphName | UiIconName | "pair";
 
@@ -112,6 +114,8 @@ export function Icon({ name, size = 24, color }: IconProps): ReactElement {
       return <CalendarBlankIcon size={size} color={color} weight="bold" />;
     case "user":
       return <UserIcon size={size} color={color} weight="bold" />;
+    case "chat":
+      return <ChatCircleIcon size={size} color={color} weight="bold" />;
     case "check":
       return <CheckIcon size={size} color={color} weight="bold" />;
     case "flip":

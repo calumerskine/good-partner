@@ -37,6 +37,8 @@ export type TodayPage = {
   cardFlipHint?: string;
   cardBackHint?: string;
   minutesUnit?: string;
+  /** The card's moment tag, by `momentTag` (`all` is never shown). */
+  momentLabels?: { solo?: string; presence?: string; conversation?: string };
   completeCta?: string;
   writeFailedNotice?: string;
   loadFailedNotice?: string;

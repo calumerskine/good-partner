@@ -122,6 +122,25 @@ export const todayPage = defineType({
       group: 'action',
     }),
     defineField({
+      name: 'momentLabels',
+      title: 'Moment Tags',
+      description:
+        'The tag line on the card, by the action\'s moment. "Any moment" actions show none.',
+      type: 'object',
+      options: {collapsible: true, collapsed: true},
+      group: 'action',
+      fields: [
+        defineField({name: 'solo', title: 'Solo', type: 'string', initialValue: 'On your own'}),
+        defineField({name: 'presence', title: 'Presence', type: 'string', initialValue: 'Together'}),
+        defineField({
+          name: 'conversation',
+          title: 'Conversation',
+          type: 'string',
+          initialValue: 'A conversation',
+        }),
+      ],
+    }),
+    defineField({
       name: 'completeCta',
       title: 'Complete Button',
       description: 'The footer button, e.g. "Mark as done"',

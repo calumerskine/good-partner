@@ -66,6 +66,7 @@ export const todayPageQuery = /* groq */ `
     cardFlipHint,
     cardBackHint,
     minutesUnit,
+    momentLabels { solo, presence, conversation },
     completeCta,
     writeFailedNotice,
     loadFailedNotice,

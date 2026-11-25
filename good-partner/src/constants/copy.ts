@@ -171,6 +171,11 @@ export const Copy = {
     cardFlipHint: "Why this works",
     cardBackHint: "Back to the action",
     minutesUnit: "min",
+    momentLabels: {
+      solo: "On your own",
+      presence: "Together",
+      conversation: "A conversation",
+    },
     completeCta: "Mark as done",
     writeFailedNotice: "Couldn't save today. Try again.",
     loadFailedNotice: "Still couldn't load. Your streak is safe.",

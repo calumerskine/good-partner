@@ -24,9 +24,11 @@ import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { Colors, Depth, Radii } from "@/theme";
+import type { ActionTagsData } from "@/utils/action/action-tags";
 import { cn } from "@/utils/cn";
 import { FAMILY, type FamilyName } from "@/utils/theme/family";
 import { resolveDimension } from "@/utils/theme/dimension-style";
+import { ActionTags } from "./action-tags";
 import { DimensionToken } from "./dimension-token";
 import { Icon } from "./icon";
 import { Ledge } from "./ledge";
@@ -40,9 +42,9 @@ type DealtCardProps = {
   body: string;
   /** The reason it works: set large on the back. */
   why: string;
-  minutes?: number;
-  /** Said after the minutes: "min". Without it the duration is left out. */
-  minutesUnit?: string;
+  /** When and how hard (`actionTags`): printed under the body, and appended to
+   *  the card's spoken label. Without it the card carries no tag line. */
+  tags?: ActionTagsData;
   flipped: boolean;
   onFlip: () => void;
   /** The front's flip hint, "Why this works". Also heads the back. */
@@ -97,9 +99,9 @@ type Side = "front" | "back";
  * and `sheet` radius, two faces that share one navy slab so the flip reads as
  * one object:
  *
- * - **Front**: navy, the dimension's token and name, the title and body, then
- *   the flip hint and the duration. The dimension's colour is a disc that
- *   breaks the top-right corner.
+ * - **Front**: navy, the dimension's token and name, the title and body, the
+ *   tag line (minutes, moment, effort), then the flip hint. The dimension's
+ *   colour is a disc that breaks the top-right corner.
  * - **Back**: white (in dark, the lifted `navy-2`) with a 14px spine in the
  *   dimension's colour, a navy frame (`navy-track` in dark), the reason at 22
  *   ExtraBold.
@@ -128,8 +130,7 @@ export function DealtCard({
   title,
   body,
   why,
-  minutes,
-  minutesUnit,
+  tags,
   flipped,
   onFlip,
   hintFront,
@@ -336,7 +337,9 @@ export function DealtCard({
 
   const navyInk = Colors[scheme].navyInk;
   const accent = Colors[scheme].accent;
-  const showDuration = minutes !== undefined && minutesUnit !== undefined;
+  const frontLabel = tags
+    ? `${[dimensionName, title, body].filter((part) => part !== "").join(". ")}${tags.a11y}. ${hintFront}`
+    : undefined;
 
   return (
     <View
@@ -387,6 +390,7 @@ export function DealtCard({
                   radius="sheet"
                   onNavy
                   onPress={onFlip}
+                  accessibilityLabel={frontLabel}
                   className="grow"
                   faceClassName="border-navy-2 bg-navy dark:border-navy-track-dark dark:bg-navy-dark"
                   slabClassName="bg-navy-2 dark:bg-navy-2-dark"
@@ -439,29 +443,15 @@ export function DealtCard({
                       >
                         {body}
                       </ThemedText>
+                      {tags ? <ActionTags tags={tags} tone="navy" /> : null}
                     </View>
-                    <View className="flex-row items-center justify-between gap-[12px] pt-[6px]">
+                    <View className="flex-row items-center gap-[12px] pt-[6px]">
                       <View className="shrink flex-row items-center gap-[6px]">
                         <Icon name="flip" size={18} color={navyInk} />
                         <ThemedText type="label" className="shrink">
                           {hintFront}
                         </ThemedText>
                       </View>
-                      {showDuration ? (
-                        <View className="flex-row items-center gap-[4px]">
-                          <Icon
-                            name="clock"
-                            size={16}
-                            color={Colors[scheme].navyMuted}
-                          />
-                          <ThemedText
-                            type="caption"
-                            className="text-navy-muted dark:text-navy-muted-dark"
-                          >
-                            {`${minutes} ${minutesUnit}`}
-                          </ThemedText>
-                        </View>
-                      ) : null}
                     </View>
                   </View>
                 </Ledge>

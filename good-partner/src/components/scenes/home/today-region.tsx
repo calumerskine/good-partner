@@ -16,6 +16,7 @@ import { AfterSkeleton, Skeleton, SkeletonGroup, useLoadHandoff } from "@/compon
 import { WeekTrack } from "@/components/ui/week-track";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
+import { actionTags } from "@/utils/action/action-tags";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { fill } from "@/utils/fill";
 import { tileLabelFor, type TodayController } from "./today-controller";
@@ -322,6 +323,7 @@ function TodayActive({
   // and a new day's card must still be dealt.
   const presses = today.stamp.presses;
   const [pressesBefore] = useState(presses);
+  const chrome = useChrome();
   const finishDeal = useEffectEvent(() => deal.skip());
   useEffect(() => {
     if (presses > pressesBefore) finishDeal();
@@ -379,8 +381,11 @@ function TodayActive({
         title={today.action.title}
         body={today.action.description}
         why={today.action.rationale}
-        minutes={today.action.estimatedMinutes}
-        minutesUnit={copy.minutesUnit}
+        tags={actionTags(today.action, {
+          minutesUnit: copy.minutesUnit,
+          moments: copy.momentLabels,
+          effort: chrome.effort,
+        })}
         flipped={today.flipped}
         onFlip={today.flip}
         hintFront={copy.cardFlipHint}

@@ -56,6 +56,11 @@ function todayCopy(c: TodayPage | undefined) {
     cardFlipHint: c?.cardFlipHint || t.cardFlipHint,
     cardBackHint: c?.cardBackHint || t.cardBackHint,
     minutesUnit: c?.minutesUnit || t.minutesUnit,
+    momentLabels: {
+      solo: c?.momentLabels?.solo || t.momentLabels.solo,
+      presence: c?.momentLabels?.presence || t.momentLabels.presence,
+      conversation: c?.momentLabels?.conversation || t.momentLabels.conversation,
+    },
     completeCta: c?.completeCta || t.completeCta,
     firstRunCta: c?.firstRunCta || t.firstRunCta,
     firstRunCaption: c?.firstRunCaption || t.firstRunCaption,

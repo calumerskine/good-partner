@@ -20,6 +20,7 @@ import { Card } from "@/components/ui/card";
 import { DayNumeral } from "@/components/ui/day-numeral";
 import { CardBack } from "@/components/table/card-back";
 import { QuestionCard } from "@/components/table/question-card";
+import { actionTags } from "@/utils/action/action-tags";
 import { DealtCard } from "@/components/ui/dealt-card";
 import { HistoryList } from "@/components/ui/history-list";
 import { KeptCard } from "@/components/ui/kept-card";
@@ -345,6 +346,15 @@ const ACTION = {
   why: "Attention is the thing they can feel. Ten phone-free minutes tells them they are the most interesting thing in the room.",
 };
 
+const TAGS = actionTags(
+  { estimatedMinutes: 5, momentTag: "conversation", intensityLevel: "vulnerable" },
+  {
+    minutesUnit: "min",
+    moments: { solo: "On your own", presence: "Together", conversation: "A conversation" },
+    effort: { easy: "Easy", moderate: "Moderate", vulnerable: "Vulnerable" },
+  },
+);
+
 const NAMES: Record<string, string> = Object.fromEntries(
   DIMENSION_IDS.map((id) => [id, id[0].toUpperCase() + id.slice(1)]),
 );
@@ -356,8 +366,7 @@ function DealtPair({ id, press }: { id: string | null; press: (name: string) => 
         dimensionId={id}
         dimensionName={id ? NAMES[id] : ""}
         {...ACTION}
-        minutes={5}
-        minutesUnit="min"
+        tags={TAGS}
         flipped={false}
         onFlip={press(`dealt front ${id ?? "none"}`)}
         hintFront="Why this works"
@@ -367,8 +376,7 @@ function DealtPair({ id, press }: { id: string | null; press: (name: string) => 
         dimensionId={id}
         dimensionName={id ? NAMES[id] : ""}
         {...ACTION}
-        minutes={5}
-        minutesUnit="min"
+        tags={TAGS}
         flipped
         onFlip={press(`dealt back ${id ?? "none"}`)}
         hintFront="Why this works"
@@ -386,8 +394,7 @@ function FlipDemo() {
       dimensionId="resilience"
       dimensionName="Resilience"
       {...ACTION}
-      minutes={5}
-      minutesUnit="min"
+      tags={TAGS}
       flipped={flipped}
       onFlip={() => setFlipped((f) => !f)}
       hintFront="Why this works"
