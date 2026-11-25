@@ -144,8 +144,14 @@ export function ResultsStepScreen({
   const relationshipState = (answers.relationship_state as string) ?? "";
   const rankedPrograms = useMemo(() => {
     if (!dimensionScores || !programs || programs.length === 0) return [];
-    return rankPrograms({ dimensionScores, relationshipState, programs });
-  }, [dimensionScores, relationshipState, programs]);
+    return rankPrograms({
+      dimensionScores,
+      relationshipState,
+      programs,
+      // Ties break in config order, as `weakestTwo` breaks them below.
+      order: dimensions.map((d) => d.id),
+    });
+  }, [dimensionScores, relationshipState, programs, dimensions]);
 
   const weakest = useMemo(
     () => (dimensionScores ? weakestTwo(dimensionScores, dimensions) : []),

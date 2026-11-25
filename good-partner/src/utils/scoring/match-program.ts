@@ -17,12 +17,26 @@ export function rankPrograms(params: {
   relationshipState: string;
   programs: Program[];
   completedProgramIds?: number[];
+  /**
+   * The app config's dimension ids, in order. Breaks a tie between equal
+   * scores the way `weakestTwo` does, so the ranking and the "your lowest
+   * score" copy agree on which tied dimension is the weakest. Without it a tie
+   * falls to the scores' key order, which differs between a fresh quiz and
+   * the same scores read back from jsonb.
+   */
+  order?: string[];
 }): RankedProgram[] {
   const { dimensionScores, relationshipState, programs } = params;
   const completedProgramIds = params.completedProgramIds ?? [];
+  const order = params.order ?? [];
+  // A dimension the order does not name sorts after those it does.
+  const place = (id: string) => {
+    const i = order.indexOf(id);
+    return i === -1 ? order.length : i;
+  };
 
   const sortedDimensions = Object.entries(dimensionScores).sort(
-    ([, a], [, b]) => a - b,
+    ([idA, a], [idB, b]) => a - b || place(idA) - place(idB),
   );
   const weakestDimension = sortedDimensions[0]?.[0];
   const secondWeakestDimension = sortedDimensions[1]?.[0];

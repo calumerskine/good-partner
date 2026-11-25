@@ -200,6 +200,9 @@ export function NextProgramRegion({
           relationshipState: state,
           programs,
           completedProgramIds: completed.ids,
+          // jsonb hands the scores back shortest key first: ties break in
+          // config order instead, as `weakestTwo` breaks them for the copy.
+          order: reasons.dimensions.map((d) => d.id),
         }),
         { alternatives: 2, after: last?.nextPrograms ?? [] },
       )

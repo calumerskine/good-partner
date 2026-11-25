@@ -129,6 +129,19 @@ assert.deepEqual(
   assert.equal(ranked[0].score, 0, 'no dimension bonus without scores')
 }
 
+{
+  // A two-way tie for lowest where the scores' key order (jsonb's, shortest key first) and
+  // config order disagree: the weakest is the config-order first, as `weakestTwo` picks it.
+  const tiedScores = { presence: 70, curiosity: 30, expression: 30 }
+  const order = ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability']
+  const pc = program('p1', 'curiosity', 'presence')
+  const pe = program('p2', 'expression', 'presence')
+  const ranked = rankPrograms({ dimensionScores: tiedScores, relationshipState: 'drifting', programs: [pc, pe], order })
+  assert.deepEqual(names(ranked), ['p2', 'p1'], 'tie breaks in config order, not key order')
+  assert.equal(ranked[0].score, 2, 'expression is the weakest: its primary scores 2')
+  assert.equal(ranked[1].score, 1, 'curiosity is second-weakest: its primary scores 1')
+}
+
 
 // --- locks, completed programs and the offer ---------------------------------
 
