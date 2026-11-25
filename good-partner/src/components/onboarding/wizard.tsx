@@ -60,6 +60,9 @@ const MOVE_MS = {
   drawAt: TABLE.draw.at,
   drawTotal: dealContact(TABLE.draw.shape) + TABLE.draw.shape.settle,
   undrawMs: TABLE.draw.shape.wind + TABLE.draw.shape.flight,
+  // Literals until Task 4 names them as `Motion.table.turn` (§6.2: card 2 settles at 240).
+  turnMs: 240,
+  unturnMs: 240,
   panMs: Motion.camera.pan.ms,
   nightMs: Motion.duration.slow,
 }
@@ -559,6 +562,15 @@ const noop = () => {}
 const noopAsync = async () => {}
 
 /** What the transition table needs of a step. */
-function shapeOf(step: { _type: string; part?: string }): StepShape {
-  return { type: step._type, part: step.part }
+function shapeOf(step: {
+  _type: string;
+  part?: string;
+  round?: { index: number; card: number };
+}): StepShape {
+  const { round } = step
+  return {
+    type: step._type,
+    part: step.part,
+    round: round && { index: round.index, card: round.card },
+  }
 }

@@ -12,8 +12,11 @@
  */
 import { bezierAt, type Bezier } from "../table/deal-pose.ts";
 
-/** What the wizard knows of a step: its type and, for a split step, its part. */
-export type StepShape = { type: string; part?: string };
+/**
+ * What the wizard knows of a step: its type and, for a split step, its part. A round's
+ * card also knows which round it is in and which card of it it is.
+ */
+export type StepShape = { type: string; part?: string; round?: { index: number; card: number } };
 
 export type Direction = "forward" | "back" | "jump";
 
@@ -24,6 +27,8 @@ export type Transition =
   | "unthrow"
   | "draw"
   | "undraw"
+  | "turn"
+  | "unturn"
   | "pan"
   | "night-exit"
   | "night-return";
@@ -36,6 +41,10 @@ export type LayerMove =
   | "draw"
   | "undraw"
   | "fade"
+  | "turn-out"
+  | "turn-in"
+  | "unturn-out"
+  | "unturn-in"
   | "pan"
   | "night-out"
   | "night-leave"
@@ -61,6 +70,10 @@ export function transitionFor(from: StepShape, to: StepShape, dir: Direction): T
   if (to.type === "welcomeStep") return "night-return";
   const a = isCard(from);
   const b = isCard(to);
+  // Card 1 to card 2 of one round (and back) is the turn: nothing flies, nothing is dealt.
+  if (a && b && from.round && to.round && from.round.index === to.round.index) {
+    return dir === "back" ? "unturn" : "turn";
+  }
   if (a && b) return "deck";
   // The last question is thrown and the scores are drawn (and back again).
   if ((a && isScores(to)) || (isScores(from) && b)) return "deck";
@@ -85,6 +98,11 @@ export function layerMoves(t: Transition, dir: Direction): { out: LayerMove; in:
       return { out: "fade", in: "draw" };
     case "undraw":
       return { out: "undraw", in: "rest" };
+    // A turn only ever happens forward and an unturn only back, so `dir` adds nothing.
+    case "turn":
+      return { out: "turn-out", in: "turn-in" };
+    case "unturn":
+      return { out: "unturn-out", in: "unturn-in" };
     case "pan":
       return { out: "pan", in: "pan" };
     case "night-exit":
@@ -118,6 +136,97 @@ export function throwPose(t: number, s: ThrowShape, ease: Bezier): ThrowPose {
   };
 }
 
+export type TurnShape = {
+  /** Card 1 leaving (`turn-out`), card 2 coming forward (`turn-in`). */
+  outMs: number;
+  inMs: number;
+  /** Card 2 returning to its peek (`unturn-out`), card 1 coming back (`unturn-in`). */
+  backOutMs: number;
+  backInMs: number;
+  /** Where card 1 slides to when it leaves: left, down, tipped. */
+  x: number;
+  y: number;
+  rz: number;
+  /** Card 2's pose on the table behind card 1. */
+  peek: { x: number; y: number; rz: number };
+};
+
+export type TurnPose = { x: number; y: number; rz: number; opacity: number };
+
+/**
+ * One card's pose at `t` ms of the turn between a round's two cards (§6.2, §6.4).
+ * `turn-out` slides card 1 away on an ease-in and fades it; `turn-in` brings card 2
+ * from its peek to flat on an ease-out; `unturn-out` sends card 2 back to its peek on
+ * an ease-in-out; `unturn-in` brings card 1 back from the left on an ease-out.
+ */
+export function turnPose(
+  move: "turn-out" | "turn-in" | "unturn-out" | "unturn-in",
+  t: number,
+  s: TurnShape,
+  ease: { in: Bezier; out: Bezier; inOut: Bezier },
+): TurnPose {
+  "worklet";
+  const ms =
+    move === "turn-out"
+      ? s.outMs
+      : move === "turn-in"
+        ? s.inMs
+        : move === "unturn-out"
+          ? s.backOutMs
+          : s.backInMs;
+  const q = t <= 0 ? 0 : t >= ms ? 1 : t / ms;
+  const curve = move === "turn-out" ? ease.in : move === "unturn-out" ? ease.inOut : ease.out;
+  const u = bezierAt(curve, q);
+  // `from` and `to` are the pose at u = 0 and u = 1; `+ 0` turns a negative zero into a zero.
+  let from: { x: number; y: number; rz: number };
+  let to: { x: number; y: number; rz: number };
+  let opacity = 1;
+  if (move === "turn-out") {
+    from = { x: 0, y: 0, rz: 0 };
+    to = { x: s.x, y: s.y, rz: s.rz };
+    opacity = 1 - u;
+  } else if (move === "turn-in") {
+    from = s.peek;
+    to = { x: 0, y: 0, rz: 0 };
+  } else if (move === "unturn-out") {
+    from = { x: 0, y: 0, rz: 0 };
+    to = s.peek;
+  } else {
+    from = { x: s.x, y: s.y, rz: s.rz };
+    to = { x: 0, y: 0, rz: 0 };
+    opacity = u;
+  }
+  return {
+    x: from.x + (to.x - from.x) * u + 0,
+    y: from.y + (to.y - from.y) * u + 0,
+    rz: from.rz + (to.rz - from.rz) * u + 0,
+    opacity: opacity + 0,
+  };
+}
+
+/**
+ * Whether a touch on the incoming card's option, `t` ms into `transition`, also selects
+ * it (§6 input rule). A touch always snaps the move; only past halfway does it also pick.
+ * `live` is how far into a turn and into a draw a card has to be.
+ */
+export function takesPick(
+  transition: Transition,
+  t: number,
+  live: { turn: number; draw: number },
+): boolean {
+  switch (transition) {
+    case "turn":
+    case "unturn":
+      return t >= live.turn;
+    case "deck":
+    case "draw":
+    case "unthrow":
+      return t >= live.draw;
+    default:
+      return true;
+  }
+}
+
 /**
  * A layer's horizontal place in a pan, `u` (eased, 0..1) of the way through:
  * the outgoing step leaves by one screen as the incoming one arrives from the
@@ -137,6 +246,8 @@ export function transitionMs(
     drawAt: number;
     drawTotal: number;
     undrawMs: number;
+    turnMs: number;
+    unturnMs: number;
     panMs: number;
     nightMs: number;
   },
@@ -151,6 +262,10 @@ export function transitionMs(
       return m.drawAt + m.drawTotal;
     case "undraw":
       return m.undrawMs;
+    case "turn":
+      return m.turnMs;
+    case "unturn":
+      return m.unturnMs;
     case "pan":
       return m.panMs;
     case "night-exit":
