@@ -27,6 +27,7 @@ import { SelectManyInput } from "../inputs/select-many-input";
 import { NumberInput } from "../inputs/number-input";
 import { TextInput } from "../inputs/text-input";
 import type { StepScreenProps } from "../step-types";
+import { NoteStepScreen } from "./note-step";
 import type { OnboardingQuestion } from "@/utils/sanity/types/onboarding";
 
 type QuizMessages = {
@@ -41,6 +42,8 @@ function validateAnswer(
   value: any,
   messages: QuizMessages,
 ): string | null {
+  // The note is optional (Decision 1): "Skip" is a way on, never an error.
+  if (question.isOpenText) return null;
   switch (question.type) {
     case "select_one":
       return typeof value === "string" && value.length > 0
@@ -146,8 +149,18 @@ function OptionsError({ message }: { message: string }) {
  * A round's card (§4) sits under its plate, in a hand: card 1 with card 2
  * peeking behind it, and the pips. Its last card is thrown quickly (§6.3), the
  * plate's token flying to the tray as it goes (the wizard's carry).
+ *
+ * The open-text question is the note (§6.5), a screen of its own
+ * (`NoteStepScreen`): lined paper, its own footer, and the seal.
  */
-export function QuizStepScreen({
+export function QuizStepScreen(props: StepScreenProps) {
+  const { step } = props;
+  const question =
+    step._type === "quizStep" && step.part !== "preamble" ? step.questions[0] : undefined;
+  return question?.isOpenText ? <NoteStepScreen {...props} /> : <QuizCardScreen {...props} />;
+}
+
+function QuizCardScreen({
   step,
   answers,
   onAnswer,

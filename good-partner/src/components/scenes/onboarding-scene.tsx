@@ -1,6 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { BackHandler, View } from "react-native";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  BackHandler,
+  Keyboard,
+  LayoutAnimation,
+  Platform,
+  View,
+  type KeyboardEvent,
+} from "react-native";
 import type { Session } from "@supabase/supabase-js";
+import { keyboardLift } from "@/components/onboarding/keyboard-lift";
 import {
   StepHudProvider,
   useHostTray,
@@ -22,6 +30,8 @@ import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
 import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
+import { Spacing } from "@/theme";
 import { fill } from "@/utils/fill";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 
@@ -123,37 +133,101 @@ export function useOnboardingHud(
 
   const footer = step?.footer ? (
     <OnNavyProvider value={night}>
-      {/* The stage footer's own gap, kept inside the touch wrapper. */}
-      <SnapsCarries className="gap-[8px]">
-        <Button
-          variant="filled"
-          intent="primary"
-          dimmed={step.footer.state === "dimmed"}
-          loading={step.footer.state === "loading"}
-          haptic={step.footer.haptic ?? "tap"}
-          onPress={() => {
-            if (!live()) return;
-            controller.snap();
-            step.footer?.onPress();
-          }}
-        >
-          {step.footer.label}
-        </Button>
-        {step.footer.link ? (
-          <Link
+      <KeyboardRoom>
+        {/* The stage footer's own gap, kept inside the touch wrapper. */}
+        <SnapsCarries className="gap-[8px]">
+          <Button
+            variant="filled"
+            intent="primary"
+            dimmed={step.footer.state === "dimmed"}
+            loading={step.footer.state === "loading"}
+            haptic={step.footer.haptic ?? "tap"}
             onPress={() => {
-              if (live()) step.footer?.link?.onPress();
+              if (!live()) return;
+              controller.snap();
+              step.footer?.onPress();
             }}
-            className="pt-[6px]"
+            // A relabel ("Skip" → "Seal it" → "See what we found") cross-fades;
+            // the press is the new label's from the frame it is published.
+            labelKey={step.footer.label}
+            labelFadeMs={Motion.note.labelFadeMs}
           >
-            {step.footer.link.label}
-          </Link>
-        ) : null}
-      </SnapsCarries>
+            {step.footer.label}
+          </Button>
+          {step.footer.link ? (
+            <Link
+              onPress={() => {
+                if (live()) step.footer?.link?.onPress();
+              }}
+              className="pt-[6px]"
+            >
+              {step.footer.link.label}
+            </Link>
+          ) : null}
+        </SnapsCarries>
+      </KeyboardRoom>
     </OnNavyProvider>
   ) : undefined;
 
   return { host, hud: { top, footer } };
+}
+
+/**
+ * The footer rides above the keyboard (§6.5; acceptance 11): it grows by as
+ * much as the keyboard covers of it (`keyboardLift`), so the stage measures a
+ * taller HUD and the step's body shrinks to end above it — a field in the body
+ * and the footer under it both stay in sight. The footer is the HUD's, drawn
+ * outside the step, so a `KeyboardAvoidingView` in the step cannot move it.
+ *
+ * It follows the keyboard's own frame events: on iOS the frame about to change,
+ * on the keyboard's curve (as `KeyboardAvoidingView` does); on Android the
+ * frame once shown. A window that resized for the keyboard leaves nothing to
+ * lift. Reduce Motion: the footer goes straight to its place.
+ */
+function KeyboardRoom({ children }: { children: ReactNode }) {
+  const ref = useRef<View>(null);
+  const [lift, setLift] = useState(0);
+  const liftRef = useRef(0);
+  const reduceMotion = useReduceMotion();
+  const reduceRef = useRef(reduceMotion);
+  useLayoutEffect(() => {
+    reduceRef.current = reduceMotion;
+  });
+
+  useEffect(() => {
+    const ios = Platform.OS === "ios";
+    const place = (keyboardTop: number | null, e: KeyboardEvent) => {
+      ref.current?.measureInWindow((_x, y, _w, h) => {
+        // Where the content ends with no lift: the room's bottom, less its own padding.
+        const next = keyboardLift(y + h - liftRef.current, keyboardTop, Spacing.md);
+        if (next === liftRef.current) return;
+        if (ios && e.duration > 0 && !reduceRef.current) {
+          LayoutAnimation.configureNext({
+            duration: e.duration,
+            update: { duration: e.duration, type: LayoutAnimation.Types.keyboard },
+          });
+        }
+        liftRef.current = next;
+        setLift(next);
+      });
+    };
+    const show = Keyboard.addListener(ios ? "keyboardWillChangeFrame" : "keyboardDidShow", (e) =>
+      place(e.endCoordinates.screenY, e),
+    );
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", (e) =>
+      place(null, e),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  return (
+    <View ref={ref} style={{ paddingBottom: lift }}>
+      {children}
+    </View>
+  );
 }
 
 /**

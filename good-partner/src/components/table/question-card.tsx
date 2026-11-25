@@ -6,6 +6,7 @@ import Animated, {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
+import { FieldFocusRing } from "@/components/onboarding/inputs/field";
 import { useStepMotion } from "@/components/onboarding/step-motion";
 import { throwPose, turnPose } from "@/components/onboarding/step-transition";
 import { GroundShadow } from "@/components/stage/ground-shadow";
@@ -16,6 +17,32 @@ import { cn } from "@/utils/cn";
 import { CardBack } from "./card-back";
 import { dealPose, type DealFrom, type DealPose } from "./deal-pose";
 import { DECK_CARD } from "./deck";
+import type { NoteFold } from "./seal-view";
+
+/**
+ * The note's paper (§4, `.lab-note` in `onboarding-lab.css`): text at
+ * `font`/`line` from `padTop` inside the border, `pad` on the other sides,
+ * and a `rule`-thick line every `line` from `lineTop`, so the words sit on
+ * the lines. `minHeight` is the card's, `compactMinHeight` on a short screen
+ * or at large type (§7).
+ */
+export const NOTE_PAPER = {
+  padTop: 22,
+  pad: 20,
+  font: 19,
+  line: 34,
+  lineTop: 46,
+  rule: 2,
+  minHeight: 220,
+  compactMinHeight: 140,
+} as const;
+
+/** The note at rest: leaning, whole, its words showing. */
+const NOTE_REST: NoteFold = { scale: 1, opacity: 1, text: 1, rz: Motion.note.tilt };
+/** The card's outline, on each side. */
+const CARD_EDGE = 2;
+/** One squared corner: the note's top left (`border-radius: 6px 20px 20px 20px`). */
+const NOTE_CORNERS = "rounded-[20px] rounded-tl-[6px]";
 
 const T = Motion.table;
 const SPRINGS = { thud: Motion.spring.thud, wobble: Motion.spring.wobble };
@@ -81,6 +108,13 @@ function isTurn(m: string): m is "turn-out" | "turn-in" | "unturn-out" | "unturn
  * card 2, already on the table, comes forward from the peek; back, the
  * reverse. `throwMs` shortens the forward throw (a round's last card, §6.3);
  * back, it comes up on the shipped throw.
+ *
+ * `stock="note"` is the open-text question's paper (§4, §6.5): white, lined,
+ * its top-left corner squared, leaning `Motion.note.tilt`. It still draws,
+ * throws and unthrows like any card. Over its move it wears `fold`, the
+ * note's own pose (`sealView`): the lean (straightened while its field has
+ * focus), the seal's fold, and its lines and words fading. The lean is on the
+ * whole card, never on the field alone, and is 0 while the field has focus.
  */
 export function QuestionCard({
   children,
@@ -88,6 +122,9 @@ export function QuestionCard({
   peek = false,
   pips,
   throwMs,
+  stock = "card",
+  focused = false,
+  fold,
 }: {
   children: ReactNode;
   deckRef?: RefObject<View | null>;
@@ -98,7 +135,16 @@ export function QuestionCard({
   /** The forward throw's length, when shorter than the shipped one (the
    *  unthrow back is always the shipped throw). */
   throwMs?: number;
+  /** The paper: a question card, or the note. */
+  stock?: "card" | "note";
+  /** The note's field has focus: the card's border wears `field-focus`. */
+  focused?: boolean;
+  /** The note's pose over its move. Absent: at rest, leaning. */
+  fold?: SharedValue<NoteFold>;
 }) {
+  const note = stock === "note";
+  const restFold = useSharedValue(NOTE_REST);
+  const paper = fold ?? restFold;
   const motion = useStepMotion();
   const zero = useSharedValue(0);
   const t: SharedValue<number> = motion?.t ?? zero;
@@ -214,10 +260,28 @@ export function QuestionCard({
     transform: [{ translateX: PEEK.x }, { translateY: PEEK.y }, { rotateZ: `${PEEK.rz}deg` }],
   }));
 
+  // The note's own pose, around everything the card moves (its shadow too):
+  // the paper turns and folds as one piece.
+  const paperStyle = useAnimatedStyle(() => {
+    const f = note ? paper.get() : NOTE_REST;
+    return {
+      opacity: note ? f.opacity : 1,
+      transform: [{ rotateZ: `${note ? f.rz : 0}deg` }, { scale: note ? f.scale : 1 }],
+    };
+  });
+  // Its lines and its words fade together as it folds.
+  const wordsStyle = useAnimatedStyle(() => ({ opacity: note ? paper.get().text : 1 }));
+
   const showPips = pips !== undefined && pips.of > 1;
+  // Every line that fits inside the border.
+  const inner = size ? size.h - 2 * CARD_EDGE : 0;
+  const lines =
+    note && inner > NOTE_PAPER.lineTop + NOTE_PAPER.rule
+      ? Math.floor((inner - NOTE_PAPER.lineTop - NOTE_PAPER.rule) / NOTE_PAPER.line) + 1
+      : 0;
 
   return (
-    <View>
+    <Animated.View style={paperStyle}>
       {size ? (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, shadowStyle]}>
           <GroundShadow
@@ -250,8 +314,33 @@ export function QuestionCard({
       ) : null}
       <Animated.View
         style={faceStyle}
-        className="gap-[20px] rounded-[20px] border-[2px] border-card-ledge bg-card p-[20px] dark:border-card-ledge-dark dark:bg-card-dark"
+        className={cn(
+          "border-[2px] border-card-ledge bg-card dark:border-card-ledge-dark dark:bg-card-dark",
+          note
+            ? cn("overflow-hidden px-[20px] pb-[20px] pt-[22px]", NOTE_CORNERS)
+            : "gap-[20px] rounded-[20px] p-[20px]",
+        )}
       >
+        {lines > 0 ? (
+          // The rules the words sit on (`.lab-note`'s repeating gradient).
+          // One `line`-tall row per rule, the rule its bottom edge: the first
+          // starts at `lineTop + rule - line` (14), so rule k is at
+          // `lineTop + k·line` (`NOTE_PAPER`).
+          <Animated.View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="absolute inset-x-0 top-[14px]"
+            style={wordsStyle}
+          >
+            {Array.from({ length: lines }, (_, i) => (
+              <View
+                key={i}
+                className="h-[34px] border-b-[2px] border-border dark:border-border-dark"
+              />
+            ))}
+          </Animated.View>
+        ) : null}
         {showPips ? (
           // Which card of the hand: no "1 of 2" text, the peek and the pips say it.
           <View
@@ -273,14 +362,21 @@ export function QuestionCard({
             ))}
           </View>
         ) : null}
-        <OnNavyReset>{children}</OnNavyReset>
+        {note ? (
+          <Animated.View style={wordsStyle}>
+            <OnNavyReset>{children}</OnNavyReset>
+          </Animated.View>
+        ) : (
+          <OnNavyReset>{children}</OnNavyReset>
+        )}
       </Animated.View>
+      {note ? <FieldFocusRing focused={focused} error={false} className={NOTE_CORNERS} /> : null}
       {fromDeck ? (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, backStyle]}>
           <CardBack />
         </Animated.View>
       ) : null}
     </Animated.View>
-    </View>
+    </Animated.View>
   );
 }
