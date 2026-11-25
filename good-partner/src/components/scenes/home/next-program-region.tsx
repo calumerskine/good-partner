@@ -29,6 +29,8 @@ import { usePrograms } from "@/hooks/use-programs";
 import { cn } from "@/utils/cn";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
+import { computeCurrentDayInfo } from "@/utils/program/compute-day";
+import { actionQueryKey, fetchAction } from "@/utils/sanity/api/action";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 import type { ResultsStep } from "@/utils/sanity/types/onboarding";
 import type { Program, RelationshipState } from "@/utils/sanity/types/program";
@@ -115,6 +117,8 @@ export function NextProgramRegion({
     // and the control disabled until Today already holds the new program: the
     // camera pans down onto its first run, not onto the finished board.
     onSuccess: async (_, input) => {
+      // Day 1's action, keyed and fetched as Today's own (`useAction`).
+      const day1 = computeCurrentDayInfo(1, input.program).actionId;
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: userProgressQueryKey }),
         queryClient.invalidateQueries({ queryKey: latestProgramQueryKey }),
@@ -126,6 +130,14 @@ export function NextProgramRegion({
           queryKey: completedActionsQueryKey(input.program.programId),
           queryFn: () => fetchCompletedActions(input.program.programId),
         }),
+        // …and for the open day's action: without it Today goes
+        // program-complete → skeleton → first-run under the pan.
+        day1
+          ? queryClient.prefetchQuery({
+              queryKey: actionQueryKey(day1),
+              queryFn: () => fetchAction(day1),
+            })
+          : null,
       ]);
       onDone();
     },
