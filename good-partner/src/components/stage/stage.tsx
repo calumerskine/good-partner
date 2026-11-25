@@ -30,7 +30,7 @@ import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { Colors } from "@/theme";
-import { CarryFlights, CarryProvider, type Rect } from "./carry";
+import { CarryFlights, CarryOffCamera, CarryProvider, type Rect } from "./carry";
 import {
   cameraAt,
   panAt,
@@ -52,6 +52,8 @@ import {
  *              the paywall gate.
  *   HUD      — the top row, the footer button and the tab bar. Outside the
  *              camera, never moves with it, and owns the safe-area insets.
+ *   HUD flights — carried objects bound for the HUD or leaving it (a token
+ *              into the onboarding tray), above everything.
  *
  * The app mounts exactly one stage, for its whole life: onboarding and home
  * are scenes on the same table (the wizard one screen left of Today), so a
@@ -567,7 +569,7 @@ export function Stage({
             </View>
           ) : null}
           {/* Carried objects fly above the table and its overlay, under the HUD. */}
-          <CarryFlights />
+          <CarryFlights layer="table" />
           {showTop ? (
             <View
               pointerEvents="box-none"
@@ -575,7 +577,8 @@ export function Stage({
               style={{ paddingTop: insets.top }}
               onLayout={(e) => setTopHeight(e.nativeEvent.layout.height)}
             >
-              {top}
+              {/* The HUD is outside the camera: a slot in it is where it is measured. */}
+              <CarryOffCamera>{top}</CarryOffCamera>
             </View>
           ) : null}
           {showBottom ? (
@@ -614,12 +617,18 @@ export function Stage({
                     footerStyle,
                   ]}
                 >
-                  {footer}
+                  <CarryOffCamera>{footer}</CarryOffCamera>
                 </Animated.View>
               ) : null}
-              {tabs != null ? <Animated.View style={tabsStyle}>{tabs}</Animated.View> : null}
+              {tabs != null ? (
+                <Animated.View style={tabsStyle}>
+                  <CarryOffCamera>{tabs}</CarryOffCamera>
+                </Animated.View>
+              ) : null}
             </View>
           ) : null}
+          {/* Carried objects bound for (or leaving) the HUD fly over all of it. */}
+          <CarryFlights layer="hud" />
         </View>
       </CarryProvider>
     </StageCtx>
