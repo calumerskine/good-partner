@@ -15,7 +15,7 @@ function toLivingSituation(value: string | null): LivingSituation {
   return null;
 }
 
-function toRelationshipState(value: string | null): RelationshipState {
+export function toRelationshipState(value: string | null): RelationshipState {
   if (value && RELATIONSHIP_STATES.includes(value as NonNullable<RelationshipState>)) {
     return value as NonNullable<RelationshipState>;
   }
@@ -85,15 +85,28 @@ export async function completeOnboarding(userId: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Postgres `unique_violation`: here, `user_programs_one_active`. */
+/** Postgres `unique_violation`. */
 const UNIQUE_VIOLATION = "23505";
+
+/**
+ * True when the insert lost to the one-active-program index. A violation of any
+ * other index (`user_programs_once`: the user already has this program) is a
+ * real failure and must not read as "already enrolled".
+ */
+function isAlreadyActive(error: { code?: string; message?: string }): boolean {
+  return (
+    error.code === UNIQUE_VIOLATION &&
+    (error.message ?? "").includes("user_programs_one_active")
+  );
+}
 
 /**
  * Enrol the user in a program, unless they already have an active one. Safe to
  * call more than once: a second call finds the active row and stops, and if
  * that read fails (or two calls race past it) the insert hits the
- * one-active-program index and that is counted as already enrolled. Not an
- * upsert, because PostgREST cannot target a partial unique index.
+ * one-active-program index and that is counted as already enrolled. Any other
+ * unique violation, such as re-enrolling in a program the user has already
+ * started or finished (`user_programs_once`), is thrown. Not an upsert, because PostgREST cannot target a partial unique index.
  */
 export async function enrollInProgram(
   userId: string,
@@ -118,5 +131,5 @@ export async function enrollInProgram(
   };
   const { error } = await supabase.from("user_programs").insert(insert);
 
-  if (error && error.code !== UNIQUE_VIOLATION) throw error;
+  if (error && !isAlreadyActive(error)) throw error;
 }
