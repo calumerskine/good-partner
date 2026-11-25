@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LINE_MAX, lineDraftKey, linesLeft, lineToSave } from "./line.ts";
+import { LINE_MAX, lineDraftKey, linesLeft, lineStartText, lineToSave } from "./line.ts";
 
 test("the line is 140 characters and the counter shows in the last 20", () => {
   assert.equal(LINE_MAX, 140);
@@ -20,4 +20,21 @@ test("a line saves trimmed; an empty one is no line", () => {
 
 test("the draft key is per user, program and day", () => {
   assert.equal(lineDraftKey("u1", 3, 7), "line:u1:3:7");
+});
+
+test("a draft that saves to the saved line is stale; a different one wins", () => {
+  assert.deepEqual(lineStartText(null, "kept it"), { text: "kept it", clearDraft: false });
+  assert.deepEqual(lineStartText(null, null), { text: "", clearDraft: false });
+  assert.deepEqual(lineStartText("  kept it \n", "kept it"), { text: "kept it", clearDraft: true });
+  assert.deepEqual(lineStartText("a".repeat(150), "a".repeat(140)), {
+    text: "a".repeat(140),
+    clearDraft: true,
+  });
+  assert.deepEqual(lineStartText("   ", null), { text: "", clearDraft: true });
+  // The line moved on elsewhere: the draft is work in progress, so it stays.
+  assert.deepEqual(lineStartText("old draft", "newer line"), {
+    text: "old draft",
+    clearDraft: false,
+  });
+  assert.deepEqual(lineStartText("new words", null), { text: "new words", clearDraft: false });
 });

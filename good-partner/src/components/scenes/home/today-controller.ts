@@ -37,7 +37,7 @@ import {
   type DoneCue,
   type DoneSchedule,
 } from "@/utils/program/done-arrival";
-import { lineToSave } from "@/utils/program/line";
+import { lineStartText, lineToSave } from "@/utils/program/line";
 import { computeStreak } from "@/utils/program/streak";
 import { tomorrowInfo, type TomorrowInfo } from "@/utils/program/tomorrow";
 import { todayDay } from "@/utils/program/today-day";
@@ -237,7 +237,10 @@ export type TodayController = {
    * while busy, or while a sheet is already up.
    */
   openLine(day: number): void;
+  /** Closes the sheet. Ignored while a line's save is in flight. */
   closeKept(): void;
+  /** A line's save is in flight: the kept-day sheet holds until it lands. */
+  lineSaving: boolean;
   /** The sheet is open to write: it holds a field, so it rides the keyboard. */
   lineEditing: boolean;
   /** The HUD's one button, or null (done, program complete, no action, loading). */
@@ -496,17 +499,26 @@ export function useTodayController({
 
   const keptRow = keptDay === null ? null : completions.find((c) => c.dayNumber === keptDay);
   const programId = progress?.programId;
-  // The text to open the field with: the draft left behind, else the saved line.
-  const lineStart = (row: { dayNumber: number; note: string | null }) =>
-    (userId && programId !== undefined
-      ? readLineDraft(userId, programId, row.dayNumber)
-      : null) ??
-    row.note ??
-    "";
-  const closeKept = () => {
+  // The text to open the field with: the draft left behind, unless it is stale
+  // (it saves to the line already there), in which case the line wins and the
+  // draft goes. Read at the press, never in a render.
+  const lineStart = (row: { dayNumber: number; note: string | null }) => {
+    if (!userId || programId === undefined) return row.note ?? "";
+    const start = lineStartText(readLineDraft(userId, programId, row.dayNumber), row.note);
+    if (start.clearDraft) clearLineDraft(userId, programId, row.dayNumber);
+    return start.text;
+  };
+  const dismissKept = () => {
     setKeptDay(null);
     setLineEdit(null);
     saveNote.reset();
+  };
+  // A save in flight holds the sheet (the scrim, the close button, a drag and
+  // Android's back all ignore it, see `Sheet`'s `locked`): its outcome is
+  // always seen, and the notice and the warn always have a sheet to land in.
+  const closeKept = () => {
+    if (saveNote.isPending) return;
+    dismissKept();
   };
   const saveLine = (text: string) => {
     if (!keptRow || programId === undefined || saveNote.isPending) return;
@@ -515,16 +527,14 @@ export function useTodayController({
     // Nothing changed: no write, just done.
     if (note === keptRow.note) {
       if (userId) clearLineDraft(userId, programId, dayNumber);
-      closeKept();
+      dismissKept();
       return;
     }
+    // The draft is cleared where the write lands (`useSaveNote`), not here.
     saveNote.mutate(
-      { programId, dayNumber, note },
+      { programId, dayNumber, note, draftUserId: userId },
       {
-        onSuccess: () => {
-          if (userId) clearLineDraft(userId, programId, dayNumber);
-          closeKept();
-        },
+        onSuccess: dismissKept,
         // The text stays in the field and in the draft: nothing is lost. The
         // line itself is never read out or logged.
         onError: () => {
@@ -692,6 +702,7 @@ export function useTodayController({
       setLineEdit({ day: n, initial: lineStart(row) });
     },
     closeKept,
+    lineSaving: saveNote.isPending,
     lineEditing: keptSheet?.line?.edit != null,
     footer,
     footerIntent: writing ? "success" : "primary",

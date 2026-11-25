@@ -16,6 +16,20 @@ export function lineToSave(text: string): string | null {
   return line === "" ? null : line;
 }
 
+/**
+ * What the field opens with. A draft that saves to the line already on the
+ * server is stale (it was saved, or the line moved on): the saved line wins and
+ * the draft is to be cleared. Anything else is work in progress, and wins.
+ */
+export function lineStartText(
+  draft: string | null,
+  saved: string | null,
+): { text: string; clearDraft: boolean } {
+  if (draft === null) return { text: saved ?? "", clearDraft: false };
+  if (lineToSave(draft) === saved) return { text: saved ?? "", clearDraft: true };
+  return { text: draft, clearDraft: false };
+}
+
 /** The local draft's key in `expo-sqlite/kv-store`: per user, program and day. */
 export const lineDraftKey = (userId: string, programId: number, day: number) =>
   `line:${userId}:${programId}:${day}`;

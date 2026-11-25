@@ -1,7 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { completedActionsQueryKey } from "@/utils/supabase/api/completions";
+import { clearLineDraft } from "@/utils/local/line-draft";
 import { saveNote } from "@/utils/supabase/api/notes";
 import type { CompletedAction } from "@/utils/supabase/types/completions";
+
+type SaveNoteVariables = {
+  programId: number;
+  dayNumber: number;
+  note: string | null;
+  /** Whose local draft to clear once the write lands. */
+  draftUserId?: string;
+};
 
 /**
  * Saves or deletes a kept day's line. On success the day's row in the cache is
@@ -12,8 +21,12 @@ import type { CompletedAction } from "@/utils/supabase/types/completions";
 export function useSaveNote() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: saveNote,
-    onSuccess: (_data, { programId, dayNumber, note }) => {
+    mutationFn: ({ programId, dayNumber, note }: SaveNoteVariables) =>
+      saveNote({ programId, dayNumber, note }),
+    onSuccess: (_data, { programId, dayNumber, note, draftUserId }) => {
+      // Where the write lands, so it holds even if the caller has let go of the
+      // mutation: the draft is gone as soon as the line is saved.
+      if (draftUserId) clearLineDraft(draftUserId, programId, dayNumber);
       const key = completedActionsQueryKey(programId);
       queryClient.setQueryData<CompletedAction[]>(key, (rows) =>
         rows?.map((row) =>

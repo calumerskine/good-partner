@@ -1,3 +1,4 @@
+import { PostHogMaskView } from "posthog-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
@@ -180,7 +181,10 @@ function KeptLineBlock({ line }: { line: KeptLine }) {
         >
           {copy.your}
         </ThemedText>
-        <ThemedText type="body">{line.saved}</ThemedText>
+        {/* Session replay never sees a line (PostHog's mask view). */}
+        <PostHogMaskView>
+          <ThemedText type="body">{line.saved}</ThemedText>
+        </PostHogMaskView>
         <Button
           variant="text"
           intent="neutral"
