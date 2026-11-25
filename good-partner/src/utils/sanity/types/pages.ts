@@ -39,6 +39,10 @@ export type TodayPage = {
   minutesUnit?: string;
   /** The card's moment tag, by `momentTag` (`all` is never shown). */
   momentLabels?: { solo?: string; presence?: string; conversation?: string };
+  /** The card back's sources line, "From {source}". */
+  sourcesLine?: string;
+  /** Appended when there are more sources, "+{n}". */
+  sourcesMore?: string;
   completeCta?: string;
   writeFailedNotice?: string;
   loadFailedNotice?: string;
@@ -49,6 +53,7 @@ export type TodayPage = {
   keptSheetTitle?: string;
   keptSheetFeelLabel?: string;
   keptSheetKeptLabel?: string;
+  keptSheetWhyLabel?: string;
   programCompleteState?: ScreenState;
   reflectionPrompt?: string;
   reflectionOptions?: ReflectionOption[];

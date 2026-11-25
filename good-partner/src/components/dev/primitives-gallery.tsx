@@ -376,6 +376,7 @@ function DealtPair({ id, press }: { id: string | null; press: (name: string) => 
         dimensionId={id}
         dimensionName={id ? NAMES[id] : ""}
         {...ACTION}
+        sources="From Gottman & DeClaire (2001) +2"
         tags={TAGS}
         flipped
         onFlip={press(`dealt back ${id ?? "none"}`)}

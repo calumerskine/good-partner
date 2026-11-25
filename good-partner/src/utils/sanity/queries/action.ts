@@ -24,6 +24,8 @@ export const actionSummariesQuery = /* groq */ `
   *[_type == "action" && actionId in $actionIds] {
     actionId,
     title,
-    primaryDimensionTag
+    primaryDimensionTag,
+    rationale,
+    sources
   }
 `;

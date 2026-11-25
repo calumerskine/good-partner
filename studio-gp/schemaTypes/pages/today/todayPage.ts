@@ -122,6 +122,22 @@ export const todayPage = defineType({
       group: 'action',
     }),
     defineField({
+      name: 'sourcesLine',
+      title: 'Sources Line',
+      description: 'On the card back, under the why. Variable: {source} (the first source)',
+      type: 'string',
+      initialValue: 'From {source}',
+      group: 'action',
+    }),
+    defineField({
+      name: 'sourcesMore',
+      title: 'Sources More',
+      description: 'Added after the sources line when there are more. Variable: {n}',
+      type: 'string',
+      initialValue: '+{n}',
+      group: 'action',
+    }),
+    defineField({
       name: 'momentLabels',
       title: 'Moment Tags',
       description:
@@ -233,6 +249,14 @@ export const todayPage = defineType({
       description: 'Above the reflection the user chose. The row is left out when there is none.',
       type: 'string',
       initialValue: 'How it felt',
+      group: 'sheet',
+    }),
+    defineField({
+      name: 'keptSheetWhyLabel',
+      title: 'Why It Works Heading',
+      description: 'Heads the reason and its sources in the sheet, e.g. "Why it works"',
+      type: 'string',
+      initialValue: 'Why it works',
       group: 'sheet',
     }),
     defineField({

@@ -6,7 +6,8 @@ export type Action = {
   /** Absent on older action docs — the Today card hides the time tag then. */
   estimatedMinutes?: number;
   rationale: string;
-  sources: string;
+  /** `;`-separated citations. Absent or empty means no sources line. */
+  sources?: string;
   primaryDimensionTag: string;
   /** Every living situation the action works for; `["all"]` when untargeted. */
   livingSituationTags: ("cohabitants" | "separated" | "ldr" | "all")[];

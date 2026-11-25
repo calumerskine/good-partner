@@ -42,6 +42,10 @@ type DealtCardProps = {
   body: string;
   /** The reason it works: set large on the back. */
   why: string;
+  /** The back's one caption line under the why ("From Gottman (1999) +2"),
+   *  composed by `sourcesLine`. Absent when the action has no sources: the back
+   *  then carries no line at all. */
+  sources?: string;
   /** When and how hard (`actionTags`): printed under the body, and appended to
    *  the card's spoken label. Without it the card carries no tag line. */
   tags?: ActionTagsData;
@@ -103,8 +107,8 @@ type Side = "front" | "back";
  *   tag line (minutes, moment, effort), then the flip hint. The dimension's
  *   colour is a disc that breaks the top-right corner.
  * - **Back**: white (in dark, the lifted `navy-2`) with a 14px spine in the
- *   dimension's colour, a navy frame (`navy-track` in dark), the reason at 22
- *   ExtraBold.
+ *   dimension's colour, a navy frame (`navy-track` in dark), the reason, then
+ *   one caption line of sources when the action has any.
  *
  * Both faces stay mounted so the card keeps the taller one's height and the
  * page below does not jump; the hidden one is out of the accessibility tree
@@ -130,6 +134,7 @@ export function DealtCard({
   title,
   body,
   why,
+  sources,
   tags,
   flipped,
   onFlip,
@@ -495,6 +500,15 @@ export function DealtCard({
                           paragraph (~250 characters), which at 22px ran the
                           back — and so both faces — far past the front. */}
                       <ThemedText type="body">{why}</ThemedText>
+                      {sources ? (
+                        <ThemedText
+                          type="caption"
+                          numberOfLines={1}
+                          className="text-content-muted dark:text-content-muted-dark"
+                        >
+                          {sources}
+                        </ThemedText>
+                      ) : null}
                       <ThemedText
                         type="caption"
                         className="text-content-muted dark:text-content-muted-dark"

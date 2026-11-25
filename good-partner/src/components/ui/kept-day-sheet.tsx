@@ -21,6 +21,13 @@ export type KeptDaySheetProps = {
   feel: string | null;
   /** "Kept", beside the check at the foot. */
   keptLabel: string;
+  /** "Why it works": heads the reason and its citations. */
+  whyLabel: string;
+  /** The action's reason it works. Absent or empty leaves it out. */
+  why?: string;
+  /** The full citations. Absent or empty leaves them out, and with no `why`
+   *  the whole section. */
+  sources?: string[];
 };
 
 /**
@@ -38,6 +45,9 @@ export function KeptDaySheet({
   feelLabel,
   feel,
   keptLabel,
+  whyLabel,
+  why,
+  sources,
 }: KeptDaySheetProps) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   return (
@@ -67,6 +77,26 @@ export function KeptDaySheet({
           </ThemedText>
           <ThemedText type="label">{feel}</ThemedText>
         </Card>
+      ) : null}
+      {why || sources?.length ? (
+        <View className="gap-[6px]">
+          <ThemedText
+            type="caption"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
+            {whyLabel}
+          </ThemedText>
+          {why ? <ThemedText type="body">{why}</ThemedText> : null}
+          {sources?.map((citation) => (
+            <ThemedText
+              key={citation}
+              type="caption"
+              className="text-content-muted dark:text-content-muted-dark"
+            >
+              {citation}
+            </ThemedText>
+          ))}
+        </View>
       ) : null}
       <View className="flex-row items-center gap-[6px]">
         <View

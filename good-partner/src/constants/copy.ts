@@ -176,6 +176,8 @@ export const Copy = {
       presence: "Together",
       conversation: "A conversation",
     },
+    sourcesLine: "From {source}",
+    sourcesMore: "+{n}",
     completeCta: "Mark as done",
     writeFailedNotice: "Couldn't save today. Try again.",
     loadFailedNotice: "Still couldn't load. Your streak is safe.",
@@ -187,6 +189,7 @@ export const Copy = {
     keptSheetTitle: "Day {day} · {date}",
     keptSheetFeelLabel: "How it felt",
     keptSheetKeptLabel: "Kept",
+    keptSheetWhyLabel: "Why it works",
     programCompleteState: {
       heading: "Program complete",
       body: "All {total} days of {program}, kept.",

@@ -18,6 +18,7 @@ import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
 import { useLatestProgram } from "@/hooks/use-user-progress";
 import { momentLabels } from "@/utils/action/moment-labels";
+import { sourceCitations } from "@/utils/action/source-forms";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
@@ -58,6 +59,8 @@ function todayCopy(c: TodayPage | undefined) {
     cardBackHint: c?.cardBackHint || t.cardBackHint,
     minutesUnit: c?.minutesUnit || t.minutesUnit,
     momentLabels: momentLabels(c),
+    sourcesLine: c?.sourcesLine || t.sourcesLine,
+    sourcesMore: c?.sourcesMore || t.sourcesMore,
     completeCta: c?.completeCta || t.completeCta,
     firstRunCta: c?.firstRunCta || t.firstRunCta,
     firstRunCaption: c?.firstRunCaption || t.firstRunCaption,
@@ -70,6 +73,7 @@ function todayCopy(c: TodayPage | undefined) {
     keptSheetTitle: c?.keptSheetTitle || t.keptSheetTitle,
     keptSheetFeelLabel: c?.keptSheetFeelLabel || t.keptSheetFeelLabel,
     keptSheetKeptLabel: c?.keptSheetKeptLabel || t.keptSheetKeptLabel,
+    keptSheetWhyLabel: c?.keptSheetWhyLabel || t.keptSheetWhyLabel,
     programCompleteState: state(c?.programCompleteState, t.programCompleteState),
     errorState: state(c?.errorState, t.errorState),
     noProgramState: state(c?.noProgramState, t.noProgramState),
@@ -339,6 +343,9 @@ export function useTodayController({
         feelLabel: copy.keptSheetFeelLabel,
         feel: feelOf(keptRow.reflection),
         keptLabel: copy.keptSheetKeptLabel,
+        whyLabel: copy.keptSheetWhyLabel,
+        why: keptSummary?.rationale || undefined,
+        sources: sourceCitations(keptSummary?.sources),
       }
     : null;
 

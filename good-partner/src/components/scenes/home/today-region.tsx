@@ -17,6 +17,7 @@ import { WeekTrack } from "@/components/ui/week-track";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
 import { actionTags } from "@/utils/action/action-tags";
+import { sourcesLine } from "@/utils/action/source-forms";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { fill } from "@/utils/fill";
 import { tileLabelFor, type TodayController } from "./today-controller";
@@ -381,6 +382,10 @@ function TodayActive({
         title={today.action.title}
         body={today.action.description}
         why={today.action.rationale}
+        sources={sourcesLine(today.action.sources, {
+          line: copy.sourcesLine,
+          more: copy.sourcesMore,
+        })}
         tags={actionTags(today.action, {
           minutesUnit: copy.minutesUnit,
           moments: copy.momentLabels,
