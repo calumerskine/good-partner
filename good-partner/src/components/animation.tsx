@@ -88,6 +88,19 @@ export function RiseSettled({ settled, children }: { settled: boolean; children:
   return <RiseSettledCtx value={settled}>{children}</RiseSettledCtx>
 }
 
+const RiseHoldCtx = createContext(false)
+
+/**
+ * Content whose arrival waits for its moment: every `Rise` inside holds at its
+ * start (unseen, 12 px low) while `held`, and plays its own rise — delay and
+ * all — once it clears. The next-program screen holds its entry deal until
+ * the camera has landed on it, so the show plays on arrival, not under the
+ * pan. A `Rise` mounted after it clears plays at once, as anywhere else.
+ */
+export function RiseHold({ held, children }: { held: boolean; children: React.ReactNode }) {
+  return <RiseHoldCtx value={held}>{children}</RiseHoldCtx>
+}
+
 type RiseProps = {
   /** Position in reading order; later blocks arrive later, capped. */
   index?:   number
@@ -113,6 +126,7 @@ type RiseProps = {
 export function Rise({ index = 0, pace = "full", children }: RiseProps) {
   // Mounted already in place (`RiseSettled`): it stays there for good.
   const [settled] = useState(use(RiseSettledCtx))
+  const held = use(RiseHoldCtx)
   const progress = useSharedValue(settled ? 1 : 0)
   const reduceMotion = useReduceMotion()
   useSnapOnTouch([progress])
@@ -130,14 +144,15 @@ export function Rise({ index = 0, pace = "full", children }: RiseProps) {
       : Motion.duration.base
 
   useEffect(() => {
-    if (settled) return
+    // Held (`RiseHold`): stays at its start until the hold clears.
+    if (settled || held) return
     progress.set(
       withDelay(
         delay,
         withTiming(1, { duration, easing: Motion.easing.out }),
       ),
     )
-  }, [settled, delay, duration, progress])
+  }, [settled, held, delay, duration, progress])
 
   const style = useAnimatedStyle(() => ({
     opacity: progress.get(),

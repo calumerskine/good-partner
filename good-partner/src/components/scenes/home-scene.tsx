@@ -8,6 +8,7 @@ import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { BoardRegion } from "@/components/scenes/home/board-region";
 import {
   NextProgramRegion,
+  usePrefetchNextProgram,
   type NextProgramCapture,
 } from "@/components/scenes/home/next-program-region";
 import { ProfileRegion } from "@/components/scenes/home/profile-region";
@@ -126,6 +127,9 @@ export function useHomeScene({
     capture: capture ? (capture.celebration ?? {}) : undefined,
   });
   const tab = controller.region === "profile" ? "profile" : "today";
+  // The finished program's footer leads up to the next-program screen: have
+  // its data in before the camera gets there.
+  usePrefetchNextProgram(today.kind === "program-complete");
 
   // The gate is the paywall as it always was: nothing beneath it, no tab bar.
   // It blocks every region at once rather than sitting on Today.

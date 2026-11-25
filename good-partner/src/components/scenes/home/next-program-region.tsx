@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
 import { AccessibilityInfo, BackHandler, View } from "react-native";
-import { Rise } from "@/components/animation";
+import { Rise, RiseHold } from "@/components/animation";
 import { FieldError } from "@/components/onboarding/inputs/field";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import {
@@ -26,6 +26,7 @@ import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
 import { useTodayPage } from "@/hooks/use-pages";
 import { useProfileRow } from "@/hooks/use-profile-row";
 import { usePrograms } from "@/hooks/use-programs";
+import { useScreenReader } from "@/hooks/use-screen-reader";
 import { cn } from "@/utils/cn";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
@@ -65,6 +66,19 @@ type Reasons = {
 };
 
 /**
+ * What the next-program screen reads that Today does not, read while Today
+ * shows the finished program (`on`), so the screen's first entry opens on its
+ * content rather than its skeleton. Observers, not one-off prefetches: the
+ * data is kept while Today waits on "Choose your next program". Nothing here
+ * is read back, so the caller never re-renders for it.
+ */
+export function usePrefetchNextProgram(on: boolean): void {
+  useCompletedPrograms({ enabled: on });
+  useOnboardingFlow({ enabled: on });
+  useProfileRow({ enabled: on });
+}
+
+/**
  * "Your next program" (Decision 3): the region above Today, reached from the
  * finished program's "Choose your next program".
  *
@@ -80,9 +94,11 @@ type Reasons = {
  * Today starts again from the profile's answer.
  *
  * Motion: on entry the blocks rise in the results step's order (the full
- * `content-rise`, once per program). A changed answer re-deals only the offer,
- * quickly (`Rise` `quick`: within 300 ms, no landing beat), because it may be
- * flipped several times. Under Reduce Motion both are the Fade.
+ * `content-rise`, once per program), held until the camera has landed so the
+ * show plays on arrival rather than under the pan (`RiseHold`). A changed
+ * answer re-deals only the offer, quickly (`Rise` `quick`: within 300 ms, no
+ * landing beat), because it may be flipped several times. Under Reduce Motion
+ * the move is a cut and both are the Fade.
  */
 export function NextProgramRegion({
   onDone,
@@ -94,6 +110,9 @@ export function NextProgramRegion({
 }) {
   const stage = useStage();
   const active = stage.region === "next";
+  // The camera is on this region and at rest: the entry deal may play.
+  const landed = active && stage.leaving === null;
+  const screenReader = useScreenReader();
   const heading = useRegionHeading();
   const chrome = useChrome();
   const page = useTodayPage();
@@ -261,74 +280,78 @@ export function NextProgramRegion({
 
   return (
     <ScreenShell>
-      <View className="gap-[16px]">
-        <IconButton name="back" onPress={back} accessibilityLabel={copy.backA11y} />
-        <Rise index={0}>
-          <View className="gap-[4px]">
-            {last ? (
-              <ThemedText
-                type="overline"
-                className="text-content-muted dark:text-content-muted-dark"
-              >
-                {fill(copy.overline, { program: last.name })}
+      {/* With a screen reader on, nothing waits: focus goes to the heading on
+          landing, and a heading still unseen there would not take it. */}
+      <RiseHold held={!landed && !screenReader}>
+        <View className="gap-[16px]">
+          <IconButton name="back" onPress={back} accessibilityLabel={copy.backA11y} />
+          <Rise index={0}>
+            <View className="gap-[4px]">
+              {last ? (
+                <ThemedText
+                  type="overline"
+                  className="text-content-muted dark:text-content-muted-dark"
+                >
+                  {fill(copy.overline, { program: last.name })}
+                </ThemedText>
+              ) : null}
+              <ThemedText ref={heading} type="display" accessibilityRole="header">
+                {copy.title}
               </ThemedText>
-            ) : null}
-            <ThemedText ref={heading} type="display" accessibilityRole="header">
-              {copy.title}
-            </ThemedText>
-          </View>
-        </Rise>
-      </View>
+            </View>
+          </Rise>
+        </View>
 
-      {failed ? (
-        <Rise index={1}>
-          <Card>
-            <StateView
-              kind="error"
-              heading={chrome.genericError.heading}
-              body={chrome.genericError.body}
-              action={{ label: chrome.retry, onPress: retry }}
-            />
-          </Card>
-        </Rise>
-      ) : loading ? (
-        <SkeletonGroup label={chrome.loading} className="gap-[24px]">
-          <Skeleton className="h-[84px] w-full rounded-[16px]" />
-          <Skeleton className="h-[300px] w-full rounded-[22px]" />
-          <Skeleton className="h-[72px] w-full rounded-[16px]" />
-        </SkeletonGroup>
-      ) : (
-        <>
-          {options.length > 0 ? (
-            <Rise index={1}>
-              <StateControl
-                label={copy.stateLabel}
-                options={options}
-                value={state}
-                disabled={pending}
-                onChange={select}
+        {failed ? (
+          <Rise index={1}>
+            <Card>
+              <StateView
+                kind="error"
+                heading={chrome.genericError.heading}
+                body={chrome.genericError.body}
+                action={{ label: chrome.retry, onPress: retry }}
               />
-            </Rise>
-          ) : null}
-          {offer ? (
-            <Offer
-              // A new answer is a new deal: the offer remounts and rises again.
-              key={state ?? "none"}
-              offer={offer}
-              pace={redealt ? "quick" : "full"}
-              copy={copy}
-              results={results}
-              reasons={reasons}
-              doneCount={completed.ids.length}
-              pendingId={pending ? (start.variables?.program.programId ?? null) : null}
-              failedId={failedProgram?.programId ?? null}
-              startError={startError}
-              onChoose={choose}
-              onDone={onDone}
-            />
-          ) : null}
-        </>
-      )}
+            </Card>
+          </Rise>
+        ) : loading ? (
+          <SkeletonGroup label={chrome.loading} className="gap-[24px]">
+            <Skeleton className="h-[84px] w-full rounded-[16px]" />
+            <Skeleton className="h-[300px] w-full rounded-[22px]" />
+            <Skeleton className="h-[72px] w-full rounded-[16px]" />
+          </SkeletonGroup>
+        ) : (
+          <>
+            {options.length > 0 ? (
+              <Rise index={1}>
+                <StateControl
+                  label={copy.stateLabel}
+                  options={options}
+                  value={state}
+                  disabled={pending}
+                  onChange={select}
+                />
+              </Rise>
+            ) : null}
+            {offer ? (
+              <Offer
+                // A new answer is a new deal: the offer remounts and rises again.
+                key={state ?? "none"}
+                offer={offer}
+                pace={redealt ? "quick" : "full"}
+                copy={copy}
+                results={results}
+                reasons={reasons}
+                doneCount={completed.ids.length}
+                pendingId={pending ? (start.variables?.program.programId ?? null) : null}
+                failedId={failedProgram?.programId ?? null}
+                startError={startError}
+                onChoose={choose}
+                onDone={onDone}
+              />
+            ) : null}
+          </>
+        )}
+      </RiseHold>
     </ScreenShell>
   );
 }
