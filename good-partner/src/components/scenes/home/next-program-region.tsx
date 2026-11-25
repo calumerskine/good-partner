@@ -306,6 +306,7 @@ export function NextProgramRegion({
               reasons={reasons}
               doneCount={completed.ids.length}
               pendingId={pending ? (start.variables?.program.programId ?? null) : null}
+              failedId={failedProgram?.programId ?? null}
               startError={startError}
               onChoose={choose}
               onDone={onDone}
@@ -380,8 +381,9 @@ function StateControl({
 
 /**
  * The offer for one answer, dealt as a unit: the best match (no Preview — the
- * home stage has no overview to open), a failed start under it, the others,
- * then the locked programs. With no best match, the empty state in its place.
+ * home stage has no overview to open), the others, then the locked programs.
+ * A failed start shows under the piece that was pressed. With no best match,
+ * the empty state in its place.
  *
  * `full` deals it after the heading and the control (indexes 2–4, as the
  * results step deals its program part); `quick` re-deals it in place from 0.
@@ -394,6 +396,7 @@ function Offer({
   reasons,
   doneCount,
   pendingId,
+  failedId,
   startError,
   onChoose,
   onDone,
@@ -406,6 +409,8 @@ function Offer({
   doneCount: number;
   /** The program being started, while the write is in flight. */
   pendingId: number | null;
+  /** The program whose start failed: its piece carries `startError`. */
+  failedId: number | null;
   startError: string | undefined;
   onChoose: (program: Program) => void;
   onDone: () => void;
@@ -415,6 +420,10 @@ function Offer({
   const why = (program: Program) =>
     matchReason(program, reasons.dimensions, reasons.weakest, reasons.templates);
   const { best, alternatives, locked } = offer;
+  // Under the row that was pressed; under the best match when that is the one
+  // (or, should the failed program have left the offer, as the one in view).
+  const failedRow = alternatives.some((a) => a.program.programId === failedId);
+  const errorFor = (id: number) => (failedId === id ? startError : undefined);
 
   if (!best) {
     return (
@@ -447,7 +456,7 @@ function Offer({
             loading={pendingId === best.program.programId}
             onChoose={() => onChoose(best.program)}
           />
-          <FieldError message={startError} />
+          <FieldError message={failedRow ? undefined : startError} />
         </View>
       </Rise>
       {alternatives.length > 0 ? (
@@ -460,12 +469,15 @@ function Offer({
               {results?.alternativesLabel ?? r.alternativesLabel}
             </ThemedText>
             {alternatives.map((alt) => (
-              <AlternativeRow
-                key={alt.program.programId}
-                program={alt.program}
-                reason={why(alt.program)}
-                onPress={() => onChoose(alt.program)}
-              />
+              <View key={alt.program.programId}>
+                <AlternativeRow
+                  program={alt.program}
+                  reason={why(alt.program)}
+                  loading={pendingId === alt.program.programId}
+                  onPress={() => onChoose(alt.program)}
+                />
+                <FieldError message={errorFor(alt.program.programId)} />
+              </View>
             ))}
           </View>
         </Rise>

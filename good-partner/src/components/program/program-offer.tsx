@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { ProgramMeta } from "@/components/onboarding/program-meta";
 import { CarrySlot } from "@/components/stage/carry";
@@ -9,6 +10,8 @@ import { DimensionToken } from "@/components/ui/dimension-token";
 import { Icon } from "@/components/ui/icon";
 import { Ledge } from "@/components/ui/ledge";
 import { NavyCard } from "@/components/ui/navy";
+import { Spinner } from "@/components/ui/spinner";
+import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Colors } from "@/theme";
 import { fill } from "@/utils/fill";
@@ -145,20 +148,43 @@ export function ProgramHero({
   );
 }
 
-/** Another program, as a row that presses straight through to it (`altRow`). */
+/**
+ * Another program, as a row that presses straight through to it (`altRow`).
+ *
+ * `loading` (opt-in; the next-program screen's start): the row's program is
+ * being written. It takes no press and is announced busy, and after
+ * `delay.spinner` — so a fast write does not flicker — a spinner takes the
+ * chevron's place, as a button's spinner takes its label's.
+ */
 export function AlternativeRow({
   program,
   reason,
   onPress,
+  loading = false,
 }: {
   program: Program;
   reason: string;
   onPress: () => void;
+  loading?: boolean;
 }) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  const [spinnerReady, setSpinnerReady] = useState(false);
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => setSpinnerReady(true), Motion.delay.spinner);
+    return () => {
+      clearTimeout(timer);
+      setSpinnerReady(false);
+    };
+  }, [loading]);
+  const spinner = loading && spinnerReady;
   return (
     <Ledge
       onPress={onPress}
+      // Held at rest like a disabled piece, but not faded: it is working.
+      disabled={loading}
+      faded={false}
+      accessibilityState={{ busy: loading }}
       accessibilityLabel={`${program.name}. ${reason}`}
       faceClassName="flex-row items-center gap-[12px] px-[14px] py-[12px]"
     >
@@ -169,7 +195,14 @@ export function AlternativeRow({
           {reason}
         </ThemedText>
       </View>
-      <Icon name="chev" size={20} color={Colors[scheme].contentMuted} />
+      {spinner ? (
+        // The chevron's slot, so the row's text does not move.
+        <View className="h-[20px] w-[20px] items-center justify-center">
+          <Spinner color={Colors[scheme].contentMuted} />
+        </View>
+      ) : (
+        <Icon name="chev" size={20} color={Colors[scheme].contentMuted} />
+      )}
     </Ledge>
   );
 }
