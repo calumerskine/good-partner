@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Alert, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
-import { withSpring } from 'react-native-reanimated'
 import { StateView } from '@/components/state-view'
 import { Spinner } from '@/components/ui/spinner'
 import { Motion } from '@/constants/motion'
@@ -9,7 +8,6 @@ import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { useOnboardingState } from '@/hooks/use-onboarding-state'
 import { useAuth } from '@/hooks/use-auth'
 import { useColorScheme } from '@/hooks/use-color-scheme'
-import { useReduceMotion } from '@/hooks/use-reduce-motion'
 import { Colors } from '@/theme'
 import { StepScreen } from './step-registry'
 import { StepLayer, type StepMotion } from './step-motion'
@@ -25,8 +23,8 @@ import { useCarryBetween } from '@/components/stage/carry'
 import { useClip } from '@/components/stage/use-clip'
 import { dealContact } from '@/components/table/deal-pose'
 import { Deck, PROGRAM_SLOT } from '@/components/table/deck'
-import { useProgressWidth } from './quiz-progress-context'
-import { useRegisterBack } from './step-hud'
+import { trayHeld } from './rounds'
+import { useRegisterBack, useTrayWriter } from './step-hud'
 import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps'
 import { backTrail, hydrateTrail, pushTrail, trailTop, type TrailStep } from './wizard-trail'
 import { track } from '@/utils/analytics'
@@ -86,7 +84,6 @@ type WizardProps = {
 
 export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion = false }: WizardProps) {
   const chrome = useChrome()
-  const reduceMotion = useReduceMotion()
   const { data: flow, isLoading: flowLoading, isError, error, refetch } = useOnboardingFlow()
   const { state: savedState, isLoading: stateLoading, saveState, clearState, error: sqliteError } = useOnboardingState()
 
@@ -137,29 +134,26 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
       steps.flatMap((s, i) => (s._type === 'quizStep' && s.part !== 'preamble' ? [i] : [])),
     [steps],
   )
-  // A preamble is a screen of the quiz, not a question of it: counting it would run the bar a
-  // step ahead of the answers.
+  // A preamble is a screen of the quiz, not a question of it: counting it would run the count of
+  // questions left a step ahead of the answers.
   const quizCount = quizIndices.filter((i) => i <= currentStep).length
   const questionsLeft = quizIndices.length - quizCount + (quizIndices.includes(currentStep) ? 1 : 0)
 
-  // `progress-spring`: the bar springs to the share of questions reached, clamped on the way
-  // back; the first hydrated value is set without springing (a relaunch lands at rest).
-  const progress = useProgressWidth()
-  const lastProgress = useRef<number | null>(null)
-  useEffect(() => {
+  // The tray (§5): the wizard is its only writer. Each step on screen writes where the rounds
+  // stand, before its first frame is painted. Off the quiz (`trayFor` is null) it holds the
+  // rounds behind the step (`trayHeld`): the scores' leaving pill still holds its tokens, as the
+  // last quiz screen left it. A relaunch writes its first tray with no landing, so it lands at
+  // rest: filled up to the current round, the ring on it, no pops.
+  const writeTray = useTrayWriter()
+  const held = trayHeld(steps, currentStep)
+  const trayFilled = held.filled
+  const trayNow = held.now
+  // The socket a round's token is landing in; null until a round's end sets one.
+  const landing: number | null = null
+  useLayoutEffect(() => {
     if (!hydrated) return
-    const target = allQuestions.length > 0 ? quizCount / allQuestions.length : 0
-    const previous = lastProgress.current
-    lastProgress.current = target
-    if (previous === null || reduceMotion) {
-      progress.set(target)
-      return
-    }
-    if (previous === target) return
-    progress.set(
-      withSpring(target, { ...Motion.spring.settle, overshootClamping: target < previous }),
-    )
-  }, [hydrated, quizCount, allQuestions.length, progress, reduceMotion])
+    writeTray({ filled: trayFilled, now: trayNow, landing })
+  }, [hydrated, trayFilled, trayNow, landing, writeTray])
 
   // Plain functions: the React Compiler memoizes them.
   const goTo = (index: number) => {

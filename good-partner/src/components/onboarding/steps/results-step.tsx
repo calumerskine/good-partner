@@ -321,10 +321,10 @@ export function ResultsStepScreen({
   useStepHud({
     // The scores close the quiz, so there is nothing to go back to from them.
     showBack: isProgramPart && !isFirst,
-    showBar: false,
-    // The scores card is drawn where the questions were: the bar's row stays
-    // while the bar itself leaves.
-    barLeaves: !isProgramPart,
+    showTray: false,
+    // The scores card is drawn where the questions were: the tray's row stays
+    // while the tray itself leaves, holding its tokens until they go.
+    trayLeaves: !isProgramPart,
     night: false,
     footer:
       results && !isProgramPart && dimensionScores

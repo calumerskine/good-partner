@@ -20,7 +20,7 @@ type ScreenShellProps = {
 };
 
 /**
- * A step's content and nothing else. The back icon, the quiz bar and the
+ * A step's content and nothing else. The back icon, the tray and the
  * footer button are the step's HUD (`useStepHud`), drawn by the onboarding
  * scene outside the camera; this only lays the content out between them.
  *

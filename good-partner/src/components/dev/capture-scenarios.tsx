@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 import type { CelebrationCapture } from "@/components/celebrations/celebration-host";
 import { flattenSteps, type FlatStep } from "@/components/onboarding/flatten-steps";
+import { trayHeld, type TrayState } from "@/components/onboarding/rounds";
 import { StepHudProvider } from "@/components/onboarding/step-hud";
 import { StepScreen } from "@/components/onboarding/step-registry";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
@@ -99,13 +100,22 @@ function HomeAt({
 /**
  * An onboarding step in the wizard's region of a stage, with the HUD it asks
  * for (top row, footer, night) drawn the way the onboarding scene draws it.
- * The quiz bar rests a third of the way along.
+ * The tray holds what the wizard would write on that step (`trayHeld`).
  */
-function InWizard({ children }: { children: ReactNode }) {
+function InWizard({
+  dimensions,
+  tray,
+  children,
+}: {
+  dimensions: AppDimension[];
+  tray: TrayState;
+  children: ReactNode;
+}) {
   const controller = useStageController("wizard");
-  const { host, hud } = useOnboardingHud(controller);
-  const progress = host.progress;
-  useEffect(() => progress.set(0.35), [progress]);
+  const { host, hud } = useOnboardingHud(controller, dimensions);
+  const setTray = host.setTray;
+  const { filled, now } = tray;
+  useEffect(() => setTray({ filled, now, landing: null }), [setTray, filled, now]);
   return (
     <Stage controller={controller} {...hud}>
       <StepHudProvider host={host}>
@@ -118,16 +128,17 @@ function InWizard({ children }: { children: ReactNode }) {
 /** One of each onboarding layout: quiz steps deduped to one per input type. */
 function pickUniqueSteps(steps: OnboardingStep[]) {
   const flat = flattenSteps(steps, false);
-  const items: { id: string; label: string; step: FlatStep }[] = [];
+  const items: { id: string; label: string; step: FlatStep; tray: TrayState }[] = [];
   const seenQuiz = new Set<string>();
 
-  for (const step of flat) {
+  for (const [at, step] of flat.entries()) {
+    const tray = trayHeld(flat, at);
     if (step._type === "quizStep") {
       // The preamble is its own flattened step (no question), so it is picked
       // before the question check below would skip it.
       if (step.part === "preamble") {
         if (!items.some((i) => i.id === "quiz-preamble")) {
-          items.push({ id: "quiz-preamble", label: "Quiz · preamble", step });
+          items.push({ id: "quiz-preamble", label: "Quiz · preamble", step, tray });
         }
         continue;
       }
@@ -139,6 +150,7 @@ function pickUniqueSteps(steps: OnboardingStep[]) {
         id: `quiz-${q.type}`,
         label: `Quiz · ${q.type}`,
         step: { ...step, preamble: undefined },
+        tray,
       });
       continue;
     }
@@ -149,13 +161,15 @@ function pickUniqueSteps(steps: OnboardingStep[]) {
       id: step.part ? `${step._type}.${step.part}` : step._type,
       label: step.part ? `${name} · ${step.part}` : name,
       step,
+      tray,
     });
   }
 
   if (!seenQuiz.has("select_many")) {
-    const donor = flat.find(
+    const donorAt = flat.findIndex(
       (s) => s._type === "quizStep" && s.questions[0]?.type === "select_one",
     );
+    const donor = flat[donorAt];
     if (donor && donor._type === "quizStep") {
       items.splice(items.findIndex((i) => i.id === "quiz-select_one") + 1, 0, {
         id: "quiz-select_many",
@@ -172,6 +186,7 @@ function pickUniqueSteps(steps: OnboardingStep[]) {
             },
           ],
         },
+        tray: trayHeld(flat, donorAt),
       });
     }
   }
@@ -215,7 +230,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
     group: "Onboarding",
     label: item.label,
     render: () => (
-      <InWizard>
+      <InWizard dimensions={ctx.dimensions} tray={item.tray}>
         <StepScreen
           step={item.step}
           part={item.step.part}

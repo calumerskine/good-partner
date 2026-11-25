@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { flattenSteps, getStepId } from './flatten-steps.ts'
-import { checkRounds, doneBefore, roundEndAt, trayFor } from './rounds.ts'
+import { checkRounds, doneBefore, roundEndAt, trayFor, trayHeld } from './rounds.ts'
 
 const ORDER = ['presence', 'expression', 'initiative', 'curiosity', 'reliability', 'resilience']
 const DIMS = ORDER.map((id) => ({ id, summary: `${id} line` }))
@@ -71,6 +71,17 @@ test('no tray off the quiz', () => {
   assert.equal(trayFor(flat, idOf('results:scores')), null)
   assert.equal(trayFor(flat, 0), null)
   assert.equal(trayFor(flat, 999), null)
+})
+
+test('the HUD holds trayFor on the quiz, and the rounds behind it off the quiz', () => {
+  assert.deepEqual(trayHeld(flat, idOf('r4:c2')), { filled: 3, now: 3 })
+  assert.deepEqual(trayHeld(flat, 0), { filled: 0, now: null }, 'welcome: before the quiz')
+  assert.deepEqual(
+    trayHeld(flat, idOf('results:scores')),
+    { filled: 6, now: null },
+    'the scores: the leaving pill still holds every token, on a relaunch too',
+  )
+  assert.deepEqual(trayHeld(flat, 999), { filled: 6, now: null })
 })
 
 test('roundEndAt: the last card of round n into anything next is round n', () => {

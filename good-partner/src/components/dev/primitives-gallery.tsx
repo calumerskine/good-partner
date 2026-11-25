@@ -6,7 +6,6 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, View } from "react-native";
-import { useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OptionRow } from "@/components/onboarding/inputs/option-row";
 import { NumberInput } from "@/components/onboarding/inputs/number-input";
@@ -23,10 +22,10 @@ import { QuestionCard } from "@/components/table/question-card";
 import { DealtCard } from "@/components/ui/dealt-card";
 import { HistoryList } from "@/components/ui/history-list";
 import { KeptCard } from "@/components/ui/kept-card";
-import { QuizBar } from "@/components/ui/quiz-bar";
 import { StatTiles } from "@/components/ui/stat-tiles";
 import { StreakPiece } from "@/components/ui/streak-piece";
 import { Tile } from "@/components/ui/tile";
+import { Tray } from "@/components/ui/tray";
 import { WeekTrack } from "@/components/ui/week-track";
 import { BestMatchTag } from "@/components/ui/best-match-tag";
 import { DimensionLabel, DimensionToken } from "@/components/ui/dimension-token";
@@ -40,7 +39,6 @@ import { Link } from "@/components/ui/link";
 import { NavyCard, NavyScreen } from "@/components/ui/navy";
 import { Pill } from "@/components/ui/pill";
 import { Section } from "@/components/ui/section";
-import { Motion } from "@/constants/motion";
 import type { TileState } from "@/utils/program/tile-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FAMILY, FamilyNames } from "@/utils/theme/family";
@@ -396,35 +394,51 @@ function FlipDemo() {
   );
 }
 
-function QuizBarRow({ progress }: { progress: SharedValue<number> }) {
+/** The tray's sockets: config order, as the app's config serves them. */
+const TRAY_DIMS = DIMENSION_IDS.map((id) => ({ id, name: id[0].toUpperCase() + id.slice(1) }));
+
+function TrayRow({ filled, now }: { filled: number; now: number | null }) {
   return (
     <View className="flex-row items-center gap-[14px]">
       <IconButton name="back" accessibilityLabel="Back" onPress={() => {}} />
-      <QuizBar progress={progress} />
+      <Tray
+        tray={{ filled, now, landing: null }}
+        dimensions={TRAY_DIMS}
+        leaving={false}
+        a11yLabel={`${filled} of 6 rounds done`}
+      />
     </View>
   );
 }
 
-function QuizBars() {
-  const empty = useSharedValue(0);
-  const part = useSharedValue(0.45);
-  const full = useSharedValue(1);
-  const live = useSharedValue(0.2);
+/** Before round 1, then round 1 to 6, then full: the live tray steps through these. */
+const TRAY_STOPS = [
+  { filled: 0, now: null },
+  ...TRAY_DIMS.map((_, i) => ({ filled: i, now: i })),
+  { filled: TRAY_DIMS.length, now: null },
+];
+
+function Trays() {
+  const [stop, setStop] = useState(1);
+  const at = TRAY_STOPS[stop];
   return (
     <View className="gap-4">
-      <QuizBarRow progress={empty} />
-      <QuizBarRow progress={part} />
-      <QuizBarRow progress={full} />
-      <QuizBarRow progress={live} />
-      <Button
-        variant="outline"
-        onPress={() => {
-          const next = live.get() >= 1 ? 0.2 : Math.min(1, live.get() + 0.2);
-          live.set(withTiming(next, { duration: Motion.duration.slow, easing: Motion.easing.out }));
-        }}
-      >
-        Advance the last bar
-      </Button>
+      <TrayRow filled={0} now={null} />
+      <TrayRow filled={0} now={0} />
+      <TrayRow filled={3} now={3} />
+      <TrayRow filled={6} now={null} />
+      <TrayRow filled={at.filled} now={at.now} />
+      <View className="flex-row gap-3">
+        <Button variant="outline" onPress={() => setStop((n) => Math.max(0, n - 1))}>
+          Back a round
+        </Button>
+        <Button
+          variant="outline"
+          onPress={() => setStop((n) => Math.min(TRAY_STOPS.length - 1, n + 1))}
+        >
+          Next round
+        </Button>
+      </View>
     </View>
   );
 }
@@ -560,8 +574,8 @@ function DayPieces({ press }: { press: (name: string) => () => void }) {
       <Heading>History list · three rows, one long title</Heading>
       <HistoryList label="Kept so far" rows={HISTORY} />
 
-      <Heading>Quiz bar · 0, 0.45, 1, and one that moves</Heading>
-      <QuizBars />
+      <Heading>Tray · before round 1, round 1, round 4, full, and one that moves</Heading>
+      <Trays />
 
       <Heading>Dealt card · tap to flip (a swap; the card holds its height)</Heading>
       <FlipDemo />

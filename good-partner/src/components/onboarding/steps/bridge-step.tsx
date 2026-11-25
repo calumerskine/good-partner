@@ -90,7 +90,7 @@ export function BridgeStepScreen({
   // the commit is in flight: the write is already on its way.
   useStepHud({
     showBack: !isFirst && !committing,
-    showBar: false,
+    showTray: false,
     night: false,
     footer: b
       ? {

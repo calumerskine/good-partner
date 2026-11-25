@@ -138,7 +138,7 @@ export function ProgramOverviewStepScreen({
   // Every hook runs before the early return below.
   useStepHud({
     showBack: !isFirst,
-    showBar: false,
+    showTray: false,
     night: false,
     footer: s
       ? {

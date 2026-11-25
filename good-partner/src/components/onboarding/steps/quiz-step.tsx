@@ -226,7 +226,9 @@ export function QuizStepScreen({
 
   useStepHud({
     showBack: !isFirst,
-    showBar: !!question && quiz?.showProgressBar !== false,
+    // Every quiz screen, preamble and relationship cards included: the tray
+    // never changes shape mid-quiz (§5). `quiz.showProgressBar` is no longer read.
+    showTray: true,
     night: false,
     footer: quiz
       ? isPreamble

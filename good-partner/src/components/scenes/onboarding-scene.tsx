@@ -13,23 +13,31 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Link } from "@/components/ui/link";
 import { OnNavyProvider } from "@/components/ui/navy";
-import { QuizBar } from "@/components/ui/quiz-bar";
+import { Tray } from "@/components/ui/tray";
 import { acceptsPress } from "@/components/onboarding/hud-guard";
+import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
+import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
+import { fill } from "@/utils/fill";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 
 /**
  * The onboarding HUD: the active step's top row and footer, drawn outside the
  * camera so they stay still while the step under them changes, and the night
  * ground the step asks for. Shared by the scene and the capture gallery, so
- * both draw a step the same way.
+ * both draw a step the same way. `dimensions` are the tray's sockets, in
+ * config order.
  */
-export function useOnboardingHud(controller: StageController): {
+export function useOnboardingHud(
+  controller: StageController,
+  dimensions: AppDimension[],
+): {
   host: StepHudHost;
   hud: Pick<StageHud, "top" | "footer">;
 } {
   const chrome = useChrome();
+  const quizCopy = useOnboardingFlow().data?.quizMessages;
   const host = useStepHudHost();
   const step = host.hud;
   const night = step?.night ?? false;
@@ -66,8 +74,9 @@ export function useOnboardingHud(controller: StageController): {
   // Android's hardware back runs the same handler as the icon, and only when
   // the icon is showing (not during a commit, not on the first step) and the
   // camera is on the wizard: its region can stay mounted under Today for a
-  // render. Otherwise it falls through to the home scene.
-  const back = host.back;
+  // render. Otherwise it falls through to the home scene. A step that
+  // publishes its own `onBack` (going back inside the step) is asked first.
+  const back = step?.onBack ?? host.back;
   const onWizard = controller.region === "wizard";
   useEffect(() => {
     if (!showBack || !onWizard) return;
@@ -98,8 +107,13 @@ export function useOnboardingHud(controller: StageController): {
             onNavy={night}
           />
         ) : null}
-        {step.showBar || step.barLeaves ? (
-          <QuizBar progress={host.progress} leaving={step.barLeaves === true} />
+        {step.showTray || step.trayLeaves ? (
+          <Tray
+            tray={host.tray}
+            dimensions={dimensions}
+            leaving={step.trayLeaves === true}
+            a11yLabel={fill(quizCopy?.trayA11y ?? Copy.quiz.trayA11y, { done: host.tray.filled })}
+          />
         ) : null}
       </View>
     ) : undefined;
@@ -158,7 +172,7 @@ export function useOnboardingScene({
   onComplete,
   restart = 0,
 }: OnboardingSceneProps): { hud: StageHud; regions: ReactNode } {
-  const { host, hud } = useOnboardingHud(controller);
+  const { host, hud } = useOnboardingHud(controller, dimensions);
   return {
     hud,
     regions: (

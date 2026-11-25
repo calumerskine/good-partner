@@ -317,7 +317,7 @@ export function AccountCreationStepScreen({
   // its own button on the screen. Back goes inert while a request is out.
   useStepHud({
     showBack: !isFirst && !pending,
-    showBar: false,
+    showTray: false,
     night: false,
     footer: null,
   })

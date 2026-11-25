@@ -177,10 +177,6 @@ export const Motion = {
       track: { ms: 560, lift: 6 },
     },
     tabRiseAt: 120,
-    /** The quiz bar leaves as the results card is drawn: `at` ms in it fades
-     *  and lifts `lift` px over `ms` on `easing.in` (`advance`, "the bar leaves").
-     *  `QuizBar`'s until it goes; `trayLeave` is the tray's. */
-    barLeave: { at: 420, ms: 260, lift: 14 },
     /** The turn between a round's two cards (`TURN`, `motion-rounds.ts`; §6.2, §6.4). */
     turn: TURN,
     /** A round's end: the throw, the token's flight and landing (`ROUND`; §6.3). */

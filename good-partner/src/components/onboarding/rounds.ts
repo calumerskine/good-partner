@@ -17,12 +17,26 @@ export type TrayState = { filled: number; now: number | null }
 export function trayFor(steps: FlatStep[], at: number): TrayState | null {
   const step = steps[at]
   if (!step || step._type !== 'quizStep') return null
+  return { filled: roundsBefore(steps, at), now: step.round?.index ?? null }
+}
+
+/**
+ * The tray the HUD holds at a step: `trayFor` on a quiz screen; off one, the rounds already
+ * behind it and no ring. So the scores' leaving pill still holds its tokens, in a session and on
+ * a relaunch onto the scores alike, and a step before the quiz holds six empty sockets.
+ */
+export function trayHeld(steps: FlatStep[], at: number): TrayState {
+  return trayFor(steps, at) ?? { filled: roundsBefore(steps, at), now: null }
+}
+
+/** The rounds whose last card is behind `at`. */
+function roundsBefore(steps: FlatStep[], at: number): number {
   let filled = 0
-  for (let i = 0; i < at; i++) {
+  for (let i = 0; i < Math.min(at, steps.length); i++) {
     const r = steps[i].round
     if (r && r.card === r.of - 1) filled++
   }
-  return { filled, now: step.round?.index ?? null }
+  return filled
 }
 
 /** The round that a move from `from` to `to` closes, or null: only a round's last card closes one. */
