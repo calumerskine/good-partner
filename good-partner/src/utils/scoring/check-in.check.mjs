@@ -96,13 +96,13 @@ const program = {
   supportingDimension: 'curiosity',
   weeks: [week(1, 'presence'), week(2, 'expression'), week(3, 'curiosity'), week(4, 'resilience')],
 }
-const offers = (day, keptToday, taken = []) =>
-  checkInOffers({ day, totalDays: 20, keptToday, program, taken })
+const offers = (day, keptToday, taken = [], complete = false) =>
+  checkInOffers({ day, totalDays: 20, keptToday, complete, program, taken })
 
 test('day 5 kept offers week 1 on Today', () => {
   const o = offers(5, true)
   assert.deepEqual(o.today, { week: 1, dimension: 'presence' })
-  assert.deepEqual(o.board, [1])
+  assert.deepEqual(o.board, [], 'the board never repeats the week Today offers')
   assert.equal(o.profileWeek4, null)
 })
 
@@ -128,15 +128,15 @@ test('a taken week is not offered', () => {
 test('day 15 kept offers week 3 on Today', () => {
   const o = offers(15, true)
   assert.deepEqual(o.today, { week: 3, dimension: 'curiosity' })
-  assert.deepEqual(o.board, [1, 2, 3])
+  assert.deepEqual(o.board, [1, 2], 'week 3 is on Today, not the board')
 })
 
 test('day 20 complete offers week 4 on Profile and S5 until taken; the board closes', () => {
-  const o = offers(20, true)
+  const o = offers(20, true, [], true)
   assert.equal(o.today, null)
   assert.deepEqual(o.profileWeek4, { week: 4, dimension: 'resilience' })
   assert.deepEqual(o.board, [])
-  assert.equal(offers(20, true, [4]).profileWeek4, null)
+  assert.equal(offers(20, true, [4], true).profileWeek4, null)
 })
 
 test('day 20 not yet kept: no week 4, weeks 1-3 on the board', () => {
@@ -147,6 +147,14 @@ test('day 20 not yet kept: no week 4, weeks 1-3 on the board', () => {
 
 test('a week without a focus dimension falls back to the program\'s primary', () => {
   const p = { ...program, weeks: program.weeks.map((w) => ({ ...w, focusDimension: undefined })) }
-  const o = checkInOffers({ day: 5, totalDays: 20, keptToday: true, program: p, taken: [] })
+  const o = checkInOffers({ day: 5, totalDays: 20, keptToday: true, complete: false, program: p, taken: [] })
   assert.deepEqual(o.today, { week: 1, dimension: 'presence' })
+})
+
+test('complete on an earlier day: week 4 is offered until taken and the board stays closed', () => {
+  const o = offers(20, false, [], true)
+  assert.equal(o.today, null)
+  assert.deepEqual(o.profileWeek4, { week: 4, dimension: 'resilience' })
+  assert.deepEqual(o.board, [])
+  assert.equal(offers(20, false, [4], true).profileWeek4, null)
 })

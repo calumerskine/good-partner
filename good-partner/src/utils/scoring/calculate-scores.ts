@@ -1,10 +1,11 @@
 import type { OnboardingQuestion } from "@/utils/sanity/types/onboarding";
 
-/** The questions that score a dimension: not the blind-spot or open-text question. */
-function scoredQuestions(questions: OnboardingQuestion[], dimension: string) {
-  return questions.filter(
-    (q) => q.dimension === dimension && !q.isBlindSpot && !q.isOpenText,
-  );
+/**
+ * Whether a question scores `dimension`: not the blind-spot or open-text
+ * question. Onboarding and the weekly check-in both pick questions with this.
+ */
+export function isScoredQuestion(question: OnboardingQuestion, dimension: string): boolean {
+  return question.dimension === dimension && !question.isBlindSpot && !question.isOpenText;
 }
 
 /**
@@ -21,7 +22,7 @@ export function scoreDimension(params: {
 }): number | null {
   const { questions, answers, dimension, blindspotDimension } = params;
   const scores: number[] = [];
-  for (const question of scoredQuestions(questions, dimension)) {
+  for (const question of questions.filter((q) => isScoredQuestion(q, dimension))) {
     if (!question.options) continue;
 
     const answerValue = answers[question.key];
