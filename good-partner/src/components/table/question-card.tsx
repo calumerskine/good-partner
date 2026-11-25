@@ -55,8 +55,11 @@ const measure = (ref: RefObject<View | null>) =>
     node.measureInWindow((x, y, w, h) => resolve(w > 0 && h > 0 ? { x, y, w, h } : null));
   });
 
-const isTurn = (m: string): m is "turn-out" | "turn-in" | "unturn-out" | "unturn-in" =>
-  m === "turn-out" || m === "turn-in" || m === "unturn-out" || m === "unturn-in";
+/** A turn's move. Called from the pose and shadow worklets, so it is one too. */
+function isTurn(m: string): m is "turn-out" | "turn-in" | "unturn-out" | "unturn-in" {
+  "worklet";
+  return m === "turn-out" || m === "turn-in" || m === "unturn-out" || m === "unturn-in";
+}
 
 /**
  * A quiz question as a card on the table (`.qslot .qface` in
@@ -76,8 +79,8 @@ const isTurn = (m: string): m is "turn-out" | "turn-in" | "unturn-out" | "unturn
  * draw deals the hand as one object), and `pips` marks which card of the hand
  * this is. Card 1 to card 2 is the turn (`turnPose`): card 1 slides away and
  * card 2, already on the table, comes forward from the peek; back, the
- * reverse. `throwMs` shortens the throw (a round's last card, §6.3), and the
- * card comes back up from it as quickly.
+ * reverse. `throwMs` shortens the forward throw (a round's last card, §6.3);
+ * back, it comes up on the shipped throw.
  */
 export function QuestionCard({
   children,
@@ -92,7 +95,8 @@ export function QuestionCard({
   peek?: boolean;
   /** Which card of the hand this is: `n` of `of` bars filled (none for a hand of one). */
   pips?: { n: number; of: number };
-  /** The throw's length, when shorter than the shipped one. */
+  /** The forward throw's length, when shorter than the shipped one (the
+   *  unthrow back is always the shipped throw). */
   throwMs?: number;
 }) {
   const motion = useStepMotion();
@@ -100,7 +104,9 @@ export function QuestionCard({
   const t: SharedValue<number> = motion?.t ?? zero;
   const move = motion && !motion.reduced && motion.role !== "rest" ? motion.move : "rest";
   const fromDeck = move === "draw" || move === "undraw";
-  const toss = throwMs === undefined ? T.throw : { ...T.throw, ms: throwMs };
+  // Shortened only for the forward throw (a round's end, §6.3); coming back
+  // up from it (`unthrow`) keeps the shipped throw.
+  const toss = throwMs !== undefined && move === "throw" ? { ...T.throw, ms: throwMs } : T.throw;
   const shadowFade = SHADOW_FADE * (toss.ms / T.throw.ms);
   // Turning, this card's peek is the other card itself (coming forward from
   // it, or going back to it): its own is not drawn until the move ends.

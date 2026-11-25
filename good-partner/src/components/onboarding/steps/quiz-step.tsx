@@ -363,6 +363,7 @@ export function QuizStepScreen({
         // A hand of one (a content error, §6.9) has no peek and no pips.
         peek={round !== undefined && round.card < round.of - 1}
         pips={round ? { n: round.card + 1, of: round.of } : undefined}
+        // The round's end throw only: the card applies it to `throw`, not `unthrow`.
         throwMs={lastOfRound ? Motion.table.round.throwMs : undefined}
       >
         <View className="gap-[4px]">
