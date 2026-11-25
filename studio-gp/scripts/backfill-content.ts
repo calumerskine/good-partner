@@ -221,10 +221,23 @@ async function main() {
     firstRunCta: t.firstRunCta,
     firstRunCaption: t.firstRunCaption,
     programCompleteState: state(t.programCompleteState),
+    // The next-program screen. `emptyState` is a heading and a button only.
+    nextProgram: {
+      overline: t.nextProgram.overline,
+      title: t.nextProgram.title,
+      stateLabel: t.nextProgram.stateLabel,
+      chooseCta: t.nextProgram.chooseCta,
+      lockedLabelOne: t.nextProgram.lockedLabelOne,
+      lockedLabelOther: t.nextProgram.lockedLabelOther,
+      startError: t.nextProgram.startError,
+      backA11y: t.nextProgram.backA11y,
+      emptyState: state(t.nextProgram.emptyState),
+    },
     errorState: state(t.errorState),
     noProgramState: state(t.noProgramState),
     // Parts the v2 states added to objects that may already exist: a whole-
     // object setIfMissing would skip them.
+    'programCompleteState.cta': t.programCompleteState.cta,
     'errorState.body': t.errorState.body,
     'noProgramState.body': t.noProgramState.body,
     'noProgramState.cta': t.noProgramState.cta,

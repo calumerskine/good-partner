@@ -106,6 +106,8 @@ export function useHomeScene({
     region: controller.region,
     stage: controller,
     onFinishQuiz,
+    // The next-program screen does not exist yet; its region replaces this.
+    onChooseNext: () => {},
     capture,
   });
   // The director: celebrations as end states on the table, started from the

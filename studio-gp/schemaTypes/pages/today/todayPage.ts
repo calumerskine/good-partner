@@ -198,6 +198,82 @@ export const todayPage = defineType({
       type: 'screenState',
       group: 'progress',
     }),
+    defineField({
+      name: 'nextProgram',
+      title: 'Next Program Screen',
+      description:
+        'The screen "Choose your next program" opens, once a program is finished. ' +
+        "The button's own label is Program Finished Card → Button Label.",
+      type: 'object',
+      group: 'progress',
+      options: {collapsible: true, collapsed: true},
+      fields: [
+        defineField({
+          name: 'overline',
+          title: 'Overline',
+          description: 'Above the title. Variable: {program} (the finished program)',
+          type: 'string',
+          initialValue: 'After {program}',
+        }),
+        defineField({
+          name: 'title',
+          title: 'Title',
+          type: 'string',
+          initialValue: 'Your next program',
+        }),
+        defineField({
+          name: 'stateLabel',
+          title: 'State Label',
+          description: 'Over the three-way control for how things are between them now',
+          type: 'string',
+          initialValue: 'Your relationship now',
+        }),
+        defineField({
+          name: 'chooseCta',
+          title: 'Start Button',
+          description: "The best match's button",
+          type: 'string',
+          initialValue: 'Start this program',
+        }),
+        defineField({
+          name: 'lockedLabelOne',
+          title: 'Locked Row: One To Go',
+          description:
+            'A locked program with 1 more program to finish. A whole string, not a plural template.',
+          type: 'string',
+          initialValue: 'Unlocks after 1 more program',
+        }),
+        defineField({
+          name: 'lockedLabelOther',
+          title: 'Locked Row: Several To Go',
+          description: 'A locked program with 2 or more to finish. Variable: {count}',
+          type: 'string',
+          initialValue: 'Unlocks after {count} more programs',
+        }),
+        defineField({
+          name: 'startError',
+          title: 'Start Failed Notice',
+          description: 'Under the card when starting fails. Variable: {program}',
+          type: 'string',
+          initialValue: "Couldn't start {program}. Try again.",
+        }),
+        defineField({
+          name: 'backA11y',
+          title: 'Back (Screen Reader)',
+          description: "The back icon's label",
+          type: 'string',
+          initialValue: 'Back to Today',
+        }),
+        defineField({
+          name: 'emptyState',
+          title: 'Nothing Available',
+          description:
+            'When every program that fits that answer is done. Heading and button only: ' +
+            'the state control above already shows the way to other programs.',
+          type: 'screenState',
+        }),
+      ],
+    }),
 
     // ── Kept-day sheet ──────────────────────────────────────────────
     defineField({
