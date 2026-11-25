@@ -103,8 +103,8 @@ function ScoreRowView({
 
   useEffect(() => {
     if (!animate) return;
-    const { reveal: r, stagger, duration, easing } = Motion;
-    const step = Math.min(stagger.base * index, r.staggerCap);
+    const { reveal: r, duration, easing } = Motion;
+    const step = r.rowApart * index;
     // `score-bars-grow` and `count-up`: one value drives the bar and the number.
     bar.set(withDelay(r.barsAt + step, withTiming(1, { duration: duration.xslow, easing: easing.out })));
     if (!low) return;

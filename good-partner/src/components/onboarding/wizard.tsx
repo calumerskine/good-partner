@@ -60,9 +60,9 @@ const MOVE_MS = {
   drawAt: TABLE.draw.at,
   drawTotal: dealContact(TABLE.draw.shape) + TABLE.draw.shape.settle,
   undrawMs: TABLE.draw.shape.wind + TABLE.draw.shape.flight,
-  // Literals until Task 4 names them as `Motion.table.turn` (§6.2: card 2 settles at 240).
-  turnMs: 240,
-  unturnMs: 240,
+  // The turn is over when its later layer is (§6.2: card 2 settles at 240; §6.4 back).
+  turnMs: Math.max(TABLE.turn.outMs, TABLE.turn.inMs),
+  unturnMs: Math.max(TABLE.turn.backOutMs, TABLE.turn.backInMs),
   panMs: Motion.camera.pan.ms,
   nightMs: Motion.duration.slow,
 }
