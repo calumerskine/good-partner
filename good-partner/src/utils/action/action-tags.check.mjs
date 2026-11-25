@@ -55,3 +55,33 @@ test('the widest visible text is "15 min" + "A conversation"', () => {
   const tags = actionTags(action(), labels)
   assert.ok(tags.minutes.length + tags.moment.label.length <= 22)
 })
+
+test('a missing momentTag is omitted, like "all"', () => {
+  const tags = actionTags(action({ momentTag: undefined }), labels)
+  assert.equal(tags.moment, null)
+  assert.equal(tags.a11y, ', 15 minutes, Vulnerable')
+})
+
+test('an unknown momentTag is omitted', () => {
+  const tags = actionTags(action({ momentTag: 'elsewhere' }), labels)
+  assert.equal(tags.moment, null)
+  assert.ok(!tags.a11y.includes('undefined'))
+})
+
+test('a missing intensityLevel gives no effort and no "undefined" in the label', () => {
+  const tags = actionTags(action({ intensityLevel: undefined }), labels)
+  assert.equal(tags.effort, null)
+  assert.equal(tags.a11y, ', 15 minutes, A conversation')
+  assert.ok(!tags.a11y.includes('undefined'))
+})
+
+test('an unknown intensityLevel gives no effort', () => {
+  const tags = actionTags(action({ intensityLevel: 'extreme' }), labels)
+  assert.equal(tags.effort, null)
+  assert.ok(!tags.a11y.includes('undefined'))
+})
+
+test('an action with none of the three has an empty line and label', () => {
+  const tags = actionTags({}, labels)
+  assert.deepEqual(tags, { minutes: null, moment: null, effort: null, a11y: '' })
+})

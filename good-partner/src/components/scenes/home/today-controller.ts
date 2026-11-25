@@ -17,6 +17,7 @@ import { useDayKey } from "@/hooks/use-day-key";
 import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
 import { useLatestProgram } from "@/hooks/use-user-progress";
+import { momentLabels } from "@/utils/action/moment-labels";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
@@ -56,11 +57,7 @@ function todayCopy(c: TodayPage | undefined) {
     cardFlipHint: c?.cardFlipHint || t.cardFlipHint,
     cardBackHint: c?.cardBackHint || t.cardBackHint,
     minutesUnit: c?.minutesUnit || t.minutesUnit,
-    momentLabels: {
-      solo: c?.momentLabels?.solo || t.momentLabels.solo,
-      presence: c?.momentLabels?.presence || t.momentLabels.presence,
-      conversation: c?.momentLabels?.conversation || t.momentLabels.conversation,
-    },
+    momentLabels: momentLabels(c),
     completeCta: c?.completeCta || t.completeCta,
     firstRunCta: c?.firstRunCta || t.firstRunCta,
     firstRunCaption: c?.firstRunCaption || t.firstRunCaption,

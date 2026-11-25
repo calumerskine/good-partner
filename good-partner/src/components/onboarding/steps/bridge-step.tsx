@@ -17,7 +17,9 @@ import { Motion } from "@/constants/motion";
 import { Copy } from "@/constants/copy";
 import { useAction } from "@/hooks/use-action";
 import { useChrome } from "@/hooks/use-app-config";
+import { useTodayPage } from "@/hooks/use-pages";
 import { actionTags } from "@/utils/action/action-tags";
+import { momentLabels } from "@/utils/action/moment-labels";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { computeCurrentDayInfo, DAYS_PER_WEEK } from "@/utils/program/compute-day";
@@ -42,6 +44,8 @@ export function BridgeStepScreen({
   isFirst,
 }: StepScreenProps) {
   const chrome = useChrome();
+  // Today's page, for the moment words: the same cached query Today reads.
+  const todayPage = useTodayPage();
   const selectedProgram = answers.selectedProgram as Program | null | undefined;
   const dimensionScores = answers.dimensionScores as Record<string, number> | undefined;
   const b = step._type === "bridgeStep" ? step : undefined;
@@ -126,7 +130,7 @@ export function BridgeStepScreen({
   const tags = action
     ? actionTags(action, {
         minutesUnit: b.minutesUnit ?? Copy.bridge.minutesUnit,
-        moments: Copy.today.momentLabels,
+        moments: momentLabels(todayPage.data ?? undefined),
         effort: chrome.effort,
       })
     : undefined;

@@ -33,6 +33,9 @@ export function ActionTags({
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const iconColor =
     tone === "navy" ? Colors[scheme].navyMuted : Colors[scheme].contentMuted;
+  // An action with no estimate, moment or intensity has no line at all.
+  if (tags.minutes === null && tags.moment === null && tags.effort === null)
+    return null;
   return (
     <View
       className="flex-row flex-wrap items-center gap-x-[12px] gap-y-[4px]"
@@ -55,7 +58,9 @@ export function ActionTags({
           </ThemedText>
         </View>
       )}
-      <EffortBars filled={tags.effort.level} tone={tone} />
+      {tags.effort === null ? null : (
+        <EffortBars filled={tags.effort.level} tone={tone} />
+      )}
     </View>
   );
 }
