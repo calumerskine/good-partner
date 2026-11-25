@@ -165,15 +165,18 @@ export function useHomeScene({
   // Today's footer stays for a move away from Today, stepping aside as it goes.
   const onToday = controller.region === "today" || controller.leaving === "today";
   const footer = onToday ? today.footer : null;
-  // The next-program screen has no tab bar: its way out is its back icon. The
-  // bar stays for the pan up, under Today's footer as it steps aside, and goes
-  // once the camera lands; on the way back down it rises again (`Stage`).
+  // The next-program screen has no tab bar: its way out is its back icon. On
+  // the pan up the bar drops away under Today's footer as it steps aside
+  // (`tabsAway`), and is unmounted once the camera lands; on the way back down
+  // it rises again (`Stage`).
+  const tabsAway = controller.region === "next" && controller.leaving !== null;
   const tabsHidden = controller.region === "next" && controller.leaving === null;
 
   return {
     hud: {
       footer: footer ? <TodayFooter today={today} footer={footer} stage={controller} /> : undefined,
       footerRegion: "today",
+      tabsAway,
       tabs: tabsHidden ? undefined : (
         <TabBar
           active={tab}
