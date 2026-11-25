@@ -8,6 +8,7 @@ import type { CompletionRow } from "@/utils/program/celebration-plan";
 import type { HistoryRow } from "@/components/ui/history-list";
 import type { KeptDaySheetProps } from "@/components/ui/kept-day-sheet";
 import { Copy } from "@/constants/copy";
+import { Motion } from "@/constants/motion";
 import { useAction, useActionSummaries } from "@/hooks/use-action";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useCompleteDay, type CompleteDay } from "@/hooks/use-complete-day";
@@ -53,6 +54,7 @@ function todayCopy(c: TodayPage | undefined) {
     todayTileLabel: c?.todayTileLabel || t.todayTileLabel,
     nextTileLabel: c?.nextTileLabel || t.nextTileLabel,
     boardWeekLabel: c?.boardWeekLabel || t.boardWeekLabel,
+    boardA11y: c?.boardA11y || t.boardA11y,
     deckLabel: c?.deckLabel || t.deckLabel,
     deckA11yLabel: c?.deckA11yLabel || t.deckA11yLabel,
     cardFlipHint: c?.cardFlipHint || t.cardFlipHint,
@@ -114,8 +116,12 @@ function shortDate(iso: string) {
 type TodayControllerOptions = {
   /** The stage's region. Today arrives, and re-checks the day, only on `today`. */
   region: RegionId;
-  /** The stage, for the commit's dip. Null off a stage. */
+  /** The stage, for the commit's dip, the camera in motion and the pan down
+   *  to the board. Null off a stage. */
   stage?: StageController | null;
+  /** A celebration (or the paywall after one) has the table. The home scene
+   *  knows; the celebrations' host is built from this controller. */
+  celebrating?: boolean;
   /** "Finish the quiz" (no program): back to the wizard's first question. */
   onFinishQuiz: () => void;
   /** The UI capture gallery only: open on a kept day, show a failed write, or
@@ -166,6 +172,18 @@ export type TodayController = {
   /** Under the button: the first run's line. */
   caption: string | null;
   retry(): void;
+  /**
+   * Today is busy (spec §6, "Inert while busy"): the stamp holds or its card
+   * is returning, the write is pending, the day's card is being dealt, a
+   * celebration is up, or the camera is moving. Every pressable added on top
+   * of Today's own — the Board piece first — ignores presses while it is.
+   */
+  busy: boolean;
+  /** The Board piece: the camera pans down to the board on `camera.tabPan`
+   *  (never `drop`, the week's move). Nothing while busy. */
+  openBoard(): void;
+  /** Today's card reports its deal: in flight, then landed (or unmounted). */
+  reportDeal(playing: boolean): void;
   copy: TodayCopy;
 };
 
@@ -182,6 +200,7 @@ export type TodayController = {
 export function useTodayController({
   region,
   stage = null,
+  celebrating = false,
   onFinishQuiz,
   capture,
 }: TodayControllerOptions): TodayController {
@@ -246,6 +265,8 @@ export function useTodayController({
   // not a reason to go back to the skeleton (see `loading` below).
   const [arrived, setArrived] = useState(false);
   const [streakBefore, setStreakBefore] = useState<number | null>(null);
+  // The day's card is in the air off the deck (`deal-in`), as its region says.
+  const [dealing, setDealing] = useState(false);
 
   // ── Derivations; no hooks below this line. ──────────────────────────────
 
@@ -407,6 +428,13 @@ export function useTodayController({
         ? { label: copy.noProgramState.cta, state: "ready", haptic: "tap", onPress: onFinishQuiz }
         : null;
 
+  const busy =
+    stamp.phase !== "idle" ||
+    complete.state === "pending" ||
+    dealing ||
+    celebrating ||
+    (stage !== null && stage.leaving !== null);
+
   const notice =
     writing && (writeFailed || capture?.writeFailed)
       ? copy.writeFailedNotice
@@ -453,6 +481,12 @@ export function useTodayController({
     notice,
     caption: kind === "first-run" ? copy.firstRunCaption : null,
     retry,
+    busy,
+    openBoard: () => {
+      if (busy || stage === null) return;
+      stage.go("board", { kind: "pan", ...Motion.camera.tabPan });
+    },
+    reportDeal: (playing) => setDealing(playing),
     copy,
   };
 }

@@ -1,10 +1,12 @@
-import type { ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { BackHandler } from "react-native";
 import {
   useCelebrationHost,
   type CelebrationCapture,
 } from "@/components/celebrations/celebration-host";
 import type { CaptureWrite } from "@/components/dev/capture-write";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
+import { BoardBack } from "@/components/scenes/home/board-back";
 import { BoardRegion } from "@/components/scenes/home/board-region";
 import { ProfileRegion } from "@/components/scenes/home/profile-region";
 import {
@@ -102,9 +104,14 @@ export function useHomeScene({
   capture,
 }: HomeSceneProps): { hud: StageHud; regions: ReactNode; today: TodayController } {
   const chrome = useChrome();
+  // Whether a celebration has the table, for Today's `busy`. The host below is
+  // built from Today's controller, so its answer comes back through state:
+  // set during render, it re-renders at once, before anything is drawn.
+  const [celebrating, setCelebrating] = useState(false);
   const today = useTodayController({
     region: controller.region,
     stage: controller,
+    celebrating,
     onFinishQuiz,
     capture,
   });
@@ -118,7 +125,30 @@ export function useHomeScene({
     // start one, nor read the seeded queue for a recovery.
     capture: capture ? (capture.celebration ?? {}) : undefined,
   });
+  const celebrationUp = celebration.hud !== null;
+  if (celebrationUp !== celebrating) setCelebrating(celebrationUp);
+  // On the board the Today tab stays selected: the board is Today's, below it.
   const tab = controller.region === "profile" ? "profile" : "today";
+
+  // Back to Today from the board — the HUD's back icon, the Today tab, Android's
+  // back — is the pan down played upward: `camera.tabPan`. A HUD press ends any
+  // camera move first.
+  const panUp = () => {
+    controller.snap();
+    controller.go("today", { kind: "pan", ...Motion.camera.tabPan });
+  };
+  // Android's back, only while the board is the region and nothing is over it
+  // (a celebration is modal; an open sheet takes the press first).
+  const onBoard = !locked && !celebrationUp && controller.region === "board";
+  const hardwareBack = useEffectEvent(panUp);
+  useEffect(() => {
+    if (!onBoard) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      hardwareBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onBoard]);
 
   // The gate is the paywall as it always was: nothing beneath it, no tab bar.
   // It blocks every region at once rather than sitting on Today.
@@ -149,11 +179,19 @@ export function useHomeScene({
   if (celebration.hud) return { hud: celebration.hud, regions, today };
 
   // Today's footer stays for a move away from Today, stepping aside as it goes.
+  // The board has none.
   const onToday = controller.region === "today" || controller.leaving === "today";
   const footer = onToday ? today.footer : null;
+  // The board's back icon: there for a move onto or off the board, fading in
+  // as the move lands and out as the move back starts.
+  const boardInView = controller.region === "board" || controller.leaving === "board";
 
   return {
     hud: {
+      top: boardInView ? (
+        <BoardBack stage={controller} accessibilityLabel={chrome.backCta} onPress={panUp} />
+      ) : undefined,
+      topFloats: true,
       footer: footer ? <TodayFooter today={today} footer={footer} stage={controller} /> : undefined,
       footerRegion: "today",
       tabs: (

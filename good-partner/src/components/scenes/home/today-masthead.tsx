@@ -19,6 +19,12 @@ type TodayMastheadProps = {
   children: ReactNode;
   /** Under the cascade: the streak's first day, so its chips bring the piece in. */
   streakNew?: boolean;
+  /**
+   * The Board piece, for a masthead whose `children` is the whole board (the
+   * program complete, S5): it sits under the board's right end, where the
+   * week track's caption row holds it. A week track draws its own.
+   */
+  boardPiece?: ReactNode;
 };
 
 /**
@@ -35,6 +41,7 @@ export function TodayMasthead({
   streakUnit,
   children,
   streakNew = false,
+  boardPiece,
 }: TodayMastheadProps) {
   // A chip target under the cascade, popping as its chips land; inert at rest.
   const streakTarget = useStreakTarget();
@@ -49,7 +56,15 @@ export function TodayMasthead({
           </Animated.View>
         ) : null}
       </View>
-      {children}
+      {boardPiece ? (
+        // The week track's own spacing: 12 from the tiles to the caption row.
+        <View className="gap-[12px]">
+          {children}
+          <View className="flex-row justify-end">{boardPiece}</View>
+        </View>
+      ) : (
+        children
+      )}
     </View>
   );
 }

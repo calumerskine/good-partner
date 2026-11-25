@@ -61,6 +61,7 @@ export const todayPageQuery = /* groq */ `
     todayTileLabel,
     nextTileLabel,
     boardWeekLabel,
+    boardA11y,
     deckLabel,
     deckA11yLabel,
     cardFlipHint,

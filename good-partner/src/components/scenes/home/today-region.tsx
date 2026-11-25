@@ -13,7 +13,7 @@ import { DealtCard } from "@/components/ui/dealt-card";
 import { HistoryList } from "@/components/ui/history-list";
 import { KeptCard } from "@/components/ui/kept-card";
 import { AfterSkeleton, Skeleton, SkeletonGroup, useLoadHandoff } from "@/components/ui/skeleton";
-import { WeekTrack } from "@/components/ui/week-track";
+import { BoardPiece, WeekTrack } from "@/components/ui/week-track";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
 import { actionTags } from "@/utils/action/action-tags";
@@ -150,6 +150,11 @@ function TodayCelebrating({
               tileLabel={tileLabelFor(copy)}
               focusRef={c.tile}
               landing={c.clip.t}
+              // In place, so the masthead keeps its height under the cascade,
+              // but not live: nothing beneath a celebration is.
+              onPressBoard={today.openBoard}
+              boardDisabled
+              boardLabel={boardLabelFor(today)}
             />
           </TodayMasthead>
           {slot}
@@ -157,6 +162,11 @@ function TodayCelebrating({
       )}
     </CascadeScope>
   );
+}
+
+/** The Board piece's spoken name: "Board, week 2 of 4". */
+function boardLabelFor(today: TodayController) {
+  return (week: number, weeks: number) => fill(today.copy.boardA11y, { week, weeks });
 }
 
 /** One branch per kind. Each returns its own tree; nothing is held in a variable. */
@@ -206,6 +216,8 @@ function TodayBody({ today }: { today: TodayController }) {
     .replace(/\s*·\s*$/, "");
 
   if (today.kind === "program-complete") {
+    // Every week kept: the piece lights them all, and says the last.
+    const weeks = Math.max(1, Math.ceil(today.totalDays / 5));
     return (
       <ScreenShell>
         <TodayMasthead
@@ -214,6 +226,16 @@ function TodayBody({ today }: { today: TodayController }) {
           dayWord={copy.dayWord}
           streak={today.streak}
           streakUnit={copy.streakUnit}
+          boardPiece={
+            <BoardPiece
+              week={weeks}
+              weeks={weeks}
+              allKept
+              onPress={today.openBoard}
+              disabled={today.busy}
+              accessibilityLabel={fill(copy.boardA11y, { week: weeks, weeks })}
+            />
+          }
         >
           <Board
             day={today.totalDays + 1}
@@ -252,6 +274,9 @@ function TodayBody({ today }: { today: TodayController }) {
             caption={weekCaption}
             tileLabel={labels}
             onPressKept={today.openKept}
+            onPressBoard={today.openBoard}
+            boardDisabled={today.busy}
+            boardLabel={boardLabelFor(today)}
           />
         </TodayMasthead>
         <KeptCard
@@ -280,6 +305,9 @@ function TodayBody({ today }: { today: TodayController }) {
             caption={weekCaption}
             tileLabel={labels}
             onPressKept={today.openKept}
+            onPressBoard={today.openBoard}
+            boardDisabled={today.busy}
+            boardLabel={boardLabelFor(today)}
           />
         </TodayMasthead>
         <StateView
@@ -329,6 +357,14 @@ function TodayActive({
   useEffect(() => {
     if (presses > pressesBefore) finishDeal();
   }, [presses, pressesBefore]);
+  // The deal in flight makes Today busy: the Board piece waits for the card.
+  const reportDeal = useEffectEvent((playing: boolean) => today.reportDeal(playing));
+  const dealing = deal.playing;
+  useEffect(() => {
+    if (!dealing) return;
+    reportDeal(true);
+    return () => reportDeal(false);
+  }, [dealing]);
   if (!today.action) return null;
   // Days left in the deck after today's — and today's too, until it is drawn.
   const left = Math.max(0, today.totalDays - today.day);
@@ -366,6 +402,9 @@ function TodayActive({
             pulseToday={today.arrival === "deal" || today.arrival === "first-run"}
             hop={{ t: deal.t, at: deal.contact }}
             focusRef={today.stamp.tile}
+            onPressBoard={today.openBoard}
+            boardDisabled={today.busy}
+            boardLabel={boardLabelFor(today)}
           />
         </CarrySlot>
       </TodayMasthead>

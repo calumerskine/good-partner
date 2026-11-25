@@ -79,6 +79,14 @@ export const todayPage = defineType({
       initialValue: 'W{week}',
       group: 'header',
     }),
+    defineField({
+      name: 'boardA11y',
+      title: 'Board Piece Label (screen reader)',
+      description: 'Spoken for the pips beside the week caption, which pan down to the board. Variables: {week}, {weeks}',
+      type: 'string',
+      initialValue: 'Board, week {week} of {weeks}',
+      group: 'header',
+    }),
 
     // ── Daily action ────────────────────────────────────────────────
     defineField({

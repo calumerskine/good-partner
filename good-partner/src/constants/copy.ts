@@ -165,6 +165,8 @@ export const Copy = {
     todayTileLabel: "Day {day}, today",
     nextTileLabel: "Day {day}, opens tomorrow",
     boardWeekLabel: "W{week}",
+    // The Board piece: the week's pips in a chip that pans down to the board.
+    boardA11y: "Board, week {week} of {weeks}",
     // The deck and the dealt card.
     deckLabel: "{count} left",
     deckA11yLabel: "{count} cards left in the deck",
