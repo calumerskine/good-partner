@@ -17,7 +17,7 @@
  * reflection.
  *
  * ponytail: a key-name denylist is a heuristic, not a proof — it catches the
- * fields this app actually holds (see the four names below) and anything
+ * fields this app actually holds (see the five names below) and anything
  * verbose. If analytics ever needs to carry structured user content, this needs
  * to become an explicit per-event allowlist instead of a filter.
  */
@@ -34,11 +34,13 @@ export type SafeProps = Record<string, string | number | boolean | null>;
 
 /**
  * Matches the identity and free-text fields this codebase actually holds:
- * `email`/`password` (account step), `openText` (calculate-scores), and
- * `reflection` (user_action_completions). `token`/`secret` are there because a
+ * `email`/`password` (account step), `openText` (calculate-scores),
+ * `reflection` (user_action_completions) and `note` (the sealed onboarding note,
+ * `profiles.onboarding_note`, which also covers `onboarding_note`: a one-word
+ * note would pass the length net below). `token`/`secret` are there because a
  * key with either in its name is never something to ship to a third party.
  */
-const DENIED_KEY = /email|password|token|secret|open_?text|reflection/i;
+const DENIED_KEY = /email|password|token|secret|open_?text|reflection|note/i;
 
 /** Longer than any id, dimension name, price string or error code we send. */
 const MAX_STRING = 120;

@@ -1,0 +1,55 @@
+/**
+ * The sealed note: the pure rules around it. No imports, so the `.check.mjs`
+ * can load it under plain Node.
+ *
+ * Privacy: the note is a private sentence about someone's relationship. Nothing
+ * here logs it, and no error message may carry it.
+ */
+
+/** Where the note step records when the note was sealed, beside `openText` in the answers blob. */
+export const NOTE_AT_KEY = "openTextAt";
+
+/** What the note step's footer offers: skip an empty field, seal a written one, move on once sealed. */
+export function noteFooter(text: string, sealed: boolean): "skip" | "seal" | "next" {
+  if (text.trim().length === 0) return "skip";
+  return sealed ? "next" : "seal";
+}
+
+/** Characters left, shown only from `from` characters on. Null while the counter stays hidden. */
+export function noteCounter(text: string, max: number, from: number): number | null {
+  return text.length >= from ? max - text.length : null;
+}
+
+/**
+ * The two profile columns for the answers blob. A note is stored only when it
+ * has words and a seal time; a skipped or blank note, or one never sealed,
+ * writes nulls (which also clears a note left by an earlier attempt).
+ */
+export function noteFields(answers: Record<string, unknown>): {
+  onboarding_note: string | null;
+  onboarding_note_at: string | null;
+} {
+  const text = typeof answers.openText === "string" ? answers.openText.trim() : "";
+  const at = answers[NOTE_AT_KEY];
+  if (text.length === 0 || typeof at !== "string" || at.length === 0) {
+    return { onboarding_note: null, onboarding_note_at: null };
+  }
+  return { onboarding_note: text, onboarding_note_at: at };
+}
+
+export type OnboardingNote = {
+  text: string;
+  sealedAt: string;
+  openedAt: string | null;
+  firstProgram: boolean;
+};
+
+/**
+ * The note the finale may show: only an unopened note, on the player's first
+ * completed program. `undefined` (the query has not resolved) shows nothing
+ * this time rather than holding the finale.
+ */
+export function noteForFinale(note: OnboardingNote | null | undefined): OnboardingNote | null {
+  if (!note || !note.firstProgram || note.openedAt !== null) return null;
+  return note;
+}

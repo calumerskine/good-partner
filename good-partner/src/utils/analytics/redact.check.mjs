@@ -32,9 +32,21 @@ test("drops identity and free-text keys, whatever the casing", () => {
   assert.deepEqual(out, { program_id: "program-1" });
 });
 
+test("drops the sealed note, however short and whatever the casing", () => {
+  // A one-word note is still the note: the length net would let it through.
+  const out = redact({
+    note: "we laugh less",
+    onboarding_note: "we laugh less",
+    onboardingNote: "x",
+    Note: "x",
+    program_id: "program-1",
+  });
+  assert.deepEqual(out, { program_id: "program-1" });
+});
+
 test("drops prose under an innocent key — the net under the denylist", () => {
   const prose = "x".repeat(121);
-  const out = redact({ note: prose, dimension: "presence" });
+  const out = redact({ caption: prose, dimension: "presence" });
   assert.deepEqual(out, { dimension: "presence" });
 });
 

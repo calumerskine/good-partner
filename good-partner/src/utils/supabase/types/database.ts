@@ -36,6 +36,9 @@ export type Database = {
           onboarding_completed_at: string | null
           subscription_status: 'free' | 'trial' | 'paid' | 'cancelled'
           subscription_expires_at: string | null
+          onboarding_note: string | null
+          onboarding_note_at: string | null
+          onboarding_note_opened_at: string | null
           created_at: string
         }
         Insert: {
@@ -47,6 +50,9 @@ export type Database = {
           onboarding_completed_at?: string | null
           subscription_status?: 'free' | 'trial' | 'paid' | 'cancelled'
           subscription_expires_at?: string | null
+          onboarding_note?: string | null
+          onboarding_note_at?: string | null
+          onboarding_note_opened_at?: string | null
           created_at?: string
         }
         Update: {
@@ -57,6 +63,9 @@ export type Database = {
           onboarding_completed_at?: string | null
           subscription_status?: 'free' | 'trial' | 'paid' | 'cancelled'
           subscription_expires_at?: string | null
+          onboarding_note?: string | null
+          onboarding_note_at?: string | null
+          onboarding_note_opened_at?: string | null
         }
         Relationships: []
       }
