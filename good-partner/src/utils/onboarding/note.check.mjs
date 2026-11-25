@@ -24,6 +24,14 @@ test('noteFields stores the note, trimmed, with its seal time', () => {
   )
 })
 
+test('a note over the cap is cut to 160 rather than failing the whole profile write', () => {
+  const at = '2026-11-25T10:00:00Z'
+  assert.deepEqual(noteFields({ openText: 'x'.repeat(200), openTextAt: at }), { onboarding_note: 'x'.repeat(160), onboarding_note_at: at })
+  // cut on characters, never through the middle of an emoji
+  const out = noteFields({ openText: 'a'.repeat(159) + '😀😀', openTextAt: at }).onboarding_note
+  assert.equal(out, 'a'.repeat(159) + '😀')
+})
+
 test('a skipped or blank note stores nothing, whatever time is left over', () => {
   for (const openText of [undefined, null, '', '   ']) {
     assert.deepEqual(

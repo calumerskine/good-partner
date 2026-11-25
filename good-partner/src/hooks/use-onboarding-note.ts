@@ -10,7 +10,7 @@ import { fetchOnboardingNote, onboardingNoteQueryKey } from "@/utils/supabase/ap
 export function useOnboardingNote(enabled: boolean) {
   const userId = useAuth().session?.user?.id;
   return useQuery({
-    queryKey: onboardingNoteQueryKey,
+    queryKey: onboardingNoteQueryKey(userId),
     queryFn: () => fetchOnboardingNote(userId!),
     enabled: enabled && !!userId,
     staleTime: 0,

@@ -9,6 +9,9 @@
 /** Where the note step records when the note was sealed, beside `openText` in the answers blob. */
 export const NOTE_AT_KEY = "openTextAt";
 
+/** The most characters a stored note may have (the `profiles_onboarding_note_length` check). */
+const NOTE_MAX = 160;
+
 /** What the note step's footer offers: skip an empty field, seal a written one, move on once sealed. */
 export function noteFooter(text: string, sealed: boolean): "skip" | "seal" | "next" {
   if (text.trim().length === 0) return "skip";
@@ -29,7 +32,14 @@ export function noteFields(answers: Record<string, unknown>): {
   onboarding_note: string | null;
   onboarding_note_at: string | null;
 } {
-  const text = typeof answers.openText === "string" ? answers.openText.trim() : "";
+  // Cut to the column's cap here: an over-long note (an old uncapped open-text
+  // answer resumed from SQLite) would otherwise fail the check constraint and
+  // abort the whole profile update, losing scores and enrolment with it. Cut on
+  // code points, like Postgres `char_length`, so an emoji is never split.
+  const text =
+    typeof answers.openText === "string"
+      ? Array.from(answers.openText.trim()).slice(0, NOTE_MAX).join("")
+      : "";
   const at = answers[NOTE_AT_KEY];
   if (text.length === 0 || typeof at !== "string" || at.length === 0) {
     return { onboarding_note: null, onboarding_note_at: null };

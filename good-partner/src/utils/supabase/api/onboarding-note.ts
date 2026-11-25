@@ -3,9 +3,11 @@ import type { OnboardingNote } from "@/utils/onboarding/note";
 
 /**
  * Not part of any profile shape, and never persisted: the app has no query
- * persister, and this key must not get one. The note is private.
+ * persister, and this key must not get one. The note is private. Keyed by user,
+ * so a note cached for one account can never reach another account's finale.
  */
-export const onboardingNoteQueryKey = ["onboarding-note"] as const;
+export const onboardingNoteQueryKey = (userId: string | undefined) =>
+  ["onboarding-note", userId] as const;
 
 /**
  * The player's sealed note, or null when they skipped it. `firstProgram` is
@@ -43,15 +45,18 @@ export async function fetchOnboardingNote(userId: string): Promise<OnboardingNot
 
 /**
  * Stamp the note as opened. Only an unopened note is written, so a repeat keeps
- * the first time (and updating no rows is not an error). Callers fire and
- * forget: a failed write only means the note may be offered again later.
+ * the first time (and updating no rows is not an error). Never throws and logs
+ * nothing: a failed write only means the note may be offered again later, so
+ * callers fire and forget.
  */
 export async function markNoteOpened(userId: string): Promise<void> {
-  const { error } = await supabase
-    .from("profiles")
-    .update({ onboarding_note_opened_at: new Date().toISOString() })
-    .eq("id", userId)
-    .is("onboarding_note_opened_at", null);
-
-  if (error) throw error;
+  try {
+    await supabase
+      .from("profiles")
+      .update({ onboarding_note_opened_at: new Date().toISOString() })
+      .eq("id", userId)
+      .is("onboarding_note_opened_at", null);
+  } catch {
+    // swallowed on purpose; see above
+  }
 }
