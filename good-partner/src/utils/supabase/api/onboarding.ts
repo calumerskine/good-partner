@@ -1,6 +1,7 @@
 import { supabase } from "@/utils/supabase/client";
 import type { Database, DimensionScores } from "@/utils/supabase/types/database";
 import type { Program } from "@/utils/sanity/types/program";
+import { toMonths } from "@/utils/supabase/api/to-months";
 
 type LivingSituation = Database["public"]["Tables"]["profiles"]["Row"]["living_situation"];
 type RelationshipState = Database["public"]["Tables"]["profiles"]["Row"]["relationship_state"];
@@ -32,6 +33,7 @@ export async function saveOnboardingResults(
     blindspotDimension: string | null;
     livingSituation: string | null;
     relationshipState: string | null;
+    relationshipAgeMonths?: number | null;
   }
 ): Promise<void> {
   const update: ProfileUpdate = {
@@ -40,6 +42,11 @@ export async function saveOnboardingResults(
     living_situation: toLivingSituation(results.livingSituation),
     relationship_state: toRelationshipState(results.relationshipState),
   };
+  // Only written when the quiz gave a usable answer, so a retry or a skipped
+  // question never clears an earlier value.
+  if (results.relationshipAgeMonths != null) {
+    update.relationship_age_months = results.relationshipAgeMonths;
+  }
   const { error } = await supabase.from("profiles").update(update).eq("id", userId);
 
   if (error) throw error;
@@ -62,6 +69,7 @@ export async function saveOnboardingAnswers(
     blindspotDimension: (answers.blindspotDimension as string | null) ?? null,
     livingSituation: (answers.living_situation as string | null) ?? null,
     relationshipState: (answers.relationship_state as string | null) ?? null,
+    relationshipAgeMonths: toMonths(answers.relationship_age_months),
   });
 
   const selectedProgram = answers.selectedProgram as Program | null | undefined;

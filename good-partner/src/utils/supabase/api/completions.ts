@@ -33,6 +33,7 @@ export async function fetchCompletedActions(
     actionId: row.action_id,
     completedAt: row.completed_at,
     reflection: row.reflection,
+    note: row.note,
   }));
 }
 

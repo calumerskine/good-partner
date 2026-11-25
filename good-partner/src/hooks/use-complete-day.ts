@@ -210,6 +210,7 @@ export function useCompleteDay(): CompleteDay {
                   actionId: keptRow.action_id,
                   completedAt,
                   reflection: null,
+                  note: null,
                 },
               ]
             : old,

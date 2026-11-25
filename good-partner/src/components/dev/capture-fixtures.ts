@@ -54,6 +54,7 @@ export function todayFixture(
     actionId: actionIds[i] ?? "",
     completedAt: dayAt(kept - i - (endsToday ? 1 : 0)),
     reflection: REFLECTIONS[i % REFLECTIONS.length],
+    note: null,
   }));
 
   const progress: UserProgress = {
