@@ -70,7 +70,7 @@ export const program = defineType({
       name: 'nextPrograms',
       title: 'Recommended next programs',
       description:
-        "In order of preference. The app offers the first one that fits the user's state and is unlocked.",
+        "In order of preference. Of these, the app offers the one that best fits the user's scores, among those that fit their relationship state and are unlocked; this order breaks ties.",
       type: 'array',
       of: [{type: 'reference', to: [{type: 'program'}]}],
       validation: (Rule) => Rule.unique(),
