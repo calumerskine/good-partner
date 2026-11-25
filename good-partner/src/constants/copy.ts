@@ -207,6 +207,15 @@ export const Copy = {
     keptSheetFeelLabel: "How it felt",
     keptSheetKeptLabel: "Kept",
     keptSheetWhyLabel: "Why it works",
+    // A line on a kept day: the kept card's button, then the sheet's field.
+    addLine: "Add a line",
+    yourLine: "Your line",
+    lineEdit: "Edit",
+    lineField: "A line about this day, optional",
+    lineSave: "Save",
+    lineDelete: "Delete line",
+    lineCounter: "{n} left",
+    lineSaveFailed: "Couldn't save your line. Try again.",
     programCompleteState: {
       heading: "Program complete",
       body: "All {total} days of {program}, kept.",

@@ -82,6 +82,19 @@ export type TodayPage = {
   keptSheetFeelLabel?: string;
   keptSheetKeptLabel?: string;
   keptSheetWhyLabel?: string;
+  /** The kept card's text button when the day has no line, "Add a line". */
+  addLine?: string;
+  /** The same button once a line exists, "Your line". */
+  yourLine?: string;
+  /** In the kept-day sheet, beside a day's line: "Edit". */
+  lineEdit?: string;
+  /** The card line's accessibility label: "A line about this day, optional". */
+  lineField?: string;
+  lineSave?: string;
+  lineDelete?: string;
+  /** The counter in the last 20 characters. Variable: {n}. */
+  lineCounter?: string;
+  lineSaveFailed?: string;
   programCompleteState?: ScreenState;
   reflectionPrompt?: string;
   reflectionOptions?: ReflectionOption[];

@@ -334,6 +334,7 @@ function TodayDone({ today, weekCaption }: { today: TodayController; weekCaption
         effort: chrome.effort,
       })
     : null;
+  const hasLine = today.history.some((row) => row.day === today.day && row.hasLine);
   const tomorrowDimension = tomorrow?.action.primaryDimensionTag ?? null;
   const tomorrowDimensionName = today.board.dimensionName(tomorrowDimension);
   return (
@@ -360,6 +361,12 @@ function TodayDone({ today, weekCaption }: { today: TodayController; weekCaption
         <KeptCard
           title={copy.doneTodayHeading}
           body={fill(copy.doneTodayBody, { day: today.day + 1 })}
+          line={{
+            label: hasLine ? copy.yourLine : copy.addLine,
+            // A line that exists is read in the sheet, with "Edit" there.
+            onPress: () => (hasLine ? today.openKept(today.day) : today.openLine(today.day)),
+            disabled: today.busy,
+          }}
         />
       </RiseOnCue>
       {/* Task 10: the week's check-in offer, at `at.offer`. */}

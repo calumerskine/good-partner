@@ -57,7 +57,7 @@ export function BoardRegion({
   const futureLabel = (week: number, theme: string, firstDay: number) =>
     fill(copy.futureWeekA11y, { week, theme, day: firstDay });
 
-  const diary: DiaryRow[] = today.history.map((row) => ({ ...row, hasLine: false, extra: false }));
+  const diary: DiaryRow[] = today.history.map((row) => ({ ...row, extra: false }));
 
   const open = sheet === null ? null : board.weeks[sheet.week - 1];
   const plan = sheet === null ? null : board.plans[sheet.week - 1];

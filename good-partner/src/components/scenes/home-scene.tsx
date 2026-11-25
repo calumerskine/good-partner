@@ -212,6 +212,7 @@ export function useHomeScene({
           open={today.keptSheet !== null}
           onClose={today.closeKept}
           accessibilityLabel={fill(today.copy.historyRowLabel, { day: today.keptDay ?? 0 })}
+          field={today.lineEditing}
         >
           {today.keptSheet ? <KeptDaySheet {...today.keptSheet} /> : null}
         </Sheet>

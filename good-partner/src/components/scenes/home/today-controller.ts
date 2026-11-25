@@ -11,6 +11,7 @@ import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useAction, useActionSummaries } from "@/hooks/use-action";
 import { useAppConfig } from "@/hooks/use-app-config";
+import { useAuth } from "@/hooks/use-auth";
 import { useCompleteDay, type CompleteDay } from "@/hooks/use-complete-day";
 import { useCompletedActions } from "@/hooks/use-completions";
 import { useDayArrival } from "@/hooks/use-day-arrival";
@@ -18,11 +19,13 @@ import { useDayKey } from "@/hooks/use-day-key";
 import { useDoneArrival } from "@/hooks/use-done-arrival";
 import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
+import { useSaveNote } from "@/hooks/use-save-note";
 import { useLatestProgram } from "@/hooks/use-user-progress";
 import { momentLabels } from "@/utils/action/moment-labels";
 import { sourceCitations } from "@/utils/action/source-forms";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
+import { clearLineDraft, readLineDraft, writeLineDraft } from "@/utils/local/line-draft";
 import { boardWeeks, type BoardWeek } from "@/utils/program/board-weeks";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import {
@@ -34,6 +37,7 @@ import {
   type DoneCue,
   type DoneSchedule,
 } from "@/utils/program/done-arrival";
+import { lineToSave } from "@/utils/program/line";
 import { computeStreak } from "@/utils/program/streak";
 import { tomorrowInfo, type TomorrowInfo } from "@/utils/program/tomorrow";
 import { todayDay } from "@/utils/program/today-day";
@@ -101,6 +105,14 @@ function todayCopy(c: TodayPage | undefined) {
     keptSheetFeelLabel: c?.keptSheetFeelLabel || t.keptSheetFeelLabel,
     keptSheetKeptLabel: c?.keptSheetKeptLabel || t.keptSheetKeptLabel,
     keptSheetWhyLabel: c?.keptSheetWhyLabel || t.keptSheetWhyLabel,
+    addLine: c?.addLine || t.addLine,
+    yourLine: c?.yourLine || t.yourLine,
+    lineEdit: c?.lineEdit || t.lineEdit,
+    lineField: c?.lineField || t.lineField,
+    lineSave: c?.lineSave || t.lineSave,
+    lineDelete: c?.lineDelete || t.lineDelete,
+    lineCounter: c?.lineCounter || t.lineCounter,
+    lineSaveFailed: c?.lineSaveFailed || t.lineSaveFailed,
     programCompleteState: state(c?.programCompleteState, t.programCompleteState),
     errorState: state(c?.errorState, t.errorState),
     noProgramState: state(c?.noProgramState, t.noProgramState),
@@ -182,7 +194,7 @@ export type TodayController = {
   /** The kept row once its card has landed on today's tile: T0 of the celebration. */
   landed: CompletionRow | null;
   /** The kept days, most recent first: the diary on the board. */
-  history: HistoryRow[];
+  history: (HistoryRow & { hasLine: boolean })[];
   /**
    * Tomorrow's card, face down (spec §6.3): the done state only, and only when
    * tomorrow's action resolved. Null on the last day, for a missing action,
@@ -219,7 +231,15 @@ export type TodayController = {
   /** The open kept-day sheet's content, from the cache. Null when closed. */
   keptSheet: KeptDaySheetProps | null;
   openKept(day: number): void;
+  /**
+   * "Add a line" / "Your line" (spec §6.4): opens the day's kept-day sheet in
+   * edit mode, with the local draft in the field if one was left. Nothing
+   * while busy, or while a sheet is already up.
+   */
+  openLine(day: number): void;
   closeKept(): void;
+  /** The sheet is open to write: it holds a field, so it rides the keyboard. */
+  lineEditing: boolean;
   /** The HUD's one button, or null (done, program complete, no action, loading). */
   footer: StepHud["footer"];
   /** Mint for the day's write, lavender for the states' buttons. */
@@ -329,6 +349,10 @@ export function useTodayController({
   );
   const [flip, setFlip] = useState<{ day: number; flipped: boolean }>({ day, flipped: false });
   const [keptDay, setKeptDay] = useState<number | null>(capture?.keptDay ?? null);
+  // The kept-day sheet is open to write a line, with the field's first text.
+  const [lineEdit, setLineEdit] = useState<{ day: number; initial: string } | null>(null);
+  const userId = useAuth().session?.user?.id;
+  const saveNote = useSaveNote();
   const [retryState, setRetryState] = useState<"idle" | "pending" | "failed">("idle");
   // The day-number a failed write's notice belongs to (see below).
   const [failureDay, setFailureDay] = useState(day);
@@ -453,15 +477,63 @@ export function useTodayController({
     settle: done.settle,
   };
 
-  const history: HistoryRow[] = log.map((row) => ({
+  const busy =
+    stamp.phase !== "idle" ||
+    complete.state === "pending" ||
+    dealing ||
+    celebrating ||
+    (stage !== null && stage.leaving !== null);
+
+  const history: (HistoryRow & { hasLine: boolean })[] = log.map((row) => ({
     key: row.id,
     day: row.dayNumber,
     number: padDay(row.dayNumber, totalDays),
     title: titleOf(row.actionId, row.dayNumber),
     feel: feelOf(row.reflection) ?? "",
+    // That a line exists, never its text.
+    hasLine: row.note !== null,
   }));
 
   const keptRow = keptDay === null ? null : completions.find((c) => c.dayNumber === keptDay);
+  const programId = progress?.programId;
+  // The text to open the field with: the draft left behind, else the saved line.
+  const lineStart = (row: { dayNumber: number; note: string | null }) =>
+    (userId && programId !== undefined
+      ? readLineDraft(userId, programId, row.dayNumber)
+      : null) ??
+    row.note ??
+    "";
+  const closeKept = () => {
+    setKeptDay(null);
+    setLineEdit(null);
+    saveNote.reset();
+  };
+  const saveLine = (text: string) => {
+    if (!keptRow || programId === undefined || saveNote.isPending) return;
+    const note = lineToSave(text);
+    const dayNumber = keptRow.dayNumber;
+    // Nothing changed: no write, just done.
+    if (note === keptRow.note) {
+      if (userId) clearLineDraft(userId, programId, dayNumber);
+      closeKept();
+      return;
+    }
+    saveNote.mutate(
+      { programId, dayNumber, note },
+      {
+        onSuccess: () => {
+          if (userId) clearLineDraft(userId, programId, dayNumber);
+          closeKept();
+        },
+        // The text stays in the field and in the draft: nothing is lost. The
+        // line itself is never read out or logged.
+        onError: () => {
+          haptics.warn();
+          AccessibilityInfo.announceForAccessibility(copy.lineSaveFailed);
+        },
+      },
+    );
+  };
   const keptSummary = keptRow ? summariesQ.data?.[keptRow.actionId] : undefined;
   const keptSheet: KeptDaySheetProps | null = keptRow
     ? {
@@ -478,6 +550,35 @@ export function useTodayController({
         whyLabel: copy.keptSheetWhyLabel,
         why: keptSummary?.rationale || undefined,
         sources: sourceCitations(keptSummary?.sources),
+        line: {
+          saved: keptRow.note,
+          edit: lineEdit?.day === keptRow.dayNumber ? { initial: lineEdit.initial } : null,
+          inert: busy,
+          saving: saveNote.isPending,
+          failed: saveNote.isError,
+          onEdit: () => {
+            if (busy) return;
+            saveNote.reset();
+            setLineEdit({ day: keptRow.dayNumber, initial: lineStart(keptRow) });
+          },
+          onChange: (text) => {
+            if (userId && programId !== undefined) {
+              writeLineDraft(userId, programId, keptRow.dayNumber, text);
+            }
+          },
+          onSave: saveLine,
+          onDelete: () => saveLine(""),
+          copy: {
+            add: copy.addLine,
+            your: copy.yourLine,
+            edit: copy.lineEdit,
+            field: copy.lineField,
+            save: copy.lineSave,
+            delete: copy.lineDelete,
+            counter: copy.lineCounter,
+            failed: copy.lineSaveFailed,
+          },
+        },
       }
     : null;
 
@@ -539,13 +640,6 @@ export function useTodayController({
         ? { label: copy.noProgramState.cta, state: "ready", haptic: "tap", onPress: onFinishQuiz }
         : null;
 
-  const busy =
-    stamp.phase !== "idle" ||
-    complete.state === "pending" ||
-    dealing ||
-    celebrating ||
-    (stage !== null && stage.leaving !== null);
-
   const notice =
     writing && (writeFailed || capture?.writeFailed)
       ? copy.writeFailedNotice
@@ -589,7 +683,16 @@ export function useTodayController({
       if (!completions.some((c) => c.dayNumber === n)) return;
       setKeptDay(n);
     },
-    closeKept: () => setKeptDay(null),
+    openLine: (n) => {
+      if (busy || keptDay !== null) return;
+      const row = completions.find((c) => c.dayNumber === n);
+      if (!row) return;
+      saveNote.reset();
+      setKeptDay(n);
+      setLineEdit({ day: n, initial: lineStart(row) });
+    },
+    closeKept,
+    lineEditing: keptSheet?.line?.edit != null,
     footer,
     footerIntent: writing ? "success" : "primary",
     notice,
