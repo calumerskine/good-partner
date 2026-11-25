@@ -62,6 +62,8 @@ export type TodayPage = {
   weekBoardOverline?: string;
   finaleBoardLabel?: string;
   finaleBookCaption?: string;
+  finaleNoteOpen?: string;
+  finaleNoteOverline?: string;
   errorState?: ScreenState;
   noProgramState?: ScreenState;
   noActionState?: ScreenState;

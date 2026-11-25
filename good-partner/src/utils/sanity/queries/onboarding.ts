@@ -83,7 +83,9 @@ export const onboardingFlowQuery = /* groq */ `
     },
     quizMessages {
       selectOneError, selectManyError, numberError, textError, numberPlaceholder,
-      preambleTimeLabel, preambleNote
+      preambleTimeLabel, preambleNote,
+      noteSkip, noteSeal, noteCounter, noteSealedTitle, noteEnvelope, noteNext,
+      trayA11y, trayDone
     }
   }
 `

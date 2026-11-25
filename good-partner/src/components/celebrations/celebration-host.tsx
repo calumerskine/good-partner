@@ -112,6 +112,8 @@ function celebrationCopy(c: TodayPage | undefined) {
     weekBoardOverline: c?.weekBoardOverline || f.weekBoardOverline,
     finaleBoardLabel: c?.finaleBoardLabel || f.finaleBoardLabel,
     finaleBookCaption: c?.finaleBookCaption || f.finaleBookCaption,
+    finaleNoteOpen: c?.finaleNoteOpen || f.finaleNoteOpen,
+    finaleNoteOverline: c?.finaleNoteOverline || f.finaleNoteOverline,
   };
 }
 
