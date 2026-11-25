@@ -1,15 +1,17 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/utils/scoring/match-program.check.mjs
 // rankPrograms decides which program a new user is offered first on the results screen.
 import assert from 'node:assert/strict'
-import { rankPrograms } from './match-program.ts'
+import { matchCoverage, programOffer, rankPrograms } from './match-program.ts'
 
-const program = (name, primary, supporting, eligibility) => ({
+const program = (name, primary, supporting, eligibility, minCompletedPrograms, nextPrograms) => ({
   _id: name,
   programId: Number(name.replace(/\D/g, '')) || 0,
   name,
   primaryDimension: primary,
   supportingDimension: supporting,
   ...(eligibility ? { eligibilityCriteria: eligibility } : {}),
+  ...(minCompletedPrograms !== undefined ? { minCompletedPrograms } : {}),
+  ...(nextPrograms ? { nextPrograms } : {}),
   weeks: [],
 })
 
@@ -127,4 +129,108 @@ assert.deepEqual(
   assert.equal(ranked[0].score, 0, 'no dimension bonus without scores')
 }
 
-console.log('match-program: 17 checks passed')
+
+// --- locks, completed programs and the offer ---------------------------------
+
+const T = ['thriving', 'drifting']
+const S = ['strained', 'drifting']
+// The eight programs: dims, eligibility, minCompletedPrograms, nextPrograms.
+const eight = () => [
+  program('p1', 'presence', 'initiative', T, 0, [5, 6]),
+  program('p2', 'resilience', 'presence', S, 0, [3, 1]),
+  program('p3', 'expression', 'presence', T, 0, [5]),
+  program('p4', 'initiative', 'reliability', T, 0, [5]),
+  program('p5', 'curiosity', 'expression', T, 0, [8]),
+  program('p6', 'reliability', 'initiative', T, 0, []),
+  program('p7', 'resilience', 'expression', S, 0, []),
+  program('p8', 'curiosity', 'reliability', ['thriving'], 2, []),
+]
+const DIMS = ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability']
+// `lowest` are the weakest dimensions in order (weakest first); the rest sit at 100.
+const lowAt = (...lowest) =>
+  Object.fromEntries(DIMS.map((d) => [d, lowest.includes(d) ? lowest.indexOf(d) * 10 : 100]))
+const offer = (lowest, relationshipState, { completed = [], after, programs = eight(), alternatives } = {}) =>
+  programOffer(
+    rankPrograms({
+      dimensionScores: lowAt(...lowest),
+      relationshipState,
+      programs,
+      completedProgramIds: completed,
+    }),
+    { after, alternatives },
+  )
+const id = (r) => r?.program.programId
+const ids = (list) => list.map(id)
+
+{
+  const o = offer(['curiosity'], 'thriving')
+  assert.equal(id(o.best), 5, 'p8 locked at 0 completed: best is 5')
+  assert.equal(ids(o.alternatives).includes(8), false, 'p8 locked at 0 completed: not an alternative')
+  assert.equal(id(o.locked[0]), 8, 'p8 locked at 0 completed: it is listed as locked')
+}
+
+{
+  const o = offer(['curiosity'], 'thriving', { completed: [1, 5], after: [8] })
+  assert.equal(id(o.best), 8, 'p8 unlocks after two')
+}
+
+{
+  const o = offer(['presence'], 'thriving', { completed: [1] })
+  assert.notEqual(id(o.best), 1, 'completed programs are never best')
+  assert.equal(ids(o.alternatives).includes(1), false, 'completed programs are never alternatives')
+  assert.equal(ids(o.locked).includes(1), false, 'completed programs are never listed as locked')
+}
+
+{
+  const programs = eight().filter((p) => p.programId === 1 || p.programId === 2)
+  const o = offer(['presence'], 'thriving', { programs })
+  assert.equal(id(o.best), 1, 'alternative must be eligible: best is P1')
+  assert.deepEqual(o.alternatives, [], 'alternative must be eligible: ineligible P2 is not offered')
+}
+
+{
+  const o = offer(['presence'], 'strained', { completed: [2, 7] })
+  assert.equal(o.best, undefined, 'nothing left: no best')
+  assert.deepEqual(o.alternatives, [], 'nothing left: no alternatives')
+}
+
+{
+  const o = offer(['presence', 'initiative'], 'thriving', { completed: [1], after: [5, 6] })
+  assert.equal(id(o.best), 5, 'transitions beat overlap: best follows the transitions')
+  assert.equal(id(o.alternatives[0]), 6, 'transitions beat overlap: the other transition leads the alternatives')
+  const plain = offer(['presence', 'initiative'], 'thriving', { completed: [1] })
+  assert.equal(id(plain.best), 3, 'without transitions it is score-only (guards a regression to score-only)')
+}
+
+{
+  const o = offer(['resilience', 'expression'], 'thriving', { completed: [2], after: [3, 1] })
+  assert.equal(id(o.best), 3, '2 -> 3 when the state improves')
+}
+
+{
+  const o = offer(['resilience', 'expression'], 'strained', { completed: [2], after: [3, 1] })
+  assert.equal(id(o.best), 7, 'still strained after 2: falls back to 7')
+}
+
+{
+  const o = offer(['curiosity', 'reliability'], 'thriving', { completed: [5], after: [8] })
+  assert.equal(id(o.best), 6, 'locked transition falls back to the score ranking')
+  assert.equal(id(o.locked[0]), 8, 'locked transition is still listed as locked')
+}
+
+{
+  // Sanity returns null, not undefined, for a missing field.
+  const nulls = eight().map((p) => ({ ...p, minCompletedPrograms: null, nextPrograms: null }))
+  const ranked = rankPrograms({ dimensionScores: lowAt('curiosity'), relationshipState: 'thriving', programs: nulls })
+  assert.equal(ranked.every((r) => !r.locked), true, 'null minCompletedPrograms reads as 0')
+  assert.equal(ranked.every((r) => r.completed === false), true, 'no completedProgramIds means none completed')
+}
+
+{
+  const p1 = eight()[0]
+  assert.equal(matchCoverage(p1, ['initiative', 'curiosity']), 'one', 'matchCoverage: one')
+  assert.equal(matchCoverage(p1, ['presence', 'initiative']), 'both', 'matchCoverage: both')
+  assert.equal(matchCoverage(p1, ['curiosity', 'reliability']), 'none', 'matchCoverage: none')
+}
+
+console.log('match-program: checks passed')
