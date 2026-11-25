@@ -12,6 +12,7 @@ import { onboardingFlowQuery } from '../src/utils/sanity/queries/onboarding.ts'
 import { programsQuery } from '../src/utils/sanity/queries/programs.ts'
 import { paywallPageQuery, profilePageQuery, todayPageQuery } from '../src/utils/sanity/queries/pages.ts'
 import { filled } from '../src/utils/content/filled.ts'
+import { programOffer, rankPrograms } from '../src/utils/scoring/match-program.ts'
 
 const RELATIONSHIP_STATES = ['thriving', 'drifting', 'strained']
 const LEGACY_STATES = ['healthy', 'tension', 'crisis']
@@ -42,10 +43,13 @@ const check = (ok, message) => {
   if (!ok) problems.push(message)
 }
 
-const [config, onboardingFlow, programs, todayPage, profilePage, paywallPage, actionIds] = await Promise.all([
+const [config, onboardingFlow, programs, programRefs, todayPage, profilePage, paywallPage, actionIds] = await Promise.all([
   client.fetch(appConfigQuery),
   client.fetch(onboardingFlowQuery),
   client.fetch(programsQuery),
+  // programsQuery dereferences nextPrograms, so a dangling reference arrives as null and its id
+  // is lost. The raw refs name it.
+  client.fetch(`*[_type == "program"]{ programId, "refs": nextPrograms[]._ref }`),
   client.fetch(todayPageQuery),
   client.fetch(profilePageQuery),
   client.fetch(paywallPageQuery),
@@ -110,6 +114,72 @@ for (const program of programs ?? []) {
     }
   }
 }
+
+// --- locks, transitions and who can start what -------------------------------
+
+const refsByProgram = new Map((programRefs ?? []).map((p) => [p.programId, p.refs ?? []]))
+for (const program of programs ?? []) {
+  const n = program.programId
+  const lock = program.minCompletedPrograms ?? 0
+  // A lock above programs.length - 1 can never be met: a user cannot finish the program they are unlocking.
+  check(
+    Number.isInteger(lock) && lock >= 0 && lock <= programs.length - 1,
+    `program-${n} can never unlock (minCompletedPrograms ${lock}, ${programs.length} programs)`,
+  )
+  for (const [i, id] of (program.nextPrograms ?? []).entries()) {
+    const exists = id != null && (programs ?? []).some((p) => p.programId === id)
+    check(
+      exists && id !== n,
+      `program-${n} recommends ${id ?? refsByProgram.get(n)?.[i] ?? 'an unknown program'}, which does not exist`,
+    )
+  }
+}
+
+// The quiz results always show a best match (Decision 7): a brand-new user in any state, with
+// no completions, must be able to start something.
+for (const state of RELATIONSHIP_STATES) {
+  const { best } = programOffer(
+    rankPrograms({
+      dimensionScores: { presence: 0 },
+      relationshipState: state,
+      programs: programs ?? [],
+      completedProgramIds: [],
+    }),
+  )
+  check(!!best, `no program a new ${state} user can start`)
+}
+
+// --- coverage report (never fails) -------------------------------------------
+// One-entry dimensionScores: the weakest dimension has no second lowest to add its +1 (Decision 15).
+
+const coverage = dimensionIds.map((dim) => ({
+  dim,
+  cells: RELATIONSHIP_STATES.map((state) => {
+    const { best } = programOffer(
+      rankPrograms({
+        dimensionScores: { [dim]: 0 },
+        relationshipState: state,
+        programs: programs ?? [],
+        completedProgramIds: [],
+      }),
+    )
+    return { dim, state, best }
+  }),
+}))
+const cellText = ({ best }) => (best ? `P${best.program.programId} (${best.score})` : 'none')
+const cellWidth = (i) => Math.max(RELATIONSHIP_STATES[i].length, ...coverage.map((r) => cellText(r.cells[i]).length))
+const dimWidth = Math.max('weakest'.length, ...coverage.map((r) => r.dim.length))
+console.log('coverage: best program for a new user by weakest dimension and state')
+console.log(`| ${'weakest'.padEnd(dimWidth)} | ${RELATIONSHIP_STATES.map((s, i) => s.padEnd(cellWidth(i))).join(' | ')} |`)
+console.log(`| ${'-'.repeat(dimWidth)} | ${RELATIONSHIP_STATES.map((_, i) => '-'.repeat(cellWidth(i))).join(' | ')} |`)
+for (const { dim, cells } of coverage) {
+  console.log(`| ${dim.padEnd(dimWidth)} | ${cells.map((c, i) => cellText(c).padEnd(cellWidth(i))).join(' | ')} |`)
+}
+const zeroCells = coverage.flatMap((r) => r.cells).filter((c) => c.best && c.best.score === 0)
+console.log(`score 0: ${zeroCells.map((c) => `${c.dim}/${c.state}`).join(', ') || 'none'}`)
+const noTransitions = (programs ?? []).filter((p) => !p.nextPrograms?.length).map((p) => p.programId)
+console.log(`no transitions from: ${noTransitions.join(', ') || 'none'}`)
+console.log('')
 
 // --- day-1 actions: the first content a new user ever sees -------------------
 
