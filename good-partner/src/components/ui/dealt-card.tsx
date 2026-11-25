@@ -377,11 +377,10 @@ export function DealtCard({
                 importantForAccessibility={
                   showBack ? "no-hide-descendants" : "auto"
                 }
-                style={[
-                  sideStyle(showBack),
-                  { backfaceVisibility: "hidden" },
-                  frontStyle,
-                ]}
+                // No `backfaceVisibility`: the faces swap by opacity at 90°.
+                // Android judges "facing away" from a view's own rotation only,
+                // so the pre-turned back always counted as away and never drew.
+                style={[sideStyle(showBack), frontStyle]}
               >
                 <Ledge
                   depth="card"
@@ -475,11 +474,7 @@ export function DealtCard({
                 importantForAccessibility={
                   showBack ? "auto" : "no-hide-descendants"
                 }
-                style={[
-                  sideStyle(!showBack),
-                  { backfaceVisibility: "hidden" },
-                  backStyle,
-                ]}
+                style={[sideStyle(!showBack), backStyle]}
               >
                 <Ledge
                   depth="card"
@@ -505,9 +500,11 @@ export function DealtCard({
                       </ThemedText>
                     </View>
                     <View className="gap-[12px]">
-                      <ThemedText className="text-[22px] leading-[28px] font-gabarito-extra-bold tracking-[-0.3px]">
-                        {why}
-                      </ThemedText>
+                      {/* Body, not the reference's 22px `whyline`: that is set
+                          for a one-line why, and the authored ones are a
+                          paragraph (~250 characters), which at 22px ran the
+                          back — and so both faces — far past the front. */}
+                      <ThemedText type="body">{why}</ThemedText>
                       <ThemedText
                         type="caption"
                         className="text-content-muted dark:text-content-muted-dark"

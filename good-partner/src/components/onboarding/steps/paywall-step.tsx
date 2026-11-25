@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { Rise } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
+import { ProgramDeck } from "@/components/table/program-deck";
 import { useStepHud } from "@/components/onboarding/step-hud";
 import { PaywallTimeline } from "@/components/paywall/paywall-timeline";
 import { ThemedText } from "@/components/themed-text";
@@ -21,7 +22,7 @@ import type { StepScreenProps } from "../step-types";
  * The trial frame is the title, the line under it and the week; the step's
  * `features` list is not drawn (a list of what you get is the paywall's job).
  */
-export function PaywallStepScreen({ step, onNext, isFirst }: StepScreenProps) {
+export function PaywallStepScreen({ step, answers, onNext, isFirst }: StepScreenProps) {
   const s = step._type === "paywallStep" ? step : undefined;
 
   // Every hook runs before the early return below. `tap`, not `press`: no
@@ -49,7 +50,7 @@ export function PaywallStepScreen({ step, onNext, isFirst }: StepScreenProps) {
   const footnote = fill(s.footnote ?? Copy.trial.footnote, vars);
 
   return (
-    <ScreenShell>
+    <ScreenShell deck={<ProgramDeck answers={answers} />}>
       <Rise index={0}>
         <View className="gap-[8px]">
           <ThemedText type="display" accessibilityRole="header">

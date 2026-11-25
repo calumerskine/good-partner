@@ -15,6 +15,10 @@ import { useStepInert } from "./step-motion";
 export type StepHud = {
   showBack: boolean;
   showBar: boolean;
+  /** The quiz bar is leaving (`table-flow`: the results card is drawn): the
+   *  top row keeps its room, so the card lands where the questions did, and
+   *  the bar fades and lifts away (`QuizBar` `leaving`). */
+  barLeaves?: boolean;
   footer: {
     label: string;
     /** `dimmed` still presses: the step runs its validation (PAT-3). */
@@ -103,6 +107,7 @@ export function useStepHud(hud: StepHud): void {
   });
 
   const { showBack, showBar, night, footer } = hud;
+  const barLeaves = hud.barLeaves === true;
   const hasFooter = footer !== null;
   const label = footer?.label;
   const state = footer?.state;
@@ -115,6 +120,7 @@ export function useStepHud(hud: StepHud): void {
       owner,
       showBack,
       showBar,
+      barLeaves,
       night,
       footer:
         hasFooter && label !== undefined && state !== undefined
@@ -130,7 +136,7 @@ export function useStepHud(hud: StepHud): void {
             }
           : null,
     });
-  }, [publish, owner, showBack, showBar, night, hasFooter, label, state, haptic, linkLabel]);
+  }, [publish, owner, showBack, showBar, barLeaves, night, hasFooter, label, state, haptic, linkLabel]);
 
   useLayoutEffect(() => {
     if (!unpublish) return;

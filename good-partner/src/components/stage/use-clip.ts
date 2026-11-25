@@ -7,6 +7,7 @@ import {
   type SharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { DEV_CLIP_T } from "@/components/dev/time-scale";
 import { Motion } from "@/constants/motion";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { clockAt, dueCues, guarded, realAt, skipCues, type Cue, type Freeze } from "./clip";
@@ -133,6 +134,7 @@ export function useClip(def: ClipDef): Clip {
     const due = dueCues(cues, prev.get(), now);
     prev.set(now);
     t.set(now);
+    if (__DEV__) DEV_CLIP_T.set(now);
     if (due.length > 0) scheduleOnRN(fireCues, due);
     if (now >= duration) {
       done.set(true);

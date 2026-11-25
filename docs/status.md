@@ -27,12 +27,13 @@ description: What's implemented, what's not, and the phased finish-line plan to 
       then `npx sanity deploy`. Pre-run backup: `.backup-sanity/production-backup-2026-09-27.tar.gz`.
 
 ## Not done / partial
+- [ ] **Product gaps (2026-11-25):** scores that never move, no next program after day 20, no Curiosity content, quiz answers collected and unused. The list, with the features proposed beside it, is `docs/product-gaps.md`. First step is the content import: `docs/superpowers/handovers/2026-11-25-program-content-import.md`. The quiz redesign is drawn in `docs/design/ledge/onboarding-lab.html` (temporary DS page, `/lab/onboarding` on the design site).
 - [ ] **Rotate/revoke the leaked Sanity write token** in Sanity project settings (removed from source, but still live and still in local git history)
 - [x] ~~Verify the Google iOS client ID~~ — `iosUrlScheme` in `good-partner/app.json` is now the correct reversed form (`com.googleusercontent.apps.5682679949-…`), and the matching `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is set in `.env.local` (it was unset, so `GoogleSignin.configure()` was receiving `''`). Still unexercised on a device.
 - [x] ~~**Remove `ensureDevSession()`**~~ — deleted 2026-07-29 in `56159ca`. It signed in as the seeded `test@goodpartner.local` user whenever `fetchUserProgress()` ran with no session (`__DEV__`-only), which meant you could never see the signed-out app. The seeded user stays in `supabase/seed.sql` for `check:db` and manual poking; nothing signs in automatically any more.
 - [ ] **Runtime-verify auth persistence** — sign in → kill the app → confirm still authed. The code is in place but has never been exercised on a device. No longer blocked (see above); it is §2 of `docs/release-smoke-checklist.md`.
 - [ ] Paywall / subscriptions — UI-only, no IAP; `subscription_status` never written
-- [ ] Complete Sanity content seed (actions incomplete — see `good-partner/data/missing_actions_details.csv`). **Only programs 1–2 are published**; `rankPrograms` therefore always picks from two. Programs 3–8 do not exist as Sanity docs.
+- [x] **Sanity content seed (2026-11-25):** all 8 programs and the v4 library of 107 actions are published. Source: `studio-gp/data/library-v4.json` (built from the owner's `action_library_v4 - All Actions.csv` and `program_sequences_3_to_8_v2.md`), written by the idempotent `studio-gp/scripts/import-library-v4.ts` (dry run by default, `APPLY=1` to write). The 99 older actions in no program were deleted, every action `_id` is now `action-<actionId>`, and `livingSituationTags` / `relationshipStateTags` are arrays (schema deployed). Backup before the write: `.backup-sanity/2026-11-25-pre-import.tar.gz`. Only the canonical sequences are imported: the doc's LDR and Drifting variants have nowhere to live yet (`docs/product-gaps.md` B2). `good-partner/data/actions.ndjson`, `programs_1,2.ndjson` and `missing_actions_details.csv` are stale and can be deleted.
 - [ ] Programs tab/routes — screens exist but delisted from tabs; **reinstate or remove**. Both were restyled onto the editorial system on 2026-07-30 (and the detail screen's hardcoded intensity-colour table was replaced by `StatusBadge` + `config.badgeStyles`, so a tag no longer renders in two different colours depending on the screen), but nothing can still reach them. Decide before shipping: this is now ~330 lines that no user can see.
 - [x] ~~**Dead code:** `matchProgram`~~ — deleted (2026-07-30). `rankPrograms` is the only export and is now covered by `match-program.check.mjs`.
 - [~] EAS Build / release config — project linked (`@thoughts-words-actions/good-partner`), `expo-dev-client` installed; first build needs the interactive Apple login below
@@ -80,6 +81,9 @@ motion has been run on hardware**: the emulator was unusable under host load. Op
 - **New copy field** `todayPage.finaleBookCaption`: `check:content` fails until the Studio deploy + backfill.
 - **Tab bar fix** (`7a2c5a1`, the second tab drew as a square on Android): unverified on device.
 - Task 27 (Android back, screen readers, targets, device floor) and Task 28 (docs, builds) remain.
+- **Device pass under way (2026-11-24, uncommitted):** motion compared frame-by-frame with the DS on
+  the owner's phone; fixes, open items and the comparison tooling are in
+  `docs/superpowers/handovers/2026-11-24-ledge-v2-motion-parity.md`.
 
 **Known asymmetry (by design, flagged not fixed):** the `process_action_completion_events` trigger emits *only* `program_complete` on the final day — no `action_complete` for the last action, and no 4th `week_complete`. Every other day emits `action_complete` (plus `week_complete` on multiples of 5). If the last day should also celebrate the action, change the `if new.day_number >= v_total_days` branch in the migration.
 
@@ -114,14 +118,14 @@ Google iOS client ID**.
 Hook Sanity GROQ queries and Supabase mutations fully into the screens with real content.
 
 Loop-first pass (2026-07-27): P1–P2 content + ranking + completion gate + SQL/trigger loop verified.
-Programs 3–8 and the Programs tab decision remain deferred.
+The Programs tab decision remains deferred. (Programs 3–8 were imported 2026-11-25.)
 
 Audit + smoke test (2026-07-27) — both halves of the loop verified end to end:
 - **DB** (`supabase/loop_smoke_test.sql`): signup trigger → enroll → 20 completions. Asserts profile auto-create, the one-active-program index, duplicate-day rejection, `current_day` advance, 19 `action_complete` + 3 `week_complete` + 1 `program_complete`, status flip to `completed`, and the post-completion no-op. RLS: a second user sees 0 rows on all four tables, cannot forge a completion, cannot acknowledge someone else's events.
 - **Content** (live Sanity): P1/P2 are both 4 weeks × 5 days = 20, every week-referenced action id resolves to a real doc after the `action-` strip, day-1 actions have title + description, and no `relationshipStateTag` still carries a legacy `healthy`/`tension`/`crisis` value. 140 action docs; `config`, `todayPage`, `profilePage`, `onboardingFlow` all published.
 
 - [ ] **Programs surface decision:** Reinstate the Programs `NativeTabs.Trigger` in `app-tabs.tsx`, or delete `app/programs/*` if intentionally cut. *(Deferred — tab stays delisted.)*
-- [x] **Seed Sanity content (P1–P2):** Live programs 1–2 have machine `eligibilityCriteria` (`thriving`/`drifting`/`strained`), full 4×5 week action lists, and referenced actions resolve after `action-` strip; P1–P2 action tags remapped off `healthy`/`tension`/`crisis`. Schema options constrained + deployed. Local `programs_1,2.ndjson` synced. *(Still open: programs 3–8, curiosity coverage, broader catalog cleanup / `missing_actions_details.csv`.)*
+- [x] **Seed Sanity content (P1–P2):** Live programs 1–2 have machine `eligibilityCriteria` (`thriving`/`drifting`/`strained`), full 4×5 week action lists, and referenced actions resolve after `action-` strip; P1–P2 action tags remapped off `healthy`/`tension`/`crisis`. Schema options constrained + deployed. *(Programs 3–8, Curiosity coverage and the catalog cleanup followed on 2026-11-25; see the content seed item above.)*
 - [x] **GROQ typing pass (loop surfaces):** Programs + actions queries/types match Today/results; `Program.eligibilityCriteria` typed as relationship-state union; `rankPrograms` prefers eligible programs by state.
 - [x] **End-to-end loop:** Verified against real Sanity P1–P2 IDs + local Supabase: enroll → day-1 completion → `action_complete`; day 5 → `week_complete`; day 20 → `program_complete` + status `completed`. Fresh-user profile scores + enrollment path exercised in SQL. *(Device UI walkthrough of Wizard → celebration overlay still worth a quick manual pass.)*
 - [x] **Harden completion gate:** `AppShell` sets local `onboardingDone` from Wizard `onComplete` so tabs appear without relying solely on profile refetch.

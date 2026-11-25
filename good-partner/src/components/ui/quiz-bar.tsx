@@ -1,9 +1,21 @@
+import { useEffect } from "react";
 import { View } from "react-native";
-import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
+import { Motion } from "@/constants/motion";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
 
 type QuizBarProps = {
   /** 0 to 1. The caller moves it; the bar only draws it. */
   progress: SharedValue<number>;
+  /** The quiz is over (the results card is being drawn): the bar fades and
+   *  lifts away, keeping its room in the row (`table.barLeave`). */
+  leaving?: boolean;
 };
 
 const HEIGHT = 12;
@@ -20,16 +32,34 @@ const LIT = 3;
  * animates `width`, so the rounded caps never distort, and clamps at 100% so
  * the spring's 3% overshoot never runs past the end.
  */
-export function QuizBar({ progress }: QuizBarProps) {
+export function QuizBar({ progress, leaving = false }: QuizBarProps) {
+  const reduceMotion = useReduceMotion();
+  const gone = useSharedValue(leaving ? 1 : 0);
+  useEffect(() => {
+    if (!leaving) {
+      gone.set(0);
+      return;
+    }
+    const L = Motion.table.barLeave;
+    gone.set(
+      reduceMotion
+        ? withTiming(1, { duration: Motion.duration.fast })
+        : withDelay(L.at, withTiming(1, { duration: L.ms, easing: Motion.easing.in })),
+    );
+  }, [leaving, reduceMotion, gone]);
+  const leaveStyle = useAnimatedStyle(() => ({
+    opacity: 1 - gone.get(),
+    transform: [{ translateY: -Motion.table.barLeave.lift * gone.get() }],
+  }));
   const fillStyle = useAnimatedStyle(() => ({
     width: `${Math.min(1, Math.max(0, progress.get())) * 100}%`,
   }));
   return (
-    <View
+    <Animated.View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       className="flex-1 overflow-hidden rounded-full bg-track dark:bg-track-dark"
-      style={{ height: HEIGHT }}
+      style={[{ height: HEIGHT }, leaveStyle]}
     >
       <Animated.View
         className="rounded-full bg-action-face dark:bg-action-face-dark"
@@ -49,6 +79,6 @@ export function QuizBar({ progress }: QuizBarProps) {
           }}
         />
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 }

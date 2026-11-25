@@ -14,6 +14,9 @@ export type StepScreenProps = {
   answers: Record<string, any>
   onAnswer: (key: string, value: any) => void
   onNext: () => void
+  /** On, past the program overview: "Choose this program" commits, so it goes
+   *  straight to the account (the overview is "Preview"'s). */
+  onCommit?: () => void
   /** The wizard's back. The HUD's back icon runs it; a step only says whether it shows. */
   onBack?: () => void
   onComplete: () => void | Promise<void>

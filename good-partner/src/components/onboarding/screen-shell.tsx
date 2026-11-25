@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { ArrivalScope } from "@/components/animation";
-import { useStepInert } from "@/components/onboarding/step-motion";
+import { useStepInert, useStepMotion, useStepSettled } from "@/components/onboarding/step-motion";
 import { useHudInsets } from "@/components/stage/stage";
 import { NavyScreen } from "@/components/ui/navy";
 import { ScreenGutter, Spacing } from "@/theme";
@@ -14,6 +14,9 @@ type ScreenShellProps = {
   night?: boolean;
   /** Drawn under the content, over the whole region: welcome's field. */
   backdrop?: ReactNode;
+  /** A card is in the air off this region's deck (a deal): open the content to
+   *  the whole region while it flies. A step's own moves open it on their own. */
+  flying?: boolean;
 };
 
 /**
@@ -28,19 +31,35 @@ type ScreenShellProps = {
  *
  * It is the arrival's scope: a touch-down anywhere in it lands every pending
  * `content-rise` and data beat inside (`ArrivalScope`).
+ *
+ * While something moves (`table-flow`: a card drawn from the deck or thrown
+ * away, a deal) the scroll view stops clipping (`overflow: visible`). A scroll
+ * view clips what it holds, so a card in flight would otherwise only show once
+ * inside the band between the HUD rows — drawn from nowhere just under the quiz
+ * bar instead of from the deck in the corner. Only the clip changes, never the
+ * layout: moving the HUD's room in and out of the padding instead made the
+ * content jump on device when a deal ended.
  */
-export function ScreenShell({ children, deck, night = false, backdrop }: ScreenShellProps) {
+export function ScreenShell({ children, deck, night = false, backdrop, flying = false }: ScreenShellProps) {
   const hud = useHudInsets();
   // The deck stays where it is while the step on it changes: an outgoing
   // step's deck is not drawn (the incoming step's sits in the same place), but
   // stays laid out, so a card going back to it can find it.
   const inert = useStepInert();
+  // In a pan the two decks are a screen apart: the leaving one goes with its
+  // region — unless both hold the program's deck, which then stays still.
+  const motion = useStepMotion();
+  const panning = motion?.move === "pan";
+  const held = motion?.deckHeld === true && motion.role !== "rest";
+  const settled = useStepSettled();
+  const moving = flying || !settled;
   const content = (
     <ArrivalScope>
       {backdrop}
       <View className="flex-1" style={{ paddingTop: hud.top, paddingBottom: hud.bottom }}>
         <ScrollView
           className="flex-1"
+          style={{ overflow: moving ? "visible" : "hidden" }}
           contentContainerStyle={{
             flexGrow: 1,
             gap: Spacing.lg,
@@ -55,7 +74,9 @@ export function ScreenShell({ children, deck, night = false, backdrop }: ScreenS
           {children}
         </ScrollView>
       </View>
-      {deck != null && inert ? (
+      {/* Over the content (`.deck` z 3 over `.body` z 2): a drawn card comes
+          out from under the stack. */}
+      {deck != null && ((inert && !panning) || held) ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0 }]}>
           {deck}
         </View>

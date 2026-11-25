@@ -1,0 +1,65 @@
+/* Next program lab: the screens docs/superpowers/plans/2026-11-25-next-program-and-locks.md adds or changes.
+   Reuses onboarding-lab.css for the page furniture. Every colour is a Ledge token and no primitive is restyled.
+   Delete with the page once the `next` region ships and its screens move into screens-v2.js. */
+
+/* ── what a shot is: new or changed ── */
+.nf-tag { font: 700 11px/14px Gabarito; letter-spacing: .5px; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 1px; }
+.nf-tag.new { background: var(--indigo-face); color: var(--indigo-on); }
+.nf-tag.changed { background: var(--green-soft); color: var(--green-ink); outline: 1.5px solid var(--green-soft-ledge); }
+
+/* ── the flow map ── */
+.nf-map { display: grid; gap: 14px; margin-top: 18px; padding: 20px; }
+.nf-rail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; }
+.nf-node { display: inline-flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 2px solid var(--border-strong); font: 700 14px/18px Gabarito; color: var(--content); text-decoration: none; }
+.nf-node small { font: 500 12px/15px Gabarito; color: var(--muted); }
+.nf-node.new { border-color: var(--indigo-face); box-shadow: 0 4px 0 var(--indigo-soft-ledge); }
+.nf-node.changed { border-color: var(--green-ledge); }
+.nf-node:hover { transform: translateY(-1px); }
+.nf-arrow { display: inline-flex; flex-direction: column; align-items: center; font: 500 12px/14px Gabarito; color: var(--muted); min-width: 34px; }
+.nf-arrow::after { content: "→"; font: 700 18px/18px Gabarito; color: var(--content); }
+.nf-railhead { font: 700 12px/16px Gabarito; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); width: 100%; }
+.nf-key { display: flex; flex-wrap: wrap; gap: 6px 18px; border-top: 1px solid var(--border-strong); padding-top: 10px; font: 500 13px/18px Gabarito; color: var(--muted); }
+
+/* ── the stage map: where `next` sits ── */
+.nf-stage { display: grid; grid-template-columns: repeat(3, 92px); grid-template-rows: repeat(3, 64px); gap: 8px; }
+.nf-stage > span { border-radius: 12px; display: grid; place-items: center; font: 700 13px/16px Gabarito; background: var(--card); border: 2px solid var(--border-strong); }
+.nf-stage > span.new { border: 2.5px dashed var(--indigo-face); background: var(--indigo-soft); color: var(--indigo-ink); }
+.nf-stage > i { visibility: hidden; }
+
+/* ── the offer's pieces ── */
+.nf-ask { background: var(--card); border: 2px solid var(--card-ledge, var(--border-strong)); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 5px 0 var(--card-ledge, var(--border-strong)); }
+.nf-ask .t-subhead { font-weight: 700; }
+.nf-err { display: flex; gap: 6px; align-items: center; }
+.nf-err svg { width: 16px; height: 16px; flex: none; }
+.lockrow > .face { cursor: default; }
+.nf-off { opacity: .5; pointer-events: none; }
+#nf-sim-phone .lab-seg .option { cursor: pointer; }
+
+/* ── try a user ── */
+.nf-try { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 24px; align-items: start; }
+@media (max-width: 1100px) { .nf-try { grid-template-columns: 1fr; } }
+.nf-ctl { padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+.nf-ctl h4 { font: 700 14px/18px Gabarito; }
+.nf-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.nf-row .lbl { font: 700 12px/16px Gabarito; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); width: 128px; flex: none; }
+.nf-pill { font: 600 13px/18px Gabarito; padding: 5px 12px; border-radius: 999px; border: 2px solid var(--border-strong); background: var(--card); color: var(--content); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.nf-pill.on { background: var(--indigo-face); border-color: var(--indigo-ledge); color: var(--indigo-on); }
+.nf-pill .tok { pointer-events: none; }
+.nf-preset { text-align: left; font: 500 13px/18px Gabarito; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--border-strong); background: var(--card); color: var(--content); cursor: pointer; display: flex; gap: 8px; }
+.nf-preset b { font-weight: 800; color: var(--accent); }
+.nf-preset.on { border-color: var(--indigo-face); }
+.nf-presets { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 700px) { .nf-presets { grid-template-columns: 1fr; } }
+.nf-rank td.r-best { color: var(--accent); font-weight: 800; }
+.nf-rank td.r-hidden { color: var(--muted); }
+.nf-rank tr.dim td { opacity: .55; }
+.nf-rank td:first-child { white-space: normal; }
+.nf-why { font: 500 13px/18px Gabarito; color: var(--muted); }
+
+/* ── coverage ── */
+.nf-cov td, .nf-cov th { text-align: center; }
+.nf-cov td:first-child, .nf-cov th:first-child { text-align: left; }
+.nf-cov td.gap { background: var(--red-soft); color: var(--red-ink); font-weight: 800; }
+.nf-cov td.diff { outline: 2.5px dashed var(--indigo-face); outline-offset: -3px; }
+.nf-cov small { display: block; font: 500 11px/14px Gabarito; color: var(--muted); }
+.nf-cov td.gap small { color: var(--red-ink); }

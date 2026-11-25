@@ -1,12 +1,13 @@
-import { createContext, use, useEffect, type ReactNode } from "react";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { CarryScope } from "@/components/stage/carry";
+import { RiseSettled } from "@/components/animation";
+import { CarryScope, type ScopeFrame } from "@/components/stage/carry";
 import { bezierAt } from "@/components/table/deal-pose";
 import { Motion } from "@/constants/motion";
 import { panOffset, type LayerMove } from "./step-transition";
@@ -30,6 +31,9 @@ export type StepMotion = {
   /** Reduce Motion: every move is the cut, the incoming step fades in. */
   reduced: boolean;
   arrival: "advance" | "back" | "jump";
+  /** Both ends of this pan hold the program's deck: the wizard draws one, still,
+   *  over the moving table, and the steps' own stay hidden (`ScreenShell`). */
+  deckHeld?: boolean;
 };
 
 const StepMotionCtx = createContext<StepMotion | null>(null);
@@ -132,17 +136,32 @@ export function StepLayer({
     return { opacity, transform: [{ translateX: x }, { translateY: y }, { scale }] };
   });
 
+  // The layer and its box at rest, for what is carried out of or into it
+  // mid-move (`ScopeFrame`).
+  const moving = useRef<View>(null);
+  const rest = useRef<View>(null);
+  const [frame] = useState<ScopeFrame>(() => ({ moving, rest }));
+  // Arriving by pan, the step is already on the table: the camera brings it
+  // into view, so its content does not rise as well (`table-flow`).
+  const panIn = role === "in" && move === "pan" && !reduced;
+
   const out = role === "out";
   return (
-    <Animated.View
-      pointerEvents={out ? "none" : "auto"}
-      accessibilityElementsHidden={out}
-      importantForAccessibility={out ? "no-hide-descendants" : "auto"}
-      style={[StyleSheet.absoluteFill, style]}
-    >
-      <StepMotionCtx value={motion}>
-        <CarryScope name={scope}>{children}</CarryScope>
-      </StepMotionCtx>
-    </Animated.View>
+    <>
+      <View ref={rest} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill} />
+      <Animated.View
+        ref={moving}
+        pointerEvents={out ? "none" : "auto"}
+        accessibilityElementsHidden={out}
+        importantForAccessibility={out ? "no-hide-descendants" : "auto"}
+        style={[StyleSheet.absoluteFill, style]}
+      >
+        <StepMotionCtx value={motion}>
+          <CarryScope name={scope} frame={frame}>
+            <RiseSettled settled={panIn}>{children}</RiseSettled>
+          </CarryScope>
+        </StepMotionCtx>
+      </Animated.View>
+    </>
   );
 }

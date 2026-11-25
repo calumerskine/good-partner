@@ -1,11 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { View } from "react-native";
 import { Rise } from "@/components/animation";
 import { ProgramMeta } from "@/components/onboarding/program-meta";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
 import { StateView } from "@/components/state-view";
-import { CarrySlot } from "@/components/stage/carry";
+import { CarrySlot, useCarryOut } from "@/components/stage/carry";
+import { Deck, PROGRAM_SLOT, useDeckRect } from "@/components/table/deck";
+import { QuestionCard } from "@/components/table/question-card";
 import { ThemedText } from "@/components/themed-text";
 import { BestMatchTag } from "@/components/ui/best-match-tag";
 import { Button } from "@/components/ui/button";
@@ -17,6 +19,7 @@ import { NavyCard } from "@/components/ui/navy";
 import { ScoreRows } from "@/components/ui/score-rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Copy } from "@/constants/copy";
+import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { usePrograms } from "@/hooks/use-programs";
@@ -97,15 +100,15 @@ function StartHere({ label }: { label: string }) {
   );
 }
 
-/** The scores card's shape while the scores are recovered. */
+/** The scores' shape inside their card while the scores are recovered. */
 function ScoresSkeleton() {
   return (
-    <Card className="gap-[12px]">
+    <View className="gap-[12px]">
       <Skeleton className="h-[20px] w-[120px]" />
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <Skeleton key={i} className="h-[28px] w-full rounded-[14px]" />
       ))}
-    </Card>
+    </View>
   );
 }
 
@@ -122,6 +125,7 @@ function ProgramHero({
   chooseLabel,
   previewLabel,
   onChoose,
+  onPreview,
 }: {
   program: Program;
   bestMatch: boolean;
@@ -129,10 +133,12 @@ function ProgramHero({
   reason: string;
   chooseLabel: string;
   previewLabel: string;
+  /** Commits: on past the overview, the card shelved into the deck. */
   onChoose: () => void;
+  /** The program overview, then the account from there. */
+  onPreview: () => void;
 }) {
-  return (
-    <View className="pt-[8px]">
+  const card = (
       <NavyCard>
         {/* The tab sits on the card's top edge; this keeps the tokens clear of it. */}
         <View className="gap-[12px] pt-[8px]">
@@ -160,18 +166,28 @@ function ProgramHero({
             <Button variant="filled" intent="primary" onPress={onChoose}>
               {chooseLabel}
             </Button>
-            <Button variant="text" intent="neutral" haptic="none" onPress={onChoose}>
+            <Button variant="text" intent="neutral" haptic="none" onPress={onPreview}>
               {previewLabel}
             </Button>
           </View>
         </View>
       </NavyCard>
+  );
+  const hero = (
+    <View className="pt-[8px]">
+      {card}
       {bestMatch ? (
         <View pointerEvents="none" style={{ position: "absolute", top: -5, left: 18 }}>
           <BestMatchTag label={bestMatchLabel} />
         </View>
       ) : null}
     </View>
+  );
+  // Shelved into the deck when chosen (`toBridge`), tab and all, and back out on Back.
+  return (
+    <CarrySlot name={PROGRAM_SLOT} render={() => hero}>
+      {hero}
+    </CarrySlot>
   );
 }
 
@@ -223,9 +239,18 @@ export function ResultsStepScreen({
   allQuestions,
   onAnswer,
   onNext,
+  onCommit,
   isFirst,
 }: StepScreenProps) {
   const chrome = useChrome();
+  // The quiz's deck: the scores card is drawn from it, and goes back to it.
+  const deckRef = useRef<View>(null);
+  // "Choose this program" shelves the card into the deck at the table edge.
+  const carryOut = useCarryOut();
+  const deckRect = useDeckRect();
+  // The move follows the press by `shelve.panAt`: a second press in between
+  // must not commit (and skip a step) again.
+  const committing = useRef(false);
   const { data: programs, isLoading: programsLoading, isError: programsError, refetch } =
     usePrograms();
   const results: ResultsStep | undefined = step._type === "resultsStep" ? step : undefined;
@@ -259,14 +284,37 @@ export function ResultsStepScreen({
     [dimensionScores, dimensions],
   );
 
-  const choose = (program: Program) => {
+  /** `shelve`: the best match's card goes to the deck (`toBridge`). */
+  const choose = (program: Program, commit: boolean, shelve = false) => {
     // Carry recovered scores back into the answers, or completion writes a
     // profile with no dimension_scores and the spider graph comes up empty.
     if (!answers.dimensionScores && dimensionScores) {
       onAnswer("dimensionScores", dimensionScores);
     }
     onAnswer("selectedProgram", program);
-    onNext();
+    if (!commit || !onCommit) {
+      onNext();
+      return;
+    }
+    if (committing.current) return;
+    committing.current = true;
+    if (!shelve) {
+      onCommit();
+      return;
+    }
+    // The card leaves on the press, before the next screen is mounted, and
+    // the camera follows (`toBridge`: the pan starts `shelve.panAt` in).
+    const S = Motion.table.shelve;
+    void carryOut({
+      name: PROGRAM_SLOT,
+      to: deckRect,
+      ms: S.ms,
+      lift: S.lift,
+      turn: [0, S.turn],
+      back: [0, 1],
+      holdMs: S.panAt + Motion.camera.pan.ms - S.ms,
+    });
+    setTimeout(onCommit, S.panAt);
   };
 
   const r = Copy.results;
@@ -274,6 +322,9 @@ export function ResultsStepScreen({
     // The scores close the quiz, so there is nothing to go back to from them.
     showBack: isProgramPart && !isFirst,
     showBar: false,
+    // The scores card is drawn where the questions were: the bar's row stays
+    // while the bar itself leaves.
+    barLeaves: !isProgramPart,
     night: false,
     footer:
       results && !isProgramPart && dimensionScores
@@ -338,7 +389,8 @@ export function ResultsStepScreen({
                   results.programCards?.[0]?.ctaLabel ?? results.chooseCta ?? r.chooseCta
                 }
                 previewLabel={results.previewCta ?? r.previewCta}
-                onChoose={() => choose(best.program)}
+                onChoose={() => choose(best.program, true, true)}
+                onPreview={() => choose(best.program, false)}
               />
             </Rise>
             {alternative ? (
@@ -353,7 +405,7 @@ export function ResultsStepScreen({
                   <AlternativeRow
                     program={alternative.program}
                     reason={matchReason(alternative.program, dimensions, weakest, reasons)}
-                    onPress={() => choose(alternative.program)}
+                    onPress={() => choose(alternative.program, true)}
                   />
                 </View>
               </Rise>
@@ -374,23 +426,24 @@ export function ResultsStepScreen({
     : undefined;
   const a11y = results.scoreA11yLabel ?? r.scoreA11yLabel;
 
+  // "Drawn like any card" (`table-flow`): the scores are the quiz's last card,
+  // dealt from the same deck, so the heading sits inside the card as a
+  // question's does. Nothing inside rises: the card itself arrives.
   return (
-    <ScreenShell>
-      <Rise index={0}>
-        <View className="gap-[8px]">
-          <ThemedText type="display" accessibilityRole="header">
+    <ScreenShell deck={<Deck count={1} anchorRef={deckRef} />}>
+      <QuestionCard deckRef={deckRef}>
+        <View className="gap-[4px]">
+          <ThemedText type="heading" accessibilityRole="header">
             {results.title}
           </ThemedText>
           {results.subtitle ? (
-            <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
+            <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
               {results.subtitle}
             </ThemedText>
           ) : null}
         </View>
-      </Rise>
       {dimensionScores ? (
-        <Rise index={1}>
-          <Card className="gap-[12px]">
+          <View className="gap-[12px]">
             <View className="flex-row items-center justify-between gap-[12px]">
               <ThemedText
                 type="overline"
@@ -422,8 +475,7 @@ export function ResultsStepScreen({
                 copy={weakestCopy}
               />
             ) : null}
-          </Card>
-        </Rise>
+          </View>
       ) : (
         <View
           accessible
@@ -432,6 +484,7 @@ export function ResultsStepScreen({
           <ScoresSkeleton />
         </View>
       )}
+      </QuestionCard>
     </ScreenShell>
   );
 }

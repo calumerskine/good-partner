@@ -1,0 +1,2370 @@
+{
+  "_source": "action_library_v4 - All Actions.csv + program_sequences_3_to_8_v2.md (canonical sequences only; LDR/Drifting variants are not representable yet)",
+  "actions": [
+    {
+      "actionId": "phone-free-first-10-minutes",
+      "title": "Phone-Free First 10 Minutes",
+      "description": "When you or your partner comes home, put your phone face-down and leave it. Ten minutes, no checking. Be in the room together before you are anywhere else.",
+      "estimatedMinutes": 5,
+      "rationale": "The simple presence of a phone on a table reduces the quality of conversation, even when it is not being used. Those first ten minutes set the emotional tone for the whole evening. Protecting them is one of the smallest and most effective things you can do.",
+      "sources": "Gottman & DeClaire (2001), The Relationship Cure; Misra et al. (2016), Environment and Behavior on phone presence and conversation quality",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "eye-contact-check-in",
+      "title": "Eye Contact Check-In",
+      "description": "At some point today, stop what you are doing, turn toward your partner, and make real eye contact for a moment. It does not need words. Just let them know you see them.",
+      "estimatedMinutes": 5,
+      "rationale": "Eye contact is one of the fastest ways to signal presence and emotional availability. Research on felt closeness consistently shows that mutual gaze creates a sense of being seen that goes beyond anything words alone can produce.",
+      "sources": "Kellerman et al. (1989), Journal of Research in Personality on eye contact and felt closeness; Aron et al. (1997), Personality and Social Psychology Bulletin",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "device-free-meal",
+      "title": "Device-Free Meal",
+      "description": "Have one meal today with no phones on the table and no screens in the background. It does not have to be long. Just eat together without anything else competing for your attention.",
+      "estimatedMinutes": 5,
+      "rationale": "Meals are one of the few natural moments of shared time in daily life. Research shows that device presence at the table reliably reduces the quality of conversation and connection, even when devices are face-down and unused.",
+      "sources": "Misra et al. (2016), Environment and Behavior; Przybylski & Weinstein (2013), Journal of Social and Personal Relationships on the iPhone effect",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "morning-moment",
+      "title": "Morning Moment",
+      "description": "Before either of you picks up your phone or starts the day, spend two minutes together. A brief conversation, a cup of coffee, or just sitting side by side. Make it a habit before the day takes over.",
+      "estimatedMinutes": 5,
+      "rationale": "How partners begin the day together shapes the emotional tone of what follows. Gottman's research on daily rituals consistently shows that small moments of connection in the morning are among the most reliable predictors of relationship satisfaction throughout the day.",
+      "sources": "Gottman & Silver (1999), The Seven Principles for Making Marriage Work, stress-reducing conversation and daily rituals",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "evening-wind-down",
+      "title": "Evening Wind-Down",
+      "description": "At the end of the day, find ten minutes to decompress together before you both disappear into screens or sleep. Ask about their day in a way that is not just checking a box. Listen to the answer.",
+      "estimatedMinutes": 5,
+      "rationale": "Evening wind-down rituals are one of the most consistent markers of relationship satisfaction in cohabiting couples. They create a daily moment of transition from the outside world back into the relationship, and signal that your partner is still the first person you turn to.",
+      "sources": "Gottman (1999) on rituals of connection; Garcia-Rada & Kim (2021) on ordinary shared routines",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "work-boundary-for-one-evening",
+      "title": "Work Boundary for One Evening",
+      "description": "Choose one evening this week where you do not check work email or messages after a certain time. Tell your partner. Keep to it. Let the evening belong to both of you.",
+      "estimatedMinutes": 10,
+      "rationale": "Work encroachment into personal time is one of the most commonly cited sources of low-grade tension in cohabiting relationships. A visible, kept commitment to protecting shared time signals that the relationship is not just what is left over after everything else.",
+      "sources": "Greenhaus & Beutell (1985) on work-family conflict; Sonnentag (2012), Annual Review of Organizational Psychology on psychological detachment",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "the-six-second-kiss",
+      "title": "The Six-Second Kiss",
+      "description": "Before you leave and when you come back, kiss for at least six seconds. Not a peck. A real kiss that requires both of you to actually stop and be present for a moment.",
+      "estimatedMinutes": 5,
+      "rationale": "Gottman's research on daily rituals identifies the six-second kiss as a meaningful bid for connection that activates physical presence and signals romantic priority. It is brief enough to do every day and long enough to actually matter.",
+      "sources": "Gottman & Silver (1999), The Seven Principles for Making Marriage Work on six-second kiss as a bid for connection",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "the-20-second-hug",
+      "title": "The 20-Second Hug",
+      "description": "At some point today, hug your partner for at least twenty seconds without pulling away first. Hold it. Let it be a real embrace rather than a quick greeting.",
+      "estimatedMinutes": 5,
+      "rationale": "A twenty-second hug is long enough to trigger oxytocin release, which reduces cortisol and creates a measurable sense of calm and safety. Research on physical affection consistently shows this duration threshold as significant for physiological effect.",
+      "sources": "Grewen et al. (2005), Psychosomatic Medicine on hugging and oxytocin and cortisol reduction",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "touch-every-time-you-pass",
+      "title": "Touch Every Time You Pass",
+      "description": "Every time you walk past your partner today, make brief physical contact. A hand on their shoulder, a touch on their arm as you go by. Keep it light and natural, but make it consistent.",
+      "estimatedMinutes": 5,
+      "rationale": "Incidental physical touch throughout the day maintains a background sense of connection and warmth that is distinct from intentional displays of affection. Research shows that this kind of ambient touch is strongly associated with daily relationship satisfaction.",
+      "sources": "Gulledge et al. (2003), American Journal of Family Therapy on affectionate touch and relationship satisfaction",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "non-sexual-physical-touch",
+      "title": "Non-Sexual Physical Touch",
+      "description": "At some point today, be physically close to your partner without it going anywhere. Sit together on the couch, rest your head on their shoulder, hold hands while watching something. Just be in contact without agenda.",
+      "estimatedMinutes": 10,
+      "rationale": "Non-sexual physical affection is one of the most reliable predictors of relationship satisfaction and emotional security. It communicates closeness and care in a way that does not require words, and its effects on felt connection are well-documented across relationship types.",
+      "sources": "Burleson et al. (2007), Personal Relationships on non-sexual physical affection and closeness",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "the-goodbye-ritual",
+      "title": "The Goodbye Ritual",
+      "description": "Every time one of you leaves today, take five seconds to actually say goodbye. Not over your shoulder on the way out. Stop, make contact, say something. Make the departure a moment rather than a disappearance.",
+      "estimatedMinutes": 5,
+      "rationale": "Goodbyes are a form of bid for connection. Research on daily rituals shows that couples who acknowledge departures and reunions explicitly maintain a stronger sense of being a team throughout the day, even when they are apart.",
+      "sources": "Gottman (1999) on rituals of connection and daily partings as bids for connection",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "watch-something-together",
+      "title": "Watch Something Together",
+      "description": "Pick a show or film you are both interested in and press play at the same time. Text or voice-note reactions as you go, or stay on a call while you watch. Do not overthink it. The point is doing something ordinary side by side, even across distance.",
+      "estimatedMinutes": 30,
+      "rationale": "Small, ordinary shared experiences build more lasting intimacy than big occasional ones. Watching something together creates a reference point: inside jokes, shared reactions, something to talk about after. It keeps your daily lives intertwined.",
+      "sources": "Garcia-Rada & Kim (2021), Journal of the Association for Consumer Research, 4(2)",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "ldr"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "share-your-day-in-photos",
+      "title": "Share Your Day in Photos",
+      "description": "Send three photos from your day with a one-line caption each. Your morning coffee, a view from your commute, what you are having for lunch. Make it a habit: a running visual window into your daily life that does not require a long call to maintain.",
+      "estimatedMinutes": 5,
+      "rationale": "Feeling included in a partner's ordinary routine is one of the strongest predictors of satisfaction in long-distance relationships. It is not about the highlights. Seeing the small, everyday moments creates a sense of shared life even when you are in different cities.",
+      "sources": "Stafford (2005), Maintaining Long-Distance and Cross-Residential Relationships; Tong & Walther (2011), Journal of Computer-Mediated Communication",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "ldr"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "offer-touch-without-agenda",
+      "title": "Offer Touch Without Agenda",
+      "description": "After a difficult moment or argument, reach out to touch them. A hand on their arm, sitting close, a brief contact. Do not speak if there is nothing to say yet. Just make it clear through your body that you are still here and you still want to be close.",
+      "estimatedMinutes": 10,
+      "rationale": "Physical affection during and after conflict keeps emotional accessibility open between partners when words have run dry. It reduces physiological stress and helps both people stay present with each other rather than withdrawing. Touch signals that the relationship is still intact, even when the conversation is not finished.",
+      "sources": "Gulledge et al. (2003), American Journal of Family Therapy, 31(4); Burleson et al. (2007), Personal Relationships; NIH/PMC9766436 on affection and physiological reactivity during conflict",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "strained"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "bring-back-one-small-ritual",
+      "title": "Bring Back One Small Ritual",
+      "description": "Think of something you used to do together regularly that has quietly disappeared. Morning coffee before phones. Walking after dinner. A specific greeting when one of you gets home. Pick one and do it today, without making a big announcement about it.",
+      "estimatedMinutes": 10,
+      "rationale": "Shared rituals are one of the primary ways couples maintain a sense of being a team. When small rituals disappear during busy or tense periods, the relationship can start to feel like cohabitation rather than partnership. Re-establishing one, without pressure or ceremony, is often enough to shift the emotional tone.",
+      "sources": "Gottman (1999) on shared meaning and rituals of connection; Garcia-Rada & Kim (2021) on ordinary rituals and relationship quality",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "drifting"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "create-a-shared-playlist",
+      "title": "Create a Shared Playlist",
+      "description": "Start a playlist together that you both add to. Add one song today with a voice note or message explaining why you chose it. Check what they add. Let music become a running thread between you.",
+      "estimatedMinutes": 5,
+      "rationale": "Music is one of the most emotionally evocative forms of shared experience. Research on long-distance couples shows that building shared cultural objects, things you both contributed to and return to, creates a sense of ongoing connection that does not require synchronous communication.",
+      "sources": "Dainton & Stafford (1993) on shared activities as maintenance behavior; Juslin & Sloboda (2010), Handbook of Music and Emotion on music and emotional connection",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "ldr"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "send-a-good-morning-message-with-something-real",
+      "title": "Send a Good Morning Message With Something Real",
+      "description": "Start your partner's day with a message that is more than a greeting. Something you noticed, something you are looking forward to telling them, something small that made you think of them this morning. Not just 'good morning.'",
+      "estimatedMinutes": 5,
+      "rationale": "The first message of the day sets an emotional tone for partners who are apart. Research on LDR communication shows that contact quality matters more than contact frequency: a message that carries something real signals presence more effectively than a habitual check-in.",
+      "sources": "Stafford (2005), Maintaining Long-Distance and Cross-Residential Relationships; Tong & Walther (2011), Journal of Computer-Mediated Communication on message quality in LDR",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "ldr"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "tell-them-what-you-miss-specifically",
+      "title": "Tell Them What You Miss Specifically",
+      "description": "Tell your partner one specific thing you miss about being with them. Not 'I miss you.' Something particular: the way they make coffee in the morning, the sound of them in the next room, a specific moment you keep coming back to. Name it.",
+      "estimatedMinutes": 20,
+      "rationale": "Specific expressions of missing someone communicate that you have been holding particular, concrete details of your partner in mind, which signals a quality of attention and longing that abstract statements cannot. Research on intimacy in long-distance relationships identifies this kind of particularized expression as one of the strongest drivers of felt connection across distance.",
+      "sources": "Stafford & Merolla (2007), Journal of Social and Personal Relationships on intimacy maintenance in LDR; Reis & Shaver (1988) on self-disclosure and felt closeness",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "ldr"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "be-fully-there-for-one-hard-conversation",
+      "title": "Be Fully There for One Hard Conversation",
+      "description": "The next time your partner brings you something difficult, choose to be fully present for it. Put everything else down. Do not think about your response while they are still talking. Do not try to fix it. Just stay with them in what they are saying until they are done.",
+      "estimatedMinutes": 20,
+      "rationale": "Full presence during a difficult conversation is one of the rarest and most meaningful things you can offer a partner. Research on emotional validation consistently shows that the experience of being truly heard, not managed or redirected, is more closely associated with felt intimacy than any subsequent response or solution.",
+      "sources": "Reis & Shaver (1988) on intimacy through presence and acceptance; Gottman & Silver (1999) on the importance of emotional attunement in close relationships",
+      "primaryDimensionTag": "presence",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "share-your-emotional-state",
+      "title": "Share Your Emotional State",
+      "description": "At some point today, tell your partner how you are actually feeling. Not 'fine' or 'tired.' Something real. It does not have to be a big disclosure. Just one true thing about where you are emotionally right now.",
+      "estimatedMinutes": 20,
+      "rationale": "Sharing your emotional state is one of the most direct ways to invite your partner into your inner world. Research on intimacy consistently identifies self-disclosure as the mechanism through which closeness deepens. Starting with something small makes it sustainable as a daily practice.",
+      "sources": "Reis & Shaver (1988), self-disclosure and intimacy model; Brown (2010), Daring Greatly on vulnerability and connection",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "send-a-midday-text",
+      "title": "Send a Midday Text",
+      "description": "Send your partner one text today that has nothing to do with logistics. Not 'can you pick up milk.' Something that says you were thinking about them: a memory, something that made you think of them, or just that you miss them.",
+      "estimatedMinutes": 5,
+      "rationale": "Relational maintenance research consistently shows that small, unsolicited contact throughout the day signals that your partner is on your mind beyond the practical. It is a low-effort, high-signal behavior that accumulates meaning over time.",
+      "sources": "Dainton & Stafford (1993) on relational maintenance behaviors; Tong & Walther (2011) on digital communication and intimacy",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "specific-compliment",
+      "title": "Specific Compliment",
+      "description": "Give your partner one compliment today that is specific enough that it could only be about them. Not 'you look nice.' Something that shows you were actually paying attention: what they did, how they handled something, the way they are.",
+      "estimatedMinutes": 5,
+      "rationale": "Gottman's research on the Fondness and Admiration System shows that specific, observed compliments have a stronger effect on felt appreciation than generic ones. The specificity signals that you are actually paying attention, which is what makes it land.",
+      "sources": "Gottman & Silver (1999), Fondness and Admiration System; Algoe et al. (2010), Personal Relationships on gratitude and relationship quality",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "all",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "leave-a-hidden-note",
+      "title": "Leave a Hidden Note",
+      "description": "Write something brief and leave it somewhere they will find it today. In a jacket pocket, on the bathroom mirror, in their bag. It does not have to be long. One sentence that says something real.",
+      "estimatedMinutes": 5,
+      "rationale": "The deliberate effort involved in writing and hiding a note, even a small one, signals intention in a way that a text cannot. It creates a small moment of surprise and warmth that stays with the person for the rest of the day.",
+      "sources": "Garcia-Rada & Kim (2021) on small gestures and relational meaning; Dainton & Stafford (1993) on maintenance behaviors",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "say-why-you-love-them",
+      "title": "Say Why You Love Them",
+      "description": "Tell your partner one specific reason why you love them. Not just that you love them. Why. A quality, a memory, something about who they are that means something to you. Say it out loud, directly.",
+      "estimatedMinutes": 10,
+      "rationale": "Expressions of love that include the reason carry more emotional weight than declarations alone. They communicate that your feelings are grounded in something real and observed, not just habitual. This makes the expression feel genuine rather than automatic.",
+      "sources": "Algoe et al. (2010), Personal Relationships; Gottman (1999), Fondness and Admiration System",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "gratitude-before-sleep",
+      "title": "Gratitude Before Sleep",
+      "description": "Before you fall asleep tonight, tell your partner one specific thing from the day that you are grateful for. About them, about something they did, or about something you shared. One thing, said out loud.",
+      "estimatedMinutes": 5,
+      "rationale": "Expressing gratitude in close relationships reinforces positive sentiment and signals to your partner that their contributions are seen. Research shows this simple practice, done consistently, is one of the most reliable ways to maintain warmth and satisfaction over time.",
+      "sources": "Algoe et al. (2010), Personal Relationships; Gordon et al. (2012), Journal of Personality and Social Psychology on gratitude and relationship maintenance",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "acknowledge-their-effort",
+      "title": "Acknowledge Their Effort",
+      "description": "Notice something your partner did today, something they put effort into, and name it. Not a general 'thank you.' Something specific: 'I noticed you handled that without making it a big deal' or 'that took a lot of patience.'",
+      "estimatedMinutes": 10,
+      "rationale": "Acknowledging effort is distinct from thanking someone for an outcome. It shows that you noticed the cost of what they did, not just the result. Gottman's research shows this kind of observation is one of the strongest signals of attentiveness and care.",
+      "sources": "Gottman (1999) on turning toward; Algoe et al. (2010) on gratitude signaling investment",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "compliment-them-to-others",
+      "title": "Compliment Them to Others",
+      "description": "At some point today, say something genuinely positive about your partner to someone else, in a context where your partner might hear it or find out. Not performative. Something you actually believe and would say anyway.",
+      "estimatedMinutes": 10,
+      "rationale": "Complimenting your partner to others signals pride and genuine appreciation that goes beyond the dynamic between just the two of you. It communicates that how you feel about them is not just private, but something you are willing to express in public.",
+      "sources": "Gottman (1999), Fondness and Admiration System; Sprecher & Hendrick (2004), Personal Relationships on self-disclosure and relationship satisfaction",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving",
+        "drifting"
+      ],
+      "momentTag": "all",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "thank-them-for-emotional-work",
+      "title": "Thank Them for Emotional Work",
+      "description": "Think about the emotional labor your partner does in the relationship. Name one of those things today. Say thank you for something specific.",
+      "estimatedMinutes": 10,
+      "rationale": "Emotional labor is often invisible precisely because it is done well. Naming it makes it visible and signals that you are aware of what your partner contributes beyond the practical. This is one of the most underused and most powerful forms of appreciation in long-term relationships.",
+      "sources": "Hochschild (1983), The Managed Heart on emotional labor; Gottman (1999) on acknowledging partner's emotional contribution",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "send-a-voice-note-instead-of-a-text",
+      "title": "Send a Voice Note Instead of a Text",
+      "description": "Record a short voice message today instead of typing. Share something about your day, say something you have been thinking about, or just say you miss them. Keep it under 90 seconds. Do not script it, just talk.",
+      "estimatedMinutes": 5,
+      "rationale": "Hearing someone's voice carries emotional nuance that written messages cannot. Tone, pacing, and small pauses signal how you are actually feeling in a way text never can. It makes your presence feel real across the distance.",
+      "sources": "Floyd (2006), Affection Exchange Theory; Grote & Frieze (1994), Communication Research on vocal affect in relationships",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "ldr"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "send-something-physical",
+      "title": "Send Something Physical",
+      "description": "Mail something small and unexpected. A postcard, a local chocolate, a note written by hand, anything that made you think of them. Do not wait for an occasion. Choose one thing today and actually send it.",
+      "estimatedMinutes": 5,
+      "rationale": "Physical objects carry a kind of emotional weight that digital messages cannot replicate. The effort it takes to choose, write, and mail something signals intention. Receiving something tangible creates a physical reminder of the other person that no notification can match.",
+      "sources": "Maniotes et al. (2023), Journal of Social and Personal Relationships; Dainton & Stafford (1993) on maintenance behaviors in LDR",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "ldr"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "do-one-small-thing-that-says-youre-still-here",
+      "title": "Do One Small Thing That Says You're Still Here",
+      "description": "After a conflict, do not wait until everything is resolved to show care. Make them a cup of tea. Leave a glass of water by their side. Handle something small they would normally do themselves. Do not announce it or use it as a peace offering. Just do it quietly.",
+      "estimatedMinutes": 5,
+      "rationale": "Small gestures of care during or after conflict, not grand apologies, are what prevent emotional withdrawal and shutdown. These micro-signals of goodwill tell your partner that the relationship is intact even when the conversation is not over.",
+      "sources": "Gottman & Silver (1999), The Seven Principles for Making Marriage Work; Gottman et al. (2015) on repair attempts during conflict",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "say-what-you-admire-not-just-what-you-appreciate",
+      "title": "Say What You Admire, Not Just What You Appreciate",
+      "description": "Tell your partner one thing you genuinely admire about who they are. Not something they did for you, but a quality in them. Be specific. Say it out loud, directly.",
+      "estimatedMinutes": 10,
+      "rationale": "There is a meaningful difference between appreciation, which is thanking someone for what they do, and admiration, which is valuing who they are. Expressing admiration is rarer and more vulnerable, and it is one of the strongest predictors of long-term relationship satisfaction.",
+      "sources": "Gottman & Silver (1999), The Seven Principles, Fondness and Admiration System; Gottman Institute longitudinal research on relationship predictors",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving",
+        "drifting"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "reach-out-first",
+      "title": "Reach Out First",
+      "description": "If there has been some distance between you lately, be the one to close it. Send a message during the day that has nothing to do with logistics. Do not wait for the other person to reach out first.",
+      "estimatedMinutes": 5,
+      "rationale": "Turning toward your partner, making small bids for connection rather than waiting to see if they make the first move, is one of the clearest behavioral markers of relationship health. Couples who consistently initiate small contact recover from distance faster than those who wait.",
+      "sources": "Gottman & DeClaire (2001), The Relationship Cure on bids for connection; Gottman (1999) on turning toward vs. turning away",
+      "primaryDimensionTag": "expression",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "book-the-date-night",
+      "title": "Book the Date Night",
+      "description": "Book something specific for the two of you. A restaurant, a film, a walk somewhere neither of you has been. Do not leave it as 'we should do something.' Put it in both calendars today.",
+      "estimatedMinutes": 5,
+      "rationale": "Shared novel experiences are one of the most reliable ways to maintain romantic connection over time. The act of planning signals investment in the relationship. The anticipation of something to look forward to is itself a form of connection.",
+      "sources": "Aron et al. (2000), Journal of Personality and Social Psychology on novel shared activities and relationship quality",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "handle-one-invisible-task",
+      "title": "Handle One Invisible Task",
+      "description": "Identify one thing in your shared environment that needs doing, something you noticed but have not acted on, and do it today without mentioning it. Not as a favor. Just because you saw it and you can.",
+      "estimatedMinutes": 5,
+      "rationale": "Invisible tasks are those that require someone to notice, decide, and act, without being asked. Research on cognitive labor shows that the noticing and deciding is often more burdensome than the task itself. Doing something without being prompted signals that you are genuinely paying attention.",
+      "sources": "Kluwer et al. (1996), Journal of Marriage and the Family on domestic task perception; Daminger (2019), American Sociological Review on cognitive labor",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "take-one-thing-off-their-plate",
+      "title": "Take One Thing Off Their Plate",
+      "description": "Ask your partner what is weighing on them this week and pick one thing from their list to handle yourself. Not everything. One specific thing. Follow through without needing to be reminded.",
+      "estimatedMinutes": 10,
+      "rationale": "Taking on something your partner is carrying, after asking rather than assuming, combines awareness of their load with responsiveness to what they actually need. Research on perceived fairness in domestic labor shows this combination has a stronger effect on relationship satisfaction than acting unilaterally.",
+      "sources": "Daminger (2019), American Sociological Review; Hochschild (1989), The Second Shift on household labor and relationship satisfaction",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "plan-a-mini-surprise",
+      "title": "Plan a Mini-Surprise",
+      "description": "Plan something small and unexpected for your partner this week. Picking up something you know they like, booking something they mentioned in passing, arranging something that requires you to have been paying attention.",
+      "estimatedMinutes": 5,
+      "rationale": "Surprises signal that your partner exists in your mind beyond your shared to-do list. Research on self-expansion in relationships shows that novel, slightly unexpected experiences, even small ones, reactivate the positive affect associated with early relationship stages.",
+      "sources": "Aron et al. (2000) on self-expansion and novel experiences; Tsapelas et al. (2009), Psychological Science on boredom and relationship quality",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving",
+        "drifting"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "create-a-new-ritual",
+      "title": "Create a New Ritual",
+      "description": "Propose one new shared ritual for the two of you. Something regular, specific, and small enough to actually sustain. Name it, try it once this week.",
+      "estimatedMinutes": 10,
+      "rationale": "Shared rituals are a primary mechanism through which couples build a sense of shared meaning and identity. Gottman's research identifies the creation of new rituals as a marker of a relationship that is actively investing in itself.",
+      "sources": "Gottman (1999) on shared meaning and rituals of connection; Garcia-Rada & Kim (2021) on ritual creation and relationship quality",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving",
+        "drifting"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "plan-something-big",
+      "title": "Plan Something Big",
+      "description": "Plan something you will do together in the next few months that requires real effort to organize: a trip, a weekend away, an experience neither of you has had. Do not just suggest it. Begin making it real.",
+      "estimatedMinutes": 5,
+      "rationale": "Planning a significant shared future experience together is one of the most powerful signals that you are invested in the relationship long-term. The act of planning also creates anticipation, which research shows increases relationship satisfaction almost as much as the experience itself.",
+      "sources": "Kurtz & Lyubomirsky (2011) on anticipation and positive experience; Gottman (1999) on shared meaning and future-orientation",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving",
+        "drifting"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "plan-something-to-look-forward-to",
+      "title": "Plan Something to Look Forward To",
+      "description": "In the middle of a rough patch, book something for the future. Do not wait until things feel better. Do it now, so you both have something concrete to move toward together.",
+      "estimatedMinutes": 5,
+      "rationale": "Anticipating a shared positive experience is itself a bonding mechanism. Planning future experiences increases relationship satisfaction almost as much as the experience itself, and this effect is stronger during difficult periods. A future plan signals that you are still a team.",
+      "sources": "Kurtz & Lyubomirsky (2011) on anticipation and positive experience; Gottman (1999) on shared meaning and relationship stability",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "ask-what-they-actually-need-this-week",
+      "title": "Ask What They Actually Need This Week",
+      "description": "Sit down for five minutes and ask: 'What would actually help you this week?' Not what you assume they need. Ask the specific question and listen. Then pick one thing they mention and do it without being reminded.",
+      "estimatedMinutes": 10,
+      "rationale": "Mental load and unspoken needs are among the most common sources of low-grade tension in cohabiting couples. Asking directly removes the guessing game and the resentment that builds when needs go unmet because they were never named.",
+      "sources": "Daminger (2019), American Sociological Review on cognitive labor; Kluwer et al. (1996) on domestic task perception and relationship satisfaction",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "drifting"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "tell-them-what-you-are-committed-to",
+      "title": "Tell Them What You Are Committed To",
+      "description": "Tell your partner one thing you are committing to in the relationship going forward. Not what you plan to do differently. What you are genuinely committing to. Name it, explain why, and say it as a promise rather than an intention.",
+      "estimatedMinutes": 20,
+      "rationale": "There is a meaningful difference between stating an intention and making a commitment. Research on relationship investment and trust shows that explicit verbal commitments, particularly those that name the why, create a form of accountability that intentions do not. They also signal a level of deliberate investment that goes beyond behavioral change alone.",
+      "sources": "Rusbult (1980), Journal of Experimental Social Psychology on investment model of commitment; Stanley & Markman (1992), Journal of Marriage and the Family on dedication vs. constraint commitment",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "anticipate-tomorrows-pinch-point",
+      "title": "Anticipate Tomorrow's Pinch Point",
+      "description": "Look at tomorrow from your partner's side. What will be the most rushed or draining moment of their day? Take one piece of it off their hands tonight. Prepare something, sort something, or send something that makes that moment lighter.",
+      "estimatedMinutes": 5,
+      "rationale": "Most of the mental load in a relationship is not doing tasks but anticipating them: noticing what is coming and what it will require. When one partner carries all of the anticipating, they carry the invisible half of the work. Thinking one day ahead on their behalf is the most direct way to share it.",
+      "sources": "Daminger (2019), American Sociological Review on anticipation as the first stage of cognitive labor; Reis & Shaver (1988) on responsiveness to partner needs",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "make-the-call-on-a-small-decision",
+      "title": "Make the Call on a Small Decision",
+      "description": "The next time a small shared decision comes up, what to eat, what to watch, where to go this weekend, make a concrete proposal instead of saying 'I don't mind, you choose.' Offer one option you would genuinely be happy with. Let them adjust it if they want.",
+      "estimatedMinutes": 5,
+      "rationale": "Deciding is a form of work. Research on household cognitive labor shows that the person who always decides carries a load that is rarely recognized, even when the decisions are small. Saying 'I don't mind' feels generous but often hands the effort back. A clear proposal takes something off their plate.",
+      "sources": "Daminger (2019), American Sociological Review on the deciding stage of cognitive labor; Dean, Churchill & Ruppanner (2022), Community, Work & Family on the mental load",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "all",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "take-over-one-thing-they-keep-track-of",
+      "title": "Take Over One Thing They Keep Track Of",
+      "description": "Think of one thing your partner keeps track of in their head: a schedule of appointments, a birthday list, when to restock something, a recurring bill. Take over the tracking entirely, not just the doing. Tell them once, then make sure they never have to think about it again.",
+      "estimatedMinutes": 10,
+      "rationale": "Doing a task when asked is different from owning it. The remembering, monitoring, and following up are what make the mental load heavy, and they are rarely shared even in couples who split chores evenly. Taking over the tracking is what actually frees up space in your partner's head.",
+      "sources": "Daminger (2019), American Sociological Review on monitoring as invisible labor; Dean, Churchill & Ruppanner (2022), Community, Work & Family on the mental load",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "own-one-shared-project-end-to-end",
+      "title": "Own One Shared Project End to End",
+      "description": "Pick one shared project that is coming up: a trip, a gift for family, a repair, a booking. Own it from start to finish. Research it, decide, book it, follow up, and handle the loose ends. Ask for input once if you need it, but do not hand any part of it back.",
+      "estimatedMinutes": 20,
+      "rationale": "Many partners help with projects but leave the coordination to the other person: who checks, who reminds, who follows up. Owning a project end to end, including the boring last steps, is what separates helping from sharing the load. It also builds trust that things will get done without supervision.",
+      "sources": "Daminger (2019), American Sociological Review on the four stages of cognitive labor; Hochschild (1989), The Second Shift",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "notice-what-you-always-leave-to-them",
+      "title": "Notice What You Always Leave to Them",
+      "description": "On your own, write down the things in your shared life that you leave to your partner by default. Be honest, including the ones you have never really thought about. Pick one and start taking it on this week, without waiting to be asked.",
+      "estimatedMinutes": 20,
+      "rationale": "The unequal parts of a relationship are often invisible to the person who benefits from them. Research consistently shows that partners estimate their own share of household work differently, and that the mental load is the part most easily overlooked. Looking at it squarely is uncomfortable, which is exactly why it changes behavior more than good intentions do.",
+      "sources": "Lee & Waite (2005), Journal of Marriage and Family on partners' differing estimates of housework; Dean, Churchill & Ruppanner (2022), Community, Work & Family",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "plan-the-next-visit-before-this-one-ends",
+      "title": "Plan the Next Visit Before This One Ends",
+      "description": "Before your current visit or call ends, propose concrete dates for the next time you will see each other. Not 'soon.' A date range, a place, and who travels. If it cannot be booked yet, write it down as a plan you both agree on.",
+      "estimatedMinutes": 5,
+      "rationale": "In long-distance relationships, the time between visits is where uncertainty grows. Research on couples living apart shows that partners manage the distance by actively planning their time together and anchoring the relationship in the next reunion. Taking the initiative on that plan shows you are carrying your share of what the distance demands.",
+      "sources": "Sahlstein (2004), Journal of Social and Personal Relationships on negotiating being together and apart; Stafford (2005), Maintaining Long-Distance and Cross-Residential Relationships",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "ldr"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "handle-something-for-them-from-a-distance",
+      "title": "Handle Something for Them From a Distance",
+      "description": "Find one thing in your partner's life you can take care of remotely. Order something they need, book an appointment they keep putting off, research an option they mentioned. Do it fully, then let them know it is done.",
+      "estimatedMinutes": 10,
+      "rationale": "Distance makes practical support harder to give, so it often quietly stops. Yet feeling that a partner is responsive to your everyday needs is one of the strongest foundations of closeness, near or far. Taking something off their plate from afar shows that you are part of their daily life, not just their evening calls.",
+      "sources": "Reis & Shaver (1988) on perceived partner responsiveness; Stafford (2005), Maintaining Long-Distance and Cross-Residential Relationships",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "ldr"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "try-something-neither-of-you-has-done",
+      "title": "Try Something Neither of You Has Done",
+      "description": "Plan one activity this week that is new for both of you. A class, a dish neither of you has cooked, a neighborhood you have never walked, a game you have never played. It does not need to be big. It needs to be new to both of you.",
+      "estimatedMinutes": 10,
+      "rationale": "Novel and mildly challenging activities shared by a couple are linked to higher relationship satisfaction than pleasant but familiar ones. Novelty brings back some of the energy of the early relationship, when everything was being discovered together. Planning it is the initiative. The newness does the rest.",
+      "sources": "Aron et al. (2000), Journal of Personality and Social Psychology on shared novel activities; Reissman, Aron & Bergen (1993), Journal of Social and Personal Relationships on exciting versus pleasant activities",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving",
+        "drifting"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "start-a-list-of-things-you-want-to-do-together",
+      "title": "Start a List of Things You Want to Do Together",
+      "description": "Start a shared list of things you want to do together in the next few years: places, experiences, small projects. Add three things today, then invite your partner to add theirs. Keep it somewhere you will both see it again.",
+      "estimatedMinutes": 5,
+      "rationale": "Couples who share goals and look forward to a common future report a stronger sense of meaning in their relationship. A shared list turns vague hopes into something concrete and visible. It becomes a reference point for what you are building, not just what you are managing.",
+      "sources": "Gottman & Silver (1999) on shared goals and the shared meaning system; Aron et al. (2000) on self-expansion through shared experiences",
+      "primaryDimensionTag": "initiative",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving",
+        "drifting"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "practice-naming-your-emotions",
+      "title": "Practice Naming Your Emotions",
+      "description": "Before your next difficult conversation, or during a quiet moment today, practice naming what you are actually feeling. Try to get more specific: scared, embarrassed, dismissed, disappointed. Do this for yourself, not necessarily out loud.",
+      "estimatedMinutes": 10,
+      "rationale": "Emotional granularity, the ability to name feelings with precision, is strongly associated with better conflict outcomes and emotional regulation. Partners who can identify their own emotional states are less likely to escalate during difficult conversations.",
+      "sources": "Gottman et al. (1996), Journal of Marriage and the Family on emotion coaching; Brackett et al. (2011) on emotional literacy and relationship outcomes",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "ask-how-something-made-them-feel",
+      "title": "Ask How Something Made Them Feel",
+      "description": "After a difficult moment or a conversation that did not go well, ask your partner: 'How did that make you feel?' Then listen without defending yourself. Do not respond to the content. Just take in the feeling.",
+      "estimatedMinutes": 10,
+      "rationale": "Being understood is one of the most powerful experiences in close relationships, and it rarely happens automatically. Asking directly how something felt, and then listening without immediately responding to the content, creates a moment of genuine being-heard.",
+      "sources": "Gottman & Silver (1999) on understanding and being understood; Reis & Shaver (1988) intimacy model",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "share-a-vulnerability",
+      "title": "Share a Vulnerability",
+      "description": "In a moment where things have been hard, share something about your own experience that you have been keeping to yourself. A fear, something you feel ashamed of, something that is harder for you than you let on.",
+      "estimatedMinutes": 20,
+      "rationale": "Vulnerability in the context of conflict or difficulty is one of the most powerful repair mechanisms available. It shifts the dynamic from two people defending positions to two people being honest about their experience.",
+      "sources": "Brown (2010), Daring Greatly; Reis & Shaver (1988) on vulnerability and intimacy",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "notice-when-youre-getting-defensive",
+      "title": "Notice When You're Getting Defensive",
+      "description": "Try to catch yourself the moment you start to get defensive in a conversation. Just notice it and say: 'I notice I am getting defensive. Give me a second.'",
+      "estimatedMinutes": 20,
+      "rationale": "Defensiveness is one of the four patterns most strongly associated with relationship breakdown. The ability to recognize it in yourself, before it escalates, is one of the most valuable skills in difficult conversations.",
+      "sources": "Gottman (1994), Why Marriages Succeed or Fail on the Four Horsemen; Gottman & Silver (1999) on defensiveness as a barrier to repair",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "make-a-full-apology",
+      "title": "Make a Full Apology",
+      "description": "Apologize for something specific, completely, without adding a 'but.' Name what you did, acknowledge the impact it had, say you are sorry for that specific thing, and say what you intend to do differently. Do not dilute it.",
+      "estimatedMinutes": 20,
+      "rationale": "A full apology, one that includes acknowledgment of impact rather than just intent, is qualitatively different from a partial one. Research on apology consistently shows that the acknowledgment of harm is the most critical component, and the part most often omitted.",
+      "sources": "Lazare (2004), On Apology; Gottman & Silver (1999) on effective apology components",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "ask-for-a-do-over",
+      "title": "Ask for a Do-Over",
+      "description": "If a recent conversation went badly, go back to your partner and ask if you can try again. 'Can we start that over? I did not handle it well.'",
+      "estimatedMinutes": 10,
+      "rationale": "Repair attempts, even imperfect ones, are one of the strongest predictors of whether a conflict damages or strengthens a relationship. Asking for a do-over is a concrete, low-risk repair attempt that signals willingness.",
+      "sources": "Gottman & Silver (1999) on repair attempts; Gottman (1994) on recovery from negative interaction",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "take-full-responsibility",
+      "title": "Take Full Responsibility",
+      "description": "Find one thing in a recent conflict where you played a part and own it completely. Not 'I am sorry you felt that way.' Just: 'I did this. It was wrong. I am sorry.'",
+      "estimatedMinutes": 20,
+      "rationale": "Partial responsibility, where an apology is conditional or qualified, tends to extend conflict rather than resolve it. The willingness to take unqualified responsibility for your part is one of the fastest ways to de-escalate and begin rebuilding trust.",
+      "sources": "Gottman (1994) on accepting influence; Lazare (2004), On Apology on full vs. partial responsibility",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "ask-what-they-need",
+      "title": "Ask What They Need",
+      "description": "Instead of assuming you know what your partner needs right now, ask directly. 'What would actually help you most right now?' And then, as much as you can, do that thing.",
+      "estimatedMinutes": 10,
+      "rationale": "Responsiveness, the ability to perceive and respond to what your partner actually needs rather than what you assume they need, is one of the most consistent predictors of felt intimacy.",
+      "sources": "Gottman & Silver (1999) on understanding partner's needs; Reis & Shaver (1988) on intimacy and responsiveness",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "circle-back-after-cooling-off",
+      "title": "Circle Back After Cooling Off",
+      "description": "If a conversation ended without resolution, go back to your partner today and check in. Not to finish the argument. Just to say: 'I have been thinking about what happened. Can we talk about it?'",
+      "estimatedMinutes": 10,
+      "rationale": "Returning to a difficult conversation after both people have had time to regulate is consistently associated with better outcomes than either pushing through in an activated state or leaving things unresolved.",
+      "sources": "Gottman & Levenson (1999) on physiological arousal and repair timing; Salvatore et al. (2011), PMC on post-conflict recovery",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "acknowledge-their-perspective",
+      "title": "Acknowledge Their Perspective",
+      "description": "In a conversation today, try to articulate your partner's perspective back to them before you respond with your own. 'I think what you are saying is... Is that right?' You do not have to agree with it. You just have to understand it.",
+      "estimatedMinutes": 10,
+      "rationale": "Being understood is distinct from being agreed with, and the two are often confused in conflict. Research on intimacy consistently shows that feeling understood by a partner is more strongly associated with relationship satisfaction than agreement.",
+      "sources": "Gottman & Silver (1999) on accepting influence; Reis & Shaver (1988) on perceived understanding",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "identify-your-part",
+      "title": "Identify Your Part",
+      "description": "On your own today, think through a recent conflict and try to identify, honestly, what you contributed to it. Not as a way to assign blame to yourself. As a way to understand what you brought to the dynamic.",
+      "estimatedMinutes": 20,
+      "rationale": "The ability to see your own contribution to a conflict is one of the most difficult and most valuable capacities in a long-term relationship. Partners who can do this tend to de-escalate faster, repair more effectively, and break cycles that would otherwise repeat.",
+      "sources": "Gottman (1994), Why Marriages Succeed or Fail; Baucom et al. (2011) on attributional patterns in conflict",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "make-a-repair-attempt",
+      "title": "Make a Repair Attempt",
+      "description": "When you feel a conversation starting to go badly, try to make a repair attempt before it escalates. This can be almost anything: a touch, a joke, saying 'I need a minute.' It does not have to be perfect. Just try.",
+      "estimatedMinutes": 20,
+      "rationale": "Repair attempts are any behavior that tries to de-escalate tension during or after a conflict. Gottman's longitudinal research identifies the willingness to make repair attempts as one of the strongest single predictors of relationship stability over time.",
+      "sources": "Gottman & Silver (1999) on repair attempts as a key predictor of relationship stability",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "propose-a-reset-not-a-resolution",
+      "title": "Propose a Reset, Not a Resolution",
+      "description": "When things have been tense, suggest a specific low-stakes activity for just the two of you. Frame it as a break, not a fix: 'I do not want to talk about it tonight. Can we just go for a walk?'",
+      "estimatedMinutes": 10,
+      "rationale": "Trying to resolve an argument while both people are still emotionally activated tends to make things worse, not better. Shared physical activity helps the nervous system settle first. Re-establishing co-presence before attempting to talk is consistently associated with better conflict outcomes.",
+      "sources": "Gottman & Levenson (1999), Journal of Marriage and Family; Salvatore et al. (2011), PMC on post-conflict recovery",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "write-it-down-before-you-say-it",
+      "title": "Write It Down Before You Say It",
+      "description": "Before the next difficult conversation, write down what you want to say. Not to read it out loud, just to get it out of your head first. See what actually matters when you put it on paper.",
+      "estimatedMinutes": 5,
+      "rationale": "Externalizing thoughts before a difficult conversation reduces cognitive load and emotional reactivity during the conversation itself. Writing helps people distinguish between what they feel in the moment and what they actually want to communicate.",
+      "sources": "Pennebaker (1997), Opening Up on expressive writing and emotional processing; Slatcher & Pennebaker (2006), Psychological Science on writing and relationship outcomes",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "take-a-real-time-out",
+      "title": "Take a Real Time-Out",
+      "description": "If you feel a conversation starting to spiral, say clearly that you need twenty minutes and actually take them. Go somewhere else, do something physical, breathe. Then come back. The key is saying you will come back, and doing it.",
+      "estimatedMinutes": 5,
+      "rationale": "Physiological arousal during conflict directly impairs the ability to think clearly and communicate constructively. A genuine time-out, long enough to allow heart rate to return to baseline, is one of the most effective tools for preventing escalation. The commitment to return is what distinguishes it from stonewalling.",
+      "sources": "Gottman & Levenson (1999), Journal of Marriage and Family on physiological flooding and conflict; Gottman & Silver (1999) on time-out as a de-escalation tool",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "do-one-thing-that-is-not-about-the-problem",
+      "title": "Do One Thing That Is Not About the Problem",
+      "description": "When things are tense, choose one action today that has nothing to do with the conflict. Cook dinner, handle an errand, send a practical message. Something that says ordinary life is still happening.",
+      "estimatedMinutes": 5,
+      "rationale": "Continuing to function as a team during conflict, maintaining the practical fabric of shared life even when the emotional fabric is strained, is one of the underrecognized mechanisms of resilience in couples. It signals that the relationship is bigger than the current difficulty.",
+      "sources": "Gottman & Silver (1999) on maintaining positive interactions during conflict; Carrere & Gottman (1999) on predicting divorce from conflict patterns",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "do-something-that-brings-you-back-to-yourself",
+      "title": "Do Something That Brings You Back to Yourself",
+      "description": "When things are tense or a difficult conversation is coming, choose one activity today that helps you feel like yourself again. Not to escape the situation, but to return to it as a calmer version of you. It can be exercise, cooking, time outside, music, or anything that reliably brings your nervous system down. Do it deliberately, not by default.",
+      "estimatedMinutes": 10,
+      "rationale": "Physiological arousal, the racing heart and narrowed thinking that conflict triggers, directly impairs the ability to listen, reason, and respond well. Research on diffuse physiological arousal in couples shows that once heart rate exceeds a certain threshold, productive conversation becomes physically impossible. Returning to yourself before re-engaging is not avoidance. It is one of the most reliable ways to make the next conversation better than the last one.",
+      "sources": "Gottman & Levenson (1992) on physiological arousal and relationship decline; Gottman & Silver (1999) on physiological self-soothing; Gross (1998), Review of General Psychology on emotion regulation",
+      "primaryDimensionTag": "resilience",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "active-listening-recap",
+      "title": "Active Listening Recap",
+      "description": "In a conversation today, after your partner has finished saying something, try to summarize what they said back to them before you respond. 'So what you are saying is...' Check that you have it right before moving on.",
+      "estimatedMinutes": 10,
+      "rationale": "Active listening recaps confirm understanding before responding. Research on communication in relationships shows that the experience of being accurately heard, not just listened to, is one of the most powerful drivers of felt closeness and trust.",
+      "sources": "Rogers & Farson (1957) on active listening; Gottman & Silver (1999) on understanding as a pillar of relationship health",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "ask-one-follow-up-question",
+      "title": "Ask One Follow-Up Question",
+      "description": "In your next real conversation with your partner, ask one genuine follow-up question after they answer something. Not a new topic. A question that goes one level deeper into what they just said.",
+      "estimatedMinutes": 5,
+      "rationale": "Follow-up questions signal that you are genuinely curious about what your partner is saying, not just waiting for your turn to speak. Gottman's Love Maps research shows that this kind of engaged curiosity is one of the most reliable markers of emotional attentiveness over time.",
+      "sources": "Gottman & Silver (1999), Love Maps principle; Aron et al. (1997) on self-disclosure and closeness",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "curious-check-in",
+      "title": "Curious Check-In",
+      "description": "Check in with your partner today with a question that is slightly more specific than 'how was your day.' Ask about something you know they have been thinking about, working on, or dealing with. Show them you remembered.",
+      "estimatedMinutes": 5,
+      "rationale": "A check-in that is informed by memory communicates attentiveness and care that a generic question cannot. This kind of ongoing engagement with your partner's inner life is what Gottman calls Love Map maintenance.",
+      "sources": "Gottman & Silver (1999), Love Maps; Reis & Shaver (1988) on responsiveness and intimacy",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "feelings-check-in",
+      "title": "Feelings Check-In",
+      "description": "At some point today, ask your partner not how their day went but how they are feeling. And then listen to the answer without immediately offering a solution or a comparison.",
+      "estimatedMinutes": 10,
+      "rationale": "Asking how someone feels, and then receiving the answer without jumping to fix it, is one of the rarest and most valuable things a partner can do. Research on emotional responsiveness shows that feeling heard and accepted is what creates real emotional intimacy.",
+      "sources": "Gottman et al. (1996) on emotion coaching; Reis & Shaver (1988) on intimacy through disclosure",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "ask-a-question-you-dont-know-the-answer-to",
+      "title": "Ask a Question You Don't Know the Answer To",
+      "description": "Ask your partner something about their inner world that you genuinely do not know. Not 'how was your day' but something like: 'What is something you have changed your mind about in the past year?' Then actually listen.",
+      "estimatedMinutes": 10,
+      "rationale": "Partners who regularly update their knowledge of each other's inner world are significantly more resilient during stress and conflict. The underlying mechanism is curiosity: treating your partner as someone who continues to change and surprise you.",
+      "sources": "Gottman & Silver (1999), The Seven Principles for Making Marriage Work, Love Maps principle; Relational Psych Group (2024) on Love Map research outcomes",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "share-something-youve-never-said-out-loud",
+      "title": "Share Something You've Never Said Out Loud",
+      "description": "Tell your partner one thing you have thought or felt but never actually said. A fear about the future, something you have always wondered about your relationship, something you are privately proud of. Choose something real, not something easy.",
+      "estimatedMinutes": 20,
+      "rationale": "In long-term relationships, emotional intimacy tends to plateau because both people assume they already know each other well. Sharing something genuinely new, and being met with acceptance, is one of the most reliable ways to deepen felt closeness.",
+      "sources": "Brown (2010), Daring Greatly, vulnerability and intimacy research; Reis & Shaver (1988), self-disclosure and intimacy model, Journal of Social and Personal Relationships",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "revisit-something-from-your-early-days",
+      "title": "Revisit Something From Your Early Days",
+      "description": "Go back to a place that mattered when you were new together. Or recreate something at home: cook the meal from your second date, put on the album you listened to together early on. Let it prompt stories.",
+      "estimatedMinutes": 30,
+      "rationale": "Revisiting shared memories actively strengthens emotional bonds by reconnecting partners to positive feelings stored in those experiences. It also surfaces stories and details that have been forgotten, which deepens your knowledge of each other.",
+      "sources": "Garcia-Rada & Kim (2021), Journal of the Association for Consumer Research; Sedikides et al. (2008), nostalgia and relationship well-being, Personal Relationships",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "remember-one-thing-they-told-you",
+      "title": "Remember One Thing They Told You",
+      "description": "Think back to something your partner mentioned in the past week. Something they were thinking about, dealing with, or looking forward to. Bring it up today. Ask how it went or what came of it. Show them you were listening.",
+      "estimatedMinutes": 5,
+      "rationale": "Bringing up something your partner mentioned in a previous conversation signals that they exist in your mind between interactions. Research on Love Maps consistently identifies this kind of retained attention as a primary mechanism of felt closeness and being known.",
+      "sources": "Gottman & Silver (1999), Love Maps principle; Reis & Shaver (1988) on responsiveness and intimacy",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "ask-about-their-day-differently",
+      "title": "Ask About Their Day Differently",
+      "description": "Instead of 'how was your day,' try one more specific question today. 'What was the best part?' or 'Was there a moment that surprised you?' or 'What is still on your mind from today?' Pick whichever feels natural and listen to what comes back.",
+      "estimatedMinutes": 5,
+      "rationale": "Generic check-in questions tend to generate generic answers. Slightly more specific questions invite more considered responses and create moments of genuine exchange. Research on daily check-ins shows that question quality, not frequency, is what determines whether a check-in builds connection.",
+      "sources": "Gottman & Silver (1999), Love Maps; Reis & Shaver (1988) on intimacy through responsive engagement",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "write-down-three-things-you-dont-know-about-them",
+      "title": "Write Down Three Things You Don't Know About Them",
+      "description": "On your own, write down three things you realize you do not know about your partner. What they worried about as a child, what they would do with a free year, what they really think of their job right now. Keep the list. You will use it.",
+      "estimatedMinutes": 5,
+      "rationale": "Most people overestimate how well they know their partner, especially after a few years together. Research shows that confidence in knowing a partner grows over time much faster than actual accuracy. Noticing the gaps is the first step to filling them.",
+      "sources": "Swann & Gill (1997), Journal of Personality and Social Psychology on confidence versus accuracy in partner knowledge; Gottman & Silver (1999), Love Maps",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "notice-what-drained-or-energized-them-today",
+      "title": "Notice What Drained or Energized Them Today",
+      "description": "Pay attention to your partner today without asking anything. What seemed to give them energy, and what seemed to take it away? Notice their tone, their stories, what they lingered on. Make a mental note of one of each.",
+      "estimatedMinutes": 5,
+      "rationale": "Curiosity is not only about asking questions. Attentive observation is how partners build an accurate picture of each other's inner life, and that accuracy shapes how well they can respond later. Feeling understood depends on being noticed accurately, not just being asked.",
+      "sources": "Ickes (1997), Empathic Accuracy on reading a partner's thoughts and feelings; Reis & Shaver (1988) on responsiveness",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "learn-something-about-their-world",
+      "title": "Learn Something About Their World",
+      "description": "Spend fifteen minutes learning about something your partner cares about that you know little about: their field at work, a hobby, an artist they love, a place that matters to them. Read, listen, or watch. Then bring up one thing you learned when the moment feels natural.",
+      "estimatedMinutes": 15,
+      "rationale": "Taking an interest in a partner's world expands your own and signals that their interests matter to you. Research on self-expansion shows that partners who grow through each other's perspectives and activities report greater closeness. It also gives you new ground to share.",
+      "sources": "Aron & Aron (1986), Love and the Expansion of Self; Aron et al. (2000), Journal of Personality and Social Psychology",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "look-back-through-old-photos-or-messages",
+      "title": "Look Back Through Old Photos or Messages",
+      "description": "Spend ten minutes looking through old photos or messages from your early time together. Notice who your partner was then, and what has changed since. If something makes you smile, send it to them.",
+      "estimatedMinutes": 10,
+      "rationale": "Revisiting shared memories reconnects partners to the positive feelings stored in them. It also highlights how your partner has grown, which is easy to miss day to day. Nostalgia about shared experiences has been linked to feeling more connected to the people involved.",
+      "sources": "Sedikides, Wildschut, Arndt & Routledge (2008), Current Directions in Psychological Science on nostalgia; Garcia-Rada & Kim (2021), Journal of the Association for Consumer Research",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving",
+        "drifting"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "respond-to-their-good-news-like-it-matters",
+      "title": "Respond to Their Good News Like It Matters",
+      "description": "The next time your partner shares something good, big or small, stop what you are doing and respond with real interest. Ask how it happened, how it felt, what it means for them. Let them relive it instead of moving on.",
+      "estimatedMinutes": 5,
+      "rationale": "How partners respond to each other's good news turns out to matter as much as how they respond in hard times. Enthusiastic, curious responses are linked to greater trust, intimacy, and satisfaction, while distracted ones quietly erode them. It is one of the easiest moments to get right.",
+      "sources": "Gable, Reis, Impett & Asher (2004), Journal of Personality and Social Psychology on capitalization; Gable, Gonzaga & Strachman (2006), Journal of Personality and Social Psychology",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "ask-about-a-dream-they-have-put-aside",
+      "title": "Ask About a Dream They Have Put Aside",
+      "description": "Ask your partner about something they once wanted to do or become and then set aside. A career, a place, a skill, a project. Ask what drew them to it and how they feel about it now. Do not try to fix or revive it. Just understand it.",
+      "estimatedMinutes": 10,
+      "rationale": "Gottman's research found that many recurring tensions sit on top of dreams that have gone unspoken. Knowing your partner's deferred dreams deepens your understanding of who they are and what still moves them. Being asked about them, without pressure, is a rare experience of being seen.",
+      "sources": "Gottman & Silver (1999) on honoring each other's dreams; Drigotas, Rusbult, Wieselquist & Whitton (1999), Journal of Personality and Social Psychology",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "ask-the-questions-that-build-closeness",
+      "title": "Ask the Questions That Build Closeness",
+      "description": "Set aside thirty minutes and take turns asking each other a few questions that go deeper than usual. For example: what do you value most in a friendship, what is your most treasured memory, what would you change about how you were raised. Both answer each question before moving to the next.",
+      "estimatedMinutes": 30,
+      "rationale": "A well-known study showed that a series of gradually deepening questions, answered in turn, can create real closeness even between strangers. In a long relationship the same mechanism works on two people who think they have nothing new to learn. Taking turns at the same depth keeps it mutual.",
+      "sources": "Aron, Melinat, Aron, Vallone & Bator (1997), Personality and Social Psychology Bulletin on experimentally generated closeness; Reis & Shaver (1988) intimacy model",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "write-the-story-of-how-you-became-us",
+      "title": "Write the Story of How You Became Us",
+      "description": "On your own, write a short version of your story as a couple: how you met, what drew you to each other, the moment you knew, a hard time you came through. A page is enough. Notice which parts you tell with warmth. Share it with them if you want to.",
+      "estimatedMinutes": 15,
+      "rationale": "How couples tell the story of their relationship is one of the strongest predictors of its future. Research on couples' oral histories found that partners who recall their history with fondness and a sense of 'we' were far more likely to stay together. Writing the story reconnects you to that narrative on purpose.",
+      "sources": "Buehlman, Gottman & Katz (1992), Journal of Family Psychology on the oral history interview; Holmberg, Orbuch & Veroff (2004), Thrice-Told Tales",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "picture-your-life-together-in-five-years",
+      "title": "Picture Your Life Together in Five Years",
+      "description": "Write a short description of your life together five years from now, imagining that things have gone well. Where you live, what a normal week looks like, what you have built, how you treat each other. Be specific. Then decide whether to share it.",
+      "estimatedMinutes": 20,
+      "rationale": "Writing about a best possible future has been shown to increase optimism and wellbeing, and doing it for a relationship clarifies what you actually want from it. Sharing that picture, when you are ready, invites your partner into a future you are choosing together. It is vulnerable because it says out loud what you hope for.",
+      "sources": "King (2001), Personality and Social Psychology Bulletin on writing about a best possible self; Gottman & Silver (1999) on shared meaning",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "ask-who-they-want-to-become",
+      "title": "Ask Who They Want to Become",
+      "description": "Ask your partner who they want to become in the next few years. Not what they want to achieve, but what kind of person. Listen fully. Then ask one more question: 'How can I help with that?'",
+      "estimatedMinutes": 20,
+      "rationale": "Partners who see and support each other's ideal selves help each other actually move toward them. Researchers call this the Michelangelo phenomenon: a partner who affirms who you are trying to become helps sculpt that person. It tends to increase satisfaction for both partners.",
+      "sources": "Drigotas, Rusbult, Wieselquist & Whitton (1999), Journal of Personality and Social Psychology on the Michelangelo phenomenon; Rusbult, Finkel & Kumashiro (2009), Current Directions in Psychological Science",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "ask-what-home-means-to-them",
+      "title": "Ask What Home Means to Them",
+      "description": "Ask your partner what home means to them. What made a place feel like home growing up, which rituals or objects matter most, what they want your home to feel like. Share your own answer after theirs.",
+      "estimatedMinutes": 10,
+      "rationale": "Shared rituals, roles, and symbols are what give a couple a sense of shared meaning. Research on family routines shows that rituals carry identity and emotional meaning well beyond their practical function. Understanding what home means to your partner helps you build one that fits you both.",
+      "sources": "Gottman & Silver (1999) on the shared meaning system; Fiese et al. (2002), Journal of Family Psychology on family routines and rituals",
+      "primaryDimensionTag": "curiosity",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "say-youre-busy-then-follow-up",
+      "title": "Say You're Busy, Then Follow Up",
+      "description": "If your partner reaches out when you genuinely cannot stop, say so clearly and give a time. Then, at that time, go back to them and follow through on that conversation.",
+      "estimatedMinutes": 10,
+      "rationale": "Being unavailable is not the problem. Disappearing after signaling availability is. Research on responsiveness in relationships shows that following through on stated availability is one of the most reliable ways to build the kind of trust that sustains long-term connection.",
+      "sources": "Dainton & Stafford (1993) on maintenance behaviors; Reis & Shaver (1988) on responsiveness as a pillar of intimacy",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "weekend-plan-by-wednesday",
+      "title": "Weekend Plan by Wednesday",
+      "description": "By Wednesday this week, have a specific plan for at least one part of the weekend together. Not 'we will figure it out Friday.' Something concrete, even if it is simple. Make the plan and share it.",
+      "estimatedMinutes": 5,
+      "rationale": "Spontaneity sounds appealing but research on shared time shows that unplanned time together often defaults to parallel activity rather than genuine connection. Planning ahead signals intentionality and ensures that relationship time does not just happen if everything else is done.",
+      "sources": "Gottman (1999) on rituals of connection; Dainton & Stafford (1993) on assurances and planning as maintenance behaviors",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "remember-and-execute",
+      "title": "Remember and Execute",
+      "description": "Think of something your partner mentioned in the past week, something they need, want, or were going to forget. Do it, order it, or sort it today, before they ask or remember themselves.",
+      "estimatedMinutes": 10,
+      "rationale": "Executing on something your partner mentioned without needing to be reminded signals that you are holding them in mind beyond shared conversations. Research on maintenance behaviors consistently identifies this kind of unprompted follow-through as strongly associated with felt care.",
+      "sources": "Dainton & Stafford (1993) on relational maintenance; Reis & Shaver (1988) on responsiveness and trust",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "own-one-recurring-task",
+      "title": "Own One Recurring Task",
+      "description": "Choose one recurring task in your household that your partner currently carries. Make it yours. Do not wait to be asked, do not announce it each time, and do not stop after one week.",
+      "estimatedMinutes": 10,
+      "rationale": "Research on cognitive labor shows that the burden of noticing and managing recurring tasks is one of the most common and least discussed sources of imbalance in cohabiting relationships. Taking on a task fully means removing it from your partner's mental checklist entirely.",
+      "sources": "Daminger (2019), American Sociological Review; Kluwer et al. (1996) on perceived fairness and relationship satisfaction",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "calendar-check-in",
+      "title": "Calendar Check-In",
+      "description": "Before the week starts, sit down together and go through what you each have coming up. Make sure you both know what the other needs, when they need it, and where the pressure points are.",
+      "estimatedMinutes": 10,
+      "rationale": "Calendar check-ins are a simple, practical ritual that prevents the coordination failures that quietly generate low-grade friction in long-term relationships. They also create a regular moment of mutual acknowledgment of what the other is carrying.",
+      "sources": "Gottman (1999) on rituals of connection; Dainton & Stafford (1993) on maintenance behaviors",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "protect-one-weekend-morning",
+      "title": "Protect One Weekend Morning",
+      "description": "This weekend, protect one morning that belongs to the two of you. No commitments, no separate plans, no screens before noon. Make it a default unless something genuinely requires otherwise.",
+      "estimatedMinutes": 5,
+      "rationale": "Proactively protecting shared time, before the week fills up with everything else, signals that the relationship is not just what is left over. Research on relationship maintenance shows that the regularity of shared time matters more than its duration or intensity.",
+      "sources": "Gottman (1999) on relationship time as maintenance; Dainton & Stafford (1993) on assurances",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "cohabitants",
+        "separated"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "decline-one-thing-for-relationship-time",
+      "title": "Decline One Thing for Relationship Time",
+      "description": "This week, say no to one thing, a plan, a commitment, extra work, so that you can protect time with your partner. You do not have to announce the reason. Just protect the time.",
+      "estimatedMinutes": 10,
+      "rationale": "The willingness to deprioritize other things for relationship time is one of the clearest signals of commitment. Research on assurance behaviors in maintenance shows that partners who regularly make this trade are perceived as more invested and more reliable.",
+      "sources": "Gottman (1999) on prioritizing the relationship; Dainton & Stafford (1993) on assurances as maintenance behavior",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "weekly-relationship-check-in",
+      "title": "Weekly Relationship Check-In",
+      "description": "Set aside fifteen minutes this week to check in with your partner about the relationship itself. Not logistics. How you are each feeling, what has been good, what has felt hard, and what you want more of. Do it every week.",
+      "estimatedMinutes": 15,
+      "rationale": "A regular relationship check-in prevents small issues from accumulating into larger ones and creates a structured space for appreciation and course-correction. Research shows that couples who do this consistently have significantly better conflict outcomes than those who raise issues reactively.",
+      "sources": "Gottman & Silver (1999) on the state of the union meeting; Dainton & Stafford (1993) on openness as maintenance behavior",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "follow-through-on-your-promise",
+      "title": "Follow Through on Your Promise",
+      "description": "If you made a commitment during or after a recent conflict, today is the day to act on it. Do not wait to be asked. Do not do a partial version. Do the specific thing you said you would do.",
+      "estimatedMinutes": 10,
+      "rationale": "Following through on commitments made during repair is the step that determines whether repair is real or temporary. Research on trust repair shows that the gap between what people say and what they do after a conflict is one of the most damaging forms of erosion.",
+      "sources": "Gottman & Silver (1999) on trust and reliability; Reis & Shaver (1988) on responsiveness and intimacy",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "drifting",
+        "strained"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "schedule-your-next-call-like-a-date",
+      "title": "Schedule Your Next Call Like a Date",
+      "description": "Do not leave your next video call as 'whenever we are both free.' Pick a time, put it in both calendars, and treat it like a real date. Clear your evening, be somewhere comfortable. Show up the way you would show up to dinner.",
+      "estimatedMinutes": 5,
+      "rationale": "Regular, predictable rituals of connection maintain intimacy more effectively than sporadic unscheduled contact. The anticipation of a planned call is itself a form of connection. Treating it like a date raises the quality of presence for both people.",
+      "sources": "Maniotes et al. (2023), Journal of Social and Personal Relationships; Stafford & Merolla (2007), Journal of Social and Personal Relationships on LDR rituals",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "ldr"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "protect-one-evening-this-week",
+      "title": "Protect One Evening This Week",
+      "description": "Block one evening in the next seven days that is just for the two of you. No work, no screens, no plans with other people. Just protect the time before it gets claimed by everything else.",
+      "estimatedMinutes": 5,
+      "rationale": "When couples are going through a period of low-grade distance, time together often gets deprioritized precisely when it matters most. Proactively blocking time signals that the relationship is not just what is left over after everything else.",
+      "sources": "Gottman (1999) on rituals of connection; Dainton & Stafford (1993) on maintenance behaviors and relationship satisfaction",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "cohabitants"
+      ],
+      "relationshipStateTags": [
+        "drifting"
+      ],
+      "momentTag": "presence",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "acknowledge-where-you-have-been-unreliable",
+      "title": "Acknowledge Where You Have Been Unreliable",
+      "description": "Think of one area where you have not been as consistent as you said you would be. Bring it up with your partner. Name it without defensiveness. Say what you are going to do differently.",
+      "estimatedMinutes": 20,
+      "rationale": "Acknowledging your own unreliability, before being called out on it, is one of the most powerful trust-building behaviors available in a long-term relationship. It demonstrates self-awareness and signals that you take your commitments seriously enough to monitor your own performance against them.",
+      "sources": "Gottman & Silver (1999) on trust and honesty; Simpson (2007), Annual Review of Psychology on trust in close relationships and the role of transparency",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "make-one-micro-commitment-and-keep-it",
+      "title": "Make One Micro-Commitment and Keep It",
+      "description": "Choose something small that you can commit to doing for your partner every day this week. Something achievable and specific. Say it out loud. Then do it every day without being reminded.",
+      "estimatedMinutes": 20,
+      "rationale": "Micro-commitments, small and kept, build trust more effectively than large ones that are inconsistently honored. Research on consistency in close relationships shows that the predictability of small behaviors is one of the primary mechanisms through which partners develop felt security.",
+      "sources": "Reis & Shaver (1988) on responsiveness and trust; Dainton & Stafford (1993) on consistency as a relational maintenance behavior",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "keep-your-reply-promise",
+      "title": "Keep Your Reply Promise",
+      "description": "When your partner messages and you cannot answer properly, say when you will. 'Can't talk now, I'll call you at eight.' Then call at eight. Today, make every reply time you give one you actually keep.",
+      "estimatedMinutes": 5,
+      "rationale": "Uncertainty is one of the main stressors of long-distance relationships, and it often lives in the gaps between messages. Small, kept promises about when you will be available make you predictable in the best sense. Over time, that predictability is what lets your partner relax rather than wonder.",
+      "sources": "Rempel, Holmes & Zanna (1985), Journal of Personality and Social Psychology on predictability and trust; Sahlstein (2004), Journal of Social and Personal Relationships",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "ldr"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "close-the-loop-on-something-you-said",
+      "title": "Close the Loop on Something You Said",
+      "description": "Think of something you said you would do in a recent conversation: look into something, call someone, send a link, fix a small thing. Do it today, then tell your partner it is done. Close the loop without being reminded.",
+      "estimatedMinutes": 10,
+      "rationale": "Small promises made in passing are the easiest to forget and the most telling when they are kept. Trust in close relationships builds from repeated evidence that a partner does what they say. Closing the loop on the small things is how that evidence accumulates.",
+      "sources": "Rempel, Holmes & Zanna (1985), Journal of Personality and Social Psychology on dependability; Simpson (2007), Current Directions in Psychological Science on trust",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "tell-them-what-they-can-count-on-while-youre-apart",
+      "title": "Tell Them What They Can Count On While You're Apart",
+      "description": "If a busy or distant stretch is coming, tell your partner plainly what they can count on from you during it. When you will call, how you will stay in touch, what you will protect. Only promise what you know you can keep.",
+      "estimatedMinutes": 20,
+      "rationale": "Explicit assurances about the relationship are one of the most consistent predictors of satisfaction in long-distance couples. Saying what you will do, rather than leaving it implied, gives your partner something solid to hold during the time apart. Keeping it is what turns words into trust.",
+      "sources": "Stafford & Merolla (2007), Journal of Social and Personal Relationships on assurances in long-distance relationships; Dainton & Stafford (1993) on assurances as maintenance behavior",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "ldr"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "vulnerable"
+    },
+    {
+      "actionId": "let-them-know-before-they-have-to-wonder",
+      "title": "Let Them Know Before They Have to Wonder",
+      "description": "If you are running late, if plans change, or if you will be unreachable for a while, tell your partner before it happens, not after. One short message is enough. Do it every time it applies today.",
+      "estimatedMinutes": 5,
+      "rationale": "Predictability is one of the foundations of trust. A partner who has to wonder where you are, or finds out about a change after the fact, absorbs a small dose of uncertainty each time. A quick heads-up removes it before it starts, and over time signals that their peace of mind matters to you.",
+      "sources": "Rempel, Holmes & Zanna (1985), Journal of Personality and Social Psychology on predictability; Reis & Shaver (1988) on responsiveness",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "easy"
+    },
+    {
+      "actionId": "hold-a-boundary-you-set-together",
+      "title": "Hold a Boundary You Set Together",
+      "description": "Think of one agreement you made together about your time or your habits: no phones at dinner, one evening a week kept free, no work talk after a certain hour. Keep it today, especially if you are tempted not to. Do not announce it. Just hold it.",
+      "estimatedMinutes": 10,
+      "rationale": "Agreements between partners only build trust if they hold under pressure. Research on commitment shows that the small choices to protect the relationship when something else is pulling at you are what partners notice most. Keeping a shared rule when it is inconvenient is a quiet but powerful signal of dependability.",
+      "sources": "Rempel, Holmes & Zanna (1985) on dependability; Stanley & Markman (1992), Journal of Marriage and the Family on dedication commitment",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "all"
+      ],
+      "momentTag": "solo",
+      "intensityLevel": "moderate"
+    },
+    {
+      "actionId": "agree-on-one-thing-you-both-want-to-protect",
+      "title": "Agree on One Thing You Both Want to Protect",
+      "description": "Sit down together and choose one thing you both want to protect in your relationship over the coming months. A ritual, a weekly evening, a way of talking to each other. Name it, agree on what protecting it means, and decide what you will do when life gets in the way.",
+      "estimatedMinutes": 15,
+      "rationale": "Shared agreements about what matters are part of what Gottman calls a couple's shared meaning system. Naming one thing together turns a vague value into a joint commitment. Deciding in advance how to handle disruptions makes it far more likely to survive a busy month.",
+      "sources": "Gottman & Silver (1999) on the shared meaning system; Gollwitzer (1999), American Psychologist on implementation intentions",
+      "primaryDimensionTag": "reliability",
+      "livingSituationTags": [
+        "all"
+      ],
+      "relationshipStateTags": [
+        "thriving",
+        "drifting"
+      ],
+      "momentTag": "conversation",
+      "intensityLevel": "moderate"
+    }
+  ],
+  "programs": [
+    {
+      "_id": "program-3",
+      "_type": "program",
+      "programId": 3,
+      "name": "Saying it out loud",
+      "primaryDimension": "expression",
+      "supportingDimension": "presence",
+      "eligibilityCriteria": [
+        "thriving",
+        "drifting"
+      ],
+      "unlockCondition": "Available from program 1",
+      "weeks": [
+        {
+          "_key": "p3w1",
+          "_type": "object",
+          "weekNumber": 1,
+          "theme": "Small signals",
+          "outcome": "Small, easy ways to say it: a text, a thank-you, a compliment that could only be about them.",
+          "focusDimension": "expression",
+          "primaryFocus": "W1 low-stakes expression: texts, gratitude, compliments",
+          "intensityTarget": "easy",
+          "actions": [
+            "action-send-a-midday-text",
+            "action-gratitude-before-sleep",
+            "action-specific-compliment",
+            "action-eye-contact-check-in",
+            "action-the-goodbye-ritual"
+          ]
+        },
+        {
+          "_key": "p3w2",
+          "_type": "object",
+          "weekNumber": 2,
+          "theme": "Say it directly",
+          "outcome": "Name what you appreciate and why you love them, out loud, to their face.",
+          "focusDimension": "expression",
+          "primaryFocus": "W2 named appreciation and affection, out loud",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-acknowledge-their-effort",
+            "action-the-20-second-hug",
+            "action-say-why-you-love-them",
+            "action-touch-every-time-you-pass",
+            "action-thank-them-for-emotional-work"
+          ]
+        },
+        {
+          "_key": "p3w3",
+          "_type": "object",
+          "weekNumber": 3,
+          "theme": "Surprise them",
+          "outcome": "Let what you do say it: a hidden note, a small surprise, a detail you remembered.",
+          "focusDimension": "expression",
+          "primaryFocus": "W3 expression through action: notes, gestures, timing",
+          "intensityTarget": "easy",
+          "actions": [
+            "action-leave-a-hidden-note",
+            "action-compliment-them-to-others",
+            "action-plan-a-mini-surprise",
+            "action-remember-one-thing-they-told-you",
+            "action-the-six-second-kiss"
+          ]
+        },
+        {
+          "_key": "p3w4",
+          "_type": "object",
+          "weekNumber": 4,
+          "theme": "Admire, not just appreciate",
+          "outcome": "Tell them who they are to you, not just what they do for you.",
+          "focusDimension": "expression",
+          "primaryFocus": "W4 expressing who they are, not what they do",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-say-what-you-admire-not-just-what-you-appreciate",
+            "action-non-sexual-physical-touch",
+            "action-share-your-emotional-state",
+            "action-revisit-something-from-your-early-days",
+            "action-ask-a-question-you-dont-know-the-answer-to"
+          ]
+        }
+      ]
+    },
+    {
+      "_id": "program-4",
+      "_type": "program",
+      "programId": 4,
+      "name": "Taking ownership",
+      "primaryDimension": "initiative",
+      "supportingDimension": "reliability",
+      "eligibilityCriteria": [
+        "thriving",
+        "drifting"
+      ],
+      "unlockCondition": "Available from program 1",
+      "weeks": [
+        {
+          "_key": "p4w1",
+          "_type": "object",
+          "weekNumber": 1,
+          "theme": "See the invisible",
+          "outcome": "Spot what needs doing before anyone asks, and quietly handle it.",
+          "focusDimension": "initiative",
+          "primaryFocus": "W1 noticing what needs doing without being asked",
+          "intensityTarget": "easy",
+          "actions": [
+            "action-handle-one-invisible-task",
+            "action-remember-one-thing-they-told-you",
+            "action-anticipate-tomorrows-pinch-point",
+            "action-make-the-call-on-a-small-decision",
+            "action-book-the-date-night"
+          ]
+        },
+        {
+          "_key": "p4w2",
+          "_type": "object",
+          "weekNumber": 2,
+          "theme": "Ask first",
+          "outcome": "Find out what would actually help, then take it off their plate.",
+          "focusDimension": "initiative",
+          "primaryFocus": "W2 checking what is actually needed before acting",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-take-one-thing-off-their-plate",
+            "action-take-over-one-thing-they-keep-track-of",
+            "action-acknowledge-their-effort",
+            "action-plan-a-mini-surprise",
+            "action-own-one-recurring-task"
+          ]
+        },
+        {
+          "_key": "p4w3",
+          "_type": "object",
+          "weekNumber": 3,
+          "theme": "Own it fully",
+          "outcome": "Take a whole project off their mind, from the first step to the last.",
+          "focusDimension": "initiative",
+          "primaryFocus": "W3 taking whole projects off their mind, start to finish",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-own-one-shared-project-end-to-end",
+            "action-notice-what-you-always-leave-to-them",
+            "action-plan-something-big",
+            "action-work-boundary-for-one-evening",
+            "action-try-something-neither-of-you-has-done"
+          ]
+        },
+        {
+          "_key": "p4w4",
+          "_type": "object",
+          "weekNumber": 4,
+          "theme": "Make it a ritual",
+          "outcome": "Turn what you have started into something you can both rely on.",
+          "focusDimension": "initiative",
+          "primaryFocus": "W4 initiative that creates lasting shared structures",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-create-a-new-ritual",
+            "action-protect-one-weekend-morning",
+            "action-tell-them-what-you-are-committed-to",
+            "action-specific-compliment",
+            "action-agree-on-one-thing-you-both-want-to-protect"
+          ]
+        }
+      ]
+    },
+    {
+      "_id": "program-5",
+      "_type": "program",
+      "programId": 5,
+      "name": "Staying curious",
+      "primaryDimension": "curiosity",
+      "supportingDimension": "expression",
+      "eligibilityCriteria": [
+        "thriving",
+        "drifting"
+      ],
+      "unlockCondition": "Available from program 1",
+      "weeks": [
+        {
+          "_key": "p5w1",
+          "_type": "object",
+          "weekNumber": 1,
+          "theme": "Follow up",
+          "outcome": "Ask one more question than you usually would, and notice what you learn.",
+          "focusDimension": "curiosity",
+          "primaryFocus": "W1 asking one more question than you usually would",
+          "intensityTarget": "easy",
+          "actions": [
+            "action-ask-one-follow-up-question",
+            "action-write-down-three-things-you-dont-know-about-them",
+            "action-curious-check-in",
+            "action-notice-what-drained-or-energized-them-today",
+            "action-respond-to-their-good-news-like-it-matters"
+          ]
+        },
+        {
+          "_key": "p5w2",
+          "_type": "object",
+          "weekNumber": 2,
+          "theme": "Into the unknown",
+          "outcome": "Ask what you genuinely do not know yet, and listen to the whole answer.",
+          "focusDimension": "curiosity",
+          "primaryFocus": "W2 questions you genuinely do not know the answer to",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-ask-a-question-you-dont-know-the-answer-to",
+            "action-learn-something-about-their-world",
+            "action-active-listening-recap",
+            "action-remember-and-execute",
+            "action-feelings-check-in"
+          ]
+        },
+        {
+          "_key": "p5w3",
+          "_type": "object",
+          "weekNumber": 3,
+          "theme": "Share back",
+          "outcome": "Let curiosity run both ways: open up as much as you ask.",
+          "focusDimension": "curiosity",
+          "primaryFocus": "W3 reciprocal disclosure: curiosity as a two-way door",
+          "intensityTarget": "easy",
+          "actions": [
+            "action-share-your-emotional-state",
+            "action-leave-a-hidden-note",
+            "action-ask-about-their-day-differently",
+            "action-close-the-loop-on-something-you-said",
+            "action-remember-one-thing-they-told-you"
+          ]
+        },
+        {
+          "_key": "p5w4",
+          "_type": "object",
+          "weekNumber": 4,
+          "theme": "What you never said",
+          "outcome": "Say the things that have gone unsaid, and stay for what comes back.",
+          "focusDimension": "expression",
+          "primaryFocus": "W4 the things that have been left unsaid",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-share-something-youve-never-said-out-loud",
+            "action-non-sexual-physical-touch",
+            "action-say-what-you-admire-not-just-what-you-appreciate",
+            "action-compliment-them-to-others",
+            "action-be-fully-there-for-one-hard-conversation"
+          ]
+        }
+      ]
+    },
+    {
+      "_id": "program-6",
+      "_type": "program",
+      "programId": 6,
+      "name": "Someone they can count on",
+      "primaryDimension": "reliability",
+      "supportingDimension": "initiative",
+      "eligibilityCriteria": [
+        "thriving",
+        "drifting"
+      ],
+      "unlockCondition": "Available from program 1",
+      "weeks": [
+        {
+          "_key": "p6w1",
+          "_type": "object",
+          "weekNumber": 1,
+          "theme": "Remember and execute",
+          "outcome": "Small, daily proof that you show up: plans made early, details remembered.",
+          "focusDimension": "reliability",
+          "primaryFocus": "W1 small, daily proof that you show up",
+          "intensityTarget": "easy",
+          "actions": [
+            "action-weekend-plan-by-wednesday",
+            "action-calendar-check-in",
+            "action-morning-moment",
+            "action-ask-about-their-day-differently",
+            "action-the-goodbye-ritual"
+          ]
+        },
+        {
+          "_key": "p6w2",
+          "_type": "object",
+          "weekNumber": 2,
+          "theme": "Protect the time",
+          "outcome": "Guard your time together, and close every loop you open.",
+          "focusDimension": "reliability",
+          "primaryFocus": "W2 showing up to shared time without being reminded",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-remember-and-execute",
+            "action-say-youre-busy-then-follow-up",
+            "action-close-the-loop-on-something-you-said",
+            "action-evening-wind-down",
+            "action-let-them-know-before-they-have-to-wonder"
+          ]
+        },
+        {
+          "_key": "p6w3",
+          "_type": "object",
+          "weekNumber": 3,
+          "theme": "Say what you will do",
+          "outcome": "Make clear commitments out loud, then keep every one of them.",
+          "focusDimension": "reliability",
+          "primaryFocus": "W3 making explicit commitments, then keeping them",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-make-one-micro-commitment-and-keep-it",
+            "action-weekly-relationship-check-in",
+            "action-decline-one-thing-for-relationship-time",
+            "action-thank-them-for-emotional-work",
+            "action-phone-free-first-10-minutes"
+          ]
+        },
+        {
+          "_key": "p6w4",
+          "_type": "object",
+          "weekNumber": 4,
+          "theme": "Be consistent",
+          "outcome": "Make reliability part of who you are, not something you do on good days.",
+          "focusDimension": "reliability",
+          "primaryFocus": "W4 reliability as identity, not occasional effort",
+          "intensityTarget": "easy",
+          "actions": [
+            "action-hold-a-boundary-you-set-together",
+            "action-acknowledge-where-you-have-been-unreliable",
+            "action-device-free-meal",
+            "action-gratitude-before-sleep",
+            "action-leave-a-hidden-note"
+          ]
+        }
+      ]
+    },
+    {
+      "_id": "program-7",
+      "_type": "program",
+      "programId": 7,
+      "name": "Warmth under pressure",
+      "primaryDimension": "resilience",
+      "supportingDimension": "expression",
+      "eligibilityCriteria": [
+        "strained",
+        "drifting"
+      ],
+      "unlockCondition": "Gated: only shown when relationship state is strained or drifting",
+      "weeks": [
+        {
+          "_key": "p7w1",
+          "_type": "object",
+          "weekNumber": 1,
+          "theme": "Stay close",
+          "outcome": "Stay warm while things are hard, without forcing the conversation.",
+          "focusDimension": "expression",
+          "primaryFocus": "W1 warmth while things are hard, without forcing the conversation",
+          "intensityTarget": "easy",
+          "actions": [
+            "action-do-one-small-thing-that-says-youre-still-here",
+            "action-write-it-down-before-you-say-it",
+            "action-send-a-midday-text",
+            "action-take-a-real-time-out",
+            "action-leave-a-hidden-note"
+          ]
+        },
+        {
+          "_key": "p7w2",
+          "_type": "object",
+          "weekNumber": 2,
+          "theme": "Small repair",
+          "outcome": "Small gestures that keep you connected while you work through it.",
+          "focusDimension": "resilience",
+          "primaryFocus": "W2 micro-gestures that keep the relationship intact",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-acknowledge-their-perspective",
+            "action-offer-touch-without-agenda",
+            "action-thank-them-for-emotional-work",
+            "action-do-something-that-brings-you-back-to-yourself",
+            "action-ask-what-they-need"
+          ]
+        },
+        {
+          "_key": "p7w3",
+          "_type": "object",
+          "weekNumber": 3,
+          "theme": "Open a door",
+          "outcome": "Offer a fresh start without needing to settle everything first.",
+          "focusDimension": "resilience",
+          "primaryFocus": "W3 proposing a reset, creating space for reconnection",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-circle-back-after-cooling-off",
+            "action-propose-a-reset-not-a-resolution",
+            "action-ask-for-a-do-over",
+            "action-plan-something-to-look-forward-to",
+            "action-say-why-you-love-them"
+          ]
+        },
+        {
+          "_key": "p7w4",
+          "_type": "object",
+          "weekNumber": 4,
+          "theme": "Move forward",
+          "outcome": "Name your part, keep your word, and give you both something to look forward to.",
+          "focusDimension": "resilience",
+          "primaryFocus": "W4 naming your part, following through, looking ahead",
+          "intensityTarget": "vulnerable",
+          "actions": [
+            "action-identify-your-part",
+            "action-share-a-vulnerability",
+            "action-follow-through-on-your-promise",
+            "action-share-your-emotional-state",
+            "action-make-a-repair-attempt"
+          ]
+        }
+      ]
+    },
+    {
+      "_id": "program-8",
+      "_type": "program",
+      "programId": 8,
+      "name": "Going further together",
+      "primaryDimension": "curiosity",
+      "supportingDimension": "reliability",
+      "eligibilityCriteria": [
+        "thriving"
+      ],
+      "unlockCondition": "Locked: unlocks after 2 completed programs",
+      "weeks": [
+        {
+          "_key": "p8w1",
+          "_type": "object",
+          "weekNumber": 1,
+          "theme": "Revisit the beginning",
+          "outcome": "Go back to what first brought you together, and what has been set aside since.",
+          "focusDimension": "curiosity",
+          "primaryFocus": "W1 going back to what brought you together",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-look-back-through-old-photos-or-messages",
+            "action-say-why-you-love-them",
+            "action-revisit-something-from-your-early-days",
+            "action-the-20-second-hug",
+            "action-ask-about-a-dream-they-have-put-aside"
+          ]
+        },
+        {
+          "_key": "p8w2",
+          "_type": "object",
+          "weekNumber": 2,
+          "theme": "Into the deep",
+          "outcome": "Go further than usual: bigger questions, and the story of how you became the two of you.",
+          "focusDimension": "curiosity",
+          "primaryFocus": "W2 questions and stories that go further than usual",
+          "intensityTarget": "vulnerable",
+          "actions": [
+            "action-ask-the-questions-that-build-closeness",
+            "action-write-the-story-of-how-you-became-us",
+            "action-ask-what-home-means-to-them",
+            "action-the-six-second-kiss",
+            "action-be-fully-there-for-one-hard-conversation"
+          ]
+        },
+        {
+          "_key": "p8w3",
+          "_type": "object",
+          "weekNumber": 3,
+          "theme": "Build meaning",
+          "outcome": "Build the rituals and shared plans that make your relationship your own.",
+          "focusDimension": "reliability",
+          "primaryFocus": "W3 new rituals and a shared vision",
+          "intensityTarget": "moderate",
+          "actions": [
+            "action-create-a-new-ritual",
+            "action-start-a-list-of-things-you-want-to-do-together",
+            "action-agree-on-one-thing-you-both-want-to-protect",
+            "action-hold-a-boundary-you-set-together",
+            "action-weekly-relationship-check-in"
+          ]
+        },
+        {
+          "_key": "p8w4",
+          "_type": "object",
+          "weekNumber": 4,
+          "theme": "Who you are becoming",
+          "outcome": "Picture your future together, and name the partner you want to be in it.",
+          "focusDimension": "curiosity",
+          "primaryFocus": "W4 articulating the partner you want to be",
+          "intensityTarget": "vulnerable",
+          "actions": [
+            "action-ask-who-they-want-to-become",
+            "action-picture-your-life-together-in-five-years",
+            "action-tell-them-what-you-are-committed-to",
+            "action-plan-something-big",
+            "action-say-what-you-admire-not-just-what-you-appreciate"
+          ]
+        }
+      ]
+    }
+  ],
+  "programPatches": {
+    "program-2": {
+      "unlockCondition": "Gated: only shown when relationship state is strained or drifting"
+    }
+  }
+}

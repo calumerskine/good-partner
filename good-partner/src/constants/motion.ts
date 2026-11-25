@@ -68,9 +68,12 @@ export const Motion = {
    * `results-reveal` / `score-bars-grow` / `start-here-highlight`, ms after the
    * scores mount: row *i*'s bar starts at `barsAt` + min(`stagger.base` × i,
    * `staggerCap`); a low row's wash at `washAt` + the same; its star
-   * `starAfter` after its wash.
+   * `starAfter` after its wash. The scores are a drawn card (`table.draw`,
+   * landing at 450 ms), so the bars wait 420 ms past the landing, as the
+   * reference's do (bars at 1040 against its landing at 620); the wash
+   * follows each bar's `duration.xslow`.
    */
-  reveal: { barsAt: 400, washAt: 1000, starAfter: 100, staggerCap: 320 },
+  reveal: { barsAt: 870, washAt: 1470, starAfter: 100, staggerCap: 320 },
   /** `today-ring-pulse`: after the tile appears. */
   ringPulse: { at: 420 },
   /** `streak-roll`: the number's travel, and the new one's start after the old. */
@@ -89,7 +92,8 @@ export const Motion = {
    * dip on `spring.thud`, rocking `rock`° on `spring.wobble` for `settle` ms.
    * The deal starts `delay.deal` after it is decided (the lead-in, when
    * `lastDealtDay` is written). `deck`: the stack gives by `give` px on
-   * `spring.pop` as the card leaves it, and its count ticks `countAt` ms later.
+   * `spring.pop` as the card leaves it, and its count ticks `countAt` ms later;
+   * a card shelved onto it lands from `land` px on `spring.pop` (`toBridge`).
    * `hop`: the week track's tiles jolt `nudge` px from contact, nearest first,
    * `lag` ms for every `lagPer` px from the card's centre (a `jolt` of `tau` /
    * `period` over `ms`).
@@ -97,7 +101,7 @@ export const Motion = {
   deal: {
     wind: 90, flight: 340, arc: 26, sway: 2, tilt: 8, lift: 0.04, flipBy: 0.6,
     squash: 0.012, press: 1.5, rock: 0.4, settle: 520, perspective: 1100,
-    deck: { give: { x: -6, y: 8 }, countAt: 60 },
+    deck: { give: { x: -6, y: 8 }, land: { x: -6, y: 8 }, countAt: 60 },
     hop: { nudge: 1.5, lag: 26, lagPer: 60, tau: 80, period: 34, ms: 330 },
   },
   /**
@@ -132,8 +136,11 @@ export const Motion = {
    * - `throw`: the old question card is thrown down and away (`discardClip`):
    *   `ms` on `bezier.in`, to `x`/`y` px, tipped `rx`° and turned `rz`°, its
    *   width scaled by `sx`, seen through `perspective`.
-   * - `draw`: the next card drawn from the deck `at` ms in, on `QDEAL`'s shape
-   *   (a livelier deal than the day's, for a card that is a question).
+   * - `draw`: the next card drawn from the deck `at` ms in. Deliberately not
+   *   `QDEAL`: a quiz deals 15+ cards in a row, and the reference's lively
+   *   landing (press, squash, a rock on `wobble`) grew tedious on device. A
+   *   quicker, calmer flight that glides into place on its own ease-out, with
+   *   no landing beat. The day's deal (`deal`) keeps the full landing.
    * - `night`: `night-exit` / `night-return` — the ground swaps over
    *   `duration.slow`; welcome's content leaves over `duration.fast` by `exitY`
    *   px; the step coming back to welcome leaves by `exitX` and welcome
@@ -146,19 +153,27 @@ export const Motion = {
   table: {
     throw: { ms: 380, x: -80, y: 600, rx: 26, rz: -20, sx: 0.1, perspective: 1000 },
     draw: {
-      at: 140,
+      at: 100,
       shape: {
-        wind: 80, flight: 400, arc: 40, sway: 4, tilt: 14, lift: 0.06, flipBy: 0.62,
-        squash: 0.014, press: 2, rock: 0.5, settle: 520,
+        wind: 50, flight: 300, arc: 24, sway: 2, tilt: 8, lift: 0.04, flipBy: 0.55,
+        squash: 0, press: 0, rock: 0, settle: 0,
       },
     },
     night: { exitY: -12, exitX: 12, returnAt: 100 },
+    /** "Choose this program" shelves the program card into the deck at the
+     *  table edge (`toBridge`): `ms` on ease-in-out, rising `lift`, turning to
+     *  `turn`°, face down by the end. The card leaves on the press; the camera
+     *  pans `panAt` ms later. */
+    shelve: { ms: 520, lift: 20, turn: 9, panAt: 60 },
     carry: {
       tokens: { ms: 500, lift: 24, rim: 2 },
       card: { ms: 580, lift: 30 },
       track: { ms: 560, lift: 6 },
     },
     tabRiseAt: 120,
+    /** The quiz bar leaves as the results card is drawn: `at` ms in it fades
+     *  and lifts `lift` px over `ms` on `easing.in` (`advance`, "the bar leaves"). */
+    barLeave: { at: 420, ms: 260, lift: 14 },
   },
   /**
    * `welcome-ambient`: 34 faint shapes (`welcomeField` in `screens-v2.js`,

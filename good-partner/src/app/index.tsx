@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native'
 import type { Session } from '@supabase/supabase-js'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { DevTimeScaleButton } from '@/components/dev/time-scale'
 import { UiCapture } from '@/components/dev/ui-capture'
 import { HandOff } from '@/components/scenes/hand-off'
 import { useHomeScene } from '@/components/scenes/home-scene'
@@ -184,6 +185,7 @@ function AppShell() {
         onRetakeQuiz={() => setRetakingQuiz(true)}
       />
       {__DEV__ ? <DevCaptureButton onPress={() => setUiCapture(true)} /> : null}
+      {__DEV__ ? <DevTimeScaleButton /> : null}
     </View>
   )
 }

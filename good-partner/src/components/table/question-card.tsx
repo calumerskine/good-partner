@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -8,8 +8,10 @@ import Animated, {
 } from "react-native-reanimated";
 import { useStepMotion } from "@/components/onboarding/step-motion";
 import { throwPose } from "@/components/onboarding/step-transition";
+import { GroundShadow } from "@/components/stage/ground-shadow";
 import { OnNavyReset } from "@/components/ui/navy";
 import { Motion } from "@/constants/motion";
+import { Radii } from "@/theme";
 import { CardBack } from "./card-back";
 import { dealPose, type DealFrom, type DealPose } from "./deal-pose";
 import { DECK_CARD } from "./deck";
@@ -25,6 +27,14 @@ type Box = { x: number; y: number; w: number; h: number };
 
 /** The card's pose this frame: a deal pose plus its opacity and perspective. */
 type Pose = DealPose & { opacity: number; persp: number };
+
+/**
+ * The card's shadow (`.qslot .cshadow`): 0.16 at rest; in the air `dealClip`'s
+ * `lerp(0.22, 0.09, air)`, held to 30% until the wind-up ends; on a throw it
+ * stays on the table and fades over `SHADOW_FADE` (`discardClip`).
+ */
+const SHADOW = { rest: 0.16, dealRest: 0.22, dealPeak: 0.09, atDeck: 0.3 } as const;
+const SHADOW_FADE = 300;
 
 const REST: Pose = {
   x: 0, y: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, lift: 0, opacity: 1,
@@ -127,6 +137,32 @@ export function QuestionCard({
   });
   // Face down for the first part of a draw (and the last of a card going
   // back): the deck's back shows, turned so it reads the right way round.
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const lift = useDerivedValue(() => pose.get().lift);
+  // Follows the card across the table, not its turns.
+  const shadowStyle = useAnimatedStyle(() => {
+    const p = pose.get();
+    const now = t.get();
+    let opacity = SHADOW.rest / SHADOW.dealRest;
+    if (move === "throw" || move === "unthrow") {
+      const k = move === "throw" ? now : T.throw.ms - now;
+      opacity *= 1 - Math.min(1, Math.max(0, k / SHADOW_FADE));
+      return { opacity, transform: [{ translateX: 0 }, { translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }] };
+    }
+    if (fromDeck) {
+      const at = move === "draw" ? now - T.draw.at : TO_DECK - now;
+      opacity = p.opacity === 0 || at <= 0 ? 0 : at < SHAPE.wind - 10 ? SHADOW.atDeck : 1;
+    }
+    return {
+      opacity,
+      transform: [
+        { translateX: p.x },
+        { translateY: p.y },
+        { scaleX: p.sx },
+        { scaleY: p.sy },
+      ],
+    };
+  });
   const faceStyle = useAnimatedStyle(() => ({ opacity: pose.get().ry > 90 ? 0 : 1 }));
   const backStyle = useAnimatedStyle(() => ({
     opacity: pose.get().ry > 90 ? 1 : 0,
@@ -134,9 +170,24 @@ export function QuestionCard({
   }));
 
   return (
+    <View>
+      {size ? (
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, shadowStyle]}>
+          <GroundShadow
+            lift={lift}
+            width={size.w}
+            height={size.h}
+            radius={Radii.sheet}
+            rest={SHADOW.dealRest}
+            peak={SHADOW.dealPeak}
+          />
+        </Animated.View>
+      ) : null}
     <Animated.View
       ref={cardRef}
-      onLayout={() => {
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        if (size?.w !== width || size?.h !== height) setSize({ w: width, h: height });
         if (move === "draw" && from.get() === null) measureFromDeck();
       }}
       style={cardStyle}
@@ -153,5 +204,6 @@ export function QuestionCard({
         </Animated.View>
       ) : null}
     </Animated.View>
+    </View>
   );
 }

@@ -15,6 +15,7 @@ import { filled } from '../src/utils/content/filled.ts'
 
 const RELATIONSHIP_STATES = ['thriving', 'drifting', 'strained']
 const LEGACY_STATES = ['healthy', 'tension', 'crisis']
+const LIVING_SITUATIONS = ['cohabitants', 'separated', 'ldr']
 
 const projectId = process.env.EXPO_PUBLIC_SANITY_PROJECT_ID
 if (!projectId) {
@@ -134,29 +135,56 @@ for (const id of dayOneIds) {
 
 // --- the taxonomy that Supabase's check constraint also enforces -------------
 
-const legacyTagged = await client.fetch(
-  `*[_type == "action" && relationshipStateTag in $legacy]{ actionId, relationshipStateTag }`,
-  { legacy: LEGACY_STATES },
+// Tags are arrays: an action lists every state / living situation it suits, or just "all".
+const tagged = await client.fetch(
+  `*[_type == "action"]{ actionId, relationshipStateTags, livingSituationTags,
+    "stale": defined(relationshipStateTag) || defined(livingSituationTag) }`,
 )
+const TAG_RULES = [
+  ['relationshipStateTags', [...RELATIONSHIP_STATES, 'all']],
+  ['livingSituationTags', [...LIVING_SITUATIONS, 'all']],
+]
+for (const [field, ok] of TAG_RULES) {
+  const missing = tagged.filter((a) => !a[field]?.length)
+  check(
+    missing.length === 0,
+    `${missing.length} actions have no ${field}: ${missing.slice(0, 5).map((a) => a.actionId).join(', ')}`,
+  )
+  const legacy = tagged.filter((a) => a[field]?.some((v) => LEGACY_STATES.includes(v)))
+  check(
+    legacy.length === 0,
+    `${legacy.length} actions still carry a legacy ${field} value: ${legacy
+      .slice(0, 5)
+      .map((a) => `${a.actionId}=${a[field].join('|')}`)
+      .join(', ')}`,
+  )
+  const bad = tagged.filter((a) => a[field]?.some((v) => !ok.includes(v)))
+  check(
+    bad.length === 0,
+    `actions with an unknown ${field} value: ${bad
+      .slice(0, 5)
+      .map((a) => `${a.actionId}=${a[field].join('|')}`)
+      .join(', ')}`,
+  )
+  const mixed = tagged.filter((a) => a[field]?.includes('all') && a[field].length > 1)
+  check(
+    mixed.length === 0,
+    `actions with "all" beside other ${field}: ${mixed.slice(0, 5).map((a) => a.actionId).join(', ')}`,
+  )
+}
+const stale = tagged.filter((a) => a.stale)
 check(
-  legacyTagged.length === 0,
-  `${legacyTagged.length} actions still carry a legacy relationshipStateTag: ${legacyTagged
+  stale.length === 0,
+  `${stale.length} actions still carry the retired single-value relationshipStateTag/livingSituationTag: ${stale
     .slice(0, 5)
-    .map((a) => `${a.actionId}=${a.relationshipStateTag}`)
+    .map((a) => a.actionId)
     .join(', ')}`,
 )
 
-const badTagged = await client.fetch(
-  `*[_type == "action" && defined(relationshipStateTag) && !(relationshipStateTag in $ok)]{ actionId, relationshipStateTag }`,
-  { ok: [...RELATIONSHIP_STATES, 'all'] },
-)
-check(
-  badTagged.length === 0,
-  `actions with an unknown relationshipStateTag: ${badTagged
-    .slice(0, 5)
-    .map((a) => `${a.actionId}=${a.relationshipStateTag}`)
-    .join(', ')}`,
-)
+// One document per actionId: the action query takes [0], so a duplicate is picked arbitrarily.
+const taggedIds = tagged.map((a) => a.actionId)
+const dupes = [...new Set(taggedIds.filter((id, i) => taggedIds.indexOf(id) !== i))]
+check(dupes.length === 0, `duplicate actionId: ${dupes.join(', ')}`)
 
 // --- onboardingFlow ↔ calculate-scores --------------------------------------
 // This is the break Tier 1 cannot see: calculate-scores is correct for the input it gets and

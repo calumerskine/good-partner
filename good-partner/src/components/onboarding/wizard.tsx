@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Alert, useWindowDimensions, View } from 'react-native'
+import { Alert, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import { withSpring } from 'react-native-reanimated'
 import { StateView } from '@/components/state-view'
@@ -15,7 +15,6 @@ import { StepScreen } from './step-registry'
 import { StepLayer, type StepMotion } from './step-motion'
 import {
   layerMoves,
-  panOffset,
   transitionFor,
   transitionMs,
   type Direction,
@@ -24,7 +23,8 @@ import {
 } from './step-transition'
 import { useCarryBetween } from '@/components/stage/carry'
 import { useClip } from '@/components/stage/use-clip'
-import { bezierAt, dealContact } from '@/components/table/deal-pose'
+import { dealContact } from '@/components/table/deal-pose'
+import { Deck, PROGRAM_SLOT } from '@/components/table/deck'
 import { useProgressWidth } from './quiz-progress-context'
 import { useRegisterBack } from './step-hud'
 import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps'
@@ -35,6 +35,7 @@ import { calculateScores } from '@/utils/scoring/calculate-scores'
 import { weakestTwo } from '@/utils/scoring/weakest'
 import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
 import { latestProgramQueryKey, userProgressQueryKey } from '@/utils/supabase/api/user-progress'
+import { completedActionsQueryKey, fetchCompletedActions } from '@/utils/supabase/api/completions'
 import { supabase } from '@/utils/supabase/client'
 import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
@@ -115,7 +116,6 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   const [leaving, setLeaving] = useState<Leaving | null>(null)
   const [jumping, setJumping] = useState(false)
   const [run, setRun] = useState(0)
-  const { width, height } = useWindowDimensions()
   const carryBetween = useCarryBetween()
   const clip = useClip({
     duration: leaving ? transitionMs(leaving.transition, MOVE_MS) : 0,
@@ -208,9 +208,19 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
         // the hand-off pan): Today is already its first-run self when the
         // camera starts toward it, so the card and the track have a slot to
         // be carried to.
+        //
+        // The program's completions too: Today waits for them once it has a
+        // program, and with none cached for the new enrolment it met the
+        // hand-off pan as its skeleton and faded in after the camera landed.
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: userProgressQueryKey }),
           queryClient.invalidateQueries({ queryKey: latestProgramQueryKey }),
+          program
+            ? queryClient.prefetchQuery({
+                queryKey: completedActionsQueryKey(program.programId),
+                queryFn: () => fetchCompletedActions(program.programId),
+              })
+            : null,
         ])
         await refreshProfile(userId)
       }
@@ -339,12 +349,12 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
   }, [run])
 
-  // results.scores ↔ results.program: the two lowest-score tokens travel with
-  // the pan, gaining a white rim as they reach the navy card (and back again).
-  const lowest = useMemo(() => {
-    const scores = answers.dimensionScores as Record<string, number> | undefined
-    return scores ? weakestTwo(scores, dimensions).map((d) => `tok:${d.id}`) : []
-  }, [answers, dimensions])
+  // results.scores ↔ results.program: the program card's two tokens travel
+  // from their score rows with the pan, gaining a white rim as they reach the
+  // navy card (and back again). Usually the two lowest; every dimension is
+  // offered so a match built on another one still has both of its tokens
+  // carried — only names with a slot at both ends fly.
+  const tokens = useMemo(() => dimensions.map((d) => `tok:${d.id}`), [dimensions])
   useEffect(() => {
     if (run === 0 || !leaving || leaving.transition !== 'pan' || !shown) return
     const from = steps.find((s) => getStepId(s) === leaving.id)
@@ -353,30 +363,43 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     if (!(parts.includes('scores') && parts.includes('program'))) return
     const dir = leaving.dir === 'back' ? -1 : 1
     const C = TABLE.carry.tokens
-    // A frame for the incoming step to lay out its slots.
+    // A frame for the incoming step to lay out its slots. Its slot is measured
+    // where it rests: the pan is a UI-thread transform (`StepLayer`), which
+    // `measureInWindow` never sees, so there is nothing to back out. (Backing
+    // the pan's offset out sent the tokens a screen to the left, off the table.)
     const frame = requestAnimationFrame(() => {
       void carryBetween({
         from: scopeOf(leaving.id),
         to: scopeOf(shown.id),
-        names: lowest,
+        names: tokens,
         ms: C.ms,
         lift: C.lift,
         rim: dir === 1 ? C.rim : 0,
-        // The incoming step is mid-pan when measured: back out its offset
-        // and the pull-out, to where its token rests.
-        toAdjust: (r) => {
-          const q = Math.min(1, clip.t.get() / Motion.camera.pan.ms)
-          const k = 1 - Motion.camera.pan.pull * 4 * q * (1 - q)
-          const x = panOffset('in', dir, bezierAt(Motion.bezier.inOut, q), width) * k
-          const cx = width / 2
-          const cy = height / 2
-          return {
-            x: (r.x - cx - x) / k + cx,
-            y: (r.y - cy) / k + cy,
-            w: r.w / k,
-            h: r.h / k,
-          }
-        },
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
+  }, [run])
+
+  // Back to the program (`toBridge` reversed): its card comes out of the deck
+  // and turns face up. (Forward, the card leaves on the press — `ResultsStep`.)
+  // Only a step with the program's deck has the slot, so a pan anywhere else
+  // finds nothing to carry.
+  useEffect(() => {
+    if (run === 0 || !leaving || leaving.transition !== 'pan' || !shown) return
+    const to = steps.find((s) => getStepId(s) === shown.id)
+    const forward = leaving.dir !== 'back'
+    if (forward || to?.part !== 'program') return
+    const S = TABLE.shelve
+    const frame = requestAnimationFrame(() => {
+      void carryBetween({
+        from: scopeOf(leaving.id),
+        to: scopeOf(shown.id),
+        names: [PROGRAM_SLOT],
+        ms: S.ms,
+        lift: S.lift,
+        turn: forward ? [0, S.turn] : [S.turn, 0],
+        back: forward ? [0, 1] : [1, 0],
       })
     })
     return () => cancelAnimationFrame(frame)
@@ -419,9 +442,12 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     })
   }
 
-  function handleNext() {
+  /** On to the next step; `pastOverview` steps over a program overview
+   *  ("Choose this program" commits — the overview is "Preview"'s). */
+  function handleNext(pastOverview = false) {
     finishMove()
-    const next = currentStep + 1
+    let next = currentStep + 1
+    while (pastOverview && steps[next]?._type === 'programOverviewStep') next++
     const current = steps[currentStep]
     const isLastQuiz =
       current._type === 'quizStep' &&
@@ -458,6 +484,12 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   const moves = leaving ? layerMoves(leaving.transition, leaving.dir) : null
   const dir = leaving?.dir === 'back' ? -1 : 1
   const reduced = clip.reduced
+  // Account, trial and bridge each hold the chosen program's deck at the same
+  // corner: a pan between two of them keeps one deck still, not two in motion.
+  const holdsDeck = (s?: { _type: string }) =>
+    !!answers.selectedProgram &&
+    (s?._type === 'accountCreationStep' || s?._type === 'paywallStep' || s?._type === 'bridgeStep')
+  const deckHeld = !!moves && leaving?.transition === 'pan' && holdsDeck(out) && holdsDeck(step)
 
   // The step leaving stays on the table, under the same key so it is the same
   // instance, until its move ends: inert (no HUD, no touches, no handlers) and
@@ -474,6 +506,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
           t: clip.t,
           reduced,
           arrival: shown?.arrival ?? 'jump',
+          deckHeld,
         }}
       >
         <StepScreen
@@ -483,7 +516,8 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
           allQuestions={allQuestions}
           answers={answers}
           onAnswer={handleAnswer}
-          onNext={handleNext}
+          onNext={() => handleNext()}
+          onCommit={() => handleNext(true)}
           onBack={previous ? handleBack : undefined}
           onComplete={handleComplete}
           onSkipToSignIn={handleSkipToSignIn}
@@ -497,7 +531,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
         <StepLayer
           key={leaving.id}
           scope={scopeOf(leaving.id)}
-          motion={{ role: 'out', move: moves.out, dir, t: clip.t, reduced, arrival: 'jump' }}
+          motion={{ role: 'out', move: moves.out, dir, t: clip.t, reduced, arrival: 'jump', deckHeld }}
         >
           <StepScreen
             step={out}
@@ -516,6 +550,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
           />
         </StepLayer>
       ) : null}
+      {deckHeld ? <Deck count={4} /> : null}
     </View>
   )
 }

@@ -182,6 +182,11 @@ export function CascadeScope({
       measure(n.streak ?? null, origin),
       measure(n.kept ?? null, origin),
     ]);
+    if (__DEV__) {
+      tile.current?.measureInWindow((x, y, w, h) =>
+        console.log("[cascade-geom]", JSON.stringify({ origin, tileRaw: { x, y, w, h }, f, plaque })),
+      );
+    }
     geom.set({ ready: f !== null, tile: f ?? NONE, plaque, week, streak: streakBox, kept });
     if (f) setReady(true);
     // The lean is about the track, in the stage's own coordinates.

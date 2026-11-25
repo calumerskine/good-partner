@@ -47,6 +47,7 @@ when it applies — read the one you need, not all of them.
 | `docs/design-system.md` | Writing or restyling any UI |
 | `docs/commands.md` | Running/adding a check, or touching the local Supabase or Sanity setup |
 | `docs/status.md` | Asking "is X done?", picking up the next task, or updating progress |
+| `docs/product-gaps.md` | Planning what to build next, or changing programs, matching or the quiz |
 | `docs/release-smoke-checklist.md` | The manual device pass before a build |
 
 # Commands

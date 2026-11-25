@@ -29,9 +29,9 @@ test('question to question is the deck, both ways', () => {
   assert.equal(transitionFor(q, q, 'back'), 'deck')
 })
 
-test('the last question is thrown and the scores arrive; back brings it up again', () => {
-  assert.equal(transitionFor(q, scores, 'forward'), 'throw')
-  assert.equal(transitionFor(scores, q, 'back'), 'unthrow')
+test('the scores are drawn from the deck like any card; back puts them back', () => {
+  assert.equal(transitionFor(q, scores, 'forward'), 'deck')
+  assert.equal(transitionFor(scores, q, 'back'), 'deck')
 })
 
 test('the preamble to the first question draws it; back puts it back in the deck', () => {

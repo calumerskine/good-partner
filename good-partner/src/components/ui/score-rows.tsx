@@ -127,6 +127,15 @@ function ScoreRowView({
       if (on && !before) scheduleOnRN(setWeighted, true);
     },
   );
+  // Once counted, the number is plain text: a re-render hands an animated
+  // input its first text ("0") back over the count written on the UI thread.
+  const [counted, setCounted] = useState(!animate);
+  useAnimatedReaction(
+    () => bar.get() >= 1,
+    (done, before) => {
+      if (done && !before) scheduleOnRN(setCounted, true);
+    },
+  );
 
   // The fill slides from fully hidden inside the rounded track, so its leading
   // cap stays round (no `scaleX`).
@@ -138,6 +147,10 @@ function ScoreRowView({
     opacity: star.get() > 0 ? 1 : 0,
     transform: [{ scale: star.get() }],
   }));
+  const countClass = cn(
+    "font-gabarito-semi-bold text-[14px] leading-[20px] tabular-nums",
+    onNavy ? "text-navy-ink dark:text-navy-ink-dark" : "text-content dark:text-content-dark",
+  );
   // `count-up`: integers only, tabular so the width holds still.
   const countProps = useAnimatedProps(
     () => ({ text: String(Math.round(bar.get() * row.score)) }) as unknown as TextInputProps,
@@ -196,18 +209,28 @@ function ScoreRowView({
       {/* Not a re-rendered Text per frame: the number is the input's native
           text, written on the UI thread. Its final value is what a screen
           reader hears (the row's label carries it too). */}
-      <AnimatedTextInput
-        editable={false}
-        defaultValue={String(animate ? 0 : row.score)}
-        animatedProps={countProps}
-        accessibilityLabel={String(row.score)}
-        underlineColorAndroid="transparent"
-        className={cn(
-          "w-[28px] text-right font-gabarito-semi-bold text-[14px] leading-[20px] tabular-nums",
-          onNavy ? "text-navy-ink dark:text-navy-ink-dark" : "text-content dark:text-content-dark",
-        )}
-        style={{ padding: 0, includeFontPadding: false }}
-      />
+      {counted ? (
+        <ThemedText
+          accessibilityLabel={String(row.score)}
+          className={cn("w-[28px] text-right", countClass)}
+          style={{ includeFontPadding: false }}
+        >
+          {row.score}
+        </ThemedText>
+      ) : (
+        <AnimatedTextInput
+          editable={false}
+          defaultValue="0"
+          animatedProps={countProps}
+          accessibilityLabel={String(row.score)}
+          underlineColorAndroid="transparent"
+          className={cn("w-[28px]", countClass)}
+          // `textAlign` stays inline: react-native-css 3.0.7's TextInput maps a
+          // className `text-*` alignment with `nativeStyleMapping: { textAlign: true }`
+          // and then calls `true.split(".")`, which throws on render.
+          style={{ padding: 0, includeFontPadding: false, textAlign: "right" }}
+        />
+      )}
     </View>
   );
 }

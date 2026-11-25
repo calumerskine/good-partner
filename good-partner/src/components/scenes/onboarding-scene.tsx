@@ -78,9 +78,14 @@ export function useOnboardingHud(controller: StageController): {
     return () => sub.remove();
   }, [showBack, onWizard, back]);
 
+  // Every step on the paper table keeps the row's room, back icon or not: a
+  // step that hides its icon while busy (the bridge committing, sign-up
+  // pending) or never shows one (the scores) would otherwise shrink the HUD,
+  // and every step's content would jump up under it. Welcome, the night, has
+  // no row. 64 = the padding and the 44px icon.
   const top =
-    step && (step.showBack || step.showBar) ? (
-      <View className="min-h-[44px] flex-row items-center gap-[14px] px-[20px] pb-[4px] pt-[16px]">
+    step && !step.night ? (
+      <View className="min-h-[64px] flex-row items-center gap-[14px] px-[20px] pb-[4px] pt-[16px]">
         {step.showBack ? (
           <IconButton
             name="back"
@@ -93,7 +98,9 @@ export function useOnboardingHud(controller: StageController): {
             onNavy={night}
           />
         ) : null}
-        {step.showBar ? <QuizBar progress={host.progress} /> : null}
+        {step.showBar || step.barLeaves ? (
+          <QuizBar progress={host.progress} leaving={step.barLeaves === true} />
+        ) : null}
       </View>
     ) : undefined;
 

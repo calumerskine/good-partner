@@ -236,6 +236,9 @@ export function useTodayController({
   // The open day's kind and streak, held while a stamped card is on the
   // table (see `kind` and `streak` below).
   const [openKind, setOpenKind] = useState<TodayKind>("active");
+  // Today has arrived once: from then on the kept-day titles are a refresh,
+  // not a reason to go back to the skeleton (see `loading` below).
+  const [arrived, setArrived] = useState(false);
   const [streakBefore, setStreakBefore] = useState<number | null>(null);
 
   // ── Derivations; no hooks below this line. ──────────────────────────────
@@ -257,9 +260,14 @@ export function useTodayController({
     needsAction,
     completions: completionsQ.isLoading,
     hasProgress: progress !== null,
-    summaries: summariesQ.isLoading,
+    // Only the first arrival waits for the titles. A commit adds a row to the
+    // log on the press; on day 1 that is the titles' first fetch, with nothing
+    // to keep showing, and waiting for it swapped Today for the skeleton and
+    // faded it back in under the stamp — the whole table blinked.
+    summaries: summariesQ.isLoading && !arrived,
     keptDays: log.length,
   });
+  if (!arrived && !loading) setArrived(true);
 
   const kindNow = todayKind({
     loading,

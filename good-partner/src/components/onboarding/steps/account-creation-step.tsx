@@ -3,6 +3,7 @@ import { AccessibilityInfo, Keyboard, Platform, TextInput, View } from 'react-na
 import Animated from 'react-native-reanimated'
 import { Rise, fadeAway, nudgeIn, settleLayout } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
+import { ProgramDeck } from '@/components/table/program-deck'
 import { useStepHud } from '@/components/onboarding/step-hud'
 import { FieldError, FieldFocusRing, fieldClasses, fieldInputStyleSingle } from '@/components/onboarding/inputs/field'
 import { ThemedText } from '@/components/themed-text'
@@ -361,10 +362,11 @@ export function AccountCreationStepScreen({
   ) : null
 
   // Held until the session check settles (see `checked`).
-  if (!checked) return <ScreenShell>{null}</ScreenShell>
+  const deck = <ProgramDeck answers={answers} />
+  if (!checked) return <ScreenShell deck={deck}>{null}</ScreenShell>
 
   return (
-    <ScreenShell>
+    <ScreenShell deck={deck}>
       <Rise index={0}>
         <View className="gap-[8px]">
           <ThemedText type="display" accessibilityRole="header">

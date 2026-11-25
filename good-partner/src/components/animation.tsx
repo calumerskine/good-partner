@@ -13,7 +13,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { createContext, use, useEffect, type ReactNode } from 'react'
+import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { Motion } from '@/constants/motion'
 import { useReduceMotion } from '@/hooks/use-reduce-motion'
@@ -77,6 +77,17 @@ export function useOnArrivalTouch(onTouch: () => void) {
   )
 }
 
+const RiseSettledCtx = createContext(false)
+
+/**
+ * Content that arrives already in place: every `Rise` mounted inside while
+ * `settled` holds skips its rise (a step the camera pans to is on the table
+ * already — `table-flow`). Read once, at the `Rise`'s mount.
+ */
+export function RiseSettled({ settled, children }: { settled: boolean; children: React.ReactNode }) {
+  return <RiseSettledCtx value={settled}>{children}</RiseSettledCtx>
+}
+
 type RiseProps = {
   /** Position in reading order; later blocks arrive later, capped. */
   index?:   number
@@ -92,7 +103,9 @@ type RiseProps = {
  * blocks in the first viewport; the rest render in place.
  */
 export function Rise({ index = 0, children }: RiseProps) {
-  const progress = useSharedValue(0)
+  // Mounted already in place (`RiseSettled`): it stays there for good.
+  const [settled] = useState(use(RiseSettledCtx))
+  const progress = useSharedValue(settled ? 1 : 0)
   const reduceMotion = useReduceMotion()
   useSnapOnTouch([progress])
   // Reduce Motion is the Fade form with no stagger: every block lands together.
@@ -101,6 +114,7 @@ export function Rise({ index = 0, children }: RiseProps) {
     : 100 + Math.min(Motion.stagger.base * index, Motion.stagger.base * 4)
 
   useEffect(() => {
+    if (settled) return
     progress.set(
       withDelay(
         delay,
@@ -110,7 +124,7 @@ export function Rise({ index = 0, children }: RiseProps) {
         }),
       ),
     )
-  }, [delay, reduceMotion, progress])
+  }, [settled, delay, reduceMotion, progress])
 
   const style = useAnimatedStyle(() => ({
     opacity: progress.get(),

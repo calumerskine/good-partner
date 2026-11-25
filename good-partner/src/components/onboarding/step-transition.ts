@@ -50,6 +50,11 @@ function isPreamble(s: StepShape): boolean {
   return s.type === "quizStep" && s.part === "preamble";
 }
 
+/** The results' scores: "drawn like any card" from the quiz's deck. */
+function isScores(s: StepShape): boolean {
+  return s.type === "resultsStep" && s.part === "scores";
+}
+
 export function transitionFor(from: StepShape, to: StepShape, dir: Direction): Transition {
   if (dir === "jump") return "cut";
   if (from.type === "welcomeStep") return "night-exit";
@@ -57,6 +62,8 @@ export function transitionFor(from: StepShape, to: StepShape, dir: Direction): T
   const a = isCard(from);
   const b = isCard(to);
   if (a && b) return "deck";
+  // The last question is thrown and the scores are drawn (and back again).
+  if ((a && isScores(to)) || (isScores(from) && b)) return "deck";
   // The preamble is the deck's own screen: the first card is drawn from it.
   if (b && isPreamble(from)) return dir === "forward" ? "draw" : "unthrow";
   if (a && isPreamble(to)) return dir === "back" ? "undraw" : "throw";

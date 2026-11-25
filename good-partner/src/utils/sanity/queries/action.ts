@@ -8,8 +8,8 @@ export const actionQuery = /* groq */ `
     rationale,
     sources,
     primaryDimensionTag,
-    livingSituationTag,
-    relationshipStateTag,
+    livingSituationTags,
+    relationshipStateTags,
     momentTag,
     intensityLevel
   }

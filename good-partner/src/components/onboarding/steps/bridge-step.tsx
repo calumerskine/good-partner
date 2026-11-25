@@ -5,7 +5,7 @@ import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
 import { useStepMotion, useStepSettled } from "@/components/onboarding/step-motion";
 import { CarrySlot } from "@/components/stage/carry";
-import { Deck } from "@/components/table/deck";
+import { Deck, PROGRAM_SLOT } from "@/components/table/deck";
 import { useDeal } from "@/components/table/use-deal";
 import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
@@ -149,6 +149,7 @@ export function BridgeStepScreen({
 
   return (
     <ScreenShell
+      flying={deal.playing}
       deck={
         days > 0 ? (
           <Deck
@@ -157,6 +158,7 @@ export function BridgeStepScreen({
             accessibilityLabel={fill(b.deckA11yLabel ?? Copy.bridge.deckA11yLabel, { count })}
             anchorRef={deal.deckRef}
             give={{ t: deal.t, at: deal.lead + Motion.deal.wind }}
+            slot={PROGRAM_SLOT}
           />
         ) : undefined
       }
@@ -205,20 +207,6 @@ export function BridgeStepScreen({
         </Rise>
       ) : null}
 
-      {/* Gated on `action` as well as the scores: the authored sentence ends
-          in "day one is {minutes} minutes", and an unresolved action would
-          print "0 minutes". The card and its reason arrive together. */}
-      {weakest && selectedProgram && action ? (
-        <Rise index={2}>
-          <Card className="gap-[4px]">
-            <ThemedText type="label">{b.insightLabel ?? Copy.bridge.insightLabel}</ThemedText>
-            <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
-              {fill(b.insight ?? Copy.bridge.insight, vars)}
-            </ThemedText>
-          </Card>
-        </Rise>
-      ) : null}
-
       {/* Nothing in its place while the action loads — a spinner under a
           commit button would flicker a loading state at the worst moment. */}
       {action ? (
@@ -239,6 +227,22 @@ export function BridgeStepScreen({
             hintBack={b.cardBackHint ?? Copy.bridge.cardBackHint}
           />
           </CarrySlot>
+        </Rise>
+      ) : null}
+
+      {/* Under the card, not above it: day 1 is dealt into the first screen
+          (`table-flow`: title, track, card), not behind the footer. */}
+      {/* Gated on `action` as well as the scores: the authored sentence ends
+          in "day one is {minutes} minutes", and an unresolved action would
+          print "0 minutes". The card and its reason arrive together. */}
+      {weakest && selectedProgram && action ? (
+        <Rise index={4}>
+          <Card className="gap-[4px]">
+            <ThemedText type="label">{b.insightLabel ?? Copy.bridge.insightLabel}</ThemedText>
+            <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
+              {fill(b.insight ?? Copy.bridge.insight, vars)}
+            </ThemedText>
+          </Card>
         </Rise>
       ) : null}
 

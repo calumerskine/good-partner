@@ -53,18 +53,24 @@ export const action = defineType({
       },
     }),
     defineField({
-      name: 'livingSituationTag',
-      title: 'Living Situation',
-      type: 'string',
+      name: 'livingSituationTags',
+      title: 'Living Situations',
+      description: 'Every living situation this action works for, or just "all".',
+      type: 'array',
+      of: [{type: 'string'}],
       options: {list: ['cohabitants', 'separated', 'ldr', 'all']},
+      validation: (Rule) => Rule.unique(),
     }),
     defineField({
-      name: 'relationshipStateTag',
-      title: 'Relationship State',
-      type: 'string',
+      name: 'relationshipStateTags',
+      title: 'Relationship States',
       // Must stay in sync with Supabase `profiles.relationship_state`
       // and `program.eligibilityCriteria`.
+      description: 'Every relationship state this action suits, or just "all".',
+      type: 'array',
+      of: [{type: 'string'}],
       options: {list: ['thriving', 'drifting', 'strained', 'all']},
+      validation: (Rule) => Rule.unique(),
     }),
     defineField({
       name: 'momentTag',

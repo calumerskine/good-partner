@@ -8,9 +8,10 @@ export type Action = {
   rationale: string;
   sources: string;
   primaryDimensionTag: string;
-  livingSituationTag: "cohabitants" | "separated" | "ldr" | "all";
-  /** Mirrors Supabase `profiles.relationship_state`, plus "all" for untargeted actions. */
-  relationshipStateTag: "thriving" | "drifting" | "strained" | "all";
+  /** Every living situation the action works for; `["all"]` when untargeted. */
+  livingSituationTags: ("cohabitants" | "separated" | "ldr" | "all")[];
+  /** Mirrors Supabase `profiles.relationship_state`; `["all"]` when untargeted. */
+  relationshipStateTags: ("thriving" | "drifting" | "strained" | "all")[];
   momentTag: "solo" | "presence" | "conversation" | "all";
   intensityLevel: "easy" | "moderate" | "vulnerable";
 };

@@ -1,0 +1,119 @@
+---
+name: product-gaps
+description: Gaps in the product offering found on 2026-11-25 (scores that never move, the day-20 dead end, missing Curiosity content, answers collected and unused) plus the features proposed alongside. Read when planning what to build after the Ledge v2 polish, or before changing programs, matching or the quiz.
+---
+
+# Product gaps (2026-11-25)
+
+Found while reviewing the onboarding quiz and the Today screen against the live Sanity content
+(`vc59pevj` / `production`: 2 programs, 140 actions) and the app code on `feat/ledge-v2`. Each item
+says what is true today and where to see it. Nothing here is fixed yet. Build and infra to-dos stay
+in `docs/status.md`; this file is about the offering.
+
+Tick an item when it ships, and say how in one line.
+
+## A. The promise the app cannot keep yet
+
+- [ ] **A1. Scores never change.** `profiles.dimension_scores` is written once, by
+      `saveOnboardingResults` (`good-partner/src/utils/supabase/api/onboarding.ts`). Nothing writes it
+      again. The finale's CTA is "See how you've changed" and the motion spec draws the spider "from
+      baseline to now", but there is no "now". A self-improvement app with no measured improvement.
+      *Direction:* a short check-in at each week's end that re-asks the week's focus dimension
+      (onboarding lab, variation 4), or a re-take at program end. Needs a baseline kept beside the
+      current scores.
+- [ ] **A2. Day 20 is a dead end.** `enrollInProgram` is only called from onboarding's
+      `saveOnboardingAnswers`. After the finale, Today shows the full board and a kept card for good.
+      There is no way to choose a next program. Related: Today's `no-program` state has a "Finish the
+      quiz" button with no destination (`flows/today.md` open question T1), and the Programs screens
+      exist but are unreachable (`docs/status.md`).
+- [x] **A3. Too few programs to match against.** *Done 2026-11-25: programs 3 to 8 are published (8 in all). Strained users still have only programs 2 and 7, so a strained user whose weakest is initiative, curiosity or reliability matches at score 0; see the coverage table in the handover.* Only programs 1 and 2 are published, with
+      eligibility `[thriving, drifting]` and `[strained, drifting]`. A thriving user who finishes
+      program 1 has no eligible program left; a strained user never had a choice.
+      *In progress:* the owner has data for the remaining starting programs; see
+      `docs/superpowers/handovers/2026-11-25-program-content-import.md`.
+- [ ] **A4. The alternative on results ignores eligibility.** `results-step.tsx` takes
+      `const [best, alternative] = rankedPrograms` and offers `alternative` under "Or start with"
+      whatever its `eligible` flag. Today a thriving user is offered, and can choose, "Getting through
+      this", which is written for a strained relationship.
+- [ ] **A5. The match can contradict its own subtitle.** The results subtitle says the program is
+      built around the user's two lowest dimensions, but the best match may share only one of them
+      (for example lowest Initiative and Curiosity, matched to Presence + Initiative). Only one token
+      can then travel to the program card. More programs reduce this; the copy or the ranking still
+      needs to handle a partial match.
+
+## B. Content that does not cover what the quiz measures
+
+- [x] **B1. Curiosity has no content.** *Done 2026-11-25: 20 Curiosity actions; programs 5 and 8 are Curiosity-primary.* The quiz scores it with two questions, but no action has
+      `primaryDimensionTag == "curiosity"` (presence 36, initiative 33, expression 28, reliability 28,
+      resilience 15, curiosity 0) and neither program has it as primary or supporting.
+- [ ] **B2. Living situation is collected and ignored.** It is saved to the profile and shown on
+      Profile, but programs are fixed action lists and nothing reads `livingSituationTags`. 33 actions
+      are tagged `cohabitants`; none are tagged `ldr` or `separated`. Four of program 1's first five
+      days are cohabitants-only ("Phone-free first 10 minutes", "Morning moment", "Device-free meal",
+      "Handle one invisible task"), so a long-distance user gets a first week they mostly cannot do.
+      *Direction:* per-day alternates by living situation, or separate program variants.
+- [ ] **B3. Action tags are authored and unused.** `relationshipStateTags`, `momentTag` and
+      `intensityLevel` are fetched with every action and never used to choose, filter or label one.
+      `sources` (present on all 140) is fetched and never shown.
+- [~] **B4. 101 of 140 actions are in no program.** *2026-11-25: the import deleted the 99 old actions in no program and published the v4 library of 107; the 8 programs deal 91 of them, so 16 are in none.* The two programs use 39 distinct actions. The rest
+      are published and invisible.
+- [ ] **B5. `unlockCondition` is free text nobody reads.** Program 2's still says "tension or crisis",
+      the retired vocabulary.
+
+## C. Answers the quiz asks for and drops
+
+- [ ] **C1. The open-text answer is never used.** It is stored in the device's SQLite
+      (`onboarding_results.open_text`) and goes no further, while the question's subtext says it
+      "helps us personalise your program". *Direction:* seal it and deal it back on day 20 (onboarding
+      lab, variation 3), which needs `profiles.onboarding_note`.
+- [ ] **C2. "How long have you been together" is never saved.** `relationship_age_months` is asked as
+      a typed number of months and is not in `saveOnboardingResults`.
+- [ ] **C3. The blind spot is saved and never shown again.** `profiles.blindspot_dimension` feeds the
+      score penalty and nothing else.
+
+## D. The daily loop
+
+- [ ] **D1. Nothing to do once the day is kept.** The done state is the masthead, a kept card and the
+      history list. See "Proposed features" below.
+- [ ] **D2. The reflection is a dead end.** One of three words is stored per kept day and shown only
+      in the kept-day sheet. There is no free-text note and nothing is done with the pattern.
+- [ ] **D3. Day 20 skips the day's own celebration.** The trigger emits only `program_complete` on the
+      last day: no `action_complete`, so no "How did that feel?" for day 20 (`docs/status.md`, "Known
+      asymmetry").
+- [ ] **D4. A "week" is five kept days, not a calendar week.** One action per calendar day, five per
+      week, no rest days and no catch-up. Decide whether "Week 2" should mean anything on a calendar,
+      and what a missed day costs beyond the streak.
+- [ ] **D5. The quiz is 17 identical draws.** In design: `docs/design/ledge/onboarding-lab.html`.
+      Decided 2026-11-25: build variations 1 + 2 + 3 (six rounds with a token each, a different object
+      per question kind, the sealed note).
+
+## E. Content hygiene (found on the way)
+
+- [x] **E1. Action `_id`s follow three patterns:** *Done 2026-11-25: all are `action-<actionId>`.* `action-<slug>`, bare `<slug>`, and one UUID
+      (`morning-moment`). The app matches on the `actionId` field, so nothing breaks, but imports
+      must not create a second document for an existing `actionId`.
+- [x] **E2. One invalid tag:** *Done 2026-11-25: the living-situation and relationship-state tags are arrays now, so two values are valid.* `eye-contact-check-in` has `livingSituationTag: "cohabitants|separated"`,
+      which is not a schema value.
+- [~] **E3. Local content snapshots are stale.** *2026-11-25: the source of truth is now `studio-gp/data/library-v4.json`; the three old files in `good-partner/data/` still need deleting.* `good-partner/data/actions.ndjson` holds 80 actions in
+      an old shape (`text` instead of `title` + `description`); the dataset has 140.
+
+## Proposed features (not gaps)
+
+Raised with the gaps above; none is designed yet.
+
+| Feature | What it is | Leans on |
+| --- | --- | --- |
+| Tomorrow, face down | After the day is kept, the next card sits on the deck showing only its dimension, minutes and moment, so the user can plan | Existing action fields |
+| The kept card as a journal entry | An optional one-line note beside the three reflection words; the source shown on the card back | D2, B3; a `note` column on completions |
+| A side deck | "Draw another" from the unused library, filtered by living situation, moment and time. Never counts toward the day or the streak | B2, B3, B4 |
+| The board as a place | Reachable from Today: each week's theme and outcome, upcoming weeks previewed, kept days as a diary | Week `theme` and `outcome` already authored |
+| Weekly check-in | Two cards on the week's focus dimension; the score moves | A1; onboarding lab variation 4 |
+| Next program | A way to choose and enrol in another program after day 20 | A2, A3 |
+
+## Suggested order
+
+1. Import the remaining programs and actions (A3, B1, E1 to E3). Unblocks matching and the next-program flow.
+2. Quiz rounds (D5, C1, C2).
+3. Next-program enrolment with an eligibility-aware alternative (A2, A4, A5).
+4. Check-ins and moving scores (A1), then the done-state features (D1, D2).
+5. Living-situation handling (B2), once the new content shows how variants are authored.

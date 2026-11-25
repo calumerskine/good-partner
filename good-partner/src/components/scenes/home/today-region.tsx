@@ -332,6 +332,7 @@ function TodayActive({
   const count = left + (today.arrival === "deal" && !deal.ticked ? 1 : 0);
   return (
     <ScreenShell
+      flying={deal.playing}
       deck={
         <Deck
           count={count}
