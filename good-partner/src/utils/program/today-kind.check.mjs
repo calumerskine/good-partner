@@ -103,10 +103,6 @@ test("loading: progress, programs and copy each hold it", () => {
   assert.equal(todayLoading({ ...settled, page: true }), true);
 });
 
-test("loading: tomorrow's action holds it only while the kept day needs it", () => {
-  assert.equal(todayLoading({ ...settled, needsAction: false, tomorrow: true }), true);
-  assert.equal(todayLoading({ ...settled, needsAction: false, tomorrow: false }), false);
-});
 
 // Review Focus 1: the day rolls over while Today shows the done state (the
 // tomorrow card on screen). The kept group still fades as shipped (`Rollover`,
@@ -145,7 +141,7 @@ test("rollover from the done state: the next day has no done blocks and its cue 
   const tomorrow = evening.keptToday ? tomorrowInfo(evening.day, 20, program) : null;
   assert.equal(tomorrow?.day, 8);
   assert.deepEqual(doneBlocks(kindOf(evening), { tomorrow: tomorrow !== null }), ["tomorrow"]);
-  const played = { day: evening.day, cue: "play" };
+  const played = { day: evening.day, cue: "play", played: ["tomorrow"] };
 
   // The next morning, Today on screen: a new day-number, open.
   const morning = todayDay(progress, new Date(2026, 10, 25, 9));
@@ -161,7 +157,8 @@ test("rollover from the done state: the next day has no done blocks and its cue 
       celebrating: false,
       focused: true,
       still: true,
+      blocks: doneBlocks(kindOf(morning), { tomorrow: next !== null }),
     }),
-    { day: 8, cue: "rest" },
+    { day: 8, cue: "rest", played: [] },
   );
 });

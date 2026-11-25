@@ -25,7 +25,15 @@ import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { boardWeeks, type BoardWeek } from "@/utils/program/board-weeks";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
-import { doneBlocks, doneSchedule, type DoneCue, type DoneSchedule } from "@/utils/program/done-arrival";
+import {
+  doneBlocks,
+  doneCueFor,
+  doneSchedule,
+  doneSettleMs,
+  type DoneBlock,
+  type DoneCue,
+  type DoneSchedule,
+} from "@/utils/program/done-arrival";
 import { computeStreak } from "@/utils/program/streak";
 import { tomorrowInfo, type TomorrowInfo } from "@/utils/program/tomorrow";
 import { todayDay } from "@/utils/program/today-day";
@@ -189,7 +197,15 @@ export type TodayController = {
    * `stagger.base` apart). The check-in offer and the side deck add their
    * entries through `doneBlocks`.
    */
-  doneArrival: { cue: DoneCue; at: DoneSchedule };
+  doneArrival: {
+    /** Each piece's cue: the kept card never waits (it is at rest while the
+     *  camera drops away and back on a week's last day); a block not there at
+     *  T0 is at rest. */
+    cue(piece: DoneBlock | "kept"): DoneCue;
+    at: DoneSchedule;
+    /** A touch-down landed every beat: later mounts are at rest. */
+    settle(): void;
+  };
   /** The board region's content: each week's theme line, and what a week ahead
    *  holds. Empty without a program. */
   board: {
@@ -263,13 +279,17 @@ export function useTodayController({
   const info = program && derived ? computeCurrentDayInfo(derived.day, program) : null;
   const actionQ = useAction(info?.actionId ?? undefined);
   // Tomorrow's card: fetched as soon as the day is kept (the write's cache
-  // patch, under the celebration), so it is in the cache by T0.
+  // patch, under the celebration), so it is usually in the cache by T0. It is
+  // optional: it never holds Today, and a failing read gives up after one retry.
   const keptNow = !!derived?.keptToday && !derived.complete;
   const tomorrowPlan =
     program && derived && progress && keptNow
       ? tomorrowInfo(derived.day, progress.totalActions, program)
       : null;
-  const tomorrowQ = useAction(tomorrowPlan?.actionId ?? undefined);
+  const tomorrowQ = useAction(tomorrowPlan?.actionId ?? undefined, { retry: 1 });
+  // The done blocks there now (the kind is not known yet: `keptNow` stands in).
+  const presentBlocks = { tomorrow: !!tomorrowPlan && !!tomorrowQ.data };
+  const blocksNow = keptNow ? doneBlocks("done", presentBlocks) : [];
   const completionsQ = useCompletedActions(progress?.programId);
   const realWrite = useCompleteDay();
   // The gallery's Write selector: a fake write on the day on screen.
@@ -295,13 +315,18 @@ export function useTodayController({
   // The done state's arrival: T0 is Today visible and uncovered after a
   // celebration (Continue on an ordinary day, the pan back up landing on a
   // week's last day, the paywall dismissed when it follows).
-  const doneCue = useDoneArrival({
-    day,
-    kept: keptNow,
-    celebrating,
-    focused,
-    still: stage === null || stage.leaving === null,
-  });
+  const doneTiming = { ...Motion.done, stagger: Motion.stagger.base };
+  const done = useDoneArrival(
+    {
+      day,
+      kept: keptNow,
+      celebrating,
+      focused,
+      still: stage === null || stage.leaving === null,
+      blocks: blocksNow,
+    },
+    doneSettleMs(doneSchedule(blocksNow, doneTiming), Motion.duration.base),
+  );
   const [flip, setFlip] = useState<{ day: number; flipped: boolean }>({ day, flipped: false });
   const [keptDay, setKeptDay] = useState<number | null>(capture?.keptDay ?? null);
   const [retryState, setRetryState] = useState<"idle" | "pending" | "failed">("idle");
@@ -352,9 +377,6 @@ export function useTodayController({
     // faded it back in under the stamp — the whole table blinked.
     summaries: summariesQ.isLoading && !arrived,
     keptDays: log.length,
-    // Likewise tomorrow's card: the first arrival on a kept day waits for it;
-    // a commit's fetch never sends Today back to the skeleton.
-    tomorrow: tomorrowQ.isLoading && !arrived,
   });
   if (!arrived && !loading) setArrived(true);
 
@@ -426,11 +448,9 @@ export function useTodayController({
       ? { ...tomorrowPlan, action: tomorrowAction }
       : null;
   const doneArrival: TodayController["doneArrival"] = {
-    cue: doneCue,
-    at: doneSchedule(doneBlocks(kind, { tomorrow: tomorrow !== null }), {
-      ...Motion.done,
-      stagger: Motion.stagger.base,
-    }),
+    cue: (piece) => doneCueFor(done.state, piece),
+    at: doneSchedule(doneBlocks(kind, { tomorrow: tomorrow !== null }), doneTiming),
+    settle: done.settle,
   };
 
   const history: HistoryRow[] = log.map((row) => ({

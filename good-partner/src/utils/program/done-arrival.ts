@@ -51,10 +51,18 @@ export function doneSchedule(
  *   tab return, or Today left before T0).
  * - `wait`: a celebration has kept the day and Today is not yet visible and
  *   uncovered. The blocks are laid out, unshown, so nothing moves at T0.
- * - `play`: T0 has passed; each block rises from its `at`.
+ * - `play`: T0 has passed; each block present at T0 rises from its `at`. A
+ *   block that mounts later is at rest, and once the last beat has landed
+ *   (`doneSettleMs`, or a touch-down) the whole state decays to `rest`, so
+ *   nothing mounted afterwards ever rises on its own.
  */
 export type DoneCue = "rest" | "wait" | "play";
-export type DoneArrivalState = { day: number; cue: DoneCue };
+export type DoneArrivalState = {
+  day: number;
+  cue: DoneCue;
+  /** The blocks present at T0: the ones that play. Empty unless `play`. */
+  played: readonly DoneBlock[];
+};
 
 export type DoneArrivalInput = {
   /** The day-number on screen. */
@@ -67,7 +75,16 @@ export type DoneArrivalInput = {
   focused: boolean;
   /** The camera is not moving. */
   still: boolean;
+  /** The done blocks present now (recorded at T0 as the ones that play). */
+  blocks: readonly DoneBlock[];
 };
+
+const NONE: readonly DoneBlock[] = [];
+const at = (day: number, cue: DoneCue, played: readonly DoneBlock[] = NONE): DoneArrivalState => ({
+  day,
+  cue,
+  played,
+});
 
 /**
  * One step of the arrival's cue. T0 is the first moment after a celebration
@@ -80,16 +97,42 @@ export type DoneArrivalInput = {
  * arrival — is not the next day's (Review Focus 1).
  */
 export function stepDoneArrival(s: DoneArrivalState, i: DoneArrivalInput): DoneArrivalState {
-  if (i.day !== s.day) return { day: i.day, cue: i.celebrating ? "wait" : "rest" };
-  if (i.celebrating) return s.cue === "wait" ? s : { day: s.day, cue: "wait" };
+  if (i.day !== s.day) return at(i.day, i.celebrating ? "wait" : "rest");
+  if (i.celebrating) return s.cue === "wait" ? s : at(s.day, "wait");
   if (s.cue === "wait") {
     // Today left before T0 (Profile, the finale): at rest when it comes back.
-    if (!i.focused) return { day: s.day, cue: "rest" };
-    if (i.still) return { day: s.day, cue: i.kept ? "play" : "rest" };
+    if (!i.focused) return at(s.day, "rest");
+    if (i.still) return i.kept ? at(s.day, "play", [...i.blocks]) : at(s.day, "rest");
     // The camera is still on its way back to Today.
     return s;
   }
   // Played: leaving Today puts it to rest, so a return never plays it again.
-  if (s.cue === "play" && (!i.focused || !i.kept)) return { day: s.day, cue: "rest" };
+  if (s.cue === "play" && (!i.focused || !i.kept)) return at(s.day, "rest");
   return s;
+}
+
+/** The arrival has landed (its last beat, or a touch-down): `play` decays to
+ *  `rest`, so a block mounted from now on is simply there. */
+export function settleDoneArrival(s: DoneArrivalState): DoneArrivalState {
+  return s.cue === "play" ? at(s.day, "rest") : s;
+}
+
+/** When the last beat has landed, ms from T0: the latest block's start plus
+ *  its rise (`duration.base`). */
+export function doneSettleMs(schedule: DoneSchedule, rise: number): number {
+  const starts = [schedule.kept, ...DONE_BLOCKS.map((b) => schedule[b] ?? 0)];
+  return Math.max(...starts) + rise;
+}
+
+/**
+ * Each piece's own cue. The kept card is already on the table from the
+ * action's Continue: on a week's last day it stays at rest while the camera
+ * drops away and comes back (it is never hidden), and only the new blocks
+ * wait for T0. A block that was not there at T0 is at rest: it never rises
+ * late.
+ */
+export function doneCueFor(s: DoneArrivalState, piece: DoneBlock | "kept"): DoneCue {
+  if (piece === "kept") return s.cue === "wait" ? "rest" : s.cue;
+  if (s.cue === "play" && !s.played.includes(piece)) return "rest";
+  return s.cue;
 }

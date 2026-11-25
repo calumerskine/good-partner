@@ -61,10 +61,6 @@ export type TodayLoadingInput = {
   /** Titles and dimensions of the kept days, counted once there are any. */
   summaries: boolean;
   keptDays: number;
-  /** Tomorrow's action, for the done state's face-down card: the caller
-   *  counts it only on the first arrival with the day kept, so the card is
-   *  there when the done state is, never popping in under it. */
-  tomorrow?: boolean;
 };
 
 export function todayLoading(s: TodayLoadingInput): boolean {
@@ -74,7 +70,6 @@ export function todayLoading(s: TodayLoadingInput): boolean {
     s.page ||
     (s.needsAction && s.action) ||
     (s.hasProgress && s.completions) ||
-    (s.keptDays > 0 && s.summaries) ||
-    s.tomorrow === true
+    (s.keptDays > 0 && s.summaries)
   );
 }

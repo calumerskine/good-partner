@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
-import { RiseOnCue } from "@/components/animation";
+import { RiseOnCue, useOnArrivalTouch } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { StateView } from "@/components/state-view";
 import { Deck } from "@/components/table/deck";
@@ -313,6 +313,12 @@ function TodayBody({ today }: { today: TodayController }) {
  * launch, a re-open or a tab return finds it all at rest. A touch-down lands
  * every beat. The streak's roll (200) is the cascade's in this build: the
  * piece has its new number before Continue.
+ *
+ * On a week's last day the done state is drawn from the action's Continue,
+ * as the camera drops to the board: the kept card is at rest from then on
+ * (never an empty slot), and only the blocks wait for the pan back to land.
+ * A block that arrives after T0 (tomorrow's action loading late) is simply
+ * there, and once the arrival has landed everything is at rest.
  */
 function TodayDone({ today, weekCaption }: { today: TodayController; weekCaption: string }) {
   const { copy } = today;
@@ -332,6 +338,7 @@ function TodayDone({ today, weekCaption }: { today: TodayController; weekCaption
   const tomorrowDimensionName = today.board.dimensionName(tomorrowDimension);
   return (
     <ScreenShell>
+      <SettleOnTouch onTouch={today.doneArrival.settle} />
       <TodayMasthead
         day={today.day}
         programName={program.name}
@@ -349,7 +356,7 @@ function TodayDone({ today, weekCaption }: { today: TodayController; weekCaption
           board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
         />
       </TodayMasthead>
-      <RiseOnCue cue={cue} at={at.kept}>
+      <RiseOnCue cue={cue("kept")} at={at.kept}>
         <KeptCard
           title={copy.doneTodayHeading}
           body={fill(copy.doneTodayBody, { day: today.day + 1 })}
@@ -357,7 +364,7 @@ function TodayDone({ today, weekCaption }: { today: TodayController; weekCaption
       </RiseOnCue>
       {/* Task 10: the week's check-in offer, at `at.offer`. */}
       {tomorrow && tags && at.tomorrow !== undefined ? (
-        <RiseOnCue cue={cue} at={at.tomorrow}>
+        <RiseOnCue cue={cue("tomorrow")} at={at.tomorrow}>
           <TomorrowCard
             overline={
               tomorrow.overline === "last"
@@ -379,6 +386,13 @@ function TodayDone({ today, weekCaption }: { today: TodayController; weekCaption
       {/* Task 14: the side deck, at `at.sideDeck`. */}
     </ScreenShell>
   );
+}
+
+/** Inside the done state's `ArrivalScope`: a touch-down lands every beat, and
+ *  the arrival settles so nothing mounted afterwards rises. Draws nothing. */
+function SettleOnTouch({ onTouch }: { onTouch: () => void }) {
+  useOnArrivalTouch(onTouch);
+  return null;
 }
 
 /**
