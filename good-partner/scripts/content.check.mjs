@@ -387,7 +387,7 @@ check(filled(todayPage?.programCompleteEventState?.cta), 'todayPage.programCompl
 check(filled(todayPage?.celebrationErrorState?.body), 'todayPage.celebrationErrorState.body is empty — renders from local fallback')
 const STEP_FIELDS = {
   welcomeStep: ['ctaText', 'signInPrompt'],
-  resultsStep: ['loadingLabel', 'scoresLabel', 'scoreA11yLabel', 'scoreSentence', 'startHereLabel', 'bestMatchLabel', 'chooseCta', 'previewCta', 'matchReasonWeakest', 'matchReasonDefault', 'programTitle', 'programSubtitle', 'alternativesLabel', 'seeProgramCta'],
+  resultsStep: ['loadingLabel', 'scoresLabel', 'scoreA11yLabel', 'scoreSentence', 'startHereLabel', 'bestMatchLabel', 'chooseCta', 'previewCta', 'matchReasonWeakest', 'matchReasonDefault', 'programTitle', 'programSubtitle', 'programSubtitleOne', 'programSubtitleNone', 'alternativesLabel', 'seeProgramCta'],
   programOverviewStep: ['freeWeekCta'],
   accountCreationStep: ['dividerLabel', 'emailSignUpCta', 'emailSignInCta', 'emailPlaceholder', 'passwordPlaceholder', 'emailError', 'passwordError', 'createAccountCta', 'signInCta', 'toSignInLink', 'toSignUpLink', 'googleCta', 'connectionError', 'syncFailedMessage', 'retryFailedMessage', 'saveFailedMessage', 'confirmEmailState'],
   bridgeStep: ['insightLabel', 'weekCaption', 'tileLabel', 'todayTileLabel', 'cardFlipHint', 'cardBackHint', 'minutesUnit', 'deckLabel', 'deckA11yLabel'],

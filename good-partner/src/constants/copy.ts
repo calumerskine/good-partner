@@ -75,6 +75,8 @@ export const Copy = {
     matchReasonDefault: "Built around {primary} and {supporting}.",
     programTitle: "Your program",
     programSubtitle: "Built around {first} and {second}, your two lowest.",
+    programSubtitleOne: "Built around {dimension}, one of your two lowest.",
+    programSubtitleNone: "Matched to your relationship now, not your two lowest.",
     alternativesLabel: "Or start with",
     seeProgramCta: "See your program",
   },
