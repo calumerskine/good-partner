@@ -70,8 +70,9 @@ Open:
 - **Known gap:** `check:content` fails on `todayPage.finaleBookCaption is empty`. It is from Ledge v2
   (the new copy field below), not this branch.
 - **Known gap:** minor polish items from code review are pending; see the branch's final review,
-  `.superpowers/sdd/2026-11-25-next-program-and-locks/final-review.md` (its fix wave:
-  `fix-wave-report.md` beside it). Deferred from it: M1's code, M5, M8, M10 and its "can wait" list.
+  `docs/superpowers/reviews/2026-11-26-next-program-final-review.md`. Its I1, I2, M2–M4, M6, M7
+  and M9 are fixed in the branch's `fix(…)` commits. Deferred from it: M1's code, M5, M8, M10 and
+  its "can wait" list.
 - **Open questions for the owner** (the plan's defaults are built): what "available from program 1"
   means, the transitions out of 6, 7 and 8, strained users who match at score 0 (needs content), and
   what to offer after program 2 when still strained.
