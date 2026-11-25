@@ -15,7 +15,7 @@ breaking the two programs that work today.
 
 1. Every new program and action is a published document in `vc59pevj` / `production`.
 2. `npm run check:content` and `npm run check` pass (from `good-partner/`).
-3. The coverage table in "Matching" below has no empty cell, or each empty cell is reported to the owner.
+3. The coverage report from `check:content` (see "Matching" below) has no empty cell, or each empty cell is reported to the owner.
 4. The three hygiene items in "Existing data to clean" are fixed.
 5. `docs/product-gaps.md` items A3, B1, E1, E2, E3 are ticked or updated, and `docs/status.md` no
    longer says only programs 1 and 2 are published.
@@ -120,22 +120,15 @@ dimension is the weakest, **+1** if its primary is the second weakest, **−10**
 relationship state is not in its eligibility list. Ties keep `programId` order. The results step shows
 the top program and the second as "Or start with".
 
-After the import, build this table and give it to the owner. For each weakest dimension and each
-relationship state, name the top-ranked eligible program and its score.
-
-| Weakest | thriving | drifting | strained |
-| --- | --- | --- | --- |
-| presence | | | |
-| expression | | | |
-| initiative | | | |
-| resilience | | | |
-| curiosity | | | |
-| reliability | | | |
+After the import, read the coverage table that `npm run check:content` prints: for each weakest
+dimension and each relationship state, the top-ranked eligible program and its score. It never
+fails the run; it also lists the score-0 cells and the programs with no transition out. Give it to the owner.
 
 A cell with no eligible program, or a top score of 0, is a user who gets a program that has nothing
 to do with their result. Curiosity is the known hole today. Two related faults are in the gaps list
 and are **not** yours to fix here, but the table will show how often they bite: the alternative
-ignores eligibility (A4), and the results subtitle claims both lowest dimensions (A5).
+ignores eligibility (A4), and the results subtitle claims both lowest dimensions (A5). Both were
+fixed on 2026-11-26 by the next-program work.
 
 ## How to do the write
 
@@ -165,7 +158,7 @@ that leaked into git history is still awaiting rotation (`docs/status.md`).
 3. In the app (dev build or the UI gallery): take the quiz with answers that make Curiosity lowest
    and confirm a Curiosity program is offered; confirm Today deals day 1 of one new program. The app
    reads the published perspective through the CDN, so allow a minute after publishing.
-4. Fill in the coverage table.
+4. Read the coverage report and give it to the owner.
 
 ## Pointers
 

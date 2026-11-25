@@ -37,6 +37,24 @@ which has to dominate every dimension bonus (max 2), or a user is handed a progr
 different relationship state. `check:content` covers the input side — `relationship_state`
 option values must be exactly `thriving`/`drifting`/`strained`, because
 `toRelationshipState()` coerces anything else to `null` and then *no* program is eligible.
+**The offer** — `programOffer(rankPrograms(...))` takes the ranking and returns the best eligible,
+unlocked program, up to two alternatives, and the locked ones. Quiz results and the next-program
+screen both read it, so neither can show a program the user's state excludes or one still locked.
+A program is locked until the user has finished `minCompletedPrograms` programs; a completed one is
+never offered again. `match-program.check.mjs` covers the locks, the completed filter and the
+transition order.
+**Next program** — on day 20 Today's footer reads "Choose your next program" and pans up to the
+`next` region. One screen: a relationship-state control (preselected from the profile; the one fresh
+answer, since there is no quiz retake), and under it the offer re-dealt for that state. Order is the
+finished program's `nextPrograms` first (the owner's recommended transitions), then score, and score
+alone when no transition is available. Choosing writes the state to the profile and enrols
+(`startNextProgram`); back writes nothing. A user with nothing left to start sees an empty state.
+*Guarded by:* `match-program.check.mjs` for the offer; `check:content` for the content it rests on —
+`minCompletedPrograms` can be reached, every `nextPrograms` entry is a real, other program, and each
+relationship state has at least one program a new user can start (it also prints a coverage report,
+which never fails); `check:db` for `user_programs_once`, the partial unique index that stops a user
+re-enrolling in a program they have already completed. The screen and its motion are manual
+(`docs/release-smoke-checklist.md` §4b).
 
 **4. Daily loop + events** — Today renders `computeCurrentDayInfo(current_day, program)` → complete
 → trigger advances the day and enqueues events → the consumer plays them as celebration screens.

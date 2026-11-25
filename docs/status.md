@@ -27,7 +27,7 @@ description: What's implemented, what's not, and the phased finish-line plan to 
       then `npx sanity deploy`. Pre-run backup: `.backup-sanity/production-backup-2026-09-27.tar.gz`.
 
 ## Not done / partial
-- [ ] **Product gaps (2026-11-25):** scores that never move, no next program after day 20, no Curiosity content, quiz answers collected and unused. The list, with the features proposed beside it, is `docs/product-gaps.md`. First step is the content import: `docs/superpowers/handovers/2026-11-25-program-content-import.md`. The quiz redesign is drawn in `docs/design/ledge/onboarding-lab.html` (temporary DS page, `/lab/onboarding` on the design site).
+- [ ] **Product gaps (2026-11-25):** scores that never move, quiz answers collected and unused (the next program after day 20 and the Curiosity content are done; see the next-program section below). The list, with the features proposed beside it, is `docs/product-gaps.md`. First step is the content import: `docs/superpowers/handovers/2026-11-25-program-content-import.md`. The quiz redesign is drawn in `docs/design/ledge/onboarding-lab.html` (temporary DS page, `/lab/onboarding` on the design site).
 - [ ] **Rotate/revoke the leaked Sanity write token** in Sanity project settings (removed from source, but still live and still in local git history)
 - [x] ~~Verify the Google iOS client ID~~ — `iosUrlScheme` in `good-partner/app.json` is now the correct reversed form (`com.googleusercontent.apps.5682679949-…`), and the matching `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is set in `.env.local` (it was unset, so `GoogleSignin.configure()` was receiving `''`). Still unexercised on a device.
 - [x] ~~**Remove `ensureDevSession()`**~~ — deleted 2026-07-29 in `56159ca`. It signed in as the seeded `test@goodpartner.local` user whenever `fetchUserProgress()` ran with no session (`__DEV__`-only), which meant you could never see the signed-out app. The seeded user stays in `supabase/seed.sql` for `check:db` and manual poking; nothing signs in automatically any more.
@@ -37,6 +37,29 @@ description: What's implemented, what's not, and the phased finish-line plan to 
 - [ ] Programs tab/routes — screens exist but delisted from tabs; **reinstate or remove**. Both were restyled onto the editorial system on 2026-07-30 (and the detail screen's hardcoded intensity-colour table was replaced by `StatusBadge` + `config.badgeStyles`, so a tag no longer renders in two different colours depending on the screen), but nothing can still reach them. Decide before shipping: this is now ~330 lines that no user can see.
 - [x] ~~**Dead code:** `matchProgram`~~ — deleted (2026-07-30). `rankPrograms` is the only export and is now covered by `match-program.check.mjs`.
 - [~] EAS Build / release config — project linked (`@thoughts-words-actions/good-partner`), `expo-dev-client` installed; first build needs the interactive Apple login below
+
+## Next program and locks (2026-11-26): built, not yet seen on a device
+
+Branch `feat/next-program`, from the plan `docs/superpowers/plans/2026-11-25-next-program-and-locks.md`
+(A2, A4, A5, B5 in `docs/product-gaps.md`). Program locks (`minCompletedPrograms`) and the owner's
+recommended transitions (`nextPrograms`) are typed fields in Sanity; `programOffer` returns the
+eligible, unlocked best match, alternatives and locked programs; results uses it; a partial unique
+index (`user_programs_once`) stops re-enrolling in a finished program; Today's finale offers "Choose
+your next program"; the `next` region ("Your next program") is the choice. Built and checked offline
+(`npm run check`, typecheck, lint; `check:db` against the local stack). **Sanity writes applied to
+production** (schema deploy, locks and transitions import, the `todayPage` backfill; backups in
+`.backup-sanity/`). Open:
+
+- **Device pass not run:** `docs/release-smoke-checklist.md` §4b. Motion and the tab bar hiding on
+  `next` are unseen on hardware.
+- **The next-program lab stays** until the region ships; delete it, and move its shipped screens
+  into `docs/design/ledge/screens-v2.js`, after the device pass.
+- **Known gap:** `check:content` fails on `todayPage.finaleBookCaption is empty`. It is from Ledge v2
+  (the new copy field above), not this branch.
+- **Known gap:** minor polish items from code review are pending; see the branch's final review.
+- **Open questions for the owner** (the plan's defaults are built): what "available from program 1"
+  means, the transitions out of 6, 7 and 8, strained users who match at score 0 (needs content), and
+  what to offer after program 2 when still strained.
 
 ## Android baseline (2026-11-24, before any Ledge v2 styling)
 
