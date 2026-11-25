@@ -20,12 +20,14 @@ import { Motion } from "@/constants/motion";
 import { useAppConfig, useChrome } from "@/hooks/use-app-config";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useLifetimeStats } from "@/hooks/use-lifetime-stats";
-import { useProfilePage } from "@/hooks/use-pages";
+import { useProfilePage, useTodayPage } from "@/hooks/use-pages";
 import { useProfileRow } from "@/hooks/use-profile-row";
+import { useReflectionCounts } from "@/hooks/use-reflection-counts";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsPremium } from "@/hooks/use-subscription";
 import { Depth, Families } from "@/theme";
 import { fill } from "@/utils/fill";
+import { blindSpotFact, FELT_WORDS, yearsTogether, type FeltSummary } from "@/utils/profile/profile-facts";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 import type { ProfilePage } from "@/utils/sanity/types/pages";
@@ -144,6 +146,97 @@ function Note({
   );
 }
 
+/** One reflection word: its name, an ink bar against the biggest count, and the count. */
+function FeltRow({ word, count, max }: { word: string; count: number; max: number }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${word}, ${count}`}
+      className="flex-row items-center gap-[10px]"
+    >
+      <ThemedText
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        className="w-[104px] font-gabarito-semi-bold text-[14px] leading-[20px]"
+      >
+        {word}
+      </ThemedText>
+      <View className="h-[10px] flex-1 overflow-hidden rounded-full bg-track dark:bg-track-dark">
+        <View
+          className="h-full rounded-full bg-content dark:bg-content-dark"
+          style={{ width: max > 0 ? `${(count / max) * 100}%` : 0 }}
+        />
+      </View>
+      <ThemedText className="w-[28px] text-right font-gabarito-semi-bold text-[14px] leading-[20px] tabular-nums">
+        {count}
+      </ThemedText>
+    </View>
+  );
+}
+
+/**
+ * How the days have felt: a row per reflection word with its count, then the
+ * pattern and the number of lines written when there are any. Static: nothing
+ * grows or counts up. The lines are only ever a number.
+ */
+function FeltSection({
+  label,
+  rows,
+  pattern,
+  linesText,
+}: {
+  label: string;
+  rows: { word: string; count: number }[];
+  pattern: string | null;
+  linesText: string | null;
+}) {
+  const max = Math.max(...rows.map((r) => r.count));
+  return (
+    <Section label={label}>
+      <Card className="gap-[12px]">
+        {rows.map((r) => (
+          <FeltRow key={r.word} word={r.word} count={r.count} max={max} />
+        ))}
+        {pattern ? (
+          <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+            {pattern}
+          </ThemedText>
+        ) : null}
+        {linesText ? (
+          <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+            {linesText}
+          </ThemedText>
+        ) : null}
+      </Card>
+    </Section>
+  );
+}
+
+/** The dimension they named against the one their scores put last: two facts, no claim about why. */
+function BlindSpotSection({
+  label,
+  text,
+  ids,
+}: {
+  label: string;
+  text: string;
+  ids: string[];
+}) {
+  return (
+    <Section label={label}>
+      <Card className="flex-row items-center gap-[14px]">
+        <View className="flex-row gap-[8px]">
+          {ids.map((id) => (
+            <DimensionToken key={id} dimensionId={id} size={40} />
+          ))}
+        </View>
+        <ThemedText className="flex-1">{text}</ThemedText>
+      </Card>
+    </Section>
+  );
+}
+
 /** `profile.loading`: the identity card and the chart's card, as blocks. */
 function ProfileSkeleton() {
   const chrome = useChrome();
@@ -196,6 +289,9 @@ export function ProfileRegion({
   const config = useAppConfig();
   const row = useProfileRow();
   const stats = useLifetimeStats();
+  const today = useTodayPage();
+  // Not waited for: a failed or slow read leaves "How it's felt" absent.
+  const reflections = useReflectionCounts();
 
   // The page document is copy on top of a local fallback for every field, so a
   // failed or missing one never blocks the screen. The scores and the config
@@ -271,6 +367,23 @@ export function ProfileRegion({
       Copy.profile.livingSituationLabels[livingSituation])
     : null;
 
+  // "{living situation} · {n} years": each part is left out when unknown.
+  const years = yearsTogether(
+    row.data?.relationship_age_months ?? null,
+    row.data?.onboarding_completed_at ?? null,
+    new Date(),
+  );
+  const yearsLabel =
+    years == null
+      ? null
+      : fill(
+          years === 1
+            ? (c.yearTogether ?? Copy.profile.yearTogether)
+            : (c.yearsTogether ?? Copy.profile.yearsTogether),
+          { n: years },
+        );
+  const identityLine = [livingLabel, yearsLabel].filter(Boolean).join(" · ") || null;
+
   const chartTitle = c.chartTitle ?? Copy.profile.chartTitle;
   const chartLabel = fill(c.chartLabel ?? Copy.profile.chartLabel, {
     values: scored
@@ -283,11 +396,59 @@ export function ProfileRegion({
       .join(", "),
   });
 
+  const name = (id: string) => dimensions.find((d) => d.id === id)?.name ?? null;
+
+  // How it's felt: the words are the ones the player tapped (Today's options).
+  const wordOptions = today.data?.reflectionOptions?.length
+    ? today.data.reflectionOptions
+    : Copy.celebration.reflectionOptions;
+  const wordFor = (value: string) => wordOptions.find((o) => o.value === value)?.label ?? value;
+  const felt: FeltSummary | null = reflections.felt;
+  const feltRows = felt
+    ? FELT_WORDS.map((w) => ({ word: wordFor(w), count: felt.counts[w] }))
+    : [];
+  const patternDimension = felt?.pattern ? name(felt.pattern.dimensionId) : null;
+  const pattern =
+    felt?.pattern && patternDimension
+      ? fill(c.feltPattern ?? Copy.profile.feltPattern, {
+          word: wordFor(felt.pattern.word).toLowerCase(),
+          dimension: patternDimension.toLowerCase(),
+        })
+      : null;
+  const linesText =
+    reflections.lines > 0
+      ? fill(
+          reflections.lines === 1
+            ? (c.lineWritten ?? Copy.profile.lineWritten)
+            : (c.linesWritten ?? Copy.profile.linesWritten),
+          { n: reflections.lines },
+        )
+      : null;
+
+  // The blind spot they named against their lowest score (both as displayed,
+  // penalty included).
+  const fact = blindSpotFact(
+    row.data?.blindspot_dimension ?? null,
+    Object.fromEntries(scored.map((d) => [d.id, d.answer ?? 0])),
+    dimensions.map((d) => d.id),
+  );
+  const pickedName = fact ? name(fact.picked) : null;
+  const lowestName = fact ? name(fact.lowest) : null;
+  const blindSpotText =
+    fact && pickedName && lowestName
+      ? fill(
+          fact.kind === "match"
+            ? (c.blindSpotMatch ?? Copy.profile.blindSpotMatch)
+            : (c.blindSpotDiffer ?? Copy.profile.blindSpotDiffer),
+          { picked: pickedName, lowest: lowestName },
+        )
+      : null;
+
   const head = (
     <NavyCard>
       <Identity
         email={session?.user?.email ?? ""}
-        livingLabel={livingLabel}
+        livingLabel={identityLine}
         proLabel={isPremium ? (c.proLabel ?? Copy.profile.proLabel) : null}
       />
       <StatTiles
@@ -397,6 +558,23 @@ export function ProfileRegion({
           <Note label={c.focusLabel ?? Copy.profile.focusLabel} dimension={focus} />
         ) : null}
       </View>
+
+      {/* Below the first viewport, so they render in place: nothing grows. */}
+      {felt ? (
+        <FeltSection
+          label={c.feltLabel ?? Copy.profile.feltLabel}
+          rows={feltRows}
+          pattern={pattern}
+          linesText={linesText}
+        />
+      ) : null}
+      {fact && blindSpotText ? (
+        <BlindSpotSection
+          label={c.blindSpotLabel ?? Copy.profile.blindSpotLabel}
+          text={blindSpotText}
+          ids={fact.kind === "match" ? [fact.picked] : [fact.picked, fact.lowest]}
+        />
+      ) : null}
 
       <ReminderCard page={c} />
       {subscription}

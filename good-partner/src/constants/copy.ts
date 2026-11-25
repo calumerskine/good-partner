@@ -291,6 +291,16 @@ export const Copy = {
     chartTitle: "Your six dimensions",
     strengthLabel: "Strongest",
     focusLabel: "Where to grow",
+    yearsTogether: "{n} years",
+    yearTogether: "{n} year",
+    feltLabel: "How it's felt",
+    // {word} is the reflection word, lower-cased; {dimension} the dimension's name.
+    feltPattern: "Mostly {word} on {dimension} days.",
+    linesWritten: "{n} lines written",
+    lineWritten: "{n} line written",
+    blindSpotLabel: "Your blind spot",
+    blindSpotDiffer: "You named {picked}. Your lowest score is {lowest}.",
+    blindSpotMatch: "You named {picked}, and it's your lowest score too.",
     manageSubscriptionLabel: "Manage subscription",
     noScoresState: {
       heading: "Your six dimensions",

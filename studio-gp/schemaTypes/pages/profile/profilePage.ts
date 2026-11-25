@@ -9,6 +9,8 @@ export const profilePage = defineType({
     {name: 'stats', title: 'Stats Row'},
     {name: 'chart', title: 'Dimension Chart'},
     {name: 'insight', title: 'Strength & Focus'},
+    {name: 'felt', title: "How It's Felt"},
+    {name: 'blindSpot', title: 'Blind Spot'},
     {name: 'account', title: 'Account'},
     {name: 'reminders', title: 'Daily Reminder'},
   ],
@@ -55,6 +57,24 @@ export const profilePage = defineType({
           initialValue: 'Long distance',
         }),
       ],
+      group: 'header',
+    }),
+
+    defineField({
+      name: 'yearsTogether',
+      title: 'Years Together',
+      description:
+        'After the living situation on the identity card, e.g. "Living together · 3 years". {n} is the number of years. Hidden under a year or when unknown.',
+      type: 'string',
+      initialValue: '{n} years',
+      group: 'header',
+    }),
+    defineField({
+      name: 'yearTogether',
+      title: 'Years Together (exactly one)',
+      description: 'The same, for one year. {n} is the number.',
+      type: 'string',
+      initialValue: '{n} year',
       group: 'header',
     }),
 
@@ -154,6 +174,67 @@ export const profilePage = defineType({
       type: 'string',
       initialValue: 'Where to grow',
       group: 'insight',
+    }),
+
+    // ── How it's felt ───────────────────────────────────────────────
+    defineField({
+      name: 'feltLabel',
+      title: 'Section Label',
+      description:
+        'Over the three counts (Insightful, Easy, Challenging; their words come from the Today page). The section appears from five reflections.',
+      type: 'string',
+      initialValue: "How it's felt",
+      group: 'felt',
+    }),
+    defineField({
+      name: 'feltPattern',
+      title: 'Pattern Line',
+      description:
+        'Shown only when on one dimension one word leads the next by two or more. {word} is the reflection word, lower-cased; {dimension} is the dimension name.',
+      type: 'string',
+      initialValue: 'Mostly {word} on {dimension} days.',
+      group: 'felt',
+    }),
+    defineField({
+      name: 'linesWritten',
+      title: 'Lines Written',
+      description: 'A count under the section when any line is written. Never their text. {n} is the count.',
+      type: 'string',
+      initialValue: '{n} lines written',
+      group: 'felt',
+    }),
+    defineField({
+      name: 'lineWritten',
+      title: 'Lines Written (exactly one)',
+      type: 'string',
+      initialValue: '{n} line written',
+      group: 'felt',
+    }),
+
+    // ── Blind spot ──────────────────────────────────────────────────
+    defineField({
+      name: 'blindSpotLabel',
+      title: 'Section Label',
+      type: 'string',
+      initialValue: 'Your blind spot',
+      group: 'blindSpot',
+    }),
+    defineField({
+      name: 'blindSpotDiffer',
+      title: 'Named, Not Lowest',
+      description:
+        'The dimension they named is not their lowest score. Factual on purpose: the scores include the blind-spot penalty. {picked} and {lowest} are dimension names.',
+      type: 'string',
+      initialValue: 'You named {picked}. Your lowest score is {lowest}.',
+      group: 'blindSpot',
+    }),
+    defineField({
+      name: 'blindSpotMatch',
+      title: 'Named, Also Lowest',
+      description: 'The dimension they named is also their lowest score. {picked} is the dimension name.',
+      type: 'string',
+      initialValue: "You named {picked}, and it's your lowest score too.",
+      group: 'blindSpot',
     }),
 
     // ── Account ─────────────────────────────────────────────────────

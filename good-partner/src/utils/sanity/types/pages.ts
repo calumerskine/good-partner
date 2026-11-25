@@ -137,6 +137,24 @@ export type ProfilePage = {
   chartValueLabel?: string;
   strengthLabel?: string;
   focusLabel?: string;
+  /** After the living situation: "{n} years". Variable: {n}. */
+  yearsTogether?: string;
+  /** The same for exactly one year: "{n} year". */
+  yearTogether?: string;
+  /** Heading of the reflections section: "How it's felt". */
+  feltLabel?: string;
+  /** Under the counts: "Mostly {word} on {dimension} days." {word} is lower-cased. */
+  feltPattern?: string;
+  /** Under the counts when any line is written: "{n} lines written". Never their text. */
+  linesWritten?: string;
+  /** "{n} line written" for exactly one. */
+  lineWritten?: string;
+  /** Heading of the blind-spot section. */
+  blindSpotLabel?: string;
+  /** Named blind spot is not the lowest score. Variables: {picked}, {lowest}. */
+  blindSpotDiffer?: string;
+  /** Named blind spot is the lowest score. Variable: {picked}. */
+  blindSpotMatch?: string;
   manageSubscriptionLabel?: string;
   noScoresState?: ScreenState;
   errorState?: ScreenState;

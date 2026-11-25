@@ -7,7 +7,11 @@ import { Plaque, type PlaqueCounter } from "@/components/table/plaque";
 import { ThemedText } from "@/components/themed-text";
 import { Pill } from "@/components/ui/pill";
 import type { ReflectionOption, ReflectionValue } from "@/utils/sanity/types/pages";
-import { completedActionsQueryKey, saveReflection } from "@/utils/supabase/api/completions";
+import {
+  completedActionsQueryKey,
+  reflectionCountsQueryKey,
+  saveReflection,
+} from "@/utils/supabase/api/completions";
 import type { CompletedAction } from "@/utils/supabase/types/completions";
 
 type ActionEndProps = {
@@ -40,6 +44,8 @@ export function ActionEnd({ programId, day, title, body, counters, prompt, optio
       queryClient.setQueryData<CompletedAction[]>(completedActionsQueryKey(input.programId), (old) =>
         old?.map((c) => (c.dayNumber === input.dayNumber ? { ...c, reflection: input.reflection } : c)),
       );
+      // Profile's "how it's felt" counts this one.
+      void queryClient.invalidateQueries({ queryKey: reflectionCountsQueryKey });
     },
   });
 

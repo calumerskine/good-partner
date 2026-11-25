@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { completedActionsQueryKey } from "@/utils/supabase/api/completions";
+import { completedActionsQueryKey, reflectionCountsQueryKey } from "@/utils/supabase/api/completions";
 import { clearLineDraft } from "@/utils/local/line-draft";
 import { saveNote } from "@/utils/supabase/api/notes";
 import type { CompletedAction } from "@/utils/supabase/types/completions";
@@ -34,6 +34,8 @@ export function useSaveNote() {
         ),
       );
       void queryClient.invalidateQueries({ queryKey: key });
+      // Profile counts the lines written.
+      void queryClient.invalidateQueries({ queryKey: reflectionCountsQueryKey });
     },
   });
 }
