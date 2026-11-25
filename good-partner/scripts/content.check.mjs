@@ -12,6 +12,7 @@ import { onboardingFlowQuery } from '../src/utils/sanity/queries/onboarding.ts'
 import { programsQuery } from '../src/utils/sanity/queries/programs.ts'
 import { paywallPageQuery, profilePageQuery, todayPageQuery } from '../src/utils/sanity/queries/pages.ts'
 import { filled } from '../src/utils/content/filled.ts'
+import { checkRounds } from '../src/components/onboarding/rounds.ts'
 
 const RELATIONSHIP_STATES = ['thriving', 'drifting', 'strained']
 const LEGACY_STATES = ['healthy', 'tension', 'crisis']
@@ -255,6 +256,9 @@ for (const opt of blindspots[0]?.options ?? []) {
     `blindspot option "${opt.value}" maps to "${opt.mapsToDimension}", not a config dimension — no penalty is applied`,
   )
 }
+
+// The quiz is dealt as six rounds, one per dimension, in config order, with the note last.
+for (const message of checkRounds(steps, config?.dimensions ?? [])) check(false, message)
 
 // Every dimension needs at least one scored question, or its axis is always absent.
 for (const dim of dimensionIds) {

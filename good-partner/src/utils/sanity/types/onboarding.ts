@@ -56,6 +56,10 @@ export type QuizStep = {
   };
   showPreamble?: boolean;
   showProgressBar?: boolean;
+  /** `round` is one dimension's two cards, dealt together; `cards` (the default) is a plain run. */
+  layout?: "cards" | "round";
+  /** The dimension a `round` scores. Unused for `cards`. */
+  dimension?: string;
   questions: OnboardingQuestion[];
   controlsConfig?: ControlsConfig;
 };

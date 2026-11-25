@@ -14,6 +14,8 @@ export const onboardingFlowQuery = /* groq */ `
       preamble { title, subtitle, estimatedTime, ctaText },
       showPreamble,
       showProgressBar,
+      layout,
+      dimension,
       questions[] {
         _key, key, title, type, dimension, isBlindSpot, isOpenText,
         subtext, placeholder,
