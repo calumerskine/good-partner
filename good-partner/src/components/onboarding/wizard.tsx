@@ -13,17 +13,20 @@ import { StepScreen } from './step-registry'
 import { StepLayer, type StepMotion } from './step-motion'
 import {
   layerMoves,
+  takesPick,
   transitionFor,
   transitionMs,
   type Direction,
   type StepShape,
   type Transition,
 } from './step-transition'
-import { useCarryBetween } from '@/components/stage/carry'
+import { useCarryBetween, useCarryHold, useCarrySnap } from '@/components/stage/carry'
 import { useClip } from '@/components/stage/use-clip'
 import { dealContact } from '@/components/table/deal-pose'
 import { Deck, PROGRAM_SLOT } from '@/components/table/deck'
-import { trayHeld } from './rounds'
+import { TRAY_SCOPE } from '@/components/ui/tray'
+import { popKind } from '@/components/ui/tray-motion'
+import { doneBefore, roundEndAt, trayHeld } from './rounds'
 import { useRegisterBack, useTrayWriter } from './step-hud'
 import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps'
 import { backTrail, hydrateTrail, pushTrail, trailTop, type TrailStep } from './wizard-trail'
@@ -71,6 +74,18 @@ const scopeOf = (id: string) => `step:${id}`
 /** The step on screen, and the one leaving it while a move plays. */
 type Shown = { id: string; arrival: StepMotion['arrival'] }
 type Leaving = { id: string; transition: Transition; dir: Direction }
+/** A round's end (§6.3): the socket its token lands in, and the token's slot name. */
+type Landing = { index: number; name: string }
+
+/** Runs `fn` the first time it is called, and never again. */
+function once(fn: () => void): () => void {
+  let done = false
+  return () => {
+    if (done) return
+    done = true
+    fn()
+  }
+}
 
 type WizardProps = {
   dimensions: AppDimension[]
@@ -116,7 +131,12 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   const [leaving, setLeaving] = useState<Leaving | null>(null)
   const [jumping, setJumping] = useState(false)
   const [run, setRun] = useState(0)
+  // The socket a round's token is landing in (§6.3); set by the move that
+  // ends a round, null after any other.
+  const [landing, setLanding] = useState<Landing | null>(null)
   const carryBetween = useCarryBetween()
+  const carryHold = useCarryHold()
+  const snapCarries = useCarrySnap()
   const clip = useClip({
     duration: leaving ? transitionMs(leaving.transition, MOVE_MS) : 0,
     onEnd: () => setLeaving(null),
@@ -124,6 +144,25 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   /** A press lands on the step it sees: any move still playing ends first. */
   const finishMove = () => {
     if (leaving) clip.skip()
+  }
+
+  // The input rule (§6): a touch-down during a move snaps every running move,
+  // a token's flight included. A touch on the incoming card's option also
+  // picks it only once that card is past halfway in (`takesPick`); earlier,
+  // it only snaps. Decided per touch, at touch-down, before the snap; the
+  // step's pick asks once (`StepMotion.takesPick`).
+  const pickAllowed = useRef(true)
+  const handleTouchStart = () => {
+    pickAllowed.current = leaving
+      ? takesPick(leaving.transition, clip.t.get(), TABLE.turn.live)
+      : true
+    snapCarries()
+    finishMove()
+  }
+  const takePick = () => {
+    const ok = pickAllowed.current
+    pickAllowed.current = true
+    return ok
   }
 
   const top = trailTop(trail, trailSteps)
@@ -148,12 +187,15 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   const held = trayHeld(steps, currentStep)
   const trayFilled = held.filled
   const trayNow = held.now
-  // The socket a round's token is landing in; null until a round's end sets one.
-  const landing: number | null = null
+  // A round's end writes its socket as landing, in the same commit as the
+  // filled count that mounts the socket: the tray poses the token there for
+  // its pop (`Tray`). It stays set until the next move: cleared before the
+  // token has shown, it would put the token back at rest with no pop.
+  const landingAt = landing?.index ?? null
   useLayoutEffect(() => {
     if (!hydrated) return
-    writeTray({ filled: trayFilled, now: trayNow, landing })
-  }, [hydrated, trayFilled, trayNow, landing, writeTray])
+    writeTray({ filled: trayFilled, now: trayNow, landing: landingAt })
+  }, [hydrated, trayFilled, trayNow, landingAt, writeTray])
 
   // Plain functions: the React Compiler memoizes them.
   const goTo = (index: number) => {
@@ -288,6 +330,9 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
 
   function handleBack() {
     if (!previous) return
+    // The back icon and Android's back are presses: a token in the air lands
+    // first, then the tray gives it up (§6.4).
+    snapCarries()
     finishMove()
     setTrail(previous)
     const at = trailTop(previous, trailSteps)
@@ -331,6 +376,11 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     setLeaving(shown && transition !== 'cut' ? { id: shown.id, transition, dir } : null)
     setJumping(false)
     if (shown && transition !== 'cut') setRun((n) => n + 1)
+    // Forward off a round's last card ends the round: its token lands in the
+    // tray. Forward only — `roundEndAt` also answers for a back off that card.
+    const ended = dir === 'forward' ? roundEndAt(steps[was], here) : null
+    const dimension = ended !== null ? steps[was].round?.dimension : undefined
+    setLanding(ended !== null && dimension ? { index: ended, name: `tok:${dimension}` } : null)
   }
 
   // Each move: the clock back to 0 before the first frame is painted (so an
@@ -338,6 +388,39 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   // passive effect, after the clip's own clock has registered for this move.
   useLayoutEffect(() => {
     if (run > 0) clip.t.set(0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
+  }, [run])
+
+  // A round's end (§6.3): the plate's token flies to its socket in the tray.
+  // The socket is held hidden from this commit — the one that mounts it — so
+  // it never shows before the token arrives; a frame later, with the socket
+  // laid out, the token is carried over the HUD on an ease-out, the full
+  // flight for the first and last rounds and the short one between. The hold
+  // is always released here (a missing slot never settles it), Reduce Motion
+  // included: there nothing flies, and the release is what shows the token,
+  // which the tray fades in. A back or an unmount releases it too; by then a
+  // touch has landed the flight (`snapCarries`).
+  useLayoutEffect(() => {
+    if (run === 0 || !landing || !leaving) return
+    const release = once(carryHold([{ scope: TRAY_SCOPE, name: landing.name }]))
+    const R = TABLE.round
+    const kind = popKind(landing.index, dimensions.length)
+    const from = scopeOf(leaving.id)
+    const frame = requestAnimationFrame(() => {
+      void carryBetween({
+        from,
+        to: TRAY_SCOPE,
+        names: [landing.name],
+        ms: R.flight[kind],
+        lift: R.lift[kind],
+        layer: 'hud',
+        easing: 'out',
+      }).then(release)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      release()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
   }, [run])
   useEffect(() => {
@@ -487,12 +570,53 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     !!answers.selectedProgram &&
     (s?._type === 'accountCreationStep' || s?._type === 'paywallStep' || s?._type === 'bridgeStep')
   const deckHeld = !!moves && leaving?.transition === 'pan' && holdsDeck(out) && holdsDeck(step)
+  // The round just finished, when this step is the first after it: its plate
+  // or its heading says so (§5).
+  const doneAt = doneBefore(steps, currentStep)
+  const doneId = doneAt !== null ? steps[currentStep - 1]?.round?.dimension : undefined
+  const doneName = doneId ? dimensions.find((d) => d.id === doneId)?.name : undefined
 
   // The step leaving stays on the table, under the same key so it is the same
   // instance, until its move ends: inert (no HUD, no touches, no handlers) and
-  // drawn above the one arriving — a thrown card goes over the next.
+  // drawn above the one arriving — a thrown card goes over the next. Except
+  // in an unturn: card 2 goes back under card 1, to its peek (§6.4).
+  const under = leaving?.transition === 'unturn'
+  const outgoing =
+    leaving && out && moves ? (
+      <StepLayer
+        key={leaving.id}
+        scope={scopeOf(leaving.id)}
+        motion={{
+          role: 'out',
+          move: moves.out,
+          dir,
+          t: clip.t,
+          reduced,
+          arrival: 'jump',
+          deckHeld,
+          takesPick: refusePick,
+        }}
+      >
+        <StepScreen
+          step={out}
+          part={out.part}
+          dimensions={dimensions}
+          allQuestions={allQuestions}
+          answers={answers}
+          onAnswer={noop}
+          onNext={noop}
+          onComplete={noopAsync}
+          onSkipToSignIn={noop}
+          onGoToStart={noop}
+          isFirst
+          isLast={false}
+          questionsLeft={questionsLeft + (dir === 1 ? 1 : -1)}
+        />
+      </StepLayer>
+    ) : null
   return (
-    <View className="flex-1" onTouchStart={finishMove}>
+    <View className="flex-1" onTouchStart={handleTouchStart}>
+      {under ? outgoing : null}
       <StepLayer
         key={id}
         scope={scopeOf(id)}
@@ -504,6 +628,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
           reduced,
           arrival: shown?.arrival ?? 'jump',
           deckHeld,
+          takesPick: takePick,
         }}
       >
         <StepScreen
@@ -522,37 +647,18 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
           isFirst={!previous}
           isLast={currentStep === steps.length - 1}
           questionsLeft={questionsLeft}
+          doneName={doneName}
         />
       </StepLayer>
-      {leaving && out && moves ? (
-        <StepLayer
-          key={leaving.id}
-          scope={scopeOf(leaving.id)}
-          motion={{ role: 'out', move: moves.out, dir, t: clip.t, reduced, arrival: 'jump', deckHeld }}
-        >
-          <StepScreen
-            step={out}
-            part={out.part}
-            dimensions={dimensions}
-            allQuestions={allQuestions}
-            answers={answers}
-            onAnswer={noop}
-            onNext={noop}
-            onComplete={noopAsync}
-            onSkipToSignIn={noop}
-            onGoToStart={noop}
-            isFirst
-            isLast={false}
-            questionsLeft={questionsLeft + (dir === 1 ? 1 : -1)}
-          />
-        </StepLayer>
-      ) : null}
+      {under ? null : outgoing}
       {deckHeld ? <Deck count={4} /> : null}
     </View>
   )
 }
 
 const noop = () => {}
+/** The outgoing step takes no touches; nothing it holds is picked. */
+const refusePick = () => false
 const noopAsync = async () => {}
 
 /** What the transition table needs of a step. */

@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AccessibilityInfo, View } from "react-native";
+import { AccessibilityInfo, PixelRatio, useWindowDimensions, View, type Text } from "react-native";
 import { Rise } from "@/components/animation";
 import { MetaChip } from "@/components/onboarding/program-meta";
+import { RoundPlate } from "@/components/onboarding/round-plate";
+import { plateCompact, plateLabel, withDone } from "@/components/onboarding/rounds";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
+import { stepTakesPick, useStepMotion, useStepSettled } from "@/components/onboarding/step-motion";
 import { Deck } from "@/components/table/deck";
 import { QuestionCard } from "@/components/table/question-card";
 import { ThemedText } from "@/components/themed-text";
@@ -139,6 +142,10 @@ function OptionsError({ message }: { message: string }) {
  * `select_one` moves on by itself `Motion.delay.advance` after a pick that
  * changed the answer (`quiz-auto-advance`), unless a screen reader is on:
  * then Continue is the only way on.
+ *
+ * A round's card (§4) sits under its plate, in a hand: card 1 with card 2
+ * peeking behind it, and the pips. Its last card is thrown quickly (§6.3), the
+ * plate's token flying to the tray as it goes (the wizard's carry).
  */
 export function QuizStepScreen({
   step,
@@ -148,11 +155,14 @@ export function QuizStepScreen({
   isFirst,
   dimensions,
   questionsLeft = 0,
+  doneName,
 }: StepScreenProps) {
   const chrome = useChrome();
   // Flow-level, not per step: the same strings on every quiz screen.
   const quizCopy = useOnboardingFlow().data?.quizMessages;
   const screenReader = useScreenReader();
+  const motion = useStepMotion();
+  const settled = useStepSettled();
 
   // Aliased so every hook below stays unconditional — an early return before
   // them would change the hook order between renders.
@@ -160,6 +170,31 @@ export function QuizStepScreen({
   const isPreamble = quiz?.part === "preamble";
   const question = quiz && !isPreamble ? quiz.questions[0] : undefined;
   const value = question ? answers[question.key] : undefined;
+  const round = question ? step.round : undefined;
+  const dimension = round ? dimensions.find((d) => d.id === round.dimension) : undefined;
+  const lastOfRound = round !== undefined && round.card === round.of - 1;
+
+  // One line on a short screen or at large type (§7): decided once, at mount,
+  // so the plate never jumps.
+  const screen = useWindowDimensions();
+  const [compact] = useState(() => plateCompact(screen, PixelRatio.getFontScale()));
+  const doneCopy = { done: quizCopy?.trayDone ?? Copy.quiz.trayDone };
+
+  // With a screen reader on, a round's first card sends focus to its plate
+  // (which says which round just ended), then the question follows; card 2,
+  // and the blind spot after round 6, to the question (§5, §6.1–6.2). Once
+  // the move that brought the card has ended.
+  const plateRef = useRef<View>(null);
+  const headingRef = useRef<Text>(null);
+  const focused = useRef(false);
+  const takesFocus = round !== undefined || doneName !== undefined;
+  const toPlate = round?.card === 0 && dimension !== undefined;
+  useEffect(() => {
+    if (!settled || !screenReader || !takesFocus || focused.current) return;
+    focused.current = true;
+    const node = toPlate ? plateRef.current : headingRef.current;
+    if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+  }, [settled, screenReader, takesFocus, toPlate]);
 
   const [error, setError] = useState<string | null>(null);
   // The deck's centre: the question card is drawn from it and goes back to it.
@@ -203,6 +238,10 @@ export function QuizStepScreen({
 
   const handleAnswer = (next: any) => {
     if (!question) return;
+    // A touch on an incoming card before it is halfway in only snaps the
+    // move (§6 input rule): the pick does not land.
+    const pick = question.type === "select_one" || question.type === "select_many";
+    if (pick && !stepTakesPick(motion)) return;
     const changed = next !== value;
     onAnswer(question.key, next);
     setError(null);
@@ -307,9 +346,37 @@ export function QuizStepScreen({
 
   return (
     <ScreenShell deck={deck}>
-      <QuestionCard deckRef={deckRef}>
+      {round && dimension ? (
+        <RoundPlate
+          ref={plateRef}
+          dimension={dimension}
+          compact={compact}
+          label={plateLabel(
+            { done: doneName ?? null, name: dimension.name, summary: dimension.summary ?? "" },
+            doneCopy,
+          )}
+          motion={motion}
+        />
+      ) : null}
+      <QuestionCard
+        deckRef={deckRef}
+        // A hand of one (a content error, §6.9) has no peek and no pips.
+        peek={round !== undefined && round.card < round.of - 1}
+        pips={round ? { n: round.card + 1, of: round.of } : undefined}
+        throwMs={lastOfRound ? Motion.table.round.throwMs : undefined}
+      >
         <View className="gap-[4px]">
-          <ThemedText type="heading" accessibilityRole="header">
+          <ThemedText
+            ref={headingRef}
+            type="heading"
+            accessibilityRole="header"
+            // The blind spot, first after round 6, says the round is done (§5).
+            accessibilityLabel={
+              !round && doneName !== undefined
+                ? withDone(doneName, question.title, doneCopy)
+                : undefined
+            }
+          >
             {question.title}
           </ThemedText>
           {question.subtext ? (

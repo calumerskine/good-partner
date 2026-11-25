@@ -83,8 +83,9 @@ export function Tray({ tray, dimensions, leaving, a11yLabel }: TrayProps) {
     transform: [{ translateY: -lift * gone.get() }],
   }));
 
-  // Before round 1 there is nothing to say: six empty sockets, hidden.
-  const hidden = trayA11yHidden(tray);
+  // Before round 1 there is nothing to say: six empty sockets, hidden. Nor
+  // once it is leaving: it fades to nothing but would still be read.
+  const hidden = trayA11yHidden(tray) || leaving;
 
   return (
     // The tray going as a whole (off the quiz) takes its tokens with it at

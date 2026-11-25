@@ -3,10 +3,13 @@ import { BackHandler, View } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import {
   StepHudProvider,
+  useHostTray,
   useStepHudHost,
   type StepHudHost,
+  type TrayStore,
 } from "@/components/onboarding/step-hud";
 import { Wizard } from "@/components/onboarding/wizard";
+import { useCarrySnap } from "@/components/stage/carry";
 import { Region } from "@/components/stage/region";
 import type { StageController, StageHud } from "@/components/stage/stage";
 import { Button } from "@/components/ui/button";
@@ -94,7 +97,7 @@ export function useOnboardingHud(
   // no row. 64 = the padding and the 44px icon.
   const top =
     step && !step.night ? (
-      <View className="min-h-[64px] flex-row items-center gap-[14px] px-[20px] pb-[4px] pt-[16px]">
+      <SnapsCarries className="min-h-[64px] flex-row items-center gap-[14px] px-[20px] pb-[4px] pt-[16px]">
         {step.showBack ? (
           <IconButton
             name="back"
@@ -108,46 +111,90 @@ export function useOnboardingHud(
           />
         ) : null}
         {step.showTray || step.trayLeaves ? (
-          <Tray
-            tray={host.tray}
+          <HudTray
+            store={host.tray}
             dimensions={dimensions}
             leaving={step.trayLeaves === true}
-            a11yLabel={fill(quizCopy?.trayA11y ?? Copy.quiz.trayA11y, { done: host.tray.filled })}
+            a11yTemplate={quizCopy?.trayA11y ?? Copy.quiz.trayA11y}
           />
         ) : null}
-      </View>
+      </SnapsCarries>
     ) : undefined;
 
   const footer = step?.footer ? (
     <OnNavyProvider value={night}>
-      <Button
-        variant="filled"
-        intent="primary"
-        dimmed={step.footer.state === "dimmed"}
-        loading={step.footer.state === "loading"}
-        haptic={step.footer.haptic ?? "tap"}
-        onPress={() => {
-          if (!live()) return;
-          controller.snap();
-          step.footer?.onPress();
-        }}
-      >
-        {step.footer.label}
-      </Button>
-      {step.footer.link ? (
-        <Link
+      {/* The stage footer's own gap, kept inside the touch wrapper. */}
+      <SnapsCarries className="gap-[8px]">
+        <Button
+          variant="filled"
+          intent="primary"
+          dimmed={step.footer.state === "dimmed"}
+          loading={step.footer.state === "loading"}
+          haptic={step.footer.haptic ?? "tap"}
           onPress={() => {
-            if (live()) step.footer?.link?.onPress();
+            if (!live()) return;
+            controller.snap();
+            step.footer?.onPress();
           }}
-          className="pt-[6px]"
         >
-          {step.footer.link.label}
-        </Link>
-      ) : null}
+          {step.footer.label}
+        </Button>
+        {step.footer.link ? (
+          <Link
+            onPress={() => {
+              if (live()) step.footer?.link?.onPress();
+            }}
+            className="pt-[6px]"
+          >
+            {step.footer.link.label}
+          </Link>
+        ) : null}
+      </SnapsCarries>
     </OnNavyProvider>
   ) : undefined;
 
   return { host, hud: { top, footer } };
+}
+
+/**
+ * A row of the HUD that obeys the input rule (§6): a touch-down on it snaps
+ * every carry in the air — a round's token lands in its socket at once —
+ * before the press acts. Drawn by the stage, inside its carry provider.
+ */
+function SnapsCarries({ className, children }: { className: string; children: ReactNode }) {
+  const snap = useCarrySnap();
+  return (
+    <View className={className} onTouchStart={snap}>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * The tray, subscribed to what the wizard writes (`useHostTray`): a write
+ * re-renders this and nothing else on the scene.
+ */
+function HudTray({
+  store,
+  dimensions,
+  leaving,
+  a11yTemplate,
+}: {
+  store: TrayStore;
+  dimensions: AppDimension[];
+  leaving: boolean;
+  /** "{done} of 6 rounds done". */
+  a11yTemplate: string;
+}) {
+  const tray = useHostTray(store);
+  return (
+    <Tray
+      tray={tray}
+      dimensions={dimensions}
+      leaving={leaving}
+      a11yLabel={fill(a11yTemplate, { done: tray.filled })}
+    />
+  );
 }
 
 type OnboardingSceneProps = {

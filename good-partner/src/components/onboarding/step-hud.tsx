@@ -1,4 +1,13 @@
-import { createContext, use, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import type { TrayState } from "./rounds";
 import { useStepInert } from "./step-motion";
 
@@ -48,6 +57,41 @@ export type HostTray = TrayState & { landing: number | null };
 const EMPTY_TRAY: HostTray = { filled: 0, now: null, landing: null };
 
 /**
+ * What the tray holds, kept outside React state: the wizard writes it at
+ * every step change and at a round's end, mid-move, and only the tray that
+ * draws it (`useHostTray`) re-renders — not the scene, the wizard and the
+ * step, as a state on the host would.
+ */
+export type TrayStore = {
+  get: () => HostTray;
+  /** An unchanged tray notifies no one. */
+  set: (tray: HostTray) => void;
+  subscribe: (onChange: () => void) => () => void;
+};
+
+function createTrayStore(): TrayStore {
+  let tray = EMPTY_TRAY;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => tray,
+    set: (next) => {
+      if (tray.filled === next.filled && tray.now === next.now && tray.landing === next.landing) return;
+      tray = next;
+      for (const l of listeners) l();
+    },
+    subscribe: (onChange) => {
+      listeners.add(onChange);
+      return () => listeners.delete(onChange);
+    },
+  };
+}
+
+/** The tray, for the one component that draws it. */
+export function useHostTray(store: TrayStore): HostTray {
+  return useSyncExternalStore(store.subscribe, store.get);
+}
+
+/**
  * The scene's side of the contract: the HUD the active step published, the
  * back handler the wizard registered, and what the tray holds.
  */
@@ -60,8 +104,9 @@ export type StepHudHost = {
   /** Runs the wizard's back. A no-op until the wizard registers one. */
   back: () => void;
   setBack: (back: (() => void) | null) => void;
-  tray: HostTray;
-  /** The wizard is the only writer. An unchanged tray does not re-render. */
+  /** What the tray holds; read with `useHostTray`. */
+  tray: TrayStore;
+  /** The wizard is the only writer (`tray.set`). Stable. */
   setTray: (tray: HostTray) => void;
 };
 
@@ -71,7 +116,7 @@ const HostCtx = createContext<StepHudHost | null>(null);
 export function useStepHudHost(): StepHudHost {
   const [hud, setHud] = useState<PublishedHud | null>(null);
   const backRef = useRef<(() => void) | null>(null);
-  const [tray, setTrayState] = useState<HostTray>(EMPTY_TRAY);
+  const [tray] = useState(createTrayStore);
   return {
     hud,
     publish: setHud,
@@ -81,10 +126,7 @@ export function useStepHudHost(): StepHudHost {
       backRef.current = back;
     },
     tray,
-    setTray: (next) =>
-      setTrayState((t) =>
-        t.filled === next.filled && t.now === next.now && t.landing === next.landing ? t : next,
-      ),
+    setTray: tray.set,
   };
 }
 

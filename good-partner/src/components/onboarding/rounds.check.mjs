@@ -4,7 +4,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { flattenSteps, getStepId } from './flatten-steps.ts'
-import { checkRounds, doneBefore, roundEndAt, trayFor, trayHeld } from './rounds.ts'
+import {
+  checkRounds,
+  doneBefore,
+  plateCompact,
+  plateLabel,
+  platePhase,
+  roundEndAt,
+  trayFor,
+  trayHeld,
+  withDone,
+} from './rounds.ts'
 
 const ORDER = ['presence', 'expression', 'initiative', 'curiosity', 'reliability', 'resilience']
 const DIMS = ORDER.map((id) => ({ id, summary: `${id} line` }))
@@ -154,4 +164,47 @@ test('checkRounds wants every dimension to have a summary', () => {
   assert.match(messages(flow, dims), /dimension "curiosity".*summary/)
   const blank = DIMS.map((d) => (d.id === 'curiosity' ? { id: 'curiosity', summary: '  ' } : d))
   assert.match(messages(flow, blank), /dimension "curiosity".*summary/)
+})
+
+const C = { done: '{dimension} done' }
+
+test('the plate is one line on short screens or large type, decided from both', () => {
+  assert.equal(plateCompact({ height: 780 }, 1.15), false) // the owner's phone keeps the full plate
+  assert.equal(plateCompact({ height: 667 }, 1.0), true)
+  assert.equal(plateCompact({ height: 900 }, 1.3), true)
+  assert.equal(plateCompact({ height: 700 }, 1.0), false, '700 is not short')
+})
+
+test('the plate label carries the round just done', () => {
+  assert.equal(
+    plateLabel(
+      { done: 'Presence', name: 'Expression', summary: 'Saying what you feel and need.' },
+      { done: '{dimension} done' },
+    ),
+    'Presence done. Expression: Saying what you feel and need.',
+  )
+  assert.equal(
+    plateLabel({ done: null, name: 'Presence', summary: 'Being here, not just nearby.' }, C),
+    'Presence: Being here, not just nearby.',
+  )
+  assert.equal(plateLabel({ done: null, name: 'Presence', summary: '' }, C), 'Presence', 'no summary: the name alone')
+})
+
+test('the blind spot heading label carries round 6', () => {
+  assert.equal(withDone('Resilience', 'What do you avoid?', C), 'Resilience done. What do you avoid?')
+  assert.equal(withDone(null, 'What do you avoid?', C), 'What do you avoid?')
+})
+
+test('the plate moves with its card: rises on a draw, still on a turn, gone with the turned card', () => {
+  assert.equal(platePhase('rest', 'rest', false), 'rest')
+  assert.equal(platePhase('in', 'draw', false), 'rise', 'a round opens (§6.1)')
+  assert.equal(platePhase('in', 'turn-in', false), 'rest', 'card 2: the same plate, in place (§6.2)')
+  assert.equal(platePhase('in', 'unturn-in', false), 'rest')
+  assert.equal(platePhase('out', 'turn-out', false), 'hidden', 'the incoming plate is the same one')
+  assert.equal(platePhase('out', 'unturn-out', false), 'hidden')
+  assert.equal(platePhase('out', 'throw', false), 'textOut', 'a round end: the token flies, the text fades (§6.3)')
+  assert.equal(platePhase('in', 'unthrow', false), 'crossIn', 'back across a round: cross-fade, token fades in (§6.4)')
+  assert.equal(platePhase('out', 'undraw', false), 'crossOut', 'back off a round: the plate leaves with its hand')
+  assert.equal(platePhase('in', 'draw', true), 'rest', 'Reduce Motion: the step layer fades')
+  assert.equal(platePhase('out', 'throw', true), 'rest')
 })

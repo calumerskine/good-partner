@@ -34,7 +34,19 @@ export type StepMotion = {
   /** Both ends of this pan hold the program's deck: the wizard draws one, still,
    *  over the moving table, and the steps' own stay hidden (`ScreenShell`). */
   deckHeld?: boolean;
+  /**
+   * Whether a pick may land now (§6 input rule). A touch-down during a move
+   * snaps it; if the incoming card was not yet past halfway (`takesPick` in
+   * `step-transition.ts`, `Motion.table.turn.live`) that touch only snaps, and
+   * this returns false once for it. A later touch decides afresh.
+   */
+  takesPick: () => boolean;
 };
+
+/** Off the wizard (the gallery) every pick lands. */
+export function stepTakesPick(motion: StepMotion | null): boolean {
+  return motion === null || motion.takesPick();
+}
 
 const StepMotionCtx = createContext<StepMotion | null>(null);
 

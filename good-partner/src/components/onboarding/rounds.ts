@@ -5,6 +5,7 @@
 // imports but cannot resolve the `@/` alias at runtime.
 import type { FlatStep } from '@/components/onboarding/flatten-steps'
 import type { OnboardingStep, QuizStep } from '@/utils/sanity/types/onboarding'
+import type { LayerMove } from './step-transition'
 
 /** `filled` sockets are lit; `now` is the one the ring is on, or null between rounds. */
 export type TrayState = { filled: number; now: number | null }
@@ -52,6 +53,66 @@ export function doneBefore(steps: FlatStep[], at: number): number | null {
   const r = prev?.round
   if (!steps[at] || !r || r.card !== r.of - 1) return null
   return r.index
+}
+
+/**
+ * Whether the round's plate collapses to one line (§7): a short window or large type, decided
+ * once from both at mount so it never jumps mid-round. The owner's phone (780 high at 1.15)
+ * keeps the full plate.
+ */
+export function plateCompact(window: { height: number }, fontScale: number): boolean {
+  return window.height < 700 || fontScale > 1.15
+}
+
+/**
+ * `text` with the round just finished in front of it (§5): "Presence done. …", or `text` alone
+ * when nothing was. `copy.done` is `quizMessages.trayDone` ("{dimension} done").
+ */
+export function withDone(done: string | null, text: string, copy: { done: string }): string {
+  if (done === null) return text
+  return `${copy.done.replace(/\{dimension\}/g, done)}. ${text}`
+}
+
+/**
+ * The plate's one accessibility label: the round just done, then the dimension and its line
+ * ("Presence done. Expression: Saying what you feel and need."). The summary is read here
+ * even when a compact plate does not show it.
+ */
+export function plateLabel(
+  p: { done: string | null; name: string; summary: string },
+  copy: { done: string },
+): string {
+  const summary = p.summary.trim()
+  return withDone(p.done, summary ? `${p.name}: ${summary}` : p.name, copy)
+}
+
+/**
+ * What the plate does in a move (§6.1–6.4):
+ * - `rise`: a round opens (its hand drawn): it rises and fades in.
+ * - `rest`: still — at rest, card 2 coming forward (the same plate, in place), or Reduce Motion
+ *   (the step's layer does the fade).
+ * - `hidden`: the outgoing card of a turn: the incoming step's plate is the same one, in place.
+ * - `textOut`: a round end: the name and line fade, the token is carried to the tray.
+ * - `crossIn` / `crossOut`: back across a round's end (or off round 1): the plate cross-fades,
+ *   the returning plate's token fading in as it leaves the tray.
+ */
+export type PlatePhase = 'rest' | 'rise' | 'hidden' | 'textOut' | 'crossIn' | 'crossOut'
+
+export function platePhase(
+  role: 'rest' | 'in' | 'out',
+  move: LayerMove,
+  reduced: boolean,
+): PlatePhase {
+  if (role === 'rest' || reduced) return 'rest'
+  if (role === 'in') {
+    if (move === 'draw') return 'rise'
+    if (move === 'unthrow') return 'crossIn'
+    return 'rest'
+  }
+  if (move === 'turn-out' || move === 'unturn-out') return 'hidden'
+  if (move === 'throw') return 'textOut'
+  if (move === 'undraw') return 'crossOut'
+  return 'rest'
 }
 
 const isScored = (q: QuizStep['questions'][number]) => !q.isBlindSpot && !q.isOpenText

@@ -7,11 +7,12 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { useStepMotion } from "@/components/onboarding/step-motion";
-import { throwPose } from "@/components/onboarding/step-transition";
+import { throwPose, turnPose } from "@/components/onboarding/step-transition";
 import { GroundShadow } from "@/components/stage/ground-shadow";
 import { OnNavyReset } from "@/components/ui/navy";
 import { Motion } from "@/constants/motion";
 import { Radii } from "@/theme";
+import { cn } from "@/utils/cn";
 import { CardBack } from "./card-back";
 import { dealPose, type DealFrom, type DealPose } from "./deal-pose";
 import { DECK_CARD } from "./deck";
@@ -19,7 +20,9 @@ import { DECK_CARD } from "./deck";
 const T = Motion.table;
 const SPRINGS = { thud: Motion.spring.thud, wobble: Motion.spring.wobble };
 const CURVES = { out: Motion.bezier.out, inOut: Motion.bezier.inOut, flight: Motion.bezier.dealFlight };
+const TURN_EASE = { in: Motion.bezier.in, out: Motion.bezier.out, inOut: Motion.bezier.inOut };
 const SHAPE = T.draw.shape;
+const PEEK = T.turn.peek;
 /** The draw's wind-up and flight: the part a card played back to the deck runs. */
 const TO_DECK = SHAPE.wind + SHAPE.flight;
 
@@ -31,7 +34,8 @@ type Pose = DealPose & { opacity: number; persp: number };
 /**
  * The card's shadow (`.qslot .cshadow`): 0.16 at rest; in the air `dealClip`'s
  * `lerp(0.22, 0.09, air)`, held to 30% until the wind-up ends; on a throw it
- * stays on the table and fades over `SHADOW_FADE` (`discardClip`).
+ * stays on the table and fades over `SHADOW_FADE` (`discardClip`), shortened
+ * with a shortened throw.
  */
 const SHADOW = { rest: 0.16, dealRest: 0.22, dealPeak: 0.09, atDeck: 0.3 } as const;
 const SHADOW_FADE = 300;
@@ -51,6 +55,9 @@ const measure = (ref: RefObject<View | null>) =>
     node.measureInWindow((x, y, w, h) => resolve(w > 0 && h > 0 ? { x, y, w, h } : null));
   });
 
+const isTurn = (m: string): m is "turn-out" | "turn-in" | "unturn-out" | "unturn-in" =>
+  m === "turn-out" || m === "turn-in" || m === "unturn-out" || m === "unturn-in";
+
 /**
  * A quiz question as a card on the table (`.qslot .qface` in
  * `effects-table.css`): white, a 2px outline in the neutral slab colour, radius
@@ -63,19 +70,41 @@ const measure = (ref: RefObject<View | null>) =>
  * and both played backwards for Back. `deckRef` is its own step's deck: where
  * it is drawn from and goes back to. Text never rotates on its own — the card
  * turns as one piece of paper.
+ *
+ * In a round (§4) it is one card of a hand: `peek` draws the round's next card
+ * behind it, blank, at `table.turn.peek` inside the card's own transform (so a
+ * draw deals the hand as one object), and `pips` marks which card of the hand
+ * this is. Card 1 to card 2 is the turn (`turnPose`): card 1 slides away and
+ * card 2, already on the table, comes forward from the peek; back, the
+ * reverse. `throwMs` shortens the throw (a round's last card, §6.3), and the
+ * card comes back up from it as quickly.
  */
 export function QuestionCard({
   children,
   deckRef,
+  peek = false,
+  pips,
+  throwMs,
 }: {
   children: ReactNode;
   deckRef?: RefObject<View | null>;
+  /** The hand's next card peeks out behind this one. Hidden from assistive tech. */
+  peek?: boolean;
+  /** Which card of the hand this is: `n` of `of` bars filled (none for a hand of one). */
+  pips?: { n: number; of: number };
+  /** The throw's length, when shorter than the shipped one. */
+  throwMs?: number;
 }) {
   const motion = useStepMotion();
   const zero = useSharedValue(0);
   const t: SharedValue<number> = motion?.t ?? zero;
   const move = motion && !motion.reduced && motion.role !== "rest" ? motion.move : "rest";
   const fromDeck = move === "draw" || move === "undraw";
+  const toss = throwMs === undefined ? T.throw : { ...T.throw, ms: throwMs };
+  const shadowFade = SHADOW_FADE * (toss.ms / T.throw.ms);
+  // Turning, this card's peek is the other card itself (coming forward from
+  // it, or going back to it): its own is not drawn until the move ends.
+  const peekShown = peek && move !== "turn-out" && move !== "unturn-in";
   const cardRef = useRef<View>(null);
   // Where the deck's top card sits relative to this card, once measured.
   const from = useSharedValue<DealFrom | null>(null);
@@ -104,8 +133,12 @@ export function QuestionCard({
     const now = t.get();
     if (move === "throw" || move === "unthrow") {
       // Back plays the throw in reverse: the card comes up from where it went.
-      const p = throwPose(move === "throw" ? now : T.throw.ms - now, T.throw, Motion.bezier.in);
+      const p = throwPose(move === "throw" ? now : toss.ms - now, toss, Motion.bezier.in);
       return { ...REST, x: p.x, y: p.y, rx: p.rx, rz: p.rz, sx: p.sx, opacity: p.opacity, persp: T.throw.perspective };
+    }
+    if (isTurn(move)) {
+      const p = turnPose(move, now, T.turn, TURN_EASE);
+      return { ...REST, x: p.x, y: p.y, rz: p.rz, opacity: p.opacity };
     }
     if (fromDeck) {
       const f = from.get();
@@ -145,10 +178,11 @@ export function QuestionCard({
     const now = t.get();
     let opacity = SHADOW.rest / SHADOW.dealRest;
     if (move === "throw" || move === "unthrow") {
-      const k = move === "throw" ? now : T.throw.ms - now;
-      opacity *= 1 - Math.min(1, Math.max(0, k / SHADOW_FADE));
+      const k = move === "throw" ? now : toss.ms - now;
+      opacity *= 1 - Math.min(1, Math.max(0, k / shadowFade));
       return { opacity, transform: [{ translateX: 0 }, { translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }] };
     }
+    if (isTurn(move)) opacity *= p.opacity;
     if (fromDeck) {
       const at = move === "draw" ? now - T.draw.at : TO_DECK - now;
       opacity = p.opacity === 0 || at <= 0 ? 0 : at < SHAPE.wind - 10 ? SHADOW.atDeck : 1;
@@ -168,6 +202,13 @@ export function QuestionCard({
     opacity: pose.get().ry > 90 ? 1 : 0,
     transform: [{ perspective: Motion.deal.perspective }, { rotateY: "180deg" }],
   }));
+  // The next card, blank, where it lies under this one (§4): offset and turned.
+  const peekStyle = useAnimatedStyle(() => ({
+    opacity: pose.get().ry > 90 ? 0 : 1,
+    transform: [{ translateX: PEEK.x }, { translateY: PEEK.y }, { rotateZ: `${PEEK.rz}deg` }],
+  }));
+
+  const showPips = pips !== undefined && pips.of > 1;
 
   return (
     <View>
@@ -192,10 +233,40 @@ export function QuestionCard({
       }}
       style={cardStyle}
     >
+      {peekShown ? (
+        <Animated.View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="absolute inset-0 rounded-[20px] border-[2px] border-card-ledge bg-card dark:border-card-ledge-dark dark:bg-card-dark"
+          style={peekStyle}
+        />
+      ) : null}
       <Animated.View
         style={faceStyle}
         className="gap-[20px] rounded-[20px] border-[2px] border-card-ledge bg-card p-[20px] dark:border-card-ledge-dark dark:bg-card-dark"
       >
+        {showPips ? (
+          // Which card of the hand: no "1 of 2" text, the peek and the pips say it.
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="absolute inset-x-0 top-[7px] flex-row justify-center gap-[4px]"
+          >
+            {Array.from({ length: pips.of }, (_, i) => (
+              <View
+                key={i}
+                className={cn(
+                  "h-[6px] w-[14px] rounded-full",
+                  i < pips.n
+                    ? "bg-action-face dark:bg-action-face-dark"
+                    : "bg-track dark:bg-track-dark",
+                )}
+              />
+            ))}
+          </View>
+        ) : null}
         <OnNavyReset>{children}</OnNavyReset>
       </Animated.View>
       {fromDeck ? (
