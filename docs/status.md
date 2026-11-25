@@ -44,19 +44,34 @@ Branch `feat/next-program`, from the plan `docs/superpowers/plans/2026-11-25-nex
 (A2, A4, A5, B5 in `docs/product-gaps.md`). Program locks (`minCompletedPrograms`) and the owner's
 recommended transitions (`nextPrograms`) are typed fields in Sanity; `programOffer` returns the
 eligible, unlocked best match, alternatives and locked programs; results uses it; a partial unique
-index (`user_programs_once`) stops re-enrolling in a finished program; Today's finale offers "Choose
-your next program"; the `next` region ("Your next program") is the choice. Built and checked offline
+index (`user_programs_once`) stops re-enrolling in a finished program; Today's finished-program
+footer offers "Choose your next program"; the `next` region ("Your next program") is the choice. Built and checked offline
 (`npm run check`, typecheck, lint; `check:db` against the local stack). **Sanity writes applied to
-production** (schema deploy, locks and transitions import, the `todayPage` backfill; backups in
-`.backup-sanity/`). Open:
+production** (backups in `.backup-sanity/`):
+
+- the schema deploys: the lock and transition fields, the new copy fields, and the fix wave's
+  corrected `nextPrograms` description;
+- the locks and transitions import (`minCompletedPrograms`, `nextPrograms` on all 8 programs);
+- the results-step copy backfill (`resultsStep.programSubtitleOne`, `programSubtitleNone`);
+- the Today page copy backfill (`todayPage.nextProgram`, `programCompleteState.cta`).
+
+Open:
+
+- **Pending deploy: the `user_programs_once` migration is not pushed to production.** Before
+  `supabase db push`, run this against production; it must return no rows, or the plain
+  `create unique index` fails (see M1 in the final review):
+  `select user_id, program_id, count(*) from public.user_programs where status <> 'abandoned' group by 1,2 having count(*) > 1;`
+  The app and the index can ship in either order: without the index the app only lacks the guard.
 
 - **Device pass not run:** `docs/release-smoke-checklist.md` §4b. Motion and the tab bar hiding on
   `next` are unseen on hardware.
 - **The next-program lab stays** until the region ships; delete it, and move its shipped screens
   into `docs/design/ledge/screens-v2.js`, after the device pass.
 - **Known gap:** `check:content` fails on `todayPage.finaleBookCaption is empty`. It is from Ledge v2
-  (the new copy field above), not this branch.
-- **Known gap:** minor polish items from code review are pending; see the branch's final review.
+  (the new copy field below), not this branch.
+- **Known gap:** minor polish items from code review are pending; see the branch's final review,
+  `.superpowers/sdd/2026-11-25-next-program-and-locks/final-review.md` (its fix wave:
+  `fix-wave-report.md` beside it). Deferred from it: M1's code, M5, M8, M10 and its "can wait" list.
 - **Open questions for the owner** (the plan's defaults are built): what "available from program 1"
   means, the transitions out of 6, 7 and 8, strained users who match at score 0 (needs content), and
   what to offer after program 2 when still strained.

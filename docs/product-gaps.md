@@ -21,7 +21,7 @@ Tick an item when it ships, and say how in one line.
       *Direction:* a short check-in at each week's end that re-asks the week's focus dimension
       (onboarding lab, variation 4), or a re-take at program end. Needs a baseline kept beside the
       current scores.
-- [x] **A2. Day 20 is a dead end.** *Done 2026-11-26: the finale's CTA opens "Your next program", a filtered choice that enrols in the pick; built and checked offline, device pass pending (`docs/release-smoke-checklist.md` §4b).* `enrollInProgram` is only called from onboarding's
+- [x] **A2. Day 20 is a dead end.** *Done 2026-11-26: Today's finished-program footer ("Choose your next program", after the finale) opens "Your next program", a filtered choice that enrols in the pick; built and checked offline, device pass pending (`docs/release-smoke-checklist.md` §4b).* `enrollInProgram` is only called from onboarding's
       `saveOnboardingAnswers`. After the finale, Today shows the full board and a kept card for good.
       There is no way to choose a next program. Related: Today's `no-program` state has a "Finish the
       quiz" button with no destination (`flows/today.md` open question T1), and the Programs screens
