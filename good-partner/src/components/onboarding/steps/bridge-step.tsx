@@ -205,6 +205,7 @@ export function BridgeStepScreen({
                 totalDays={days}
                 caption={fill(b.weekCaption ?? Copy.bridge.weekCaption, vars)}
                 tileLabel={trackLabel}
+                board="inert"
               />
             )}
           >
@@ -215,6 +216,9 @@ export function BridgeStepScreen({
               caption={fill(b.weekCaption ?? Copy.bridge.weekCaption, vars)}
               tileLabel={trackLabel}
               hop={{ t: deal.t, at: deal.contact }}
+              // Today's track holds the Board piece: the same chip here, inert,
+              // so the track carried on the hand-off lands at its own height.
+              board="inert"
             />
           </CarrySlot>
         </Rise>

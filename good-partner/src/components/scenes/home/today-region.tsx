@@ -152,9 +152,7 @@ function TodayCelebrating({
               landing={c.clip.t}
               // In place, so the masthead keeps its height under the cascade,
               // but not live: nothing beneath a celebration is.
-              onPressBoard={today.openBoard}
-              boardDisabled
-              boardLabel={boardLabelFor(today)}
+              board={{ onPress: today.openBoard, disabled: true, label: boardLabelFor(today) }}
             />
           </TodayMasthead>
           {slot}
@@ -274,9 +272,7 @@ function TodayBody({ today }: { today: TodayController }) {
             caption={weekCaption}
             tileLabel={labels}
             onPressKept={today.openKept}
-            onPressBoard={today.openBoard}
-            boardDisabled={today.busy}
-            boardLabel={boardLabelFor(today)}
+            board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
           />
         </TodayMasthead>
         <KeptCard
@@ -305,9 +301,7 @@ function TodayBody({ today }: { today: TodayController }) {
             caption={weekCaption}
             tileLabel={labels}
             onPressKept={today.openKept}
-            onPressBoard={today.openBoard}
-            boardDisabled={today.busy}
-            boardLabel={boardLabelFor(today)}
+            board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
           />
         </TodayMasthead>
         <StateView
@@ -402,9 +396,7 @@ function TodayActive({
             pulseToday={today.arrival === "deal" || today.arrival === "first-run"}
             hop={{ t: deal.t, at: deal.contact }}
             focusRef={today.stamp.tile}
-            onPressBoard={today.openBoard}
-            boardDisabled={today.busy}
-            boardLabel={boardLabelFor(today)}
+            board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
           />
         </CarrySlot>
       </TodayMasthead>

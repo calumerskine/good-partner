@@ -41,15 +41,29 @@ type WeekTrackProps = {
    */
   landing?: SharedValue<number>;
   /**
-   * Makes the pips the Board piece, which pans down to the board. Without it
-   * the pips are drawn bare (the bridge, the gallery).
+   * Makes the pips the Board piece (see `BoardSlot`). Without it the pips are
+   * drawn bare (the gallery).
    */
-  onPressBoard?: () => void;
-  /** The piece takes no press: Today is busy (spec §6, "Inert while busy"). */
-  boardDisabled?: boolean;
-  /** The piece's spoken name, from the week and the number of weeks. */
-  boardLabel?: (week: number, weeks: number) => string;
+  board?: BoardSlot;
 };
+
+/**
+ * The Board piece in the caption row. Live on Today: it pans down to the
+ * board, takes no press while `disabled` (spec §6, "Inert while busy"), and
+ * is spoken by `label` ("Board, week 2 of 4"). `"inert"`: the same chip, the
+ * same 24 dp, but no press and nothing for the screen reader — the bridge's
+ * track, carried onto Today's on the hand-off, so the copy in flight is the
+ * height and the look of the track it becomes.
+ */
+export type BoardSlot =
+  | {
+      onPress: () => void;
+      disabled?: boolean;
+      label: (week: number, weeks: number) => string;
+    }
+  | "inert";
+
+const noop = () => {};
 
 /** The gap between tiles, `gap-[10px]` below. */
 const GAP = 10;
@@ -70,9 +84,7 @@ export function WeekTrack({
   hop,
   focusRef,
   landing,
-  onPressBoard,
-  boardDisabled = false,
-  boardLabel,
+  board,
 }: WeekTrackProps) {
   const onNavy = useOnNavy();
   const [rowWidth, setRowWidth] = useState(0);
@@ -142,14 +154,25 @@ export function WeekTrack({
         >
           {caption}
         </ThemedText>
-        {onPressBoard ? (
+        {board === "inert" ? (
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <BoardPiece
+              week={week}
+              weeks={weeks}
+              allKept={allKept}
+              onPress={noop}
+              disabled
+              accessibilityLabel=""
+            />
+          </View>
+        ) : board ? (
           <BoardPiece
             week={week}
             weeks={weeks}
             allKept={allKept}
-            onPress={onPressBoard}
-            disabled={boardDisabled}
-            accessibilityLabel={boardLabel?.(week, weeks) ?? ""}
+            onPress={board.onPress}
+            disabled={board.disabled}
+            accessibilityLabel={board.label(week, weeks)}
           />
         ) : (
           <WeekPips week={week} weeks={weeks} allKept={allKept} />
