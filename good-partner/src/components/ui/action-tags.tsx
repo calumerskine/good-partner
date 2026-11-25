@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Colors } from "@/theme";
+import { Colors, Families } from "@/theme";
 import type { ActionTagsData } from "@/utils/action/action-tags";
 import { EffortBars, type EffortTone } from "./effort-meter";
 import { Icon } from "./icon";
@@ -10,7 +10,7 @@ import { Icon } from "./icon";
 const TEXT: Record<EffortTone, string> = {
   navy: "text-navy-muted dark:text-navy-muted-dark",
   paper: "text-content-muted dark:text-content-muted-dark",
-  back: "text-content-muted dark:text-content-muted-dark",
+  back: "text-action-ink dark:text-action-ink-dark",
 };
 
 /**
@@ -32,7 +32,11 @@ export function ActionTags({
 }) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const iconColor =
-    tone === "navy" ? Colors[scheme].navyMuted : Colors[scheme].contentMuted;
+    tone === "navy"
+      ? Colors[scheme].navyMuted
+      : tone === "back"
+        ? Families.action[scheme].ink
+        : Colors[scheme].contentMuted;
   // An action with no estimate, moment or intensity has no line at all.
   if (tags.minutes === null && tags.moment === null && tags.effort === null)
     return null;

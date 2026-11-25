@@ -50,6 +50,14 @@ export type TodayPage = {
   loadFailedNotice?: string;
   doneTodayHeading?: string;
   doneTodayBody?: string;
+  /** Tomorrow's card, spoken first: "Tomorrow: {dimension}, …". */
+  tomorrowLabel?: string;
+  /** Tomorrow's card's overline, "Day {day} · tomorrow". */
+  tomorrowOverline?: string;
+  /** Its overline when tomorrow is the program's last day, "Last day". */
+  lastDayOverline?: string;
+  /** Its band on a week's last day kept, "New week · {theme}". */
+  newWeekBand?: string;
   historyLabel?: string;
   historyRowLabel?: string;
   /** The board region's display title, "The board". */

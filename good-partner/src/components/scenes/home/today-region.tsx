@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
+import { RiseOnCue } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { StateView } from "@/components/state-view";
 import { Deck } from "@/components/table/deck";
@@ -11,12 +12,14 @@ import { Board } from "@/components/ui/board";
 import { CarrySlot } from "@/components/stage/carry";
 import { DealtCard } from "@/components/ui/dealt-card";
 import { KeptCard } from "@/components/ui/kept-card";
+import { TomorrowCard } from "@/components/ui/tomorrow-card";
 import { AfterSkeleton, Skeleton, SkeletonGroup, useLoadHandoff } from "@/components/ui/skeleton";
 import { BoardPiece, WeekTrack } from "@/components/ui/week-track";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
 import { actionTags } from "@/utils/action/action-tags";
 import { sourcesLine } from "@/utils/action/source-forms";
+import { tomorrowA11y } from "@/utils/program/tomorrow";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { fill } from "@/utils/fill";
 import { tileLabelFor, type TodayController } from "./today-controller";
@@ -255,31 +258,7 @@ function TodayBody({ today }: { today: TodayController }) {
   }
 
   if (today.kind === "done") {
-    return (
-      <ScreenShell>
-        <TodayMasthead
-          day={today.day}
-          programName={program.name}
-          dayWord={copy.dayWord}
-          streak={today.streak}
-          streakUnit={copy.streakUnit}
-        >
-          <WeekTrack
-            day={today.day}
-            keptToday
-            totalDays={today.totalDays}
-            caption={weekCaption}
-            tileLabel={labels}
-            onPressKept={today.openKept}
-            board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
-          />
-        </TodayMasthead>
-        <KeptCard
-          title={copy.doneTodayHeading}
-          body={fill(copy.doneTodayBody, { day: today.day + 1 })}
-        />
-      </ScreenShell>
-    );
+    return <TodayDone today={today} weekCaption={weekCaption} />;
   }
 
   if (today.kind === "no-action" || !today.action) {
@@ -319,6 +298,86 @@ function TodayBody({ today }: { today: TodayController }) {
       programName={program.name}
       weekCaption={weekCaption}
     />
+  );
+}
+
+/**
+ * The done state (S4): the masthead, the kept card, then the blocks below it
+ * in reading order — the week's check-in offer (Task 10), tomorrow's card face
+ * down, the side deck (Task 14).
+ *
+ * Its arrival (spec §6.3) runs on one clock, `today.doneArrival`: T0 is Today
+ * visible and uncovered after a celebration. The kept card rises at 0 and the
+ * blocks present from 600, `stagger.base` apart, each a `content-rise` with no
+ * flight; nothing changes on the deck, which isn't on the table here. A cold
+ * launch, a re-open or a tab return finds it all at rest. A touch-down lands
+ * every beat. The streak's roll (200) is the cascade's in this build: the
+ * piece has its new number before Continue.
+ */
+function TodayDone({ today, weekCaption }: { today: TodayController; weekCaption: string }) {
+  const { copy } = today;
+  const chrome = useChrome();
+  const program = today.program;
+  if (!program) return null;
+  const { cue, at } = today.doneArrival;
+  const tomorrow = today.tomorrow;
+  const tags = tomorrow
+    ? actionTags(tomorrow.action, {
+        minutesUnit: copy.minutesUnit,
+        moments: copy.momentLabels,
+        effort: chrome.effort,
+      })
+    : null;
+  const tomorrowDimension = tomorrow?.action.primaryDimensionTag ?? null;
+  const tomorrowDimensionName = today.board.dimensionName(tomorrowDimension);
+  return (
+    <ScreenShell>
+      <TodayMasthead
+        day={today.day}
+        programName={program.name}
+        dayWord={copy.dayWord}
+        streak={today.streak}
+        streakUnit={copy.streakUnit}
+      >
+        <WeekTrack
+          day={today.day}
+          keptToday
+          totalDays={today.totalDays}
+          caption={weekCaption}
+          tileLabel={tileLabelFor(copy)}
+          onPressKept={today.openKept}
+          board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
+        />
+      </TodayMasthead>
+      <RiseOnCue cue={cue} at={at.kept}>
+        <KeptCard
+          title={copy.doneTodayHeading}
+          body={fill(copy.doneTodayBody, { day: today.day + 1 })}
+        />
+      </RiseOnCue>
+      {/* Task 10: the week's check-in offer, at `at.offer`. */}
+      {tomorrow && tags && at.tomorrow !== undefined ? (
+        <RiseOnCue cue={cue} at={at.tomorrow}>
+          <TomorrowCard
+            overline={
+              tomorrow.overline === "last"
+                ? copy.lastDayOverline
+                : fill(copy.tomorrowOverline, { day: tomorrow.day })
+            }
+            band={
+              tomorrow.newWeekTheme
+                ? fill(copy.newWeekBand, { theme: tomorrow.newWeekTheme })
+                : null
+            }
+            dimensionId={tomorrowDimension}
+            dimensionName={tomorrowDimensionName}
+            tags={tags}
+            accessibilityLabel={tomorrowA11y(copy.tomorrowLabel, tomorrowDimensionName, tags.a11y)}
+          />
+        </RiseOnCue>
+      ) : null}
+      {/* Task 14: the side deck, at `at.sideDeck`. */}
+    </ScreenShell>
   );
 }
 

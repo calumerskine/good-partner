@@ -185,6 +185,11 @@ export const Copy = {
     loadFailedNotice: "Still couldn't load. Your streak is safe.",
     doneTodayHeading: "Kept for today",
     doneTodayBody: "Day {day} opens tomorrow.",
+    // Tomorrow's card, face down, under the kept card.
+    tomorrowLabel: "Tomorrow",
+    tomorrowOverline: "Day {day} · tomorrow",
+    lastDayOverline: "Last day",
+    newWeekBand: "New week · {theme}",
     historyLabel: "Kept so far",
     historyRowLabel: "Day {day}",
     // The board region: its title and meta, the diary, the future week sheet.

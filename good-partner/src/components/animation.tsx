@@ -136,6 +136,57 @@ export function Rise({ index = 0, children }: RiseProps) {
   return <Animated.View style={style}>{children}</Animated.View>
 }
 
+type RiseOnCueProps = {
+  /** `wait`: laid out, unshown. `play`: rise from `at`. `rest`: in place. */
+  cue: 'wait' | 'play' | 'rest'
+  /** ms after the cue turns to `play` (or after mounting already playing). */
+  at: number
+  children: React.ReactNode
+}
+
+/**
+ * `content-rise` on a clock the caller holds rather than at mount: the done
+ * state's blocks, which wait for Today to be visible and uncovered (T0) and
+ * then rise at their own `at` (spec §6.3). 12 px low into place over
+ * `duration.base`, ease-out. Mounted at rest, it stays at rest; mounted
+ * waiting, it holds its place unseen, so nothing moves when it plays.
+ *
+ * Reduce Motion: the Fade form, `reduce.fade`, no travel and no delay. A
+ * touch-down in the `ArrivalScope` while it plays lands it at once.
+ */
+export function RiseOnCue({ cue, at, children }: RiseOnCueProps) {
+  const progress = useSharedValue(cue === 'rest' ? 1 : 0)
+  const reduceMotion = useReduceMotion()
+  useSnapOnTouch(cue === 'play' ? [progress] : [])
+
+  useEffect(() => {
+    if (cue === 'wait') return
+    if (cue === 'rest') {
+      cancelAnimation(progress)
+      progress.set(1)
+      return
+    }
+    progress.set(
+      withDelay(
+        reduceMotion ? 0 : at,
+        withTiming(1, {
+          duration: reduceMotion ? Motion.reduce.fade : Motion.duration.base,
+          easing: Motion.easing.out,
+        }),
+      ),
+    )
+  }, [cue, at, reduceMotion, progress])
+
+  const style = useAnimatedStyle(() => ({
+    opacity: progress.get(),
+    transform: reduceMotion
+      ? []
+      : [{ translateY: (1 - progress.get()) * Motion.distance.rise }],
+  }))
+
+  return <Animated.View style={style}>{children}</Animated.View>
+}
+
 const NUDGE = Motion.distance.nudge
 const BASE = Motion.duration.base
 const EASE_OUT = Motion.easing.out

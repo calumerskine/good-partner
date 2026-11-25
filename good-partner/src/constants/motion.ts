@@ -79,6 +79,14 @@ export const Motion = {
   /** `streak-roll`: the number's travel, and the new one's start after the old. */
   roll: { distance: 20, lag: 60 },
   /**
+   * The done state's arrival (flows/today.md §3.3c; inner-app spec §6.3), ms
+   * from T0 — Today visible and uncovered after a celebration. The kept card
+   * rises at 0, `streak-roll` at `streakAt`, and the blocks below it (the
+   * check-in offer, tomorrow's card, the side deck) from `blocksAt`,
+   * `stagger.base` apart: a quiet beat after the roll.
+   */
+  done: { streakAt: 200, blocksAt: 600 },
+  /**
    * `sheet-drag`: upward drag is rubber-banded at `rubber`; a release past
    * `dismissAt` of the sheet's height, or faster than `dismissVelocity` pt/s,
    * dismisses.

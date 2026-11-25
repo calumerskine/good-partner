@@ -9,19 +9,20 @@ const FILLED: Record<EffortLevel, number> = { easy: 1, moderate: 2, vulnerable: 
 /** The three bars rise 6, 9, 12. */
 const BAR_HEIGHTS = [6, 9, 12] as const;
 
-/** Which ground the bars stand on: the navy card front, the paper page, or the
- *  card's white back. Complete literals, so Tailwind can read each class. */
+/** Which ground the bars stand on: the navy card front, the paper page, or a
+ *  periwinkle card back (`CardBack`: tomorrow's card), in the back's ink.
+ *  Complete literals, so Tailwind can read each class. */
 export type EffortTone = "navy" | "paper" | "back";
 
 const LIT: Record<EffortTone, string> = {
   navy: "bg-navy-ink dark:bg-navy-ink-dark",
   paper: "bg-content dark:bg-content-dark",
-  back: "bg-content dark:bg-content-dark",
+  back: "bg-action-ink dark:bg-action-ink-dark",
 };
 const UNLIT: Record<EffortTone, string> = {
   navy: "bg-navy-track dark:bg-navy-track-dark",
   paper: "bg-border-strong dark:bg-border-strong-dark",
-  back: "bg-border-strong dark:bg-navy-track-dark",
+  back: "bg-action-soft-ledge dark:bg-action-soft-ledge-dark",
 };
 
 /**

@@ -15,6 +15,7 @@ import { useCompleteDay, type CompleteDay } from "@/hooks/use-complete-day";
 import { useCompletedActions } from "@/hooks/use-completions";
 import { useDayArrival } from "@/hooks/use-day-arrival";
 import { useDayKey } from "@/hooks/use-day-key";
+import { useDoneArrival } from "@/hooks/use-done-arrival";
 import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
 import { useLatestProgram } from "@/hooks/use-user-progress";
@@ -24,7 +25,9 @@ import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { boardWeeks, type BoardWeek } from "@/utils/program/board-weeks";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
+import { doneBlocks, doneSchedule, type DoneCue, type DoneSchedule } from "@/utils/program/done-arrival";
 import { computeStreak } from "@/utils/program/streak";
+import { tomorrowInfo, type TomorrowInfo } from "@/utils/program/tomorrow";
 import { todayDay } from "@/utils/program/today-day";
 import type { TileState } from "@/utils/program/tile-state";
 import { todayKind, todayLoading, type TodayKind } from "@/utils/program/today-kind";
@@ -71,6 +74,10 @@ function todayCopy(c: TodayPage | undefined) {
     loadFailedNotice: c?.loadFailedNotice || t.loadFailedNotice,
     doneTodayHeading: c?.doneTodayHeading || t.doneTodayHeading,
     doneTodayBody: c?.doneTodayBody || t.doneTodayBody,
+    tomorrowLabel: c?.tomorrowLabel || t.tomorrowLabel,
+    tomorrowOverline: c?.tomorrowOverline || t.tomorrowOverline,
+    lastDayOverline: c?.lastDayOverline || t.lastDayOverline,
+    newWeekBand: c?.newWeekBand || t.newWeekBand,
     historyLabel: c?.historyLabel || t.historyLabel,
     historyRowLabel: c?.historyRowLabel || t.historyRowLabel,
     boardTitle: c?.boardTitle || t.boardTitle,
@@ -168,6 +175,21 @@ export type TodayController = {
   landed: CompletionRow | null;
   /** The kept days, most recent first: the diary on the board. */
   history: HistoryRow[];
+  /**
+   * Tomorrow's card, face down (spec §6.3): the done state only, and only when
+   * tomorrow's action resolved. Null on the last day, for a missing action,
+   * and in every other kind — so nothing of it outlives a rollover.
+   */
+  tomorrow: (TomorrowInfo & { action: Action }) | null;
+  /**
+   * The done state's arrival (spec §6.3). `cue` says whether its blocks wait
+   * (laid out, unshown: a celebration has the table, or the camera is still
+   * coming back), play from T0, or stand at rest; `at` is each block's start
+   * from T0 (kept card 0, streak 200, then the blocks present from 600,
+   * `stagger.base` apart). The check-in offer and the side deck add their
+   * entries through `doneBlocks`.
+   */
+  doneArrival: { cue: DoneCue; at: DoneSchedule };
   /** The board region's content: each week's theme line, and what a week ahead
    *  holds. Empty without a program. */
   board: {
@@ -240,6 +262,14 @@ export function useTodayController({
     : null;
   const info = program && derived ? computeCurrentDayInfo(derived.day, program) : null;
   const actionQ = useAction(info?.actionId ?? undefined);
+  // Tomorrow's card: fetched as soon as the day is kept (the write's cache
+  // patch, under the celebration), so it is in the cache by T0.
+  const keptNow = !!derived?.keptToday && !derived.complete;
+  const tomorrowPlan =
+    program && derived && progress && keptNow
+      ? tomorrowInfo(derived.day, progress.totalActions, program)
+      : null;
+  const tomorrowQ = useAction(tomorrowPlan?.actionId ?? undefined);
   const completionsQ = useCompletedActions(progress?.programId);
   const realWrite = useCompleteDay();
   // The gallery's Write selector: a fake write on the day on screen.
@@ -262,6 +292,16 @@ export function useTodayController({
   const summariesQ = useActionSummaries(log.map((row) => row.actionId));
 
   const day = derived?.day ?? 1;
+  // The done state's arrival: T0 is Today visible and uncovered after a
+  // celebration (Continue on an ordinary day, the pan back up landing on a
+  // week's last day, the paywall dismissed when it follows).
+  const doneCue = useDoneArrival({
+    day,
+    kept: keptNow,
+    celebrating,
+    focused,
+    still: stage === null || stage.leaving === null,
+  });
   const [flip, setFlip] = useState<{ day: number; flipped: boolean }>({ day, flipped: false });
   const [keptDay, setKeptDay] = useState<number | null>(capture?.keptDay ?? null);
   const [retryState, setRetryState] = useState<"idle" | "pending" | "failed">("idle");
@@ -312,6 +352,9 @@ export function useTodayController({
     // faded it back in under the stamp — the whole table blinked.
     summaries: summariesQ.isLoading && !arrived,
     keptDays: log.length,
+    // Likewise tomorrow's card: the first arrival on a kept day waits for it;
+    // a commit's fetch never sends Today back to the skeleton.
+    tomorrow: tomorrowQ.isLoading && !arrived,
   });
   if (!arrived && !loading) setArrived(true);
 
@@ -373,6 +416,21 @@ export function useTodayController({
       actionIds: (w.actions ?? []).map((id) => id.replace(/^action-/, "")),
     })),
     dimensionName,
+  };
+
+  // Tomorrow's card, in the done state alone: a rollover (a new day-number,
+  // open) leaves it behind with the kept group.
+  const tomorrowAction = tomorrowQ.data ?? null;
+  const tomorrow =
+    kind === "done" && tomorrowPlan && tomorrowAction
+      ? { ...tomorrowPlan, action: tomorrowAction }
+      : null;
+  const doneArrival: TodayController["doneArrival"] = {
+    cue: doneCue,
+    at: doneSchedule(doneBlocks(kind, { tomorrow: tomorrow !== null }), {
+      ...Motion.done,
+      stagger: Motion.stagger.base,
+    }),
   };
 
   const history: HistoryRow[] = log.map((row) => ({
@@ -499,6 +557,8 @@ export function useTodayController({
     stamp,
     landed: stamp.landed,
     history,
+    tomorrow,
+    doneArrival,
     board,
     keptDay: keptSheet ? keptDay : null,
     keptSheet,
