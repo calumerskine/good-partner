@@ -1,0 +1,152 @@
+// node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/utils/scoring/check-in.check.mjs
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { calculateScores, scoreDimension } from './calculate-scores.ts'
+import { checkInOffers, checkInQuestions, currentScores } from './check-in.ts'
+
+const q = (key, dimension, scores, extra = {}) => ({
+  key,
+  title: key,
+  type: 'select_one',
+  dimension,
+  options: scores.map((score, i) => ({ value: `${key}-${i}`, label: `${i}`, score })),
+  ...extra,
+})
+const pick = (key, i) => `${key}-${i}`
+
+const blind = {
+  key: 'blind',
+  title: 'blind',
+  type: 'select_one',
+  isBlindSpot: true,
+  options: [
+    { value: 'blind-0', label: 'a', mapsToDimension: 'presence' },
+    { value: 'blind-1', label: 'b', mapsToDimension: 'curiosity' },
+  ],
+}
+const openText = { key: 'open', title: 'open', type: 'text', isOpenText: true, dimension: 'presence' }
+const questions = [
+  q('a', 'presence', [20, 80]),
+  q('b', 'presence', [40, 60]),
+  q('c', 'curiosity', [50, 70]),
+  blind,
+  openText,
+]
+
+test('scoreDimension on the blind-spot dimension equals the onboarding score', () => {
+  const answers = { a: pick('a', 1), b: pick('b', 0), c: pick('c', 1), blind: 'blind-0' }
+  const { dimensionScores, blindspotDimension } = calculateScores({ questions, answers })
+  assert.equal(blindspotDimension, 'presence')
+  assert.equal(dimensionScores.presence, 45) // 60 - 15
+  assert.equal(
+    scoreDimension({ questions, answers, dimension: 'presence', blindspotDimension }),
+    dimensionScores.presence,
+  )
+})
+
+test('a dimension that is not the blind spot has no penalty', () => {
+  const answers = { a: pick('a', 1), b: pick('b', 0), c: pick('c', 1), blind: 'blind-0' }
+  const { dimensionScores } = calculateScores({ questions, answers })
+  assert.equal(
+    scoreDimension({ questions, answers, dimension: 'curiosity', blindspotDimension: 'presence' }),
+    70,
+  )
+  assert.equal(dimensionScores.curiosity, 70)
+})
+
+test('the penalty floors at 10', () => {
+  const qs = [q('a', 'presence', [12])]
+  assert.equal(
+    scoreDimension({ questions: qs, answers: { a: pick('a', 0) }, dimension: 'presence', blindspotDimension: 'presence' }),
+    10,
+  )
+})
+
+test('no scored answers is null; no blind spot is no penalty', () => {
+  assert.equal(scoreDimension({ questions, answers: {}, dimension: 'presence', blindspotDimension: null }), null)
+  assert.equal(
+    scoreDimension({ questions, answers: { a: pick('a', 1), b: pick('b', 0) }, dimension: 'presence', blindspotDimension: null }),
+    60,
+  )
+})
+
+test('checkInQuestions are the dimension\'s scored questions, never blind spot or open text', () => {
+  assert.deepEqual(checkInQuestions(questions, 'presence').map((x) => x.key), ['a', 'b'])
+  assert.deepEqual(checkInQuestions(questions, 'resilience'), [])
+})
+
+test('currentScores: the latest check-in per dimension wins over the baseline', () => {
+  const baseline = { presence: 40, curiosity: 55 }
+  assert.deepEqual(currentScores(baseline, []), baseline)
+  const now = currentScores(baseline, [
+    { dimension: 'presence', score: 60, created_at: '2026-02-01T00:00:00Z' },
+    { dimension: 'presence', score: 52, created_at: '2026-03-01T00:00:00Z' },
+    { dimension: 'presence', score: 70, created_at: '2026-01-01T00:00:00Z' },
+  ])
+  assert.deepEqual(now, { presence: 52, curiosity: 55 })
+  assert.deepEqual(baseline, { presence: 40, curiosity: 55 }, 'the baseline is not rewritten')
+})
+
+const week = (n, dim) => ({ weekNumber: n, theme: `w${n}`, primaryFocus: 'x', focusDimension: dim })
+const program = {
+  _id: 'p',
+  programId: 1,
+  name: 'P',
+  primaryDimension: 'presence',
+  supportingDimension: 'curiosity',
+  weeks: [week(1, 'presence'), week(2, 'expression'), week(3, 'curiosity'), week(4, 'resilience')],
+}
+const offers = (day, keptToday, taken = []) =>
+  checkInOffers({ day, totalDays: 20, keptToday, program, taken })
+
+test('day 5 kept offers week 1 on Today', () => {
+  const o = offers(5, true)
+  assert.deepEqual(o.today, { week: 1, dimension: 'presence' })
+  assert.deepEqual(o.board, [1])
+  assert.equal(o.profileWeek4, null)
+})
+
+test('day 5 on screen but not kept offers nothing', () => {
+  const o = offers(5, false)
+  assert.equal(o.today, null)
+  assert.deepEqual(o.board, [])
+})
+
+test('day 6 has no Today offer; week 1 waits on the board', () => {
+  const o = offers(6, false)
+  assert.equal(o.today, null)
+  assert.deepEqual(o.board, [1])
+  assert.deepEqual(offers(6, true).board, [1])
+})
+
+test('a taken week is not offered', () => {
+  assert.deepEqual(offers(6, false, [1]).board, [])
+  assert.equal(offers(5, true, [1]).today, null)
+  assert.deepEqual(offers(16, false, [1, 3]).board, [2])
+})
+
+test('day 15 kept offers week 3 on Today', () => {
+  const o = offers(15, true)
+  assert.deepEqual(o.today, { week: 3, dimension: 'curiosity' })
+  assert.deepEqual(o.board, [1, 2, 3])
+})
+
+test('day 20 complete offers week 4 on Profile and S5 until taken; the board closes', () => {
+  const o = offers(20, true)
+  assert.equal(o.today, null)
+  assert.deepEqual(o.profileWeek4, { week: 4, dimension: 'resilience' })
+  assert.deepEqual(o.board, [])
+  assert.equal(offers(20, true, [4]).profileWeek4, null)
+})
+
+test('day 20 not yet kept: no week 4, weeks 1-3 on the board', () => {
+  const o = offers(20, false)
+  assert.equal(o.profileWeek4, null)
+  assert.deepEqual(o.board, [1, 2, 3])
+})
+
+test('a week without a focus dimension falls back to the program\'s primary', () => {
+  const p = { ...program, weeks: program.weeks.map((w) => ({ ...w, focusDimension: undefined })) }
+  const o = checkInOffers({ day: 5, totalDays: 20, keptToday: true, program: p, taken: [] })
+  assert.deepEqual(o.today, { week: 1, dimension: 'presence' })
+})
