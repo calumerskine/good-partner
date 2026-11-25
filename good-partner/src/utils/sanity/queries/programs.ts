@@ -6,7 +6,8 @@ export const programsQuery = /* groq */ `
     primaryDimension,
     supportingDimension,
     eligibilityCriteria,
-    unlockCondition,
+    minCompletedPrograms,
+    "nextPrograms": nextPrograms[]->programId,
     weeks[] {
       weekNumber,
       theme,

@@ -13,7 +13,8 @@
  *   normalised one. `estimatedMinutes` already in the dataset wins over the file.
  * - The single-value `livingSituationTag` / `relationshipStateTag` give way to the array fields.
  * - Actions not in the library are deleted, but only if no program (after this run) uses them.
- * - Programs 3 to 8 are written whole; programs 1 and 2 are only patched where listed.
+ * - Programs 3 to 8 are created whole if missing, otherwise only their differing fields are set;
+ *   programs 1 and 2 are only patched where listed.
  *
  * Everything goes in one transaction, so the app never sees a program whose actions are missing.
  * Idempotent: a second run reports nothing to do.
@@ -189,8 +190,18 @@ for (const p of lib.programs) {
   const strip = (d: Record<string, unknown>) =>
     Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith('_') || k === '_type'))
   if (current && same(strip(current), strip(p))) continue
+  if (current) {
+    // Set only the fields that differ, so fields an editor added in the Studio survive.
+    const target = strip(p)
+    const changed = Object.fromEntries(
+      Object.entries(target).filter(([k, v]) => k !== '_type' && !same(strip(current)[k], v)),
+    )
+    tx = tx.patch(client.patch(p._id).ifRevisionId(current._rev as string).set(changed))
+    programLog.push(`update ${p._id} "${p.name}": ${Object.keys(changed).join(', ')}`)
+    continue
+  }
   tx = tx.createOrReplace(p)
-  programLog.push(`${current ? 'replace' : 'create'} ${p._id} "${p.name}"`)
+  programLog.push(`create ${p._id} "${p.name}"`)
 }
 for (const [id, set] of Object.entries(lib.programPatches)) {
   const current = existingPrograms.find((e) => e._id === id)

@@ -1875,6 +1875,14 @@
         "thriving",
         "drifting"
       ],
+      "minCompletedPrograms": 0,
+      "nextPrograms": [
+        {
+          "_type": "reference",
+          "_ref": "program-5",
+          "_key": "next-5"
+        }
+      ],
       "unlockCondition": "Available from program 1",
       "weeks": [
         {
@@ -1957,6 +1965,14 @@
       "eligibilityCriteria": [
         "thriving",
         "drifting"
+      ],
+      "minCompletedPrograms": 0,
+      "nextPrograms": [
+        {
+          "_type": "reference",
+          "_ref": "program-5",
+          "_key": "next-5"
+        }
       ],
       "unlockCondition": "Available from program 1",
       "weeks": [
@@ -2041,6 +2057,14 @@
         "thriving",
         "drifting"
       ],
+      "minCompletedPrograms": 0,
+      "nextPrograms": [
+        {
+          "_type": "reference",
+          "_ref": "program-8",
+          "_key": "next-8"
+        }
+      ],
       "unlockCondition": "Available from program 1",
       "weeks": [
         {
@@ -2124,6 +2148,8 @@
         "thriving",
         "drifting"
       ],
+      "minCompletedPrograms": 0,
+      "nextPrograms": [],
       "unlockCondition": "Available from program 1",
       "weeks": [
         {
@@ -2207,6 +2233,8 @@
         "strained",
         "drifting"
       ],
+      "minCompletedPrograms": 0,
+      "nextPrograms": [],
       "unlockCondition": "Gated: only shown when relationship state is strained or drifting",
       "weeks": [
         {
@@ -2289,6 +2317,8 @@
       "eligibilityCriteria": [
         "thriving"
       ],
+      "minCompletedPrograms": 2,
+      "nextPrograms": [],
       "unlockCondition": "Locked: unlocks after 2 completed programs",
       "weeks": [
         {
@@ -2363,8 +2393,36 @@
     }
   ],
   "programPatches": {
+    "program-1": {
+      "minCompletedPrograms": 0,
+      "nextPrograms": [
+        {
+          "_type": "reference",
+          "_ref": "program-5",
+          "_key": "next-5"
+        },
+        {
+          "_type": "reference",
+          "_ref": "program-6",
+          "_key": "next-6"
+        }
+      ]
+    },
     "program-2": {
-      "unlockCondition": "Gated: only shown when relationship state is strained or drifting"
+      "unlockCondition": "Gated: only shown when relationship state is strained or drifting",
+      "minCompletedPrograms": 0,
+      "nextPrograms": [
+        {
+          "_type": "reference",
+          "_ref": "program-3",
+          "_key": "next-3"
+        },
+        {
+          "_type": "reference",
+          "_ref": "program-1",
+          "_key": "next-1"
+        }
+      ]
     }
   }
 }

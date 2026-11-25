@@ -60,9 +60,25 @@ export const program = defineType({
       options: {list: [...RELATIONSHIP_STATES]},
     }),
     defineField({
+      name: 'minCompletedPrograms',
+      title: 'Unlocks after N completed programs',
+      type: 'number',
+      initialValue: 0,
+      validation: (Rule) => Rule.required().integer().min(0).max(7),
+    }),
+    defineField({
+      name: 'nextPrograms',
+      title: 'Recommended next programs',
+      description:
+        "In order of preference. The app offers the first one that fits the user's state and is unlocked.",
+      type: 'array',
+      of: [{type: 'reference', to: [{type: 'program'}]}],
+      validation: (Rule) => Rule.unique(),
+    }),
+    defineField({
       name: 'unlockCondition',
-      title: 'Unlock Condition',
-      description: 'e.g. "Available from start" or "Requires 2 completed programs"',
+      title: 'Unlock note (internal)',
+      description: 'Editors only; the app reads Unlocks after N completed programs.',
       type: 'string',
     }),
     defineField({
