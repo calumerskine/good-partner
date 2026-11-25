@@ -284,7 +284,13 @@ export function NextProgramRegion({
           landing, and a heading still unseen there would not take it. */}
       <RiseHold held={!landed && !screenReader}>
         <View className="gap-[16px]">
-          <IconButton name="back" onPress={back} accessibilityLabel={copy.backA11y} />
+          <IconButton
+            name="back"
+            onPress={back}
+            // Back waits for a start in flight, like Android's back.
+            disabled={pending}
+            accessibilityLabel={copy.backA11y}
+          />
           <Rise index={0}>
             <View className="gap-[4px]">
               {last ? (
@@ -381,7 +387,11 @@ function StateControl({
       <ThemedText type="label" className="font-gabarito-bold">
         {label}
       </ThemedText>
-      <View accessibilityRole="radiogroup" className="flex-row gap-[8px]">
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={label}
+        className="flex-row gap-[8px]"
+      >
         {options.map((o) => {
           const selected = o.value === value;
           return (

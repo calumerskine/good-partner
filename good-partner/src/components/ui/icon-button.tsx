@@ -13,6 +13,8 @@ type IconButtonProps = {
   /** On the navy ground: the `navy-2` face and the `navy-ink` glyph. Defaults
    *  to whether the button sits inside a `NavyCard` or `NavyScreen`. */
   onNavy?: boolean;
+  /** Takes no press, fades, and is announced disabled. */
+  disabled?: boolean;
 };
 
 /**
@@ -24,6 +26,7 @@ export function IconButton({
   onPress,
   accessibilityLabel,
   onNavy: onNavyProp,
+  disabled = false,
 }: IconButtonProps) {
   const onNavyContext = useOnNavy();
   const onNavy = onNavyProp ?? onNavyContext;
@@ -37,6 +40,7 @@ export function IconButton({
       depth="sm"
       radius="pill"
       onPress={onPress}
+      disabled={disabled}
       onNavy={onNavy}
       accessibilityLabel={accessibilityLabel}
       // `self-start`: the piece is a Pressable, which a column parent would
