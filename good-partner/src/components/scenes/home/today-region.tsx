@@ -10,7 +10,6 @@ import { useDeal } from "@/components/table/use-deal";
 import { Board } from "@/components/ui/board";
 import { CarrySlot } from "@/components/stage/carry";
 import { DealtCard } from "@/components/ui/dealt-card";
-import { HistoryList } from "@/components/ui/history-list";
 import { KeptCard } from "@/components/ui/kept-card";
 import { AfterSkeleton, Skeleton, SkeletonGroup, useLoadHandoff } from "@/components/ui/skeleton";
 import { BoardPiece, WeekTrack } from "@/components/ui/week-track";
@@ -279,7 +278,6 @@ function TodayBody({ today }: { today: TodayController }) {
           title={copy.doneTodayHeading}
           body={fill(copy.doneTodayBody, { day: today.day + 1 })}
         />
-        <HistoryList label={fill(copy.historyLabel, { count: today.history.length })} rows={today.history} />
       </ScreenShell>
     );
   }
@@ -430,7 +428,6 @@ function TodayActive({
       />
       </StampedCard>
       </CarrySlot>
-      <HistoryList label={fill(copy.historyLabel, { count: today.history.length })} rows={today.history} />
     </ScreenShell>
   );
 }

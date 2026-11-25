@@ -16,8 +16,8 @@ export const actionQuery = /* groq */ `
 `;
 
 /**
- * The title and dimension of each kept day, for the "Kept so far" log and the
- * kept-day sheet. A separate query rather than N `actionQuery` fetches: the log
+ * The title and dimension of each kept day, for the diary and the kept-day
+ * sheet — and of the future week's five cards, with their minutes. A separate query rather than N `actionQuery` fetches: the log
  * grows to 20 rows, and neither needs more than the name and the dimension.
  */
 export const actionSummariesQuery = /* groq */ `
@@ -25,6 +25,7 @@ export const actionSummariesQuery = /* groq */ `
     actionId,
     title,
     primaryDimensionTag,
+    estimatedMinutes,
     rationale,
     sources
   }

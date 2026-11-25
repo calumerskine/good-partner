@@ -19,6 +19,7 @@ import { HeartIcon } from "phosphor-react-native/src/icons/Heart";
 import { LeafIcon } from "phosphor-react-native/src/icons/Leaf";
 import { LightningIcon } from "phosphor-react-native/src/icons/Lightning";
 import { LockIcon } from "phosphor-react-native/src/icons/Lock";
+import { NoteIcon } from "phosphor-react-native/src/icons/Note";
 import { ShieldIcon } from "phosphor-react-native/src/icons/Shield";
 import { SparkleIcon } from "phosphor-react-native/src/icons/Sparkle";
 import { StarIcon } from "phosphor-react-native/src/icons/Star";
@@ -62,7 +63,8 @@ export type UiIconName =
   | "retry"
   | "calfill"
   | "userfill"
-  | "chat";
+  | "chat"
+  | "note";
 
 export type IconName = GlyphName | UiIconName | "pair";
 
@@ -116,6 +118,8 @@ export function Icon({ name, size = 24, color }: IconProps): ReactElement {
       return <UserIcon size={size} color={color} weight="bold" />;
     case "chat":
       return <ChatCircleIcon size={size} color={color} weight="bold" />;
+    case "note":
+      return <NoteIcon size={size} color={color} weight="bold" />;
     case "check":
       return <CheckIcon size={size} color={color} weight="bold" />;
     case "flip":

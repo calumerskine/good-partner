@@ -17,6 +17,15 @@ type ScreenShellProps = {
   /** A card is in the air off this region's deck (a deal): open the content to
    *  the whole region while it flies. A step's own moves open it on their own. */
   flying?: boolean;
+  /**
+   * Room above the content, measured from the region's top edge, for a region
+   * under a floating HUD row (`topFloats`): the board's back icon. The scroll
+   * view then runs to the region's top edge and the content's own top padding is
+   * this plus 8, so the content starts clear of the row and scrolls through it
+   * rather than being clipped at it. Without it the content starts under the
+   * HUD's inset, as every region does.
+   */
+  topInset?: number;
 };
 
 /**
@@ -40,7 +49,14 @@ type ScreenShellProps = {
  * layout: moving the HUD's room in and out of the padding instead made the
  * content jump on device when a deal ended.
  */
-export function ScreenShell({ children, deck, night = false, backdrop, flying = false }: ScreenShellProps) {
+export function ScreenShell({
+  children,
+  deck,
+  night = false,
+  backdrop,
+  flying = false,
+  topInset,
+}: ScreenShellProps) {
   const hud = useHudInsets();
   // The deck stays where it is while the step on it changes: an outgoing
   // step's deck is not drawn (the incoming step's sits in the same place), but
@@ -56,14 +72,14 @@ export function ScreenShell({ children, deck, night = false, backdrop, flying = 
   const content = (
     <ArrivalScope>
       {backdrop}
-      <View className="flex-1" style={{ paddingTop: hud.top, paddingBottom: hud.bottom }}>
+      <View className="flex-1" style={{ paddingTop: topInset === undefined ? hud.top : 0, paddingBottom: hud.bottom }}>
         <ScrollView
           className="flex-1"
           style={{ overflow: moving ? "visible" : "hidden" }}
           contentContainerStyle={{
             flexGrow: 1,
             gap: Spacing.lg,
-            paddingTop: Spacing.md,
+            paddingTop: topInset === undefined ? Spacing.md : topInset + Spacing.sm,
             paddingBottom: Spacing.lg,
             paddingHorizontal: ScreenGutter,
           }}

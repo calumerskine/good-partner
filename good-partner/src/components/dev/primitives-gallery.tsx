@@ -438,9 +438,9 @@ function QuizBars() {
 }
 
 const HISTORY = [
-  { key: "7", number: "07", title: "Put the phones away at dinner", feel: "Easy" },
-  { key: "6", number: "06", title: "Say the thing you keep meaning to say", feel: "Hard" },
-  { key: "5", number: "05", title: "Ask what made them laugh today and then hear the whole story", feel: "Good" },
+  { key: "7", day: 7, number: "07", title: "Put the phones away at dinner", feel: "Easy" },
+  { key: "6", day: 6, number: "06", title: "Say the thing you keep meaning to say", feel: "Hard" },
+  { key: "5", day: 5, number: "05", title: "Ask what made them laugh today and then hear the whole story", feel: "Good" },
 ];
 
 /** Task 10: the day's pieces. */

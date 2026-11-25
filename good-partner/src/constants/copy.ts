@@ -187,6 +187,16 @@ export const Copy = {
     doneTodayBody: "Day {day} opens tomorrow.",
     historyLabel: "Kept so far",
     historyRowLabel: "Day {day}",
+    // The board region: its title and meta, the diary, the future week sheet.
+    boardTitle: "The board",
+    boardMeta: "{weeks} weeks · {days} daily actions",
+    nowLabel: "now",
+    diaryLabel: "The diary",
+    diaryExtra: "+1 extra",
+    diaryNoteA11y: "has a line",
+    futureWeekA11y: "Week {week}, {theme}. Opens on day {day}.",
+    futureSheetNote: "The cards turn over on their day.",
+    checkInRow: "Check in",
     // The kept-day sheet.
     keptSheetTitle: "Day {day} · {date}",
     keptSheetFeelLabel: "How it felt",

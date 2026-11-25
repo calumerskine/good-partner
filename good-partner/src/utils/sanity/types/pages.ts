@@ -52,6 +52,24 @@ export type TodayPage = {
   doneTodayBody?: string;
   historyLabel?: string;
   historyRowLabel?: string;
+  /** The board region's display title, "The board". */
+  boardTitle?: string;
+  /** Under it: "{weeks} weeks · {days} daily actions". */
+  boardMeta?: string;
+  /** After the current week's theme: "now". */
+  nowLabel?: string;
+  /** Heads the diary, "The diary". */
+  diaryLabel?: string;
+  /** After a diary row's reflection when an extra was drawn, "+1 extra". */
+  diaryExtra?: string;
+  /** Spoken for a diary row that has a line, "has a line". Never the text. */
+  diaryNoteA11y?: string;
+  /** A future week's chip, spoken: "Week {week}, {theme}. Opens on day {day}." */
+  futureWeekA11y?: string;
+  /** Under the future week's cards, "The cards turn over on their day." */
+  futureSheetNote?: string;
+  /** A week's pending check-in, a text button on its theme line. */
+  checkInRow?: string;
   keptSheetTitle?: string;
   keptSheetFeelLabel?: string;
   keptSheetKeptLabel?: string;

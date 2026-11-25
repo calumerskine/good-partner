@@ -17,6 +17,8 @@ export type ActionSummary = {
   title: string
   /** The dimension's id, or null when the action has none. */
   dimension: string | null
+  /** The action's estimate; absent when it has none. */
+  minutes?: number
   /** Why it works; absent on older action docs. */
   rationale?: string
   /** `;`-separated citations; absent or empty on older action docs. */
@@ -33,6 +35,7 @@ export async function fetchActionSummaries(
       actionId: string
       title: string
       primaryDimensionTag?: string | null
+      estimatedMinutes?: number | null
       rationale?: string | null
       sources?: string | null
     }[]
@@ -43,6 +46,7 @@ export async function fetchActionSummaries(
       {
         title: r.title,
         dimension: r.primaryDimensionTag ?? null,
+        minutes: r.estimatedMinutes ?? undefined,
         rationale: r.rationale ?? undefined,
         sources: r.sources ?? undefined,
       },

@@ -22,6 +22,7 @@ import { momentLabels } from "@/utils/action/moment-labels";
 import { sourceCitations } from "@/utils/action/source-forms";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
+import { boardWeeks, type BoardWeek } from "@/utils/program/board-weeks";
 import { computeCurrentDayInfo } from "@/utils/program/compute-day";
 import { computeStreak } from "@/utils/program/streak";
 import { todayDay } from "@/utils/program/today-day";
@@ -72,6 +73,15 @@ function todayCopy(c: TodayPage | undefined) {
     doneTodayBody: c?.doneTodayBody || t.doneTodayBody,
     historyLabel: c?.historyLabel || t.historyLabel,
     historyRowLabel: c?.historyRowLabel || t.historyRowLabel,
+    boardTitle: c?.boardTitle || t.boardTitle,
+    boardMeta: c?.boardMeta || t.boardMeta,
+    nowLabel: c?.nowLabel || t.nowLabel,
+    diaryLabel: c?.diaryLabel || t.diaryLabel,
+    diaryExtra: c?.diaryExtra || t.diaryExtra,
+    diaryNoteA11y: c?.diaryNoteA11y || t.diaryNoteA11y,
+    futureWeekA11y: c?.futureWeekA11y || t.futureWeekA11y,
+    futureSheetNote: c?.futureSheetNote || t.futureSheetNote,
+    checkInRow: c?.checkInRow || t.checkInRow,
     keptSheetTitle: c?.keptSheetTitle || t.keptSheetTitle,
     keptSheetFeelLabel: c?.keptSheetFeelLabel || t.keptSheetFeelLabel,
     keptSheetKeptLabel: c?.keptSheetKeptLabel || t.keptSheetKeptLabel,
@@ -156,8 +166,17 @@ export type TodayController = {
   stamp: Stamp;
   /** The kept row once its card has landed on today's tile: T0 of the celebration. */
   landed: CompletionRow | null;
-  /** "Kept so far", most recent first. */
+  /** The kept days, most recent first: the diary on the board. */
   history: HistoryRow[];
+  /** The board region's content: each week's theme line, and what a week ahead
+   *  holds. Empty without a program. */
+  board: {
+    weeks: BoardWeek[];
+    /** By week (index 0 is week 1): the outcome and the five actions' ids. */
+    plans: { outcome: string | null; actionIds: string[] }[];
+    /** A dimension's configured name; "" for an unknown one. */
+    dimensionName(id: string | null | undefined): string;
+  };
   keptDay: number | null;
   /** The open kept-day sheet's content, from the cache. Null when closed. */
   keptSheet: KeptDaySheetProps | null;
@@ -343,8 +362,22 @@ export function useTodayController({
     summariesQ.data?.[actionId]?.title ?? fill(copy.historyRowLabel, { day: dayNumber });
   const totalDays = progress?.totalActions ?? 0;
 
+  // The board's theme lines: the program's weeks against the day on screen,
+  // one past the end once every day is kept. No check-in is pending until the
+  // check-in itself is wired.
+  const boardDay = kind === "program-complete" ? totalDays + 1 : day;
+  const board: TodayController["board"] = {
+    weeks: program && totalDays > 0 ? boardWeeks(program, boardDay, keptToday, []) : [],
+    plans: (program?.weeks ?? []).map((w) => ({
+      outcome: w.outcome ?? null,
+      actionIds: (w.actions ?? []).map((id) => id.replace(/^action-/, "")),
+    })),
+    dimensionName,
+  };
+
   const history: HistoryRow[] = log.map((row) => ({
     key: row.id,
+    day: row.dayNumber,
     number: padDay(row.dayNumber, totalDays),
     title: titleOf(row.actionId, row.dayNumber),
     feel: feelOf(row.reflection) ?? "",
@@ -466,6 +499,7 @@ export function useTodayController({
     stamp,
     landed: stamp.landed,
     history,
+    board,
     keptDay: keptSheet ? keptDay : null,
     keptSheet,
     // Only a day that has a completion row opens; a second tap while open is
