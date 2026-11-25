@@ -65,7 +65,7 @@ import {
  * reader. `pull-out` is the finale's: out over the table and back in.
  */
 
-export type RegionId = "wizard" | "today" | "board" | "profile";
+export type RegionId = "wizard" | "today" | "board" | "profile" | "next";
 
 /** Where each region sits on the table, in screens. */
 export const CELLS: Record<RegionId, Cell> = {
@@ -73,6 +73,9 @@ export const CELLS: Record<RegionId, Cell> = {
   today: { col: 0, row: 0 },
   board: { col: 0, row: 1 },
   profile: { col: 1, row: 0 },
+  // Above Today: the next program is a pan up, the opposite move from the
+  // finished program's board below.
+  next: { col: 0, row: -1 },
 };
 
 /**

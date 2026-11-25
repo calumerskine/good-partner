@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 import type { CelebrationCapture } from "@/components/celebrations/celebration-host";
+import type { NextProgramCapture } from "@/components/scenes/home/next-program-region";
 import { flattenSteps, type FlatStep } from "@/components/onboarding/flatten-steps";
 import { StepHudProvider } from "@/components/onboarding/step-hud";
 import { StepScreen } from "@/components/onboarding/step-registry";
@@ -21,12 +22,13 @@ import type {
   OnboardingStep,
 } from "@/utils/sanity/types/onboarding";
 import type { PaywallPage } from "@/utils/sanity/types/paywall";
-import type { Program } from "@/utils/sanity/types/program";
+import type { Program, RelationshipState } from "@/utils/sanity/types/program";
 import {
   completedActionsQueryKey,
   lifetimeStatsQueryKey,
 } from "@/utils/supabase/api/completions";
 import { userEventQueueQueryKey } from "@/utils/supabase/api/event-queue";
+import { completedProgramsQueryKey } from "@/utils/supabase/api/next-program";
 import {
   latestProgramQueryKey,
   userProgressQueryKey,
@@ -37,15 +39,24 @@ import { failed, pending } from "./capture-client";
 import type { CaptureWrite } from "@/components/dev/capture-write";
 import {
   FIXTURE_SCORES,
+  NEXT_PROGRAM_CASES,
   captureAnswers,
   fakeOffering,
+  nextProgramFixtures,
   todayFixture,
   type TodayKind,
 } from "./capture-fixtures";
 
 export type Scenario = {
   id: string;
-  group: "Onboarding" | "Today" | "Celebrations" | "Profile" | "Paywall" | "Primitives";
+  group:
+    | "Onboarding"
+    | "Today"
+    | "Next program"
+    | "Celebrations"
+    | "Profile"
+    | "Paywall"
+    | "Primitives";
   label: string;
   render: () => ReactNode;
   seed?: (qc: QueryClient) => void;
@@ -64,19 +75,21 @@ const noop = () => {};
 const asyncNoop = async () => {};
 
 /**
- * Today or Profile the way the app draws it: the real home scene, on its own
- * stage, resting on that region — tab bar and HUD insets included.
+ * Today, Profile or the next-program screen the way the app draws it: the real
+ * home scene, on its own stage, resting on that region — tab bar and HUD
+ * insets included.
  */
 function HomeAt({
   region,
   capture = {},
 }: {
-  region: "today" | "profile";
+  region: "today" | "profile" | "next";
   capture?: {
     keptDay?: number;
     writeFailed?: boolean;
     write?: CaptureWrite;
     celebration?: CelebrationCapture;
+    next?: NextProgramCapture;
   };
 }) {
   const controller = useStageController(region);
@@ -291,9 +304,41 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
     ],
   });
 
-  const profileRow = (scores: typeof FIXTURE_SCORES | null) => ({
+  const profileRow = (
+    scores: typeof FIXTURE_SCORES | null,
+    relationshipState: RelationshipState = "drifting",
+  ) => ({
     dimension_scores: scores,
     living_situation: "cohabitants",
+    relationship_state: relationshipState,
+  });
+
+  // The next-program screen over the eight programs' shapes (on the real
+  // program's weeks): who has finished what, newest first, and the state the
+  // profile holds. Today beneath is the last one's finished board, so Back
+  // lands where the app would. Start writes nothing: the sandbox blocks every
+  // mutation, so a press shows the error line.
+  const fixturePrograms = nextProgramFixtures(program);
+  const next = (
+    id: string,
+    label: string,
+    done: { ids: readonly number[]; state: RelationshipState },
+    capture?: NextProgramCapture,
+  ): Scenario => ({
+    id: `next.${id}`,
+    group: "Next program",
+    label,
+    seed: (qc) => {
+      qc.setQueryData(programsQueryKey, fixturePrograms);
+      qc.setQueryData(completedProgramsQueryKey, { ids: [...done.ids], last: done.ids[0] });
+      qc.setQueryData(profileRowQueryKey(userId), profileRow(FIXTURE_SCORES, done.state));
+      seedToday(
+        qc,
+        fixturePrograms.find((p) => p.programId === done.ids[0]) ?? program,
+        "program-complete",
+      );
+    },
+    render: () => <HomeAt region="next" capture={{ next: capture }} />,
   });
 
   // `useOffering` keys on the page's offering id, so seed the key it will read.
@@ -359,6 +404,11 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
     today("program-complete", "Program complete", (qc) =>
       seedToday(qc, program, "program-complete"),
     ),
+
+    next("offer", "After P1, thriving · P5, then P6 and P3, P8 locked", NEXT_PROGRAM_CASES.offer),
+    next("locked", "After P5, thriving · its next (P8) still locked, so P1", NEXT_PROGRAM_CASES.locked),
+    next("empty", "Strained after P2 and P7 · nothing left", NEXT_PROGRAM_CASES.empty),
+    next("error", "Couldn't start the program", NEXT_PROGRAM_CASES.offer, { startFailed: true }),
 
     celebration(
       "action",
