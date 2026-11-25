@@ -41,6 +41,11 @@ export type StepHud = {
     /** The button's press-in haptic. Default `tap`; the bridge's commit is `press`. */
     haptic?: "tap" | "press";
     link?: { label: string; onPress: () => void };
+    /** The footer rides above the keyboard (`keyboardPlan`): only a step
+     *  whose body turns its own keyboard insets off (`ScreenShell`'s
+     *  `footerRidesKeyboard`) asks for it — the note. Without it the footer
+     *  stays where it is and the keyboard covers it, as it always has. */
+    liftWithKeyboard?: boolean;
   } | null;
   night: boolean;
 };
@@ -173,6 +178,7 @@ export function useStepHud(hud: StepHud): void {
   const state = footer?.state;
   const haptic = footer?.haptic;
   const linkLabel = footer?.link?.label;
+  const liftWithKeyboard = footer?.liftWithKeyboard === true;
 
   useLayoutEffect(() => {
     if (!publish) return;
@@ -189,6 +195,7 @@ export function useStepHud(hud: StepHud): void {
               label,
               state,
               haptic,
+              liftWithKeyboard: liftWithKeyboard || undefined,
               onPress: () => pressRef.current?.(),
               link:
                 linkLabel !== undefined
@@ -210,6 +217,7 @@ export function useStepHud(hud: StepHud): void {
     state,
     haptic,
     linkLabel,
+    liftWithKeyboard,
   ]);
 
   useLayoutEffect(() => {

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { ArrivalScope } from "@/components/animation";
+import { keyboardPlan } from "@/components/onboarding/keyboard-lift";
 import { useStepInert, useStepMotion, useStepSettled } from "@/components/onboarding/step-motion";
 import { useHudInsets } from "@/components/stage/stage";
 import { NavyScreen } from "@/components/ui/navy";
@@ -23,6 +24,11 @@ type ScreenShellProps = {
    *  footer) and whenever the content grows. The note, while it is written:
    *  its caret line and counter stay above the keyboard (§6.5). */
   keepEndInView?: boolean;
+  /** The step's footer rides the keyboard (it publishes
+   *  `footer.liftWithKeyboard`): the HUD makes the room, so the scroll view
+   *  does not inset itself for the keyboard as well (`keyboardPlan`). Pass
+   *  it from the same value the step publishes. */
+  footerRidesKeyboard?: boolean;
 };
 
 /**
@@ -53,8 +59,10 @@ export function ScreenShell({
   backdrop,
   flying = false,
   keepEndInView = false,
+  footerRidesKeyboard = false,
 }: ScreenShellProps) {
   const hud = useHudInsets();
+  const { scrollInsets } = keyboardPlan(footerRidesKeyboard);
   const reduceMotion = useReduceMotion();
   const scrollRef = useRef<ScrollView>(null);
   // Read by the scroll view's layout callbacks, which see the latest value.
@@ -98,7 +106,7 @@ export function ScreenShell({
           }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
+          automaticallyAdjustKeyboardInsets={scrollInsets}
         >
           {children}
         </ScrollView>

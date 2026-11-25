@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
 } from "react-native";
 import type { Session } from "@supabase/supabase-js";
-import { keyboardLift } from "@/components/onboarding/keyboard-lift";
+import { keyboardLift, keyboardPlan } from "@/components/onboarding/keyboard-lift";
 import {
   StepHudProvider,
   useHostTray,
@@ -131,41 +131,49 @@ export function useOnboardingHud(
       </SnapsCarries>
     ) : undefined;
 
+  // The stage footer's own gap, kept inside the touch wrapper.
+  const footerRow = step?.footer ? (
+    <SnapsCarries className="gap-[8px]">
+      <Button
+        variant="filled"
+        intent="primary"
+        dimmed={step.footer.state === "dimmed"}
+        loading={step.footer.state === "loading"}
+        haptic={step.footer.haptic ?? "tap"}
+        onPress={() => {
+          if (!live()) return;
+          controller.snap();
+          step.footer?.onPress();
+        }}
+        // A relabel ("Skip" → "Seal it" → "See what we found") cross-fades;
+        // the press is the new label's from the frame it is published.
+        labelKey={step.footer.label}
+        labelFadeMs={Motion.note.labelFadeMs}
+      >
+        {step.footer.label}
+      </Button>
+      {step.footer.link ? (
+        <Link
+          onPress={() => {
+            if (live()) step.footer?.link?.onPress();
+          }}
+          className="pt-[6px]"
+        >
+          {step.footer.link.label}
+        </Link>
+      ) : null}
+    </SnapsCarries>
+  ) : null;
+
+  // Only a step that asks (the note) has its footer ride the keyboard; every
+  // other footer is drawn exactly as it was, under the keyboard.
   const footer = step?.footer ? (
     <OnNavyProvider value={night}>
-      <KeyboardRoom>
-        {/* The stage footer's own gap, kept inside the touch wrapper. */}
-        <SnapsCarries className="gap-[8px]">
-          <Button
-            variant="filled"
-            intent="primary"
-            dimmed={step.footer.state === "dimmed"}
-            loading={step.footer.state === "loading"}
-            haptic={step.footer.haptic ?? "tap"}
-            onPress={() => {
-              if (!live()) return;
-              controller.snap();
-              step.footer?.onPress();
-            }}
-            // A relabel ("Skip" → "Seal it" → "See what we found") cross-fades;
-            // the press is the new label's from the frame it is published.
-            labelKey={step.footer.label}
-            labelFadeMs={Motion.note.labelFadeMs}
-          >
-            {step.footer.label}
-          </Button>
-          {step.footer.link ? (
-            <Link
-              onPress={() => {
-                if (live()) step.footer?.link?.onPress();
-              }}
-              className="pt-[6px]"
-            >
-              {step.footer.link.label}
-            </Link>
-          ) : null}
-        </SnapsCarries>
-      </KeyboardRoom>
+      {keyboardPlan(step.footer.liftWithKeyboard === true).liftFooter ? (
+        <KeyboardRoom>{footerRow}</KeyboardRoom>
+      ) : (
+        footerRow
+      )}
     </OnNavyProvider>
   ) : undefined;
 
@@ -178,6 +186,8 @@ export function useOnboardingHud(
  * taller HUD and the step's body shrinks to end above it — a field in the body
  * and the footer under it both stay in sight. The footer is the HUD's, drawn
  * outside the step, so a `KeyboardAvoidingView` in the step cannot move it.
+ * Only for a step that asks (`footer.liftWithKeyboard`, the note), whose body
+ * then leaves its own keyboard insets off (`keyboardPlan`).
  *
  * It follows the keyboard's own frame events: on iOS the frame about to change,
  * on the keyboard's curve (as `KeyboardAvoidingView` does); on Android the

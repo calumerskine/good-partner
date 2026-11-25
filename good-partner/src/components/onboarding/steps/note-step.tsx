@@ -36,6 +36,8 @@ import type { StepScreenProps } from "../step-types";
 const NOTE = Motion.note;
 const SEAL = NOTE.seal;
 const TITLE_CUE = "title";
+/** The note's footer rides the keyboard; its body leaves its own keyboard insets off (`keyboardPlan`). */
+const RIDES_KEYBOARD = true;
 
 /**
  * "Sealed" (§6.5 at `titleAt`): `content-rise` from the moment it mounts —
@@ -207,6 +209,7 @@ export function NoteStepScreen({ step, answers, onAnswer, onNext, isFirst, quest
           label: action === "skip" ? copy.skip : action === "seal" ? copy.seal : copy.next,
           state: "ready",
           onPress: action === "skip" ? skip : action === "seal" ? seal : next,
+          liftWithKeyboard: RIDES_KEYBOARD,
         }
       : null,
   });
@@ -219,6 +222,7 @@ export function NoteStepScreen({ step, answers, onAnswer, onNext, isFirst, quest
     <ScreenShell
       deck={<Deck count={questionsLeft} anchorRef={deckRef} />}
       keepEndInView={focused && !sealed}
+      footerRidesKeyboard={RIDES_KEYBOARD}
     >
       {/* The heading is off the card (the card holds the field): it arrives as
           content, while the card is drawn. */}

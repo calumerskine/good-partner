@@ -2,7 +2,15 @@
 // The footer rides above the keyboard (§6.5; acceptance 11).
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { keyboardLift } from './keyboard-lift.ts'
+import { keyboardLift, keyboardPlan } from './keyboard-lift.ts'
+
+test('a step that does not ask keeps the shipped behaviour: footer still, the body insets itself', () => {
+  assert.deepEqual(keyboardPlan(false), { liftFooter: false, scrollInsets: true })
+})
+
+test('the note: the footer is lifted and the body does not inset too, so the room is never counted twice', () => {
+  assert.deepEqual(keyboardPlan(true), { liftFooter: true, scrollInsets: false })
+})
 
 test('no keyboard, no lift', () => {
   assert.equal(keyboardLift(800, null, 16), 0)
