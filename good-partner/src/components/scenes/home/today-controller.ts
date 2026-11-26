@@ -67,6 +67,7 @@ import { todayKind, todayLoading, type TodayKind } from "@/utils/program/today-k
 import type { Action } from "@/utils/sanity/types/action";
 import type { TodayPage } from "@/utils/sanity/types/pages";
 import {
+  checkInBlindspot,
   checkInOffers,
   handQuestions,
   weekCheckIn,
@@ -407,13 +408,14 @@ export function useTodayController({
     : null;
   const info = program && derived ? computeCurrentDayInfo(derived.day, program, progress?.swaps) : null;
   const actionQ = useAction(info?.actionId ?? undefined);
-  // A swapped day's note (spec §6.2) names the player's situation, so the
-  // profile read waits until a day is actually swapped: Today's load never
-  // depends on it, and the note is simply absent until it lands.
+  // The profile row: a swapped day's note (spec §6.2) names the player's
+  // situation, the side deck's pool fits it, and a check-in is scored with its
+  // blind spot. Read on every load (the check-in's `useCheckIn` reads the same
+  // key unconditionally), but Today never waits on it: the note, the deck and
+  // the check-in offers are simply absent until it lands.
   const swapped = !!info?.authoredActionId && info.actionId !== info.authoredActionId;
   const keptNow = !!derived?.keptToday && !derived.complete;
-  // The side deck's pool fits the profile too, so a kept day reads it as well.
-  const profileQ = useProfileRow({ enabled: swapped || keptNow });
+  const profileQ = useProfileRow();
   // Tomorrow's card: fetched as soon as the day is kept (the write's cache
   // patch, under the celebration), so it is usually in the cache by T0. It is
   // optional: it never holds Today, and a failing read gives up after one retry.
@@ -426,8 +428,13 @@ export function useTodayController({
   // questions come from (never the library). Neither holds Today.
   const checkInsQ = useCheckIns(progress?.programId);
   const flowQ = useOnboardingFlow();
+  // Never offered before the profile row is read: the score needs its blind spot.
   const askable = (o: CheckInOffer | null | undefined) =>
-    o && handQuestions(flowQ.data?.steps, o.dimension).length > 0 ? o : null;
+    o &&
+    checkInBlindspot(profileQ.data) !== undefined &&
+    handQuestions(flowQ.data?.steps, o.dimension).length > 0
+      ? o
+      : null;
   const offersAt = (p: { day: number; keptToday: boolean; complete: boolean }) =>
     program && progress && !checkInsQ.isPending
       ? checkInOffers({

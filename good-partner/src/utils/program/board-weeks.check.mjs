@@ -52,23 +52,15 @@ test("a week with a check-in not taken says so", () => {
   );
 });
 
-test("the week's dimension is its focus, else the program's primary", () => {
-  const w = boardWeeks(program, 1, false, []);
-  assert.deepEqual(
-    w.map((x) => x.dimensionId),
-    ["presence", "curiosity", "presence", "presence"],
-  );
-});
-
-test("a week with no outcome yields none, and a missing dimension is null", () => {
-  const bare = {
-    ...program,
-    primaryDimension: "",
-    weeks: [week(1, { outcome: undefined })],
-  };
+test("a week with no outcome yields none", () => {
+  const bare = { ...program, weeks: [week(1, { outcome: undefined })] };
   const [w] = boardWeeks(bare, 1, false, []);
   assert.equal(w.outcome, null);
-  assert.equal(w.dimensionId, null);
+});
+
+test("a week names no dimension: the check-in's rule (`weekCheckIn`) is the only one", () => {
+  const [w] = boardWeeks(program, 1, false, []);
+  assert.equal("dimensionId" in w, false);
 });
 
 test("day 5 kept today is still week 1", () => {

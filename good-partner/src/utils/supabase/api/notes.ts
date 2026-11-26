@@ -1,3 +1,4 @@
+import { NO_SESSION } from "@/utils/program/write-outcome";
 import { supabase } from "@/utils/supabase/client";
 
 /**
@@ -13,7 +14,7 @@ export async function saveNote(input: {
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  if (!session) throw new Error("no session");
+  if (!session) throw Object.assign(new Error("no session"), { code: NO_SESSION });
 
   const { error } = await supabase
     .from("user_action_completions")

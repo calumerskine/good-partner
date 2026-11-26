@@ -15,6 +15,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets'
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
+import { bezierAt } from '@/components/table/deal-pose'
 import { Motion } from '@/constants/motion'
 import { useReduceMotion } from '@/hooks/use-reduce-motion'
 
@@ -184,6 +185,36 @@ export function RiseOnCue({ cue, at, children }: RiseOnCueProps) {
       : [{ translateY: (1 - progress.get()) * Motion.distance.rise }],
   }))
 
+  return <Animated.View style={style}>{children}</Animated.View>
+}
+
+/**
+ * `content-rise` on a clock the caller holds and plays (a clip's `t`, in ms):
+ * 12 px low into place over `duration.base` from `at`, on `bezier.out`. `on`
+ * false at mount: simply there, and it stays there (read once, so what was
+ * there never rises again). Reduce Motion is the caller's: its clock jumps to
+ * the end, or it passes `on` false.
+ */
+export function ClockRise({
+  t,
+  at,
+  on = true,
+  children,
+}: {
+  t: SharedValue<number>
+  at: number
+  on?: boolean
+  children: ReactNode
+}) {
+  const [rise] = useState(on)
+  const style = useAnimatedStyle(() => {
+    if (!rise) return { opacity: 1, transform: [{ translateY: 0 }] }
+    const u = bezierAt(
+      Motion.bezier.out,
+      Math.min(1, Math.max(0, (t.get() - at) / Motion.duration.base)),
+    )
+    return { opacity: u, transform: [{ translateY: (1 - u) * Motion.distance.rise }] }
+  })
   return <Animated.View style={style}>{children}</Animated.View>
 }
 

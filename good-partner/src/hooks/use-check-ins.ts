@@ -50,10 +50,10 @@ export function useInsertCheckIn() {
   const userId = useAuth().session?.user?.id;
   return useMutation({
     mutationFn: insertCheckIn,
-    onSuccess: (_row, { programId }) =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: checkInsQueryKey(userId, programId) }),
-        queryClient.invalidateQueries({ queryKey: allCheckInsQueryKey(userId) }),
-      ]),
+    // Not awaited: the result shows the server's score, not the refetches.
+    onSuccess: (_row, { programId }) => {
+      void queryClient.invalidateQueries({ queryKey: checkInsQueryKey(userId, programId) });
+      void queryClient.invalidateQueries({ queryKey: allCheckInsQueryKey(userId) });
+    },
   });
 }

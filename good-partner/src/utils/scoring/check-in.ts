@@ -33,6 +33,18 @@ export function handQuestions(
 }
 
 /**
+ * The blind spot a check-in is scored with, once the profile row is read:
+ * `undefined` while the row is pending, failed or missing. Then no check-in is
+ * offered, started or scored: a score without the blind-spot penalty would be
+ * stored for good (one per week, never rewritten).
+ */
+export function checkInBlindspot(
+  row: { blindspot_dimension: string | null } | null | undefined,
+): string | null | undefined {
+  return row ? row.blindspot_dimension : undefined;
+}
+
+/**
  * How a check-in reads against day 1, always day 1 and never last week (spec
  * §6.7): `up` by `by` points (the bar grows and the number counts up), `level`
  * when the same or lower (both snap: a loss is never animated), `alone` when

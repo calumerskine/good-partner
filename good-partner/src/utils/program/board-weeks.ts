@@ -12,8 +12,6 @@ export type BoardWeek = {
   state: "kept" | "now" | "future";
   /** The day-number the week opens on. */
   firstDay: number;
-  /** The week's focus dimension, else the program's primary one. */
-  dimensionId: string | null;
   /** The week's check-in was offered and not taken (spec §6.7). */
   checkIn: boolean;
 };
@@ -47,7 +45,6 @@ export function boardWeeks(
       outcome: state === "now" ? (w.outcome ?? null) : null,
       state,
       firstDay: i * DAYS_PER_WEEK + 1,
-      dimensionId: w.focusDimension ?? (program.primaryDimension || null),
       checkIn: pendingCheckIns.includes(week),
     };
   });

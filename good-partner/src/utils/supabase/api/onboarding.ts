@@ -149,8 +149,10 @@ export async function assignAndStoreSwaps(
   if (!livingSituation) return;
   try {
     // The same cached read the bridge uses (bounded by `fetchLibrary`'s own
-    // timeout), so the card the bridge dealt and the swaps stored agree.
-    const library = await queryClient.fetchQuery(libraryQueryOptions);
+    // timeout), so the card the bridge dealt and the swaps stored agree. No
+    // retry: the global `retry: 2` would stretch the wait inside enrolment
+    // well past that bound.
+    const library = await queryClient.fetchQuery({ ...libraryQueryOptions, retry: false });
     const swaps = assignProgramSwaps(program, livingSituation, library);
     await supabase
       .from("user_programs")

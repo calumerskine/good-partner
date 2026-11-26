@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { useOnArrivalTouch } from "@/components/animation";
+import { ClockRise, useOnArrivalTouch } from "@/components/animation";
 import { throwPose } from "@/components/onboarding/step-transition";
 import type { SideDeck as SideDeckModel } from "@/components/scenes/home/today-controller";
 import { useClip } from "@/components/stage/use-clip";
@@ -28,7 +28,7 @@ import { Families } from "@/theme";
 import { actionTags, type MomentKey } from "@/utils/action/action-tags";
 import type { Action } from "@/utils/sanity/types/action";
 import { CardBack } from "./card-back";
-import { bezierAt, dealContact, dealPose, type DealFrom, type DealPose } from "./deal-pose";
+import { dealContact, dealPose, type DealFrom, type DealPose } from "./deal-pose";
 
 const T = Motion.table;
 const SHAPE = T.draw.shape;
@@ -243,13 +243,21 @@ export function SideDeckBlock({
       effort: chrome.effort,
     });
 
+  // A draw in flight: a second tap before the re-render would draw again from
+  // a stale `deck` and reset the clip under the card already flying.
+  const drawing = useRef(false);
   const draw = () => {
-    if (inert) return;
-    void measureCentre(anchor.current).then((from) => {
-      if (!deck.draw()) return;
-      drawClip.reset();
-      setDrawnFrom(from);
-    });
+    if (inert || drawing.current) return;
+    drawing.current = true;
+    void measureCentre(anchor.current)
+      .then((from) => {
+        if (!deck.draw()) return;
+        drawClip.reset();
+        setDrawnFrom(from);
+      })
+      .finally(() => {
+        drawing.current = false;
+      });
   };
   const leave = (kind: Leaving["kind"]) => {
     const card = deck.card;
@@ -496,31 +504,6 @@ function DrawFlight({
       ) : null}
     </Animated.View>
   );
-}
-
-/**
- * `content-rise` on the draw's clock: 12 dp low into place over
- * `duration.base` from `at` (the landing). `on` false: simply there.
- */
-function ClockRise({
-  t,
-  at,
-  on,
-  children,
-}: {
-  t: SharedValue<number>;
-  at: number;
-  on: boolean;
-  children: ReactNode;
-}) {
-  // Read once: buttons that were there stay there.
-  const [rise] = useState(on);
-  const style = useAnimatedStyle(() => {
-    if (!rise) return { opacity: 1, transform: [{ translateY: 0 }] };
-    const u = bezierAt(Motion.bezier.out, Math.min(1, Math.max(0, (t.get() - at) / Motion.duration.base)));
-    return { opacity: u, transform: [{ translateY: (1 - u) * Motion.distance.rise }] };
-  });
-  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 /**

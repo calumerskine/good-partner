@@ -45,8 +45,10 @@ export function sourcesLine(
 ): string | undefined {
   const [first, ...rest] = sourceShortForms(sources);
   if (first === undefined) return undefined;
-  const line = copy.line.replace("{source}", first);
+  // A function replacer: a citation is inserted as written (a string one
+  // would read its `$&`, `$'` and the like as patterns).
+  const line = copy.line.replace("{source}", () => first);
   return rest.length === 0
     ? line
-    : `${line} ${copy.more.replace("{n}", String(rest.length))}`;
+    : `${line} ${copy.more.replace("{n}", () => String(rest.length))}`;
 }

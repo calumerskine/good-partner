@@ -42,6 +42,11 @@ test('sourcesLine: nothing to cite means no line, never "From "', () => {
   assert.equal(sourcesLine(' ; ', copy), undefined)
 })
 
+test('sourcesLine: a citation is inserted as written, never as a replacement pattern', () => {
+  assert.equal(sourcesLine('Smith $& Jones (2001), x', copy), 'From Smith $& Jones (2001)')
+  assert.equal(sourcesLine("A $' (2001); B $` (2002)", copy), "From A $' (2001) +1")
+})
+
 test('sourceCitations: the full citations, trimmed, blanks dropped', () => {
   assert.deepEqual(sourceCitations(' A (2001), x ;; B (2002), y; '), ['A (2001), x', 'B (2002), y'])
   assert.deepEqual(sourceCitations(undefined), [])

@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { PostHogMaskView } from "posthog-react-native";
 import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import Animated, {
   FadeIn,
@@ -16,7 +17,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { RiseOnCue, useOnArrivalTouch } from "@/components/animation";
+import { ClockRise, RiseOnCue, useOnArrivalTouch } from "@/components/animation";
 import { SelectOneInput } from "@/components/onboarding/inputs/select-one-input";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { StepLayer } from "@/components/onboarding/step-motion";
@@ -24,7 +25,7 @@ import { transitionMs, type LayerMove } from "@/components/onboarding/step-trans
 import type { TodayController } from "@/components/scenes/home/today-controller";
 import { HUD_ROW, useHudInsets, type RegionId } from "@/components/stage/stage";
 import { useClip } from "@/components/stage/use-clip";
-import { bezierAt, dealContact } from "@/components/table/deal-pose";
+import { dealContact } from "@/components/table/deal-pose";
 import { Deck } from "@/components/table/deck";
 import { QuestionCard } from "@/components/table/question-card";
 import { ThemedText } from "@/components/themed-text";
@@ -43,6 +44,7 @@ import { haptics } from "@/utils/haptics";
 import type { OnboardingQuestion } from "@/utils/sanity/types/onboarding";
 import { scoreDimension } from "@/utils/scoring/calculate-scores";
 import {
+  checkInBlindspot,
   checkInOutcome,
   handQuestions,
   type CheckInOffer,
@@ -334,11 +336,18 @@ export function useCheckIn({ today }: { today: TodayController }): CheckInContro
   };
 
   const submit = (s: Started, picked: Record<string, string>, last: number) => {
+    // The profile row went unread since the start (a refetch failed under it):
+    // never scored without its blind-spot penalty — a failed save, retryable.
+    const blindspot = checkInBlindspot(rowQ.data);
+    if (blindspot === undefined) {
+      fail();
+      return;
+    }
     const computed = scoreDimension({
       questions: s.questions,
       answers: picked,
       dimension: s.offer.dimension,
-      blindspotDimension: rowQ.data?.blindspot_dimension ?? null,
+      blindspotDimension: blindspot,
     });
     // Every card is answered by here, but an option can carry no score in the
     // CMS: nothing to save, said as a failed save (the card stays put).
@@ -413,6 +422,8 @@ export function useCheckIn({ today }: { today: TodayController }): CheckInContro
 
   const start = (region: CheckInRegion, offer: CheckInOffer) => {
     if (started || today.busy || !today.program) return;
+    // Not until the profile row is read: the score needs its blind spot.
+    if (checkInBlindspot(rowQ.data) === undefined) return;
     const questions = handQuestions(flowQ.data?.steps, offer.dimension);
     if (questions.length === 0) return;
     attempt.current += 1;
@@ -643,43 +654,35 @@ function HandCard({
   return (
     <ScreenShell topInset={topInset} deck={<Deck count={deckCount} anchorRef={deckRef} />}>
       <QuestionCard deckRef={deckRef}>
-        <View className="gap-[4px]">
-          <ThemedText
-            type="overline"
-            className="text-content-muted dark:text-content-muted-dark"
-          >
-            {overline}
-          </ThemedText>
-          <ThemedText type="heading" accessibilityRole="header">
-            {question.title}
-          </ThemedText>
-          {question.subtext ? (
-            <ThemedText
-              type="caption"
-              className="text-content-muted dark:text-content-muted-dark"
-            >
-              {question.subtext}
-            </ThemedText>
-          ) : null}
-        </View>
-        <SelectOneInput options={question.options ?? []} value={value} onChange={onPick} />
+        {/* Session replay never sees the answers (PostHog's mask view); the
+            mask is on the wrapper only, so the options stay readable. */}
+        <PostHogMaskView>
+          <View className="gap-[20px]">
+            <View className="gap-[4px]">
+              <ThemedText
+                type="overline"
+                className="text-content-muted dark:text-content-muted-dark"
+              >
+                {overline}
+              </ThemedText>
+              <ThemedText type="heading" accessibilityRole="header">
+                {question.title}
+              </ThemedText>
+              {question.subtext ? (
+                <ThemedText
+                  type="caption"
+                  className="text-content-muted dark:text-content-muted-dark"
+                >
+                  {question.subtext}
+                </ThemedText>
+              ) : null}
+            </View>
+            <SelectOneInput options={question.options ?? []} value={value} onChange={onPick} />
+          </View>
+        </PostHogMaskView>
       </QuestionCard>
     </ScreenShell>
   );
-}
-
-const RISE = Motion.distance.rise;
-const BASE = Motion.duration.base;
-const OUT = Motion.bezier.out;
-
-/** `content-rise` on the result's clock: 12 px low into place over
- *  `duration.base` from `at`. */
-function ClockRise({ t, at, children }: { t: SharedValue<number>; at: number; children: ReactNode }) {
-  const style = useAnimatedStyle(() => {
-    const u = bezierAt(OUT, Math.min(1, Math.max(0, (t.get() - at) / BASE)));
-    return { opacity: u, transform: [{ translateY: (1 - u) * RISE }] };
-  });
-  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 /** Inside the result's `ArrivalScope`: a touch-down lands every beat. */

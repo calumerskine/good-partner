@@ -131,9 +131,9 @@ export function KeptDaySheet({
             {whyLabel}
           </ThemedText>
           {why ? <ThemedText type="body">{why}</ThemedText> : null}
-          {sources?.map((citation) => (
+          {sources?.map((citation, i) => (
             <ThemedText
-              key={citation}
+              key={`${i}:${citation}`}
               type="caption"
               className="text-content-muted dark:text-content-muted-dark"
             >
@@ -232,7 +232,7 @@ function LineEditor({ line, initial }: { line: KeptLine; initial: string }) {
       <Button
         variant="filled"
         intent="primary"
-        haptic="press"
+        haptic="tap"
         loading={line.saving}
         onPress={() => line.onSave(text)}
       >

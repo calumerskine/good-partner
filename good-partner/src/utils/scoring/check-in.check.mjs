@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { calculateScores, scoreDimension } from './calculate-scores.ts'
 import {
+  checkInBlindspot,
   checkInOffers,
   checkInOutcome,
   checkInQuestions,
@@ -207,4 +208,11 @@ test('weekCheckIn: the week\'s focus dimension, else the program\'s primary; the
   assert.deepEqual(weekCheckIn(bare, 2), { week: 2, dimension: 'presence' })
   assert.deepEqual(weekCheckIn(program, 9), { week: 9, dimension: 'presence' }, 'no such week: primary')
   assert.deepEqual(offers(15, true).today, weekCheckIn(program, 3))
+})
+
+test('checkInBlindspot: only a read profile row scores a check-in; pending, failed or missing is undefined', () => {
+  assert.equal(checkInBlindspot(undefined), undefined, 'pending or failed')
+  assert.equal(checkInBlindspot(null), undefined, 'no row')
+  assert.equal(checkInBlindspot({ blindspot_dimension: null }), null, 'read, no blind spot')
+  assert.equal(checkInBlindspot({ blindspot_dimension: 'presence' }), 'presence')
 })
