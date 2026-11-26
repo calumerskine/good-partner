@@ -64,6 +64,7 @@ Branch `feat/onboarding-rounds`. Spec: `docs/superpowers/specs/2026-11-25-onboar
 - [ ] **Run `npm run check:all`** (needs network and local Supabase with the migration applied). It was not run on this branch: `check:content` fails until the re-author is written, and `check:db` until the migration is applied.
 - [ ] **Product question: is the note optional?** It was built optional (plan Decision 1: "Skip" is a way on, never an error). If it should be required, the footer, the validation and the finale's "no note" case change.
 - [ ] **Decide the finale's font-scale question** (spec section 11): at font scale 1.15 on 360 dp the note card sits under the book and the heading, body and board are pushed below the fold (an estimate: s about 0.914, area about 265, a 6-line card about 250). Record whether the book must shrink when a note is shown.
+- [ ] **Decide whether "done by 250" (spec acceptance 4) means the whole back move.** If so, a round-crossing back needs its own shorter undraw (plan Decision 8 read it as the round's extras only: the token and the plate, with the hand's undraw and the unthrow staying on the shipped deck timing).
 
 ### Device checklist (not run: needs a phone or emulator)
 
@@ -76,7 +77,7 @@ Run at quarter speed with the `t` readout where a time is named. Times are ms fr
 - [ ] Round 1 card 2 pick: the token is in its socket by 380 with a visible pop. Rounds 2 to 5 by 280 with a barely visible one. Round 6 by 380 with a visible pop. No haptic past the pick's `select`. If the pop is wrong, tune the spring, not the number.
 - [ ] Card 1 pick: card 2 is flat and live by 240, nothing is drawn from the deck.
 - [ ] A touch on an option of the incoming card before 120 into a turn only snaps it; from 120 it snaps and selects. The same at 385 into a draw.
-- [ ] Round 4 card 1, then Back: token 3 is on the plate, the ring is on 3, nothing flew, done by 250. Back from round *n* card 1 brings round *n* - 1 card 2 up on the shipped 380 ms unthrow.
+- [ ] Round 4 card 1, then Back: token 3 fades back to the plate and the ring moves to socket 3 by 250, nothing flies; the hand's undraw and the unthrow (380) follow the shipped deck back. Back from round *n* card 1 brings round *n* - 1 card 2 up on the shipped 380 ms unthrow.
 - [ ] Forward off a round's last card: the card throws in 200.
 - [ ] A touch during a round-end flight: the token is in its socket at once with no second pop. Back during the flight: the socket is empty and the plate's token is visible. Going forward again fills that socket normally.
 - [ ] An unturn (card 2, then Back): card 2 goes under card 1 to the peek, with no visible pop between card 2's face and the blank peek. After a round end the old plate's token does not reappear after landing.
@@ -92,7 +93,7 @@ Run at quarter speed with the `t` readout where a time is named. Times are ms fr
 
 - [ ] Empty field, then "Skip": results with no envelope. Spaces only still reads "Skip".
 - [ ] "Seal it": the footer reads "See what we found" and is live on that frame; pressing it at `t` 100 goes straight on.
-- [ ] The seal: the card folds, the flap shuts with a 2 dp dip, the disc holds still 150, presses in and stays, the envelope dips 3 dp and turns to -6. No haptic anywhere in it. The flap opens and shuts about its hinge.
+- [ ] The seal: the card folds, the flap shuts with a 2 dp dip, the disc holds still 150, presses in and stays, the envelope dips 3 dp and turns to -6. No haptic anywhere in it. The flap opens and shuts about its hinge. The contact dip is a hard 3 dp step at 600; if it looks harsh, ease it in over a frame (`Motion.note.seal`).
 - [ ] 160 characters stop input; the counter shows from 130.
 - [ ] Keyboard open at 360 x 780 at 1.15 and at 375 x 667: the caret line, the counter and the footer are above the keyboard, on iOS and Android (Android edge-to-edge included). After `scrollToEnd` the card's top line is still in view, with no overshoot. The words sit on the rules on both.
 - [ ] No caret glitch on Android during the 150 ms straighten; the label cross-fade looks right.
@@ -108,11 +109,12 @@ Run at quarter speed with the `t` readout where a time is named. Times are ms fr
 - [ ] Skip: no envelope, no give, and the tokens still travel.
 - [ ] Reduce Motion: the envelope fades, the tokens appear in their rows.
 - [ ] The scores step's leaving tray is not focusable with TalkBack, and the pill still holds six tokens and fades and lifts away about 750 ms in.
-- [ ] Then the scores-to-program pan still carries the program card's tokens, and the program card still shelves into the deck.
+- [ ] Then the scores-to-program pan still carries the program card's tokens with the rim, and the program card still shelves into the deck.
 
 **Finale** (gallery `celebration.program-note-live`, and `celebration.program-note` at rest)
 
 - [ ] The envelope arrives at `fin` + 540 and the CTA is live at `fin` + 440. Nothing opens the envelope but a press; a press during its slide (3000 to 3320) only snaps it, and from 3320 a press opens it. It does not bob or pulse. A press on its top edge, under the area, opens it.
+- [ ] On a press on the envelope: the disc presses (`tap` haptic) and breaks, the flap opens, and the note card is out and at rest by `O` + 660 (`O` is the press); focus moves to the card.
 - [ ] The envelope visibly slides out from behind the book (z-order on Android). After opening, the card rises over the heading, not under it.
 - [ ] Opening sets `onboarding_note_opened_at`: the gallery never writes, so check the row in local Supabase on a real finale, with a signed-in local account that has a note and completes its first program.
 - [ ] `celebration.program-note-slow` (a 4 s delay): the finale plays as shipped, with no envelope and no reflow.
