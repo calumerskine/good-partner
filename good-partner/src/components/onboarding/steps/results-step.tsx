@@ -1,21 +1,16 @@
 import { useMemo, useRef } from "react";
 import { View } from "react-native";
 import { Rise } from "@/components/animation";
-import { ProgramMeta } from "@/components/onboarding/program-meta";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
+import { AlternativeRow, matchReason, ProgramHero } from "@/components/program/program-offer";
 import { StateView } from "@/components/state-view";
-import { CarrySlot, useCarryOut } from "@/components/stage/carry";
+import { useCarryOut } from "@/components/stage/carry";
 import { Deck, PROGRAM_SLOT, useDeckRect } from "@/components/table/deck";
 import { QuestionCard } from "@/components/table/question-card";
 import { ThemedText } from "@/components/themed-text";
-import { BestMatchTag } from "@/components/ui/best-match-tag";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DimensionToken } from "@/components/ui/dimension-token";
 import { Icon } from "@/components/ui/icon";
-import { Ledge } from "@/components/ui/ledge";
-import { NavyCard } from "@/components/ui/navy";
 import { ScoreRows } from "@/components/ui/score-rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Copy } from "@/constants/copy";
@@ -25,11 +20,11 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { usePrograms } from "@/hooks/use-programs";
 import { Colors } from "@/theme";
 import { fill } from "@/utils/fill";
-import type { AppDimension, ScoreBand } from "@/utils/sanity/types/app-config";
+import type { ScoreBand } from "@/utils/sanity/types/app-config";
 import type { ResultsStep } from "@/utils/sanity/types/onboarding";
 import type { Program } from "@/utils/sanity/types/program";
 import { calculateScores } from "@/utils/scoring/calculate-scores";
-import { rankPrograms } from "@/utils/scoring/match-program";
+import { matchCoverage, programOffer, rankPrograms } from "@/utils/scoring/match-program";
 import { weakestTwo } from "@/utils/scoring/weakest";
 import type { StepScreenProps } from "../step-types";
 
@@ -68,25 +63,6 @@ function ScoreSentence({
   );
 }
 
-const nameOf = (dimensions: AppDimension[], id: string) =>
-  dimensions.find((d) => d.id === id)?.name ?? id;
-
-/** The one-line why, under a program's name. */
-function matchReason(
-  program: Program,
-  dimensions: AppDimension[],
-  weakest: { id: string }[],
-  templates: { weakest: string; fallback: string },
-) {
-  const primary = nameOf(dimensions, program.primaryDimension);
-  const supporting = nameOf(dimensions, program.supportingDimension);
-  const hitsWeakest = weakest.some((w) => w.id === program.primaryDimension);
-  return fill(hitsWeakest ? templates.weakest : templates.fallback, {
-    primary,
-    supporting,
-  });
-}
-
 /** "Start here" beside the scores' overline: the star the two lowest rows carry. */
 function StartHere({ label }: { label: string }) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
@@ -109,114 +85,6 @@ function ScoresSkeleton() {
         <Skeleton key={i} className="h-[28px] w-full rounded-[14px]" />
       ))}
     </View>
-  );
-}
-
-/**
- * The recommended program: the screen's one navy anchor (spec §1.2), with the
- * best-match tab on its top edge, the two dimensions it works, its name and
- * why, its length, and the choice.
- */
-function ProgramHero({
-  program,
-  bestMatch,
-  bestMatchLabel,
-  reason,
-  chooseLabel,
-  previewLabel,
-  onChoose,
-  onPreview,
-}: {
-  program: Program;
-  bestMatch: boolean;
-  bestMatchLabel: string;
-  reason: string;
-  chooseLabel: string;
-  previewLabel: string;
-  /** Commits: on past the overview, the card shelved into the deck. */
-  onChoose: () => void;
-  /** The program overview, then the account from there. */
-  onPreview: () => void;
-}) {
-  const card = (
-      <NavyCard>
-        {/* The tab sits on the card's top edge; this keeps the tokens clear of it. */}
-        <View className="gap-[12px] pt-[8px]">
-          {/* Where the two lowest scores land when they travel from the
-              scores (`table-flow`), and leave from on the way back. */}
-          <View className="flex-row gap-[6px]">
-            {[program.primaryDimension, program.supportingDimension].map((id, i) => (
-              <CarrySlot
-                key={`${id}-${i}`}
-                name={`tok:${id}`}
-                render={() => <DimensionToken dimensionId={id} size={30} />}
-              >
-                <DimensionToken dimensionId={id} size={30} />
-              </CarrySlot>
-            ))}
-          </View>
-          <View className="gap-[4px]">
-            <ThemedText type="heading">{program.name}</ThemedText>
-            <ThemedText type="body" className="text-navy-muted dark:text-navy-muted-dark">
-              {reason}
-            </ThemedText>
-          </View>
-          <ProgramMeta program={program} />
-          <View className="mt-[4px] gap-[4px]">
-            <Button variant="filled" intent="primary" onPress={onChoose}>
-              {chooseLabel}
-            </Button>
-            <Button variant="text" intent="neutral" haptic="none" onPress={onPreview}>
-              {previewLabel}
-            </Button>
-          </View>
-        </View>
-      </NavyCard>
-  );
-  const hero = (
-    <View className="pt-[8px]">
-      {card}
-      {bestMatch ? (
-        <View pointerEvents="none" style={{ position: "absolute", top: -5, left: 18 }}>
-          <BestMatchTag label={bestMatchLabel} />
-        </View>
-      ) : null}
-    </View>
-  );
-  // Shelved into the deck when chosen (`toBridge`), tab and all, and back out on Back.
-  return (
-    <CarrySlot name={PROGRAM_SLOT} render={() => hero}>
-      {hero}
-    </CarrySlot>
-  );
-}
-
-/** Another program, as a row that presses straight through to it (`altRow`). */
-function AlternativeRow({
-  program,
-  reason,
-  onPress,
-}: {
-  program: Program;
-  reason: string;
-  onPress: () => void;
-}) {
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
-  return (
-    <Ledge
-      onPress={onPress}
-      accessibilityLabel={`${program.name}. ${reason}`}
-      faceClassName="flex-row items-center gap-[12px] px-[14px] py-[12px]"
-    >
-      <DimensionToken dimensionId={program.primaryDimension} size={36} />
-      <View className="flex-1 gap-[4px]">
-        <ThemedText type="label">{program.name}</ThemedText>
-        <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
-          {reason}
-        </ThemedText>
-      </View>
-      <Icon name="chev" size={20} color={Colors[scheme].contentMuted} />
-    </Ledge>
   );
 }
 
@@ -276,8 +144,14 @@ export function ResultsStepScreen({
   const relationshipState = (answers.relationship_state as string) ?? "";
   const rankedPrograms = useMemo(() => {
     if (!dimensionScores || !programs || programs.length === 0) return [];
-    return rankPrograms({ dimensionScores, relationshipState, programs });
-  }, [dimensionScores, relationshipState, programs]);
+    return rankPrograms({
+      dimensionScores,
+      relationshipState,
+      programs,
+      // Ties break in config order, as `weakestTwo` breaks them below.
+      order: dimensions.map((d) => d.id),
+    });
+  }, [dimensionScores, relationshipState, programs, dimensions]);
 
   const weakest = useMemo(
     () => (dimensionScores ? weakestTwo(dimensionScores, dimensions) : []),
@@ -344,8 +218,31 @@ export function ResultsStepScreen({
       weakest: results.matchReasonWeakest ?? r.matchReasonWeakest,
       fallback: results.matchReasonDefault ?? r.matchReasonDefault,
     };
-    const [best, alternative] = rankedPrograms;
-    const subtitle = fill(results.programSubtitle ?? r.programSubtitle, lowest);
+    // Only what the user can start: eligible and unlocked. No completed programs
+    // here — someone taking the quiz has finished none (Decision 7).
+    const {
+      best,
+      alternatives: [alternative],
+    } = programOffer(rankedPrograms);
+    // How many of the two lowest the best match is built around (A5): a
+    // thriving user can be offered a program that works neither. With no best
+    // match there is no program to describe, so no subtitle.
+    const coverage = best ? matchCoverage(best.program, weakest.map((w) => w.id)) : undefined;
+    const matched = best
+      ? weakest.find(
+          (w) => w.id === best.program.primaryDimension || w.id === best.program.supportingDimension,
+        )
+      : undefined;
+    const subtitle =
+      coverage === "both"
+        ? fill(results.programSubtitle ?? r.programSubtitle, lowest)
+        : coverage === "one"
+          ? fill(results.programSubtitleOne ?? r.programSubtitleOne, {
+              dimension: matched?.name ?? "",
+            })
+          : coverage === "none"
+            ? (results.programSubtitleNone ?? r.programSubtitleNone)
+            : "";
 
     return (
       <ScreenShell>

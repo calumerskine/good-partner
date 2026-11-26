@@ -21,21 +21,24 @@ Tick an item when it ships, and say how in one line.
       *Direction:* a short check-in at each week's end that re-asks the week's focus dimension
       (onboarding lab, variation 4), or a re-take at program end. Needs a baseline kept beside the
       current scores.
-- [ ] **A2. Day 20 is a dead end.** `enrollInProgram` is only called from onboarding's
+- [x] **A2. Day 20 is a dead end.** *Done 2026-11-26: Today's finished-program footer ("Choose your next program", after the finale) opens "Your next program", a filtered choice that enrols in the pick; built and checked offline, device pass pending (`docs/release-smoke-checklist.md` §4b).* `enrollInProgram` is only called from onboarding's
       `saveOnboardingAnswers`. After the finale, Today shows the full board and a kept card for good.
       There is no way to choose a next program. Related: Today's `no-program` state has a "Finish the
       quiz" button with no destination (`flows/today.md` open question T1), and the Programs screens
       exist but are unreachable (`docs/status.md`).
-- [x] **A3. Too few programs to match against.** *Done 2026-11-25: programs 3 to 8 are published (8 in all). Strained users still have only programs 2 and 7, so a strained user whose weakest is initiative, curiosity or reliability matches at score 0; see the coverage table in the handover.* Only programs 1 and 2 are published, with
+- [x] **A3. Too few programs to match against.** *Done 2026-11-25: programs 3 to 8 are published (8 in all). Strained users still have only programs 2 and 7, so a strained user whose weakest is initiative, curiosity or reliability matches at score 0, as does a thriving user whose weakest is resilience; `check:content` prints the coverage table. Still open: content for those four cells (strained-eligible programs on those dimensions, or wider eligibility on existing ones).* Only programs 1 and 2 are published, with
       eligibility `[thriving, drifting]` and `[strained, drifting]`. A thriving user who finishes
       program 1 has no eligible program left; a strained user never had a choice.
       *In progress:* the owner has data for the remaining starting programs; see
       `docs/superpowers/handovers/2026-11-25-program-content-import.md`.
-- [ ] **A4. The alternative on results ignores eligibility.** `results-step.tsx` takes
+      *Score-0 cells (weakest dimension / state, from `check:content`'s coverage report):*
+      initiative / strained, curiosity / strained, reliability / strained, resilience / thriving.
+      Each gets a program that has nothing to do with the result.
+- [x] **A4. The alternative on results ignores eligibility.** *Done 2026-11-26: results reads `programOffer`, so the alternative is eligible and unlocked.* `results-step.tsx` takes
       `const [best, alternative] = rankedPrograms` and offers `alternative` under "Or start with"
       whatever its `eligible` flag. Today a thriving user is offered, and can choose, "Getting through
       this", which is written for a strained relationship.
-- [ ] **A5. The match can contradict its own subtitle.** The results subtitle says the program is
+- [x] **A5. The match can contradict its own subtitle.** *Done 2026-11-26: the subtitle names both, one or neither of the two lowest dimensions, as the match covers them.* The results subtitle says the program is
       built around the user's two lowest dimensions, but the best match may share only one of them
       (for example lowest Initiative and Curiosity, matched to Presence + Initiative). Only one token
       can then travel to the program card. More programs reduce this; the copy or the ranking still
@@ -57,7 +60,7 @@ Tick an item when it ships, and say how in one line.
       `sources` (present on all 140) is fetched and never shown.
 - [~] **B4. 101 of 140 actions are in no program.** *2026-11-25: the import deleted the 99 old actions in no program and published the v4 library of 107; the 8 programs deal 91 of them, so 16 are in none.* The two programs use 39 distinct actions. The rest
       are published and invisible.
-- [ ] **B5. `unlockCondition` is free text nobody reads.** Program 2's still says "tension or crisis",
+- [x] **B5. `unlockCondition` is free text nobody reads.** *Done 2026-11-26: locks are the typed `minCompletedPrograms` and `nextPrograms`; the free text is now an internal note.* Program 2's still says "tension or crisis",
       the retired vocabulary.
 
 ## C. Answers the quiz asks for and drops
@@ -114,6 +117,6 @@ Raised with the gaps above; none is designed yet.
 
 1. Import the remaining programs and actions (A3, B1, E1 to E3). Unblocks matching and the next-program flow.
 2. Quiz rounds (D5, C1, C2).
-3. Next-program enrolment with an eligibility-aware alternative (A2, A4, A5).
+3. ~~Next-program enrolment with an eligibility-aware alternative (A2, A4, A5).~~ Built 2026-11-26; device pass pending.
 4. Check-ins and moving scores (A1), then the done-state features (D1, D2).
 5. Living-situation handling (B2), once the new content shows how variants are authored.

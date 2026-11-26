@@ -31,9 +31,12 @@ import { useSplashGone } from "@/utils/splash";
 export type { TodayKind } from "@/utils/program/today-kind";
 
 /** Every string Today draws: the CMS field, else the local fallback. `||`, so
- *  an emptied field falls back too rather than drawing a blank. */
-function todayCopy(c: TodayPage | undefined) {
+ *  an emptied field falls back too rather than drawing a blank. The
+ *  next-program screen draws from the same document (`nextProgram`). */
+export function todayCopy(c: TodayPage | undefined) {
   const t = Copy.today;
+  const n = c?.nextProgram;
+  const nf = t.nextProgram;
   const state = (
     s: { heading?: string; body?: string; cta?: string } | undefined,
     f: { heading: string; body?: string; cta?: string },
@@ -72,6 +75,17 @@ function todayCopy(c: TodayPage | undefined) {
     errorState: state(c?.errorState, t.errorState),
     noProgramState: state(c?.noProgramState, t.noProgramState),
     noActionState: state(c?.noActionState, t.noActionState),
+    nextProgram: {
+      overline: n?.overline || nf.overline,
+      title: n?.title || nf.title,
+      stateLabel: n?.stateLabel || nf.stateLabel,
+      chooseCta: n?.chooseCta || nf.chooseCta,
+      lockedLabelOne: n?.lockedLabelOne || nf.lockedLabelOne,
+      lockedLabelOther: n?.lockedLabelOther || nf.lockedLabelOther,
+      startError: n?.startError || nf.startError,
+      backA11y: n?.backA11y || nf.backA11y,
+      emptyState: state(n?.emptyState, nf.emptyState),
+    },
   };
 }
 
@@ -112,6 +126,8 @@ type TodayControllerOptions = {
   stage?: StageController | null;
   /** "Finish the quiz" (no program): back to the wizard's first question. */
   onFinishQuiz: () => void;
+  /** "Choose your next program" (program complete): on to the next-program screen. */
+  onChooseNext: () => void;
   /** The UI capture gallery only: open on a kept day, show a failed write, or
    *  play Mark as done against a fake write (`mark-done-commit`'s selector). */
   capture?: { keptDay?: number; writeFailed?: boolean; write?: CaptureWrite };
@@ -151,7 +167,7 @@ export type TodayController = {
   keptSheet: KeptDaySheetProps | null;
   openKept(day: number): void;
   closeKept(): void;
-  /** The HUD's one button, or null (done, program complete, no action, loading). */
+  /** The HUD's one button, or null (done, no action, loading). */
   footer: StepHud["footer"];
   /** Mint for the day's write, lavender for the states' buttons. */
   footerIntent: "success" | "primary";
@@ -177,6 +193,7 @@ export function useTodayController({
   region,
   stage = null,
   onFinishQuiz,
+  onChooseNext,
   capture,
 }: TodayControllerOptions): TodayController {
   const page = useTodayPage();
@@ -396,7 +413,9 @@ export function useTodayController({
         }
       : kind === "no-program"
         ? { label: copy.noProgramState.cta, state: "ready", haptic: "tap", onPress: onFinishQuiz }
-        : null;
+        : kind === "program-complete"
+          ? { label: copy.programCompleteState.cta, state: "ready", haptic: "tap", onPress: onChooseNext }
+          : null;
 
   const notice =
     writing && (writeFailed || capture?.writeFailed)

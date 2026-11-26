@@ -6,6 +6,11 @@ import {
 import type { CaptureWrite } from "@/components/dev/capture-write";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { BoardRegion } from "@/components/scenes/home/board-region";
+import {
+  NextProgramRegion,
+  usePrefetchNextProgram,
+  type NextProgramCapture,
+} from "@/components/scenes/home/next-program-region";
 import { ProfileRegion } from "@/components/scenes/home/profile-region";
 import {
   useTodayController,
@@ -39,6 +44,7 @@ type HomeSceneProps = {
     writeFailed?: boolean;
     write?: CaptureWrite;
     celebration?: CelebrationCapture;
+    next?: NextProgramCapture;
   };
 };
 
@@ -106,6 +112,8 @@ export function useHomeScene({
     region: controller.region,
     stage: controller,
     onFinishQuiz,
+    // "Choose your next program": up to the next-program screen, above Today.
+    onChooseNext: () => controller.go("next", { kind: "pan", ...Motion.camera.tabPan }),
     capture,
   });
   // The director: celebrations as end states on the table, started from the
@@ -119,6 +127,9 @@ export function useHomeScene({
     capture: capture ? (capture.celebration ?? {}) : undefined,
   });
   const tab = controller.region === "profile" ? "profile" : "today";
+  // The finished program's footer leads up to the next-program screen: have
+  // its data in before the camera gets there.
+  usePrefetchNextProgram(today.kind === "program-complete");
 
   // The gate is the paywall as it always was: nothing beneath it, no tab bar.
   // It blocks every region at once rather than sitting on Today.
@@ -141,6 +152,13 @@ export function useHomeScene({
       <Region id="profile">
         <ProfileRegion onFinishQuiz={onFinishQuiz} finale={celebration.finale} />
       </Region>
+      <Region id="next">
+        <NextProgramRegion
+          // Back, the empty state, or a started program: down to Today.
+          onDone={() => controller.go("today", { kind: "pan", ...Motion.camera.tabPan })}
+          capture={capture?.next}
+        />
+      </Region>
     </>
   );
 
@@ -151,12 +169,19 @@ export function useHomeScene({
   // Today's footer stays for a move away from Today, stepping aside as it goes.
   const onToday = controller.region === "today" || controller.leaving === "today";
   const footer = onToday ? today.footer : null;
+  // The next-program screen has no tab bar: its way out is its back icon. On
+  // the pan up the bar drops away under Today's footer as it steps aside
+  // (`tabsAway`), and is unmounted once the camera lands; on the way back down
+  // it rises again (`Stage`).
+  const tabsAway = controller.region === "next" && controller.leaving !== null;
+  const tabsHidden = controller.region === "next" && controller.leaving === null;
 
   return {
     hud: {
       footer: footer ? <TodayFooter today={today} footer={footer} stage={controller} /> : undefined,
       footerRegion: "today",
-      tabs: (
+      tabsAway,
+      tabs: tabsHidden ? undefined : (
         <TabBar
           active={tab}
           // Today ↔ Profile is a 460 ms pan with a 4% pull-out (spec §9). A tab

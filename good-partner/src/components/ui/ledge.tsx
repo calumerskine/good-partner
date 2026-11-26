@@ -68,7 +68,7 @@ export type LedgeProps = {
    *  button on the navy ground). Most pieces never need it. */
   slabClassName?: string;
   accessibilityRole?: "button" | "radio" | "checkbox" | "link" | "tab";
-  accessibilityState?: { selected?: boolean; checked?: boolean; disabled?: boolean };
+  accessibilityState?: { selected?: boolean; checked?: boolean; disabled?: boolean; busy?: boolean };
   accessibilityLabel?: string;
   testID?: string;
 };

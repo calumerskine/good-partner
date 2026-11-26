@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict'
-import { captureAnswers, todayFixture } from './capture-fixtures.ts'
+import {
+  captureAnswers,
+  FIXTURE_SCORES,
+  NEXT_PROGRAM_CASES,
+  nextProgramFixtures,
+  todayFixture,
+} from './capture-fixtures.ts'
+import { programOffer, rankPrograms } from '../../utils/scoring/match-program.ts'
 import { isTodaysActionDone } from '../../utils/program/done-today.ts'
 import { computeStreak } from '../../utils/program/streak.ts'
 
@@ -53,4 +60,45 @@ console.log('capture-fixtures: checks passed')
   assert.equal(account.dimensionScores, undefined, 'account step: no scores to save')
   assert.equal(account.selectedProgram, undefined, 'account step: no program to enrol in')
   console.log('capture-fixtures: account answers checks passed')
+}
+
+// The next-program captures show what their names say: the fixture programs,
+// ranked the way the screen ranks them, give each case its offer.
+{
+  const programs = nextProgramFixtures(program)
+  assert.equal(programs.length, 8)
+  assert.deepEqual(programs.map((p) => p.programId), [1, 2, 3, 4, 5, 6, 7, 8])
+  assert.ok(programs.every((p) => p.weeks === program.weeks), 'fixtures keep the real weeks')
+  const offerFor = ({ ids, state }) => {
+    const last = programs.find((p) => p.programId === ids[0])
+    return programOffer(
+      rankPrograms({
+        dimensionScores: FIXTURE_SCORES,
+        relationshipState: state,
+        programs,
+        completedProgramIds: [...ids],
+      }),
+      { alternatives: 2, after: last?.nextPrograms ?? [] },
+    )
+  }
+  const ids = (rows) => rows.map((r) => r.program.programId)
+
+  const offer = offerFor(NEXT_PROGRAM_CASES.offer)
+  assert.equal(offer.best?.program.programId, 5, 'offer: after P1, P5 leads')
+  assert.deepEqual(ids(offer.alternatives), [6, 3], 'offer: P6 heads "Or start with"')
+  assert.deepEqual(ids(offer.locked), [8], 'offer: P8 is locked')
+  assert.equal(
+    offer.locked[0].program.minCompletedPrograms - NEXT_PROGRAM_CASES.offer.ids.length,
+    1,
+    'offer: "Unlocks after 1 more program"',
+  )
+
+  const locked = offerFor(NEXT_PROGRAM_CASES.locked)
+  assert.equal(locked.best?.program.programId, 1, 'locked: 5 → 8 is locked, so scores pick P1')
+  assert.deepEqual(ids(locked.locked), [8], 'locked: P8 shows as locked')
+
+  const empty = offerFor(NEXT_PROGRAM_CASES.empty)
+  assert.equal(empty.best, undefined, 'empty: nothing left for strained')
+  assert.deepEqual(empty.locked, [], 'empty: P8 is not for strained, so no lock either')
+  console.log('capture-fixtures: next-program cases checks passed')
 }

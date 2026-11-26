@@ -88,9 +88,30 @@ export function RiseSettled({ settled, children }: { settled: boolean; children:
   return <RiseSettledCtx value={settled}>{children}</RiseSettledCtx>
 }
 
+const RiseHoldCtx = createContext(false)
+
+/**
+ * Content whose arrival waits for its moment: every `Rise` inside holds at its
+ * start (unseen, 12 px low) while `held`, and plays its own rise — delay and
+ * all — once it clears. The next-program screen holds its entry deal until
+ * the camera has landed on it, so the show plays on arrival, not under the
+ * pan. A `Rise` mounted after it clears plays at once, as anywhere else.
+ */
+export function RiseHold({ held, children }: { held: boolean; children: React.ReactNode }) {
+  return <RiseHoldCtx value={held}>{children}</RiseHoldCtx>
+}
+
 type RiseProps = {
   /** Position in reading order; later blocks arrive later, capped. */
   index?:   number
+  /**
+   * `full` (default): the arrival above. `quick`: a block dealt again in
+   * place (the next-program offer, re-dealt when the answer changes, maybe
+   * several times in a row): no lead-in, `stagger.item` apart, over
+   * `duration.fast`, so the fifth block lands by 270 ms. Reduce Motion is the
+   * same Fade either way.
+   */
+  pace?:    "full" | "quick"
   children: React.ReactNode
 }
 
@@ -102,29 +123,36 @@ type RiseProps = {
  * the screen (`ArrivalScope`) lands every pending block at once. Wrap only the
  * blocks in the first viewport; the rest render in place.
  */
-export function Rise({ index = 0, children }: RiseProps) {
+export function Rise({ index = 0, pace = "full", children }: RiseProps) {
   // Mounted already in place (`RiseSettled`): it stays there for good.
   const [settled] = useState(use(RiseSettledCtx))
+  const held = use(RiseHoldCtx)
   const progress = useSharedValue(settled ? 1 : 0)
   const reduceMotion = useReduceMotion()
   useSnapOnTouch([progress])
+  const quick = pace === "quick"
   // Reduce Motion is the Fade form with no stagger: every block lands together.
   const delay = reduceMotion
     ? 0
-    : 100 + Math.min(Motion.stagger.base * index, Motion.stagger.base * 4)
+    : quick
+      ? Math.min(Motion.stagger.item * index, Motion.stagger.item * 4)
+      : 100 + Math.min(Motion.stagger.base * index, Motion.stagger.base * 4)
+  const duration = reduceMotion
+    ? Motion.reduce.fade
+    : quick
+      ? Motion.duration.fast
+      : Motion.duration.base
 
   useEffect(() => {
-    if (settled) return
+    // Held (`RiseHold`): stays at its start until the hold clears.
+    if (settled || held) return
     progress.set(
       withDelay(
         delay,
-        withTiming(1, {
-          duration: reduceMotion ? Motion.reduce.fade : Motion.duration.base,
-          easing: Motion.easing.out,
-        }),
+        withTiming(1, { duration, easing: Motion.easing.out }),
       ),
     )
-  }, [settled, delay, reduceMotion, progress])
+  }, [settled, held, delay, duration, progress])
 
   const style = useAnimatedStyle(() => ({
     opacity: progress.get(),

@@ -65,7 +65,7 @@ import {
  * reader. `pull-out` is the finale's: out over the table and back in.
  */
 
-export type RegionId = "wizard" | "today" | "board" | "profile";
+export type RegionId = "wizard" | "today" | "board" | "profile" | "next";
 
 /** Where each region sits on the table, in screens. */
 export const CELLS: Record<RegionId, Cell> = {
@@ -73,6 +73,9 @@ export const CELLS: Record<RegionId, Cell> = {
   today: { col: 0, row: 0 },
   board: { col: 0, row: 1 },
   profile: { col: 1, row: 0 },
+  // Above Today: the next program is a pan up, the opposite move from the
+  // finished program's board below.
+  next: { col: 0, row: -1 },
 };
 
 /**
@@ -89,7 +92,7 @@ export const WORLD = {
   rows: Math.max(...rows) - Math.min(...rows) + 1,
 };
 
-/** How far below its place the tab bar starts when it rises: past the screen's edge. */
+/** How far below its place the tab bar starts when it rises (and ends when it drops): past the screen's edge. */
 const TAB_RISE = 140;
 
 /** The reference's footer bottom padding (`.hud-foot`), a floor where there is no home indicator. */
@@ -302,11 +305,19 @@ type StageContext = {
   size: Size;
   /** How much of the screen the HUD covers, top and bottom, safe area included. */
   hud: { top: number; bottom: number };
+  /**
+   * The bottom inset the move's destination will have once it lands: less than
+   * `hud.bottom` while the tab bar drops away (`tabsAway`), else the same.
+   */
+  bottomAfter: number;
   setCovers: (update: (n: number) => number) => void;
   setModals: (update: (n: number) => number) => void;
 };
 
 const StageCtx = createContext<StageContext | null>(null);
+
+/** @internal — the region a component is drawn in; `Region` provides it. */
+export const RegionIdCtx = createContext<RegionId | null>(null);
 
 function useStageContext(): StageContext {
   const ctx = use(StageCtx);
@@ -336,7 +347,14 @@ export function useStageLayout(): { controller: StageController; size: Size } {
  * these instead of reading the safe area itself.
  */
 export function useHudInsets(): { top: number; bottom: number } {
-  return useStageContext().hud;
+  const { controller, hud, bottomAfter } = useStageContext();
+  const region = use(RegionIdCtx);
+  // The region a move is landing on is padded for the HUD it will have, so
+  // nothing in it shifts on the frame the tab bar goes; every other region
+  // keeps the HUD it has now, so the one being left does not shift either.
+  return region !== null && region === controller.region
+    ? { top: hud.top, bottom: bottomAfter }
+    : hud;
 }
 
 /**
@@ -384,6 +402,13 @@ export type StageHud = {
    */
   footerRegion?: RegionId;
   tabs?: ReactNode;
+  /**
+   * The move in flight lands on a region with no tab bar. The bar drops below
+   * the screen's edge as the move starts (the rise, backwards), takes no
+   * touches, and the region arriving is padded as if it were already gone. The
+   * scene keeps passing `tabs` until the camera lands, then stops.
+   */
+  tabsAway?: boolean;
   overlay?: ReactNode;
 };
 
@@ -398,6 +423,7 @@ export function Stage({
   footer,
   footerRegion,
   tabs,
+  tabsAway = false,
   overlay,
   children,
 }: StageProps) {
@@ -407,6 +433,7 @@ export function Stage({
   const [size, setSize] = useState<Size>({ w: win.width, h: win.height });
   const [topHeight, setTopHeight] = useState(0);
   const [bottomHeight, setBottomHeight] = useState(0);
+  const [tabsHeight, setTabsHeight] = useState(0);
   const [covers, setCovers] = useState(0);
   const [modals, setModals] = useState(0);
   const root = useRef<View>(null);
@@ -501,22 +528,53 @@ export function Stage({
   // The tab bar rises when it arrives with a move (the hand-off to Today,
   // `table-flow`): `table.tabRiseAt` in, over `duration.slow`. Anywhere else —
   // a launch onto Today, a celebration ending — it is simply there.
+  //
+  // It drops when a move takes it away (`tabsAway`, the pan up to the next
+  // program): from the move's start, down past the screen's edge over
+  // `duration.base` on ease-in — inside the shortest pan, as the footer steps
+  // aside above it — and the scene unmounts it once the camera has landed. A
+  // move turned back before it lands brings it back up. Under Reduce Motion
+  // every move is a cut, so it is never away: it is simply gone on landing.
   const hasTabs = tabs != null;
   const hadTabs = useRef(hasTabs);
+  const wasAway = useRef(tabsAway);
   const tabsRise = useSharedValue(1);
   const moving = controller.leaving !== null;
   useLayoutEffect(() => {
-    if (hasTabs && !hadTabs.current && moving && !reduceMotion) {
-      tabsRise.set(0);
-      tabsRise.set(
-        withDelay(
-          Motion.table.tabRiseAt,
-          withTiming(1, { duration: Motion.duration.slow, easing: Motion.easing.out }),
-        ),
-      );
+    if (hasTabs && !hadTabs.current) {
+      cancelAnimation(tabsRise);
+      if (tabsAway) {
+        // Handed over already on its way out: it never shows.
+        tabsRise.set(0);
+      } else if (moving && !reduceMotion) {
+        tabsRise.set(0);
+        tabsRise.set(
+          withDelay(
+            Motion.table.tabRiseAt,
+            withTiming(1, { duration: Motion.duration.slow, easing: Motion.easing.out }),
+          ),
+        );
+      } else {
+        // Dropped away last time it went: back in place.
+        tabsRise.set(1);
+      }
+    } else if (hasTabs && tabsAway !== wasAway.current) {
+      cancelAnimation(tabsRise);
+      const target = tabsAway ? 0 : 1;
+      if (reduceMotion) {
+        tabsRise.set(target);
+      } else {
+        tabsRise.set(
+          withTiming(target, {
+            duration: Motion.duration.base,
+            easing: tabsAway ? Motion.easing.in : Motion.easing.out,
+          }),
+        );
+      }
     }
     hadTabs.current = hasTabs;
-  }, [hasTabs, moving, reduceMotion, tabsRise]);
+    wasAway.current = tabsAway;
+  }, [hasTabs, tabsAway, moving, reduceMotion, tabsRise]);
   const tabsStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: (1 - tabsRise.get()) * TAB_RISE }],
   }));
@@ -534,9 +592,15 @@ export function Stage({
     top: Math.max(insets.top, hasTop ? topHeight : 0),
     bottom: Math.max(insets.bottom, hasBottom ? bottomHeight : 0),
   };
+  // Without the tab bar that is dropping away: what the HUD will hold once the
+  // camera lands, so the region arriving does not change its padding then.
+  const away = tabsAway && tabs != null;
+  const bottomAfter = away
+    ? Math.max(insets.bottom, bottomHeight - tabsHeight)
+    : hud.bottom;
 
   return (
-    <StageCtx value={{ controller, size, hud, setCovers, setModals }}>
+    <StageCtx value={{ controller, size, hud, bottomAfter, setCovers, setModals }}>
       <CarryProvider root={root} toRest={toRest}>
         <View ref={root} className="flex-1 overflow-hidden" onLayout={onLayout}>
           <Animated.View
@@ -617,7 +681,17 @@ export function Stage({
                   {footer}
                 </Animated.View>
               ) : null}
-              {tabs != null ? <Animated.View style={tabsStyle}>{tabs}</Animated.View> : null}
+              {tabs != null ? (
+                <Animated.View
+                  pointerEvents={away ? "none" : "auto"}
+                  accessibilityElementsHidden={away}
+                  importantForAccessibility={away ? "no-hide-descendants" : "auto"}
+                  onLayout={(e) => setTabsHeight(e.nativeEvent.layout.height)}
+                  style={tabsStyle}
+                >
+                  {tabs}
+                </Animated.View>
+              ) : null}
             </View>
           ) : null}
         </View>

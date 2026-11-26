@@ -88,6 +88,11 @@ export type ResultsStep = {
   programTitle?: string;
   /** Under the program heading. Variables: {first}, {second}. */
   programSubtitle?: string;
+  /** In place of `programSubtitle` when the best match works only one of the two
+   *  lowest. Variables: {dimension} — that one's name. */
+  programSubtitleOne?: string;
+  /** In place of `programSubtitle` when the best match works neither of the two lowest. */
+  programSubtitleNone?: string;
   /** Over the alternative, under the best match. */
   alternativesLabel?: string;
   /** The scores screen's button, which opens the program screen. */

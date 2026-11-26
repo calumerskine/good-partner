@@ -104,6 +104,18 @@ begin
   select count(*) into n from public.user_event_queue where user_id = u1;
   assert n = 23, format('completion with no active program should enqueue nothing, got %s total', n);
 
+  -- 6b. one enrolment per program: a completed program can be followed by a
+  -- different one, but never re-enrolled (user_programs_once).
+  insert into public.user_programs (user_id, program_id, program_name, total_days, status)
+  values (u1, 2, 'Second', 20, 'active');
+
+  begin
+    insert into public.user_programs (user_id, program_id, program_name, total_days, status)
+    values (u1, 1, 'Presence Reset', 20, 'completed');
+    assert false, 'user_programs_once did NOT block re-enrolling in a completed program';
+  exception when unique_violation then null;
+  end;
+
   raise notice 'trigger/loop assertions passed';
 end $$;
 

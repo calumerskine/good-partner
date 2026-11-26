@@ -1,6 +1,6 @@
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, View, type HostInstance } from "react-native";
-import { CELLS, useStageLayout, WORLD, type RegionId } from "./stage";
+import { CELLS, RegionIdCtx, useStageLayout, WORLD, type RegionId } from "./stage";
 
 /**
  * Today and Profile are kept once visited, so a tab switch keeps each one's
@@ -71,7 +71,9 @@ export function Region({ id, children }: { id: RegionId; children: ReactNode }) 
         height: size.h,
       }}
     >
-      <HeadingCtx value={heading}>{children}</HeadingCtx>
+      <RegionIdCtx value={id}>
+        <HeadingCtx value={heading}>{children}</HeadingCtx>
+      </RegionIdCtx>
     </View>
   );
 }

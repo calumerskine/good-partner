@@ -75,6 +75,8 @@ export const Copy = {
     matchReasonDefault: "Built around {primary} and {supporting}.",
     programTitle: "Your program",
     programSubtitle: "Built around {first} and {second}, your two lowest.",
+    programSubtitleOne: "Built around {dimension}, one of your two lowest.",
+    programSubtitleNone: "Matched to your relationship now, not your two lowest.",
     alternativesLabel: "Or start with",
     seeProgramCta: "See your program",
   },
@@ -185,6 +187,22 @@ export const Copy = {
     programCompleteState: {
       heading: "Program complete",
       body: "All {total} days of {program}, kept.",
+      cta: "Choose your next program",
+    },
+    // The screen that button opens. The empty state has no body on purpose.
+    nextProgram: {
+      overline: "After {program}",
+      title: "Your next program",
+      stateLabel: "Your relationship now",
+      chooseCta: "Start this program",
+      lockedLabelOne: "Unlocks after 1 more program",
+      lockedLabelOther: "Unlocks after {count} more programs",
+      startError: "Couldn't start {program}. Try again.",
+      backA11y: "Back to Today",
+      emptyState: {
+        heading: "Every program that fits is done",
+        cta: "Back to Today",
+      },
     },
     errorState: {
       heading: "Couldn't load today's action.",

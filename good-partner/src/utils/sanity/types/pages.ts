@@ -20,6 +20,26 @@ export type ScreenState = {
 };
 
 /**
+ * The next-program screen's copy. `emptyState` has a heading and a button only;
+ * its body was cut on purpose.
+ */
+export type NextProgramCopy = {
+  /** Variable: {program} */
+  overline?: string;
+  title?: string;
+  stateLabel?: string;
+  chooseCta?: string;
+  /** 1 program to go. A whole string, not a plural template. */
+  lockedLabelOne?: string;
+  /** 2+ to go. Variable: {count} */
+  lockedLabelOther?: string;
+  /** Variable: {program} */
+  startError?: string;
+  backA11y?: string;
+  emptyState?: ScreenState;
+};
+
+/**
  * Everything below is optional on purpose. A missing field is the normal case,
  * not an error — `src/constants/copy.ts` holds the fallback for each one.
  */
@@ -48,6 +68,7 @@ export type TodayPage = {
   keptSheetFeelLabel?: string;
   keptSheetKeptLabel?: string;
   programCompleteState?: ScreenState;
+  nextProgram?: NextProgramCopy;
   reflectionPrompt?: string;
   reflectionOptions?: ReflectionOption[];
   actionCompleteState?: ScreenState;

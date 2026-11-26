@@ -117,6 +117,30 @@ actually shows.)*
   derived from `completedActions === 0`, and `current_day` only advances on completion, so this
   can happen at most once per launch until the first action is done — expected, not a bug.
 
+## 4b. Next program
+
+Needs the local stack. The screen is in the
+capture gallery as `next.offer`, `next.locked`, `next.empty` and `next.error`; this is the pass on
+a device.
+
+- [ ] Seed a profile with curiosity lowest and presence second, enrolled in program 1. Complete it
+      (seed 19 completions with SQL, keep day 20 in the app), then finale → Today → "Choose your
+      next program".
+- [ ] Choose thriving: the best match is "Staying curious" (P5), "Someone they can count on" (P6)
+      leads "Or start with", and "Going further together" is a locked row reading "Unlocks after 1
+      more program".
+- [ ] Back returns to Today, and nothing was written (`user_programs` and `profiles` unchanged).
+- [ ] Go up again and start P5: Today shows **first-run** for the new program (the ruler draws,
+      "Begin day 1"), not the old board.
+- [ ] Mark P5 complete in SQL and go up again as thriving: "Going further together" is the best
+      match (5 → 8, two done).
+- [ ] As strained with 2 and 7 done: the empty state shows under the state control, and its button
+      goes back to Today.
+- [ ] Flipping the state control re-deals the offer quickly (under about 300 ms), however often.
+- [ ] A failed start (network off) keeps the choice and shows the error under the card; a second
+      press retries.
+- [ ] Repeat with **Reduce Motion on** and with the Android back button.
+
 ## 5. Celebration motion
 
 - [ ] Complete an action → the day's tick springs up in the accent, a success haptic fires on
@@ -197,5 +221,4 @@ the session's) to 8 days ago, then relaunch.
 
 - Re-engaging a user who has not opened the app for over two weeks — the reminder window lapses
   by design; needs a server.
-- Programs 3–8 do not exist as Sanity documents, so program ranking only ever chooses between two.
 - The Programs tab is delisted; `app/programs/*` is unreachable from the UI.

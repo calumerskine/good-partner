@@ -106,6 +106,22 @@ export const resultsStep = defineType({
       initialValue: 'Built around {first} and {second}, your two lowest.',
     }),
     defineField({
+      name: 'programSubtitleOne',
+      title: 'Program Screen Subtitle (one lowest)',
+      description:
+        'In place of the subtitle when the best match works only one of the two lowest dimensions. Variables: {dimension} — that one.',
+      type: 'string',
+      initialValue: 'Built around {dimension}, one of your two lowest.',
+    }),
+    defineField({
+      name: 'programSubtitleNone',
+      title: 'Program Screen Subtitle (neither lowest)',
+      description:
+        'In place of the subtitle when the best match works neither of the two lowest dimensions.',
+      type: 'string',
+      initialValue: 'Matched to your relationship now, not your two lowest.',
+    }),
+    defineField({
       name: 'alternativesLabel',
       title: 'Alternatives Label',
       description: 'Over the other program, under the program card.',

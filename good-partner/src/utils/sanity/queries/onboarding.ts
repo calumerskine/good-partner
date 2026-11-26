@@ -34,6 +34,8 @@ export const onboardingFlowQuery = /* groq */ `
       matchReasonDefault,
       programTitle,
       programSubtitle,
+      programSubtitleOne,
+      programSubtitleNone,
       alternativesLabel,
       seeProgramCta,
       // ProgramOverviewStep
