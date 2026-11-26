@@ -542,3 +542,15 @@ body[data-dir="v2"] .srow { grid-template-columns: 28px 112px 1fr 28px; }
 .envelope .envseal svg { width: 28px; height: 28px; }
 .envelope .when { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .notecard .caret { animation: none; } }
+
+/* The bridge: the program's deck with no count, and the board with its theme lines under the card. */
+.deckstack { position: relative; width: 46px; height: 62px; margin-right: 6px; }
+.deckstack i { position: absolute; inset: 0; border-radius: 9px; background: var(--stage); outline: 2px solid var(--canvas); }
+.deckstack i:nth-child(1) { transform: translate(-6px, 4px) rotate(-7deg); opacity: .55; }
+.deckstack i:nth-child(2) { transform: translate(-3px, 2px) rotate(-3deg); opacity: .8; }
+.deckstack i:nth-child(3)::after { content: ""; position: absolute; inset: 7px; border-radius: 5px; border: 1.5px solid rgb(255 255 255 / .22); }
+.boardlines .stack.g8 { gap: 8px; }
+.boardlines .bline { padding-left: 32px; display: flex; flex-direction: column; gap: 2px; }
+.boardlines .bline .now { display: flex; align-items: center; gap: 6px; font: 700 13px/18px Gabarito; }
+.boardlines .bline .now i { width: 8px; height: 8px; border-radius: 999px; background: var(--indigo-face); flex: none; }
+.boardlines .board { grid-template-columns: 24px repeat(5, minmax(0, 1fr)); }

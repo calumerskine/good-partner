@@ -74,14 +74,11 @@ export const onboardingFlowQuery = /* groq */ `
       contextLabel,
       insight,
       insightLabel,
-      weekCaption,
       tileLabel,
       todayTileLabel,
       cardFlipHint,
       cardBackHint,
-      minutesUnit,
-      deckLabel,
-      deckA11yLabel
+      minutesUnit
     },
     quizMessages {
       selectOneError, selectManyError, numberError, textError, numberPlaceholder,

@@ -54,8 +54,6 @@ export type TodayPage = {
   boardWeekLabel?: string;
   /** The Board piece's spoken name, "Board, week {week} of {weeks}". */
   boardA11y?: string;
-  deckLabel?: string;
-  deckA11yLabel?: string;
   cardFlipHint?: string;
   cardBackHint?: string;
   minutesUnit?: string;

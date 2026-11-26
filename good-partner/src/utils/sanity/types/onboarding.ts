@@ -170,8 +170,6 @@ export type BridgeStep = {
   insight?: string;
   insightLabel?: string;
   ctaLabel?: string;
-  /** Under the week track. Variables: {week}, {weeks}. */
-  weekCaption?: string;
   /** A tile, spoken. Variable: {day}. */
   tileLabel?: string;
   /** Today's tile, spoken. Variable: {day}. */
@@ -182,10 +180,6 @@ export type BridgeStep = {
   cardBackHint?: string;
   /** After the action's minutes on the card. */
   minutesUnit?: string;
-  /** The deck's count pill. Variable: {count}, set in bold. */
-  deckLabel?: string;
-  /** The deck's count, spoken. Variable: {count}. */
-  deckA11yLabel?: string;
   controlsConfig?: ControlsConfig;
 };
 

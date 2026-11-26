@@ -45,13 +45,6 @@ export const bridgeStep = defineType({
       initialValue: 'Why this one',
     }),
     defineField({
-      name: 'weekCaption',
-      title: 'Week Caption',
-      description: 'Under the week track. Variables: {week}, {weeks}',
-      type: 'string',
-      initialValue: 'Week {week} of {weeks}',
-    }),
-    defineField({
       name: 'tileLabel',
       title: 'Day Tile (spoken)',
       description: 'Read aloud for a day still to come. Variable: {day}',
@@ -85,20 +78,6 @@ export const bridgeStep = defineType({
       description: 'After the action\'s minutes on the card.',
       type: 'string',
       initialValue: 'min',
-    }),
-    defineField({
-      name: 'deckLabel',
-      title: 'Deck Count',
-      description: 'Under the program\'s deck. Variable: {count} (set in bold)',
-      type: 'string',
-      initialValue: '{count} left',
-    }),
-    defineField({
-      name: 'deckA11yLabel',
-      title: 'Deck Count (spoken)',
-      description: 'Variable: {count}',
-      type: 'string',
-      initialValue: '{count} cards left in the deck',
     }),
     defineField({
       name: 'controlsConfig',
