@@ -11,7 +11,9 @@ const EFFORT = { easy: 1, moderate: 2, vulnerable: 3 } as const;
 
 const effort = (a: LibraryAction) => EFFORT[a.intensityLevel ?? "easy"];
 
-const fits = (a: LibraryAction, ls: LivingSituation) =>
+/** The action works for that living situation: tagged with it, or with `all`.
+ *  The swap and the side deck's pool share it (spec §6.2, §6.5). */
+export const fits = (a: Pick<LibraryAction, "livingSituationTags">, ls: LivingSituation) =>
   a.livingSituationTags.includes("all") || a.livingSituationTags.includes(ls);
 
 /**

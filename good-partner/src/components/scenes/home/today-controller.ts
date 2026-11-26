@@ -6,6 +6,7 @@ import type { RegionId, StageController } from "@/components/stage/stage";
 import { useStamp, type Stamp } from "@/components/table/use-stamp";
 import type { CompletionRow } from "@/utils/program/celebration-plan";
 import type { HistoryRow } from "@/components/ui/history-list";
+import type { ExtraWhyProps } from "@/components/ui/extra-card";
 import type { KeptDaySheetProps } from "@/components/ui/kept-day-sheet";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
@@ -18,6 +19,8 @@ import { useCompletedActions } from "@/hooks/use-completions";
 import { useDayArrival } from "@/hooks/use-day-arrival";
 import { useDayKey } from "@/hooks/use-day-key";
 import { useDoneArrival } from "@/hooks/use-done-arrival";
+import { useExtras, useInsertExtra } from "@/hooks/use-extras";
+import { useLibrary } from "@/hooks/use-library";
 import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
 import { useTodayPage } from "@/hooks/use-pages";
 import { useProfileRow } from "@/hooks/use-profile-row";
@@ -29,6 +32,7 @@ import { sourceCitations } from "@/utils/action/source-forms";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { clearLineDraft, readLineDraft, writeLineDraft } from "@/utils/local/line-draft";
+import { readSideDeck, writeSideDeck } from "@/utils/local/side-deck";
 import { boardWeeks, type BoardWeek } from "@/utils/program/board-weeks";
 import { computeCurrentDayInfo, DAYS_PER_WEEK } from "@/utils/program/compute-day";
 import {
@@ -41,6 +45,20 @@ import {
   type DoneSchedule,
 } from "@/utils/program/done-arrival";
 import { lineStartText, lineToSave } from "@/utils/program/line";
+import {
+  EMPTY_SIDE_DECK,
+  extrasDay,
+  localDay,
+  seededOrder,
+  sideDeckKey,
+  sideDeckPool,
+  sideDeckShown,
+  sideDeckStep,
+  sideDeckView,
+  withServerExtra,
+  type SideDeckEvent,
+  type SideDeckState,
+} from "@/utils/program/side-deck";
 import { computeStreak } from "@/utils/program/streak";
 import { tomorrowInfo, type TomorrowInfo } from "@/utils/program/tomorrow";
 import { todayDay } from "@/utils/program/today-day";
@@ -103,6 +121,14 @@ function todayCopy(c: TodayPage | undefined) {
     tomorrowOverline: c?.tomorrowOverline || t.tomorrowOverline,
     lastDayOverline: c?.lastDayOverline || t.lastDayOverline,
     newWeekBand: c?.newWeekBand || t.newWeekBand,
+    extraLabel: c?.extraLabel || t.extraLabel,
+    extraNote: c?.extraNote || t.extraNote,
+    extraA11y: c?.extraA11y || t.extraA11y,
+    extraDone: c?.extraDone || t.extraDone,
+    extraPutBack: c?.extraPutBack || t.extraPutBack,
+    extraNotToday: c?.extraNotToday || t.extraNotToday,
+    extraEmpty: c?.extraEmpty || t.extraEmpty,
+    extraFailed: c?.extraFailed || t.extraFailed,
     historyLabel: c?.historyLabel || t.historyLabel,
     historyRowLabel: c?.historyRowLabel || t.historyRowLabel,
     boardTitle: c?.boardTitle || t.boardTitle,
@@ -223,8 +249,9 @@ export type TodayController = {
   stamp: Stamp;
   /** The kept row once its card has landed on today's tile: T0 of the celebration. */
   landed: CompletionRow | null;
-  /** The kept days, most recent first: the diary on the board. */
-  history: (HistoryRow & { hasLine: boolean })[];
+  /** The kept days, most recent first: the diary on the board. `extra`: an
+   *  extra was done that day (the diary's "+1 extra"). */
+  history: (HistoryRow & { hasLine: boolean; extra: boolean })[];
   /**
    * Tomorrow's card, face down (spec §6.3): the done state only, and only when
    * tomorrow's action resolved. Null on the last day, for a missing action,
@@ -271,6 +298,16 @@ export type TodayController = {
     /** A week waiting on the board, by its number; null if it isn't. */
     board(week: number): CheckInOffer | null;
   };
+  /**
+   * The side deck (spec §6.5): the done state's last block. Null — the block
+   * is absent, never an error — outside the done state, until the library and
+   * the profile have been read, for an empty pool, and until the action the
+   * block shows has been read. A rollover leaves it behind with the kept group.
+   */
+  sideDeck: SideDeck | null;
+  /** The extra's why, in a sheet: open from its title. Null when closed. */
+  extraSheet: ExtraWhyProps | null;
+  closeExtra(): void;
   keptDay: number | null;
   /** The open kept-day sheet's content, from the cache. Null when closed. */
   keptSheet: KeptDaySheetProps | null;
@@ -311,6 +348,31 @@ export type TodayController = {
   copy: TodayCopy;
 };
 
+/** The side deck's day as Today draws it (spec §6.5). */
+export type SideDeck = {
+  /** The stack, the card in hand, or the deck spent for today. */
+  view: "stack" | "card" | "empty";
+  /** Cards left on the stack today. */
+  remaining: number;
+  /** The card in hand is the day's last: "Not today", not "Put it back". */
+  last: boolean;
+  /** The card in hand, read. */
+  card: { id: string; action: Action; done: boolean } | null;
+  /** "Did it" is out (`button-loading`; never optimistic). */
+  saving: boolean;
+  /** The last "Did it" failed: `inline-notice`, and the buttons stay. */
+  failed: boolean;
+  /** Today is busy for a reason of its own (the extra's write aside): every
+   *  press here is ignored. */
+  inert: boolean;
+  /** Each is ignored (false) while busy or when it doesn't apply. */
+  draw(): boolean;
+  putBack(): boolean;
+  notToday(): boolean;
+  done(): void;
+  openWhy(): void;
+};
+
 /**
  * Everything Today knows, in one place. Holds every hook Today uses — all of
  * them, before anything branches — and derives the screen's kind (the eight of
@@ -349,11 +411,12 @@ export function useTodayController({
   // profile read waits until a day is actually swapped: Today's load never
   // depends on it, and the note is simply absent until it lands.
   const swapped = !!info?.authoredActionId && info.actionId !== info.authoredActionId;
-  const profileQ = useProfileRow({ enabled: swapped });
+  const keptNow = !!derived?.keptToday && !derived.complete;
+  // The side deck's pool fits the profile too, so a kept day reads it as well.
+  const profileQ = useProfileRow({ enabled: swapped || keptNow });
   // Tomorrow's card: fetched as soon as the day is kept (the write's cache
   // patch, under the celebration), so it is usually in the cache by T0. It is
   // optional: it never holds Today, and a failing read gives up after one retry.
-  const keptNow = !!derived?.keptToday && !derived.complete;
   const tomorrowPlan =
     program && derived && progress && keptNow
       ? tomorrowInfo(derived.day, progress.totalActions, program, progress.swaps)
@@ -381,8 +444,77 @@ export function useTodayController({
             ?.today,
         )
       : null;
+  // The side deck (spec §6.5). The library is read in the background once the
+  // day is kept — never on Today's first load — and anything missing leaves
+  // the block out. Its day is the done-today day (the 4-hour grace), its order
+  // is the pool shuffled by the user and that day, and what has been drawn is
+  // on the device (`extra:<userId>:<day>`); the server hears only "Did it".
+  // Never in the capture gallery: its fixtures are not the user's days, and a
+  // draw or a "Did it" there would write the real user's.
+  const deckOn = keptNow && !capture;
+  const userId = useAuth().session?.user?.id;
+  const libraryQ = useLibrary({ enabled: deckOn });
+  const extrasQ = useExtras();
+  const insertExtra = useInsertExtra();
+  const extraDay = extrasDay(new Date(), progress?.lastCompletedAt ?? null);
+  const deckKey = userId && deckOn ? sideDeckKey(userId, extraDay) : null;
+  const [deckLatch, setDeckLatch] = useState<{ key: string | null; state: SideDeckState }>(
+    () => ({ key: null, state: EMPTY_SIDE_DECK }),
+  );
+  // Read once per day (render-phase, as `lastDealt` is), so a re-open draws the
+  // same card at rest on its first frame.
+  let deckStored = deckLatch.state;
+  if (deckLatch.key !== deckKey) {
+    deckStored = deckKey && userId ? readSideDeck(userId, extraDay) : EMPTY_SIDE_DECK;
+    setDeckLatch({ key: deckKey, state: deckStored });
+  }
+  const profileRow = profileQ.data;
+  const pool =
+    deckOn && libraryQ.data && profileRow !== undefined
+      ? sideDeckPool(
+          libraryQ.data,
+          {
+            livingSituation: profileRow?.living_situation ?? null,
+            relationshipState: profileRow?.relationship_state ?? null,
+          },
+          [
+            ...(program?.weeks ?? []).flatMap((w) => w.actions ?? []),
+            ...Object.values(progress?.swaps ?? {}),
+          ],
+        )
+      : [];
+  const deckOrder = seededOrder(pool, `${userId ?? ""}:${extraDay}`);
+  // The day's extra on the server (another device, a reinstall) wins.
+  const deck = withServerExtra(
+    deckStored,
+    extrasQ.data?.find((e) => e.day === extraDay)?.actionId ?? null,
+  );
+  const deckView = sideDeckView(deck, deckOrder);
+  // The card in hand, and the next one on the stack: read ahead, so a draw has
+  // its face the moment it leaves the stack.
+  const extraQ = useAction(deck.current ?? undefined, { retry: 1 });
+  const nextExtraQ = useAction(
+    deckView.kind !== "empty" && !deckView.last && !deck.done
+      ? deckOrder[deck.draws]
+      : undefined,
+    { retry: 1 },
+  );
+  const sideDeckNow = sideDeckShown({
+    kept: deckOn && deckKey !== null,
+    libraryLoaded: !!libraryQ.data && profileRow !== undefined,
+    poolSize: deckOrder.length,
+    view: deckView.kind,
+    cardReady: deckView.kind === "card" ? !!extraQ.data : !!nextExtraQ.data,
+  });
+  // The extra whose why is open, by day and card: a new day never opens on it.
+  const [extraWhy, setExtraWhy] = useState<string | null>(null);
+
   // The done blocks there now (the kind is not known yet: `keptNow` stands in).
-  const presentBlocks = { offer: offerNow !== null, tomorrow: !!tomorrowPlan && !!tomorrowQ.data };
+  const presentBlocks = {
+    offer: offerNow !== null,
+    tomorrow: !!tomorrowPlan && !!tomorrowQ.data,
+    sideDeck: sideDeckNow,
+  };
   const blocksNow = keptNow ? doneBlocks("done", presentBlocks) : [];
   const completionsQ = useCompletedActions(progress?.programId);
   const realWrite = useCompleteDay();
@@ -425,7 +557,6 @@ export function useTodayController({
   const [keptDay, setKeptDay] = useState<number | null>(capture?.keptDay ?? null);
   // The kept-day sheet is open to write a line, with the field's first text.
   const [lineEdit, setLineEdit] = useState<{ day: number; initial: string } | null>(null);
-  const userId = useAuth().session?.user?.id;
   const saveNote = useSaveNote();
   const [retryState, setRetryState] = useState<"idle" | "pending" | "failed">("idle");
   // The day-number a failed write's notice belongs to (see below).
@@ -564,23 +695,117 @@ export function useTodayController({
     kind === "done" && tomorrowPlan && tomorrowAction
       ? { ...tomorrowPlan, action: tomorrowAction }
       : null;
+  // The side deck, in the done state alone: a rollover leaves it behind.
+  const sideDeckOn = kind === "done" && sideDeckNow;
   const doneArrival: TodayController["doneArrival"] = {
     cue: (piece) => doneCueFor(done.state, piece),
     at: doneSchedule(
-      doneBlocks(kind, { offer: checkIn.today !== null, tomorrow: tomorrow !== null }),
+      doneBlocks(kind, {
+        offer: checkIn.today !== null,
+        tomorrow: tomorrow !== null,
+        sideDeck: sideDeckOn,
+      }),
       doneTiming,
     ),
     settle: done.settle,
   };
 
-  const busy =
+  // Busy for a reason of Today's own; an extra's write in flight is the rest.
+  const busyOwn =
     stamp.phase !== "idle" ||
     complete.state === "pending" ||
     dealing ||
     celebrating ||
     (stage !== null && stage.leaving !== null);
+  const busy = busyOwn || insertExtra.isPending;
 
-  const history: (HistoryRow & { hasLine: boolean })[] = log.map((row) => ({
+  // One step of the day's side deck, kept on the device. False when it doesn't
+  // apply (a second press, the day gone).
+  const stepDeck = (event: SideDeckEvent) => {
+    if (!userId || deckKey === null) return false;
+    const next = sideDeckStep(deck, event, deckOrder);
+    if (next === deck) return false;
+    writeSideDeck(userId, extraDay, next);
+    setDeckLatch({ key: deckKey, state: next });
+    return true;
+  };
+  const extraAction = extraQ.data ?? null;
+  const sideDeck: SideDeck | null = sideDeckOn
+    ? {
+        view: deckView.kind,
+        remaining: deckView.remaining,
+        last: deckView.last,
+        card:
+          deck.current !== null && extraAction
+            ? { id: deck.current, action: extraAction, done: deck.done }
+            : null,
+        saving: insertExtra.isPending,
+        failed: insertExtra.isError,
+        inert: busyOwn,
+        draw: () => {
+          if (busy) return false;
+          insertExtra.reset();
+          return stepDeck("draw");
+        },
+        putBack: () => {
+          if (busy) return false;
+          insertExtra.reset();
+          return stepDeck("putBack");
+        },
+        notToday: () => {
+          if (busy) return false;
+          insertExtra.reset();
+          const left = stepDeck("notToday");
+          // Said once, as the card goes (spec §8).
+          if (left) AccessibilityInfo.announceForAccessibility(copy.extraEmpty);
+          return left;
+        },
+        // Never optimistic: the card turns done when the server has kept it.
+        done: () => {
+          const id = deck.current;
+          if (busy || id === null || deck.done || !userId || deckKey === null) return;
+          const from = deck;
+          const order = deckOrder;
+          const key = deckKey;
+          const day = extraDay;
+          insertExtra.mutate(
+            { actionId: id, day },
+            {
+              onSuccess: () => {
+                const next = sideDeckStep(from, "done", order);
+                writeSideDeck(userId, day, next);
+                setDeckLatch((l) => (l.key === key ? { key, state: next } : l));
+              },
+              // The buttons stay; the notice says it in place.
+              onError: () => {
+                haptics.warn();
+                AccessibilityInfo.announceForAccessibility(copy.extraFailed);
+              },
+            },
+          );
+        },
+        openWhy: () => {
+          if (busy || keptDay !== null || deck.current === null) return;
+          setExtraWhy(`${extraDay}:${deck.current}`);
+        },
+      }
+    : null;
+  const whyCard = sideDeck?.card ?? null;
+  const extraSheet: ExtraWhyProps | null =
+    whyCard && extraWhy === `${extraDay}:${whyCard.id}`
+      ? {
+          title: whyCard.action.title,
+          dimensionId: whyCard.action.primaryDimensionTag ?? null,
+          dimensionName: dimensionName(whyCard.action.primaryDimensionTag),
+          whyLabel: copy.keptSheetWhyLabel,
+          why: whyCard.action.rationale || undefined,
+          sources: sourceCitations(whyCard.action.sources),
+        }
+      : null;
+  // The diary's "+1 extra": an extra's day is its kept day's local date.
+  const extraDays = new Set((extrasQ.data ?? []).map((e) => e.day));
+
+  const history: TodayController["history"] = log.map((row) => ({
     key: row.id,
     day: row.dayNumber,
     number: padDay(row.dayNumber, totalDays),
@@ -588,6 +813,7 @@ export function useTodayController({
     feel: feelOf(row.reflection) ?? "",
     // That a line exists, never its text.
     hasLine: row.note !== null,
+    extra: extraDays.has(localDay(new Date(row.completedAt))),
   }));
 
   const keptRow = keptDay === null ? null : completions.find((c) => c.dayNumber === keptDay);
@@ -782,17 +1008,20 @@ export function useTodayController({
     doneArrival,
     board,
     checkIn,
+    sideDeck,
+    extraSheet,
+    closeExtra: () => setExtraWhy(null),
     keptDay: keptSheet ? keptDay : null,
     keptSheet,
     // Only a day that has a completion row opens; a second tap while open is
     // ignored (§5).
     openKept: (n) => {
-      if (keptDay !== null) return;
+      if (keptDay !== null || extraSheet !== null) return;
       if (!completions.some((c) => c.dayNumber === n)) return;
       setKeptDay(n);
     },
     openLine: (n) => {
-      if (busy || keptDay !== null) return;
+      if (busy || keptDay !== null || extraSheet !== null) return;
       const row = completions.find((c) => c.dayNumber === n);
       if (!row) return;
       saveNote.reset();

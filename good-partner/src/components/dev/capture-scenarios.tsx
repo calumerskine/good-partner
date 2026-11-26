@@ -295,6 +295,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
   const profileRow = (scores: typeof FIXTURE_SCORES | null) => ({
     dimension_scores: scores,
     living_situation: "cohabitants",
+    relationship_state: "drifting",
     blindspot_dimension: "presence",
     relationship_age_months: 30,
     onboarding_completed_at: "2026-05-01T09:00:00.000Z",

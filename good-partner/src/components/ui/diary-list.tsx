@@ -2,6 +2,7 @@ import { Pressable, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Colors } from "@/theme";
+import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { Card } from "./card";
 import type { HistoryRow } from "./history-list";
@@ -28,6 +29,8 @@ type DiaryListProps = {
   extraLabel: string;
   /** Spoken for a row with a line: "has a line". Never the line itself. */
   noteLabel: string;
+  /** Leads each row's spoken label: "Day {day}". */
+  dayLabel: string;
 };
 
 /**
@@ -44,6 +47,7 @@ export function DiaryList({
   disabled = false,
   extraLabel,
   noteLabel,
+  dayLabel,
 }: DiaryListProps) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   if (rows.length === 0) return null;
@@ -51,14 +55,18 @@ export function DiaryList({
     <Section label={label}>
       <Card className="px-[18px] py-[6px]">
         {rows.map((row, i) => {
-          const feel = row.extra ? `${row.feel} · ${extraLabel}` : row.feel;
+          // Only the parts there are: no stray separator without a reflection.
+          const feel = [row.feel, row.extra ? extraLabel : ""]
+            .filter((part) => part !== "")
+            .join(" · ");
           return (
             <Pressable
               key={row.key}
               accessibilityRole={onPress ? "button" : undefined}
               accessible
+              // "Day 7, Phone-free first 10 minutes, insightful, has a line" (spec §8).
               accessibilityLabel={[
-                row.number,
+                fill(dayLabel, { day: row.day }),
                 row.title,
                 row.feel,
                 row.hasLine ? noteLabel : null,
@@ -102,9 +110,11 @@ export function DiaryList({
                   />
                 </View>
               ) : null}
-              <ThemedText className="text-[13px] leading-[16px] font-gabarito-semi-bold text-content-muted dark:text-content-muted-dark">
-                {feel}
-              </ThemedText>
+              {feel !== "" ? (
+                <ThemedText className="text-[13px] leading-[16px] font-gabarito-semi-bold text-content-muted dark:text-content-muted-dark">
+                  {feel}
+                </ThemedText>
+              ) : null}
             </Pressable>
           );
         })}

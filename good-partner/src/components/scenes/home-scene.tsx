@@ -22,6 +22,7 @@ import { TabBar } from "@/components/tab-bar";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
+import { ExtraWhy } from "@/components/ui/extra-card";
 import { KeptDaySheet } from "@/components/ui/kept-day-sheet";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
@@ -220,17 +221,27 @@ export function useHomeScene({
   // Continue, no tab bar — it is modal, and nothing beneath it is live.
   if (celebration.hud) return { hud: celebration.hud, regions, today };
 
-  // Outside the camera: the sheet does not move with the table under it.
+  // Outside the camera: the sheets do not move with the table under them.
+  // The kept day's, and the extra card's why (spec §6.5).
   const overlay = (
-    <Sheet
-      open={today.keptSheet !== null}
-      onClose={today.closeKept}
-      accessibilityLabel={fill(today.copy.historyRowLabel, { day: today.keptDay ?? 0 })}
-      field={today.lineEditing}
-      locked={today.lineSaving}
-    >
-      {today.keptSheet ? <KeptDaySheet {...today.keptSheet} /> : null}
-    </Sheet>
+    <>
+      <Sheet
+        open={today.keptSheet !== null}
+        onClose={today.closeKept}
+        accessibilityLabel={fill(today.copy.historyRowLabel, { day: today.keptDay ?? 0 })}
+        field={today.lineEditing}
+        locked={today.lineSaving}
+      >
+        {today.keptSheet ? <KeptDaySheet {...today.keptSheet} /> : null}
+      </Sheet>
+      <Sheet
+        open={today.extraSheet !== null}
+        onClose={today.closeExtra}
+        accessibilityLabel={today.extraSheet?.title ?? ""}
+      >
+        {today.extraSheet ? <ExtraWhy {...today.extraSheet} /> : null}
+      </Sheet>
+    </>
   );
 
   // A check-in has the HUD while it is up: the back icon over its region,

@@ -195,6 +195,15 @@ export const Copy = {
     tomorrowOverline: "Day {day} · tomorrow",
     lastDayOverline: "Last day",
     newWeekBand: "New week · {theme}",
+    // The side deck: an extra card after the day is kept. Extras pay nothing.
+    extraLabel: "Draw an extra",
+    extraNote: "Extras never count toward your days.",
+    extraA11y: "Draw an extra card. Extras don't count toward your days.",
+    extraDone: "Did it",
+    extraPutBack: "Put it back",
+    extraNotToday: "Not today",
+    extraEmpty: "That's the deck for today.",
+    extraFailed: "Couldn't save that. Try again.",
     historyLabel: "Kept so far",
     historyRowLabel: "Day {day}",
     // The board region: its title and meta, the diary, the future week sheet.

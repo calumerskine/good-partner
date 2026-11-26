@@ -60,6 +60,22 @@ export type TodayPage = {
   lastDayOverline?: string;
   /** Its band on a week's last day kept, "New week · {theme}". */
   newWeekBand?: string;
+  /** The side deck (spec §6.5), the done state's last block: "Draw an extra". */
+  extraLabel?: string;
+  /** Under it, muted: "Extras never count toward your days." */
+  extraNote?: string;
+  /** The stack, spoken: "Draw an extra card. Extras don't count toward your days." */
+  extraA11y?: string;
+  /** The extra card's green button, "Did it". */
+  extraDone?: string;
+  /** Its text button on the first and second draw, "Put it back". */
+  extraPutBack?: string;
+  /** Its text button on the last draw, "Not today". */
+  extraNotToday?: string;
+  /** Where the deck was once the day's draws are spent: "That's the deck for today." */
+  extraEmpty?: string;
+  /** "Did it" failed to save: "Couldn't save that. Try again." */
+  extraFailed?: string;
   historyLabel?: string;
   historyRowLabel?: string;
   /** The board region's display title, "The board". */

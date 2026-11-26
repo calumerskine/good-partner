@@ -6,6 +6,7 @@ import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { StateView } from "@/components/state-view";
 import { Deck } from "@/components/table/deck";
 import { CascadeScope } from "@/components/table/cascade";
+import { SideDeckBlock } from "@/components/table/side-deck";
 import { StampedCard } from "@/components/table/stamp";
 import { useDeal } from "@/components/table/use-deal";
 import { Board } from "@/components/ui/board";
@@ -318,7 +319,7 @@ function TodayBody({
 /**
  * The done state (S4): the masthead, the kept card, then the blocks below it
  * in reading order — the week's check-in offer, tomorrow's card face
- * down, the side deck (Task 14).
+ * down, the side deck.
  *
  * Its arrival (spec §6.3) runs on one clock, `today.doneArrival`: T0 is Today
  * visible and uncovered after a celebration. The kept card rises at 0 and the
@@ -417,7 +418,16 @@ function TodayDone({
           />
         </RiseOnCue>
       ) : null}
-      {/* Task 14: the side deck, at `at.sideDeck`. */}
+      {/* The side deck (spec §6.5): last, and absent rather than an error. */}
+      {today.sideDeck && at.sideDeck !== undefined ? (
+        <RiseOnCue cue={cue("sideDeck")} at={at.sideDeck}>
+          <SideDeckBlock
+            deck={today.sideDeck}
+            copy={copy}
+            dimensionName={today.board.dimensionName}
+          />
+        </RiseOnCue>
+      ) : null}
     </ScreenShell>
   );
 }
