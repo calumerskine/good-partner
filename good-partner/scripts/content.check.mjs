@@ -12,6 +12,8 @@ import { onboardingFlowQuery } from '../src/utils/sanity/queries/onboarding.ts'
 import { programsQuery } from '../src/utils/sanity/queries/programs.ts'
 import { paywallPageQuery, profilePageQuery, todayPageQuery } from '../src/utils/sanity/queries/pages.ts'
 import { filled } from '../src/utils/content/filled.ts'
+import { libraryQuery } from '../src/utils/sanity/queries/library.ts'
+import { assignProgramSwaps } from '../src/utils/program/assign-swaps.ts'
 
 const RELATIONSHIP_STATES = ['thriving', 'drifting', 'strained']
 const LEGACY_STATES = ['healthy', 'tension', 'crisis']
@@ -36,13 +38,15 @@ const client = createClient({
 
 // Content has many documents; reporting every problem in one run beats failing on the first.
 const problems = []
+// Not failures: gaps that are a content job and shrink as content is added.
+const warnings = []
 let checks = 0
 const check = (ok, message) => {
   checks++
   if (!ok) problems.push(message)
 }
 
-const [config, onboardingFlow, programs, todayPage, profilePage, paywallPage, actionIds] = await Promise.all([
+const [config, onboardingFlow, programs, todayPage, profilePage, paywallPage, actionIds, library, sourceless] = await Promise.all([
   client.fetch(appConfigQuery),
   client.fetch(onboardingFlowQuery),
   client.fetch(programsQuery),
@@ -50,6 +54,8 @@ const [config, onboardingFlow, programs, todayPage, profilePage, paywallPage, ac
   client.fetch(profilePageQuery),
   client.fetch(paywallPageQuery),
   client.fetch(`*[_type == "action"].actionId`),
+  client.fetch(libraryQuery),
+  client.fetch(`*[_type == "action" && (!defined(sources) || sources == "")].actionId`),
 ])
 
 // --- the singletons every screen reads --------------------------------------
@@ -95,6 +101,8 @@ for (const program of programs ?? []) {
   for (const [i, week] of (program.weeks ?? []).entries()) {
     const wLabel = `${label} week ${week.weekNumber ?? i + 1}`
     check(!!week.theme, `${wLabel} has no theme — Today's week heading renders empty`)
+    check(!!week.focusDimension, `${wLabel} has no focusDimension — the finale's week summary has no dimension`)
+    check(filled(week.outcome), `${wLabel} has no outcome — the finale's week summary has no line`)
     // computeCurrentDayInfo hardcodes 5 days per week; a short week strands a day with no action.
     check(
       week.actions?.length === 5,
@@ -109,6 +117,36 @@ for (const program of programs ?? []) {
       )
     }
   }
+}
+
+// Every action carries its reference source: the card back shows it.
+check(
+  sourceless.length === 0,
+  `${sourceless.length} actions have no sources: ${sourceless.slice(0, 5).join(', ')}`,
+)
+
+// --- swap coverage (warning only) --------------------------------------------
+// A "misfit" is a day whose authored action holds neither "all" nor the player's living
+// situation; "unswappable" is a misfit assignProgramSwaps finds no sibling for. Those days
+// stay as authored, so this is a content job to shrink, not a failure.
+
+const libraryById = new Map((library ?? []).map((a) => [a.id, a]))
+for (const program of programs ?? []) {
+  const cells = ['ldr', 'separated'].map((situation) => {
+    const swaps = assignProgramSwaps(program, situation, library)
+    let misfit = 0
+    let unswappable = 0
+    for (const [wi, week] of (program.weeks ?? []).entries()) {
+      for (const [d, ref] of (week.actions ?? []).entries()) {
+        const tags = libraryById.get(String(ref).replace(/^action-/, ''))?.livingSituationTags ?? []
+        if (tags.includes('all') || tags.includes(situation)) continue
+        misfit++
+        if (!swaps[String(wi * 5 + d + 1)]) unswappable++
+      }
+    }
+    return `${situation} ${misfit}/${unswappable}`
+  })
+  warnings.push(`P${program.programId} ${program.name}: ${cells.join(', ')}`)
 }
 
 // --- day-1 actions: the first content a new user ever sees -------------------
@@ -329,6 +367,10 @@ check(filled(onboardingFlow?.quizMessages), 'onboardingFlow.quizMessages is empt
 
 // --- report ------------------------------------------------------------------
 
+if (warnings.length) {
+  console.warn('swap coverage (misfit/unswappable days):')
+  for (const w of warnings) console.warn(`  ⚠ ${w}`)
+}
 if (problems.length) {
   console.error(`content: ${problems.length} of ${checks} checks failed\n`)
   for (const p of problems) console.error(`  ✖ ${p}`)
