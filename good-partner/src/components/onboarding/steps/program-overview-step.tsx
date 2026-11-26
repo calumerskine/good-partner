@@ -10,6 +10,7 @@ import { Rise, useSnapOnTouch } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
 import { useShelve } from "@/components/onboarding/use-shelve";
+import { SHELVED } from "../shelved";
 import { matchReason, ProgramHero } from "@/components/program/program-offer";
 import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
@@ -136,6 +137,7 @@ export function ProgramOverviewStepScreen({
   step,
   answers,
   dimensions,
+  onAnswer,
   onNext,
   isFirst,
 }: StepScreenProps) {
@@ -151,7 +153,9 @@ export function ProgramOverviewStepScreen({
   const goOn = () => {
     if (going.current) return;
     going.current = true;
-    // The card and its deck leave on the press for the corner deck.
+    // The card and its deck leave on the press for the corner deck; a back to
+    // here brings it out again (the wizard's shelve carry).
+    onAnswer(SHELVED, true);
     shelve(onNext);
   };
 

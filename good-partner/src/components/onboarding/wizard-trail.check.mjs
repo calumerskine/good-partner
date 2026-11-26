@@ -4,7 +4,7 @@
 // trial when signing in shortens the flattened list.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { backTrail, hydrateTrail, pushTrail, trailTop } from './wizard-trail.ts'
+import { backTrail, hydrateTrail, nextLanding, pushTrail, trailTop } from './wizard-trail.ts'
 import { acceptsPress } from './hud-guard.ts'
 import { flattenSteps, getStepId } from './flatten-steps.ts'
 
@@ -111,4 +111,35 @@ test('the HUD ignores presses during a new step\'s arrival', () => {
   assert.equal(acceptsPress(1200, 1000, window), false)
   assert.equal(acceptsPress(1249, 1000, window), false)
   assert.equal(acceptsPress(1250, 1000, window), true, 'live once the arrival is over')
+})
+
+// Forward. Signed in, the account step is stepped over: landing on it started its sign-in
+// pass-through mid-pan, a second pan over the first (the program pick's flash).
+const at = (steps, id) => steps.findIndex((s) => s.id === id)
+const OVERVIEW = ['programOverviewStep']
+
+test('advance steps over the account step once signed in', () => {
+  const steps = listFor(true)
+  const rules = { minStep: 1, hasSession: true }
+  // "Choose this program" (past the overview) and the overview's own footer.
+  assert.equal(steps[nextLanding(at(steps, 'r:program'), steps, rules, OVERVIEW)].id, 'trial')
+  assert.equal(steps[nextLanding(at(steps, 'o'), steps, rules)].id, 'trial')
+  // "Preview" stops at the overview.
+  assert.equal(steps[nextLanding(at(steps, 'r:program'), steps, rules)].id, 'o')
+})
+
+test('advance keeps the account step without a session', () => {
+  const steps = listFor(false)
+  const rules = { minStep: 0, hasSession: false }
+  assert.equal(steps[nextLanding(at(steps, 'r:program'), steps, rules, OVERVIEW)].id, 'acc')
+  assert.equal(steps[nextLanding(at(steps, 'o'), steps, rules)].id, 'acc')
+})
+
+test('advance off the last step is the end of the flow', () => {
+  const steps = listFor(true)
+  const rules = { minStep: 1, hasSession: true }
+  assert.equal(nextLanding(steps.length - 1, steps, rules), steps.length)
+  // A skipped account step as the last one ends the flow too.
+  const short = steps.slice(0, at(steps, 'acc') + 1)
+  assert.equal(nextLanding(at(short, 'o'), short, rules), short.length)
 })

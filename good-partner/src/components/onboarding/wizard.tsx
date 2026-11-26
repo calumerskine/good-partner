@@ -30,7 +30,7 @@ import { popKind } from '@/components/ui/tray-motion'
 import { doneBefore, roundEndAt, trayHeld } from './rounds'
 import { useRegisterBack, useTrayWriter } from './step-hud'
 import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps'
-import { backTrail, hydrateTrail, pushTrail, trailTop, type TrailStep } from './wizard-trail'
+import { backTrail, hydrateTrail, nextLanding, pushTrail, trailTop, type TrailStep } from './wizard-trail'
 import { track } from '@/utils/analytics'
 import { setLastDealt } from '@/utils/local/last-dealt'
 import { calculateScores } from '@/utils/scoring/calculate-scores'
@@ -39,6 +39,7 @@ import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/
 import { latestProgramQueryKey, userProgressQueryKey } from '@/utils/supabase/api/user-progress'
 import { completedActionsQueryKey, fetchCompletedActions } from '@/utils/supabase/api/completions'
 import { noteExchanges, noteFields } from '@/utils/onboarding/note'
+import { SHELVED } from './shelved'
 import { supabase } from '@/utils/supabase/client'
 import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
@@ -375,6 +376,12 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
       if (idx >= 0) {
         start = Math.max(minStep, idx)
         setAnswers(savedState.answers)
+        // Resumed signed in on the account step with the quiz done (signed in, then
+        // closed before the pass-through): start where the pass-through would go,
+        // not on a form that would cut in and pan straight off.
+        if (session && savedState.answers.dimensionScores && steps[start]?._type === 'accountCreationStep') {
+          start = Math.min(nextLanding(start, trailSteps, trailRules), steps.length - 1)
+        }
       }
     }
     setTrail(steps.length > 0 ? hydrateTrail(Math.min(start, steps.length - 1), trailSteps, trailRules) : [])
@@ -572,7 +579,10 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     if (run === 0 || !leaving || leaving.transition !== 'pan' || !shown) return
     const to = steps.find((s) => getStepId(s) === shown.id)
     const forward = leaving.dir !== 'back'
+    // Only the card that was shelved comes back: picking the other program
+    // (or previewing first) left the best match's card where it was.
     if (forward || (to?.part !== 'program' && to?._type !== 'programOverviewStep')) return
+    if (answers[SHELVED] !== true) return
     const S = TABLE.shelve
     const frame = requestAnimationFrame(() => {
       void carryBetween({
@@ -629,8 +639,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
    *  ("Choose this program" commits — the overview is "Preview"'s). */
   function handleNext(pastOverview = false) {
     finishMove()
-    let next = currentStep + 1
-    while (pastOverview && steps[next]?._type === 'programOverviewStep') next++
+    const next = nextLanding(currentStep, trailSteps, trailRules, pastOverview ? OVERVIEW : [])
     const current = steps[currentStep]
     const isLastQuiz =
       current._type === 'quizStep' &&
@@ -783,6 +792,8 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
 }
 
 const noop = () => {}
+/** "Choose this program" commits: the overview is "Preview"'s. */
+const OVERVIEW = ['programOverviewStep'] as const
 /** The outgoing step takes no touches; nothing it holds is picked. */
 const refusePick = () => false
 const noopAsync = async () => {}

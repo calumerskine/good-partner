@@ -26,6 +26,7 @@ import { calculateScores } from "@/utils/scoring/calculate-scores";
 import { matchCoverage, programOffer, rankPrograms } from "@/utils/scoring/match-program";
 import { weakestTwo } from "@/utils/scoring/weakest";
 import type { StepScreenProps } from "../step-types";
+import { SHELVED } from "../shelved";
 
 function getScoreCopy(score: number, bands?: ScoreBand[]): string | undefined {
   return bands?.find((b) => score >= b.min && score <= b.max)?.copy;
@@ -169,6 +170,9 @@ export function ResultsStepScreen({
       onAnswer("dimensionScores", dimensionScores);
     }
     onAnswer("selectedProgram", program);
+    // Whether the best match's card went into the deck: only then does a back
+    // to this screen bring it out again (the wizard's shelve carry).
+    onAnswer(SHELVED, commit && shelve && !!onCommit);
     if (!commit || !onCommit) {
       onNext();
       return;
@@ -297,6 +301,8 @@ export function ResultsStepScreen({
                     program={alternative.program}
                     reason={matchReason(alternative.program, dimensions, weakest, reasons)}
                     onPress={() => choose(alternative.program, true)}
+                    previewLabel={results.previewCta ?? r.previewCta}
+                    onPreview={() => choose(alternative.program, false)}
                   />
                 </View>
               </Rise>

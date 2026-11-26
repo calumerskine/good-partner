@@ -228,6 +228,8 @@ export function ProgramHero({
 
 /**
  * Another program, as a row that presses straight through to it (`altRow`).
+ * With `onPreview`, a Preview under it opens the program's overview first, as
+ * the hero's does; the row itself still chooses.
  *
  * `loading` (opt-in; the next-program screen's start): the row's program is
  * being written. It takes no press and is announced busy, and after
@@ -239,11 +241,16 @@ export function AlternativeRow({
   reason,
   onPress,
   loading = false,
+  previewLabel,
+  onPreview,
 }: {
   program: Program;
   reason: string;
   onPress: () => void;
   loading?: boolean;
+  previewLabel?: string;
+  /** The program overview, then the account from there. Omitted → no Preview. */
+  onPreview?: () => void;
 }) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const [spinnerReady, setSpinnerReady] = useState(false);
@@ -256,7 +263,7 @@ export function AlternativeRow({
     };
   }, [loading]);
   const spinner = loading && spinnerReady;
-  return (
+  const row = (
     <Ledge
       onPress={onPress}
       // Held at rest like a disabled piece, but not faded: it is working.
@@ -282,6 +289,22 @@ export function AlternativeRow({
         <Icon name="chev" size={20} color={Colors[scheme].contentMuted} />
       )}
     </Ledge>
+  );
+  if (!onPreview) return row;
+  return (
+    <View className="gap-[4px]">
+      {row}
+      <View className="items-center">
+        <Button
+          variant="text"
+          intent="neutral"
+          haptic="none"
+          onPress={onPreview}
+        >
+          {previewLabel}
+        </Button>
+      </View>
+    </View>
   );
 }
 
