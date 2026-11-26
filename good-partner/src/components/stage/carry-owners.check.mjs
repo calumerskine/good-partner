@@ -49,6 +49,16 @@ test('a flight ending keeps a hold placed after it started', () => {
   assert.deepEqual(hidden(o), ['tray/a'])
 })
 
+test('a flight that never left: its ending shows the destination, the source stays held', () => {
+  // A snap during its wait: flight 2 never owned its keys. The caller's hold
+  // on the destination (older) clears; the one `onLeave` placed on the source
+  // in its stead (younger) stays.
+  let o = own(new Map(), ['rows/a'], hold(1))
+  o = own(o, ['tray/a'], hold(3))
+  o = settle(o, ['tray/a', 'rows/a'], 2)
+  assert.deepEqual(hidden(o), ['tray/a'])
+})
+
 test('a flight ending keeps another flight on the same key', () => {
   // A pan there and back: two flights over the same two slots.
   let o = own(new Map(), ['a/t', 'b/t'], flight(1))

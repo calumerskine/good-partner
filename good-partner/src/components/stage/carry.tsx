@@ -534,6 +534,12 @@ export function useCarryBetween(): (c: CarryBetween) => Promise<void> {
       const b = slots.get(c.to)?.get(name);
       if (!a || !b) return;
       const ends = [slotKey(c.from, name), slotKey(c.to, name)];
+      // A flight that never leaves (a snap during its wait, a stale epoch)
+      // still leaves its source as `onLeave` asks: the hold placed for it is
+      // younger than this flight, so the `settle` below keeps it, and the
+      // piece is not shown in both places for a frame before the caller's
+      // `.then`.
+      let left = false;
       try {
         await fly(
           {
@@ -552,6 +558,7 @@ export function useCarryBetween(): (c: CarryBetween) => Promise<void> {
             easing: c.easing,
             render: a.render,
             onStart: () => {
+              left = true;
               setOwners((o) => own(o, ends, { id, kind: "flight" }));
               c.onLeave?.(name);
             },
@@ -559,6 +566,7 @@ export function useCarryBetween(): (c: CarryBetween) => Promise<void> {
           at,
         );
       } finally {
+        if (!left) c.onLeave?.(name);
         setOwners((o) => settle(o, ends, id));
       }
     });
