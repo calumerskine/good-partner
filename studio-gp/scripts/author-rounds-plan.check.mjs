@@ -114,12 +114,12 @@ test('each new step has a fresh unique _key', () => {
   assert.equal(new Set(steps.map((s) => s._key)).size, steps.length)
 })
 
-test('summaries come from the lab lines and fit 40 characters', () => {
+test('summaries match the design system plates and fit 40 characters', () => {
   const {summaries} = plan()
-  const src = readFileSync(new URL('../../docs/design/ledge/onboarding-lab.js', import.meta.url), 'utf8')
-  const block = src.match(/const LINES = (\{[\s\S]*?\n\});/)[1]
-  const LINES = new Function(`return ${block}`)()
-  assert.deepEqual(summaries, LINES)
+  const src = readFileSync(new URL('../../docs/design/ledge/screens-v2.js', import.meta.url), 'utf8')
+  const block = src.match(/const SUMMARY = (\{[\s\S]*?\n\});/)[1]
+  const SUMMARY = new Function(`return ${block}`)()
+  assert.deepEqual(summaries, SUMMARY)
   assert.deepEqual(summaries, SUMMARIES)
   assert.ok(DIMS.every((d) => summaries[d.id] && summaries[d.id].length <= 40))
 })

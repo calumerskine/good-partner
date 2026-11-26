@@ -13,12 +13,12 @@ import { Icon } from "./icon";
 export const ENVELOPE = { w: 216, h: 142 } as const;
 
 /**
- * The flap (`.lab-env::after` / `::before` in `onboarding-lab.css`): an
+ * The flap (`.envelope::after` / `::before` in `ledge.css`): an
  * outline triangle in the ledge colour, `h` deep, and its face inset `inset`
  * inside it. The top corners follow the envelope's own.
  */
 const FLAP = { h: 82, inset: 4 } as const;
-/** The seal (`.lab-env .wax`): a disc `size` across, its top `top` down the envelope, the mark `icon`. */
+/** The seal (`.envseal` in `ledge.css`): a disc `size` across, its top `top` down the envelope, the mark `icon`. */
 const DISC = { size: 46, top: 44, icon: 28 } as const;
 /** The disc's slab: the app's small press depth, the same as the back icon's. */
 const SLAB = Depth.sm;

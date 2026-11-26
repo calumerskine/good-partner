@@ -172,5 +172,6 @@ that leaked into git history is still awaiting rotation (`docs/status.md`).
 - Gaps this unblocks and the ones it does not: `docs/product-gaps.md`.
 - The six flows and what guards each: `docs/flows.md`. Commands: `docs/commands.md`.
 - The earlier seeding work, for conventions: `docs/superpowers/plans/2026-09-27-cms-completeness-and-capture-states.md`.
-- The quiz redesign that will re-section `onboardingFlow` (do not touch that document here):
-  `docs/design/ledge/onboarding-lab.html`.
+- The quiz redesign that re-sections `onboardingFlow` (do not touch that document here): the spec
+  `docs/superpowers/specs/2026-11-25-onboarding-rounds-and-note-design.md`. It has since been built
+  (the lab page is retired); the owner runs the re-author script, see `docs/status.md`.

@@ -21,6 +21,31 @@ const masthead = (day, streak, trackHtml) => `<div class="stack g16"><div class=
 const wkOf = (day) => Math.min(4, Math.ceil(Math.min(day, 20) / 5));
 const trackV2 = (day, kept = false) => weekTrack(day, { kept, caption: `Week ${wkOf(day)} · ${PROGRAM.weeks[wkOf(day) - 1][0]}` }).replace('<div class="wt">', '<div class="wt" data-anim="ring">');
 
+// ── The quiz's rounds and the sealed note ───────────────────────────────────
+// The quiz is six rounds, one per dimension, under a tray of six sockets (it replaced the progress bar). A round is
+// a plate (the dimension's token, its name and one line) over a hand of two cards: the second peeks out behind the
+// first, and two pips say which is in front. A round's token flies from the plate to its socket. The open-text
+// question is a note on lined card stock that the player may seal into an envelope; it comes back on the first
+// program's last day. Draft copy: the one-liners live in Sanity (`config.dimensions[].summary`).
+const SUMMARY = {
+  presence: "Being here, not just nearby.", expression: "Saying what you feel and need.", initiative: "Going first, without being asked.",
+  resilience: "Coming back after the hard moments.", curiosity: "Still finding out who they are.", reliability: "Doing what you said you would.",
+};
+const NOTE_TEXT = "Less time on our phones in the evening. Laughing like we used to";
+/** The HUD's tray: a pill of six sockets in round order. A token sits in each finished round's socket; the current
+ *  round's socket wears a dashed ring (`now`). It shows position, never a score. */
+const trayPill = (filled, now = null) => `<div class="qtray" role="img" aria-label="${filled} of 6 rounds done">${DIMS.map((d, i) => (i < filled ? tokenX(d, 28) : `<i class="qsock ${i === now ? "now" : ""}"></i>`)).join("")}</div>`;
+/** The quiz's top row: back, and the tray beside it. Before round 1 the sockets are empty with no ring. */
+const quizTrayTop = (filled, now = null) => `<div class="hrow" style="gap:14px">${iconBack()}${trayPill(filled, now)}</div>`;
+/** A round's plate: the token (56), the name and one line. It stays for both of the round's cards. */
+const roundPlate = (d) => `<div class="rplate">${tokenX(d, 56)}<div class="stack g4"><div class="t-heading">${d.name}</div><div class="t-caption muted">${SUMMARY[d.id]}</div></div></div>`;
+/** One card of a round's hand. Card 1 has card 2 peeking behind it; the pips sit at the top, no "1 of 2" text. */
+const handCard = (n, question, options, sel = -1) => `<div class="qhand">${n < 2 ? '<i class="qpeek"></i>' : ""}<div class="qcard"><span class="qpips" aria-hidden="true">${[1, 2].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span><div class="t-subhead">${question}</div><div class="stack" data-group>${options.map((o, i) => option(o, i === sel)).join("")}</div></div></div>`;
+/** The note: lined stock, one corner squared, leaning, the words on the rules. */
+const noteCard = (text, writing = true) => `<div class="notecard">${text}${writing ? '<i class="caret"></i>' : ""}</div>`;
+/** The envelope: card stock, a darker flap, the label, and a seal that is a slab disc pressed in and kept down. */
+const envelopeV2 = (label) => `<div class="envelope" role="img" aria-label="${label}"><span class="ledge solid d-sm r-pill hue-indigo static selected envseal"><span class="face">${icon("pair")}</span></span><span class="t-overline muted when">${label}</span></div>`;
+
 function onboardingV2(dim) {
   const O = "components/onboarding/steps/";
   const low = [...DIMS].sort((a, b) => a.score - b.score).slice(0, 2).map((d) => d.id);
@@ -39,10 +64,17 @@ function onboardingV2(dim) {
       { cls: "stagephone wfx", pre: `${welcomeField()}<i class="wscrim"></i>`, foot: `${btn("Get started")}<div class="center" style="padding-top:6px">${link("Already have an account? Sign in")}</div>` }),
     phone("quiz-preamble", QUIZ_FILE, `${iconBack()}` + head("Let's get to know you better", "A few questions about how things are now. We'll score you on six things and build your program around the lowest two.") +
       `<div class="wrap" style="gap:14px"><span class="metax">${icon("clock")}4–6 minutes</span><span class="metax">${icon("check")}No wrong answers</span></div><div class="card-flat sixgrid">${DIMS.map((d) => `<span>${tokenX(d, 44)}${d.name}</span>`).join("")}</div>`, { foot: btn("Continue"), anim: "rise" }),
-    phone("quiz-select_one", QUIZ_FILE, quizTop(20) + `<div class="t-heading">What is your living situation?</div><div class="stack" data-group>${option("Together", true)}${option("Long distance relationship")}${option("Living apart")}</div>`, { foot: btn("Continue") }),
-    phone("quiz-select_many", QUIZ_FILE, quizTop(45) + `<div class="stack"><div class="t-heading">Which of these do you want more of?</div><div class="t-caption muted">Choose all that apply.</div></div><div class="stack" data-group="many">${option("Feeling heard", true, "check")}${option("Time that's just ours", true, "check")}${option("Less tension at home", false, "check")}${option("More affection", false, "check")}</div>`, { foot: btn("Continue") }),
-    phone("quiz-number", QUIZ_FILE, quizTop(60) + `<div class="t-heading">How many years have you been together?</div>` + field("Enter a number", "focus", "6"), { foot: btn("Continue") }),
-    phone("quiz-text", QUIZ_FILE, quizTop(80) + `<div class="t-heading">What's one thing you wish your partner knew?</div><div class="stack">${textarea("Write a few words…", "error")}<span class="t-caption danger">Please enter a response.</span></div>`, { foot: btn("Continue") }),
+    phone("quiz-select_one", QUIZ_FILE, quizTrayTop(0) + `<div class="t-heading">What is your living situation?</div><div class="stack" data-group>${option("Together", true)}${option("Long distance relationship")}${option("Living apart")}</div>`, { foot: btn("Continue") }),
+    phone("quiz-select_many", QUIZ_FILE, quizTrayTop(0) + `<div class="stack"><div class="t-heading">Which of these do you want more of?</div><div class="t-caption muted">Choose all that apply.</div></div><div class="stack" data-group="many">${option("Feeling heard", true, "check")}${option("Time that's just ours", true, "check")}${option("Less tension at home", false, "check")}${option("More affection", false, "check")}</div>`, { foot: btn("Continue") }),
+    phone("quiz-number", QUIZ_FILE, quizTrayTop(0) + `<div class="t-heading">How many years have you been together?</div>` + field("Enter a number", "focus", "6"), { foot: btn("Continue") }),
+    // A round: round 2's two cards. The tray holds round 1's token; the plate's label starts "Presence done".
+    phone("quiz-round-1", QUIZ_FILE, quizTrayTop(1, 1) + roundPlate(dimById("expression")) +
+      handCard(1, "How comfortable are you sharing your feelings with your partner?", ["I keep most things to myself", "I share some things, not others", "I share most things openly", "Very open, it comes naturally"]), { foot: btn("Continue", "indigo", "disabled") }),
+    phone("quiz-round-2", QUIZ_FILE, quizTrayTop(1, 1) + roundPlate(dimById("expression")) +
+      handCard(2, "When you have a need or frustration, how often do you voice it directly?", ["Rarely, I hope they work it out", "Sometimes, when it builds up", "Usually, fairly soon", "Almost always, in the moment"], 2), { foot: btn("Continue") }),
+    // The note (the open-text question, optional): writing, then sealed. The footer reads Skip, then Seal it, then See what we found.
+    phone("quiz-note", QUIZ_FILE, quizTrayTop(6) + `<div class="stack"><div class="t-heading">In your own words, what would a better relationship look like?</div><div class="t-caption muted">Only you see this.</div></div>${noteCard(NOTE_TEXT)}`, { foot: btn("Seal it") }),
+    phone("quiz-note.sealed", QUIZ_FILE, quizTrayTop(6) + `<div class="stack"><div class="t-heading">Sealed</div></div><div style="display:flex;justify-content:center;padding-top:36px">${envelopeV2("Opens on your last day")}</div>`, { foot: btn("See what we found") }),
     phone("results.scores", O + "results-step.tsx", head("Here's what we found", "Here is how you scored on the six things good partners do.") +
       `<div class="card-flat stack g12"><div class="between"><span class="t-overline muted">Your scores</span><span class="starthere">${icon("star")}Start here</span></div><div class="scores" data-anim="bars">${scoreRows(low)}</div>
       <p class="t-body muted">Your <b style="color:var(--content)">curiosity</b> score suggests you've settled into assumptions about who your partner is.</p></div>`, { foot: btn("See your program"), anim: "rise" }),

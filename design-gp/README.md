@@ -16,7 +16,6 @@ A shareable Next.js site for **Ledge**, the Good Partner design system.
 | --- | --- |
 | `/` | `src/app/page.tsx` |
 | `/system`, `/effects` | `docs/design/ledge/{index,effects}.html` |
-| `/lab/onboarding` | `docs/design/ledge/onboarding-lab.html` (temporary: quiz experiments) |
 | `/docs/...` | the markdown listed in `src/content.json` |
 
 ```sh

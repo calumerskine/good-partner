@@ -22,7 +22,7 @@ export type FlowStep = {_type: string; _key: string; layout?: string; questions?
 export type FlowInput = {steps: FlowStep[]}
 export type DimensionInput = {id: string; name?: string}
 
-/** One line per dimension, from `LINES` in docs/design/ledge/onboarding-lab.js. At most 40 characters. */
+/** One line per dimension, from `SUMMARY` in docs/design/ledge/screens-v2.js (the retired onboarding lab's `LINES`). At most 40 characters. */
 export const SUMMARIES: Record<string, string> = {
   presence: 'Being here, not just nearby.',
   expression: 'Saying what you feel and need.',

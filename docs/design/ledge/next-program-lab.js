@@ -77,7 +77,7 @@ const hero = (p, low, cta, { preview = true, loading = false } = {}) => navy(`${
 const altRowP = (p, low) => `<button class="ledge soft bordered hue-gray altrow"><span class="face">${tokenX(D(p.p), 36)}<span class="grow stack g4"><span class="t-label">${p.name}</span><span class="t-caption muted">${reason(p, low)}</span></span>${icon("chev")}</span></button>`;
 /** LockedRow (plan Task 5): token, name, "Unlocks after N more", lock. The system's existing lockrow. */
 const lockRow = (p, done) => `<div class="ledge soft bordered hue-gray altrow lockrow" aria-disabled="true"><span class="face">${tokenX(D(p.p), 36)}<span class="grow stack g4"><span class="t-label">${p.name}</span><span class="t-caption muted">${NEXT.locked(p.lock - done)}</span></span>${icon("lock")}</span></div>`;
-/** The state control: the onboarding question's options as a three-way segment (lab-seg, from onboarding-lab.css). */
+/** The state control: the onboarding question's options as a three-way segment (lab-seg, in next-program-lab.css). */
 const stateSeg = (state, disabled = false) => `<div class="lab-block"><span class="t-label" style="font-weight:700">${NEXT.stateLabel}</span><div class="lab-seg ${disabled ? "nf-off" : ""}" data-group>${STATES.map(([v, l]) => `<button class="ledge soft option hue-gray ${v === state ? "selected" : ""}"><span class="face">${l}</span></button>`).join("")}</div></div>`;
 
 // ── screens ──────────────────────────────────────────────────────────────

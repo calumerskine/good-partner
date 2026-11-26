@@ -19,7 +19,7 @@ Tick an item when it ships, and say how in one line.
       again. The finale's CTA is "See how you've changed" and the motion spec draws the spider "from
       baseline to now", but there is no "now". A self-improvement app with no measured improvement.
       *Direction:* a short check-in at each week's end that re-asks the week's focus dimension
-      (onboarding lab, variation 4), or a re-take at program end. Needs a baseline kept beside the
+      (the retired onboarding lab's variation 4, in git history: two cards per dimension and the bar moves), or a re-take at program end. Needs a baseline kept beside the
       current scores.
 - [ ] **A2. Day 20 is a dead end.** `enrollInProgram` is only called from onboarding's
       `saveOnboardingAnswers`. After the finale, Today shows the full board and a kept card for good.
@@ -62,10 +62,12 @@ Tick an item when it ships, and say how in one line.
 
 ## C. Answers the quiz asks for and drops
 
-- [ ] **C1. The open-text answer is never used.** It is stored in the device's SQLite
-      (`onboarding_results.open_text`) and goes no further, while the question's subtext says it
-      "helps us personalise your program". *Direction:* seal it and deal it back on day 20 (onboarding
-      lab, variation 3), which needs `profiles.onboarding_note`.
+- [x] **C1. The open-text answer is never used.** *Built (2026-11-26), pending the device check
+      and the owner actions in `docs/status.md`.* The open-text question is now an optional note the
+      player seals in an envelope. It is stored in `profiles.onboarding_note` (with `onboarding_note_at`
+      and `onboarding_note_opened_at`) and comes back, sealed, on the finale of the first completed
+      program, where only a press opens it. It never reaches a notification, share image or log.
+      Was: stored on the device and used nowhere.
 - [ ] **C2. "How long have you been together" is never saved.** `relationship_age_months` is asked as
       a typed number of months and is not in `saveOnboardingResults`.
 - [ ] **C3. The blind spot is saved and never shown again.** `profiles.blindspot_dimension` feeds the
@@ -83,9 +85,12 @@ Tick an item when it ships, and say how in one line.
 - [ ] **D4. A "week" is five kept days, not a calendar week.** One action per calendar day, five per
       week, no rest days and no catch-up. Decide whether "Week 2" should mean anything on a calendar,
       and what a missed day costs beyond the streak.
-- [ ] **D5. The quiz is 17 identical draws.** In design: `docs/design/ledge/onboarding-lab.html`.
-      Decided 2026-11-25: build variations 1 + 2 + 3 (six rounds with a token each, a different object
-      per question kind, the sealed note).
+- [x] **D5. The quiz is 17 identical draws.** *Built (2026-11-26), pending the device check and the
+      Sanity re-author in `docs/status.md`.* The scored middle is six rounds (a plate, a hand of two
+      cards, a token flown into a tray that replaced the progress bar), the open text is the sealed
+      note, and the tray's tokens become the score rows on results. Flow sheet:
+      `docs/design/ledge/feel/flows/onboarding.md` 4.4.9 to 4.5. Of the lab's variations, 1 and 3
+      shipped; 2's spread and table screens and 4 did not (the months answer, C2, is still unsaved).
 
 ## E. Content hygiene (found on the way)
 
@@ -107,13 +112,13 @@ Raised with the gaps above; none is designed yet.
 | The kept card as a journal entry | An optional one-line note beside the three reflection words; the source shown on the card back | D2, B3; a `note` column on completions |
 | A side deck | "Draw another" from the unused library, filtered by living situation, moment and time. Never counts toward the day or the streak | B2, B3, B4 |
 | The board as a place | Reachable from Today: each week's theme and outcome, upcoming weeks previewed, kept days as a diary | Week `theme` and `outcome` already authored |
-| Weekly check-in | Two cards on the week's focus dimension; the score moves | A1; onboarding lab variation 4 |
+| Weekly check-in | Two cards on the week's focus dimension; the score moves | A1; the retired onboarding lab's variation 4 |
 | Next program | A way to choose and enrol in another program after day 20 | A2, A3 |
 
 ## Suggested order
 
 1. Import the remaining programs and actions (A3, B1, E1 to E3). Unblocks matching and the next-program flow.
-2. Quiz rounds (D5, C1, C2).
+2. Quiz rounds (D5, C1 built; C2 still to do).
 3. Next-program enrolment with an eligibility-aware alternative (A2, A4, A5).
 4. Check-ins and moving scores (A1), then the done-state features (D1, D2).
 5. Living-situation handling (B2), once the new content shows how variants are authored.

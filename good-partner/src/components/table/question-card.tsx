@@ -20,7 +20,7 @@ import { DECK_CARD } from "./deck";
 import type { NoteFold } from "./seal-view";
 
 /**
- * The note's paper (§4, `.lab-note` in `onboarding-lab.css`): text at
+ * The note's paper (§4, `.notecard` in `ledge.css`): text at
  * `font`/`line` from `padTop` inside the border, `pad` on the other sides,
  * and a `rule`-thick line every `line` from `lineTop`, so the words sit on
  * the lines. `minHeight` is the card's, `compactMinHeight` on a short screen
@@ -326,7 +326,7 @@ export function QuestionCard({
         )}
       >
         {lines > 0 ? (
-          // The rules the words sit on (`.lab-note`'s repeating gradient).
+          // The rules the words sit on (`.notecard`'s repeating gradient).
           // One `line`-tall row per rule, the rule its bottom edge: the first
           // starts at `lineTop + rule - line` (14), so rule k is at
           // `lineTop + k·line` (`NOTE_PAPER`).

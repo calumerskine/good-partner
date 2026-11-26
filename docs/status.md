@@ -27,7 +27,7 @@ description: What's implemented, what's not, and the phased finish-line plan to 
       then `npx sanity deploy`. Pre-run backup: `.backup-sanity/production-backup-2026-09-27.tar.gz`.
 
 ## Not done / partial
-- [ ] **Product gaps (2026-11-25):** scores that never move, no next program after day 20, no Curiosity content, quiz answers collected and unused. The list, with the features proposed beside it, is `docs/product-gaps.md`. First step is the content import: `docs/superpowers/handovers/2026-11-25-program-content-import.md`. The quiz redesign is drawn in `docs/design/ledge/onboarding-lab.html` (temporary DS page, `/lab/onboarding` on the design site).
+- [ ] **Product gaps (2026-11-25):** scores that never move, no next program after day 20, no Curiosity content, quiz answers collected and unused. The list, with the features proposed beside it, is `docs/product-gaps.md`. First step is the content import: `docs/superpowers/handovers/2026-11-25-program-content-import.md`. The quiz redesign (six rounds, the sealed note) is built and waiting on the owner actions and the device pass in the section below.
 - [ ] **Rotate/revoke the leaked Sanity write token** in Sanity project settings (removed from source, but still live and still in local git history)
 - [x] ~~Verify the Google iOS client ID~~ — `iosUrlScheme` in `good-partner/app.json` is now the correct reversed form (`com.googleusercontent.apps.5682679949-…`), and the matching `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is set in `.env.local` (it was unset, so `GoogleSignin.configure()` was receiving `''`). Still unexercised on a device.
 - [x] ~~**Remove `ensureDevSession()`**~~ — deleted 2026-07-29 in `56159ca`. It signed in as the seeded `test@goodpartner.local` user whenever `fetchUserProgress()` ran with no session (`__DEV__`-only), which meant you could never see the signed-out app. The seeded user stays in `supabase/seed.sql` for `check:db` and manual poking; nothing signs in automatically any more.
@@ -37,6 +37,88 @@ description: What's implemented, what's not, and the phased finish-line plan to 
 - [ ] Programs tab/routes — screens exist but delisted from tabs; **reinstate or remove**. Both were restyled onto the editorial system on 2026-07-30 (and the detail screen's hardcoded intensity-colour table was replaced by `StatusBadge` + `config.badgeStyles`, so a tag no longer renders in two different colours depending on the screen), but nothing can still reach them. Decide before shipping: this is now ~330 lines that no user can see.
 - [x] ~~**Dead code:** `matchProgram`~~ — deleted (2026-07-30). `rankPrograms` is the only export and is now covered by `match-program.check.mjs`.
 - [~] EAS Build / release config — project linked (`@thoughts-words-actions/good-partner`), `expo-dev-client` installed; first build needs the interactive Apple login below
+
+## Onboarding rounds and the sealed note (2026-11-26): built, not yet seen on a device
+
+Branch `feat/onboarding-rounds`. Spec: `docs/superpowers/specs/2026-11-25-onboarding-rounds-and-note-design.md`. Plan: `docs/superpowers/plans/2026-11-25-onboarding-rounds-and-note.md`. Flow sheet: `docs/design/ledge/feel/flows/onboarding.md` 4.4.9 to 4.5 and `celebrations-profile.md` 3.2.1. Closes `docs/product-gaps.md` C1 and D5.
+
+### What was built
+
+- [x] **Six rounds.** The quiz's scored middle is one round per dimension (config order): a plate (token, name, one-line summary) over a hand of two cards, the second peeking behind the first with two pips. Card 1 to 2 is a turn (no flight); a round's end flies the plate's token into the tray (380 ms for rounds 1 and 6, 280 for 2 to 5; input rule: a touch snaps, and past halfway it also selects). Back across a round's end takes the token home in 250 ms.
+- [x] **The tray replaced the progress bar.** A pill of six sockets beside the back icon, on screen from the first relationship card to the last quiz step; it never shows a score. `QuizBar`, `ProgressCtx`, `progress-spring` and `Motion.table.barLeave` are gone, and `quizStep.showProgressBar` is no longer read.
+- [x] **The note.** The open-text question is an optional note on lined card stock: "Skip" while empty, "Seal it" once written, a 160-character limit with a counter from 130. Sealing folds it into an envelope; the disc presses in and stays down. Stored in `profiles.onboarding_note`, `onboarding_note_at` and `onboarding_note_opened_at` (migration `20261125000001_onboarding_note.sql`, written on both the account-step path and the bridge commit).
+- [x] **Results exchange.** The envelope trades into the deck, then the tray's tokens fly into the score rows and each bar starts as its token lands. Results settles at about 1900 ms (a recorded exception, `feel-profile.md` section 4).
+- [x] **The finale.** On the first completed program, with a note, the sealed envelope slides out from behind the book; only a press opens it (the note card rises over the heading and `onboarding_note_opened_at` is set). Never in a notification, share image, analytics payload or log.
+- [x] **Content tooling.** `studio-gp/scripts/author-rounds.ts` re-authors the flow (dry run by default); `check:content` has the round rules and the six dimension summaries.
+- [x] **Gallery.** `quiz-round-1`, `quiz-round-2`, `quiz-note`, `quiz-note-sealed` (the last mounts the note sealed via a capture prop), and the tray and finale-with-note scenarios. The round scenarios build themselves from the flow's scored questions when the flow has no round steps yet, so they work before and after the re-author.
+- [x] **Docs and DS.** Flow sheet, feel profile (the intensity ladder rows and the results-settle exception), effects catalogue (`tray-token-land`), `screens-v2.js` and `ledge.css` carry the tray, plate, hand, note card and envelope; the onboarding lab page is deleted.
+- [x] Offline checks green at the end of the branch: `npm run typecheck`, `npm run lint`, `npm run check` (from `good-partner/`).
+
+### Owner actions
+
+- [ ] **Run the Sanity re-author.** From the repo root:
+      `cd studio-gp && npx sanity exec scripts/author-rounds.ts --with-user-token -- --write`, then
+      `cd ../good-partner && npm run check:content`. Confirm that `-- --write` reaches the script: if the flag is swallowed it falls back to a safe dry run and prints the diff without writing, so a dry-run diff means it did not write. Publish or discard any drafts of `onboardingFlow` and `config` first (the script refuses to run while drafts exist). The write changes the flow's shape for every client and gives old saved resume cursors new `_key`s (the quiz restarts, answers kept), so run it when the pre-rounds client is not in production use. Until it runs, `check:content` fails and the live flow is still the old 17 cards.
+- [ ] **Apply the migration to local Supabase and run `npm run check:db`** (`supabase db reset`, or `supabase migration up`; then `cd good-partner && npm run check:db`). It was verified only in a rolled-back transaction, never against a reset stack. Pushing it to a remote project (`supabase db push`) needs the owner's go-ahead.
+- [ ] **Regenerate `database.ts` to a temp file and diff.** The three `onboarding_note*` columns were hand-applied to `good-partner/src/utils/supabase/types/database.ts`. Generate to a temp file after the migration is applied, diff, and hand-apply any difference (generation widens check-constrained columns to `string`, so do not copy it over).
+- [ ] **Run `npm run check:all`** (needs network and local Supabase with the migration applied). It was not run on this branch: `check:content` fails until the re-author is written, and `check:db` until the migration is applied.
+- [ ] **Product question: is the note optional?** It was built optional (plan Decision 1: "Skip" is a way on, never an error). If it should be required, the footer, the validation and the finale's "no note" case change.
+- [ ] **Decide the finale's font-scale question** (spec section 11): at font scale 1.15 on 360 dp the note card sits under the book and the heading, body and board are pushed below the fold (an estimate: s about 0.914, area about 265, a 6-line card about 250). Record whether the book must shrink when a note is shown.
+
+### Device checklist (not run: needs a phone or emulator)
+
+Run at quarter speed with the `t` readout where a time is named. Times are ms from the move's start. Gallery scenarios are in the UI gallery (`scripts/motion/emu.sh`, or the dev "UI" chip).
+
+**Tray and rounds**
+
+- [ ] The relationship cards and the preamble show six empty sockets, no ring, and nothing focusable with TalkBack.
+- [ ] Round 1 card 1 shows the ring on socket 1 (it fades in at once for round 1; for later rounds the next socket's ring fades in after about 240).
+- [ ] Round 1 card 2 pick: the token is in its socket by 380 with a visible pop. Rounds 2 to 5 by 280 with a barely visible one. Round 6 by 380 with a visible pop. No haptic past the pick's `select`. If the pop is wrong, tune the spring, not the number.
+- [ ] Card 1 pick: card 2 is flat and live by 240, nothing is drawn from the deck.
+- [ ] A touch on an option of the incoming card before 120 into a turn only snaps it; from 120 it snaps and selects. The same at 385 into a draw.
+- [ ] Round 4 card 1, then Back: token 3 is on the plate, the ring is on 3, nothing flew, done by 250. Back from round *n* card 1 brings round *n* - 1 card 2 up on the shipped 380 ms unthrow.
+- [ ] Forward off a round's last card: the card throws in 200.
+- [ ] A touch during a round-end flight: the token is in its socket at once with no second pop. Back during the flight: the socket is empty and the plate's token is visible. Going forward again fills that socket normally.
+- [ ] An unturn (card 2, then Back): card 2 goes under card 1 to the peek, with no visible pop between card 2's face and the blank peek. After a round end the old plate's token does not reappear after landing.
+- [ ] A relaunch on round 4 card 2 (kill the app there): three filled sockets, the ring on socket 4, no pop, card 2 in front, focus on card 2.
+- [ ] 360 x 780 at font scale 1.15: every round's card 1 shows the full plate with no scroll. At 375 x 667 (`adb shell wm size 750x1334; wm density 320`): a one-line plate from the first frame.
+- [ ] TalkBack: no auto-advance; the tray is silent until round 1, then reads "{done} of 6 rounds done"; the plate is announced with "{previous} done"; the peek is never focusable.
+- [ ] Reduce Motion: tokens appear in their sockets with a 100 ms fade; the turn is a 100 ms cross-fade; card moves are 100 ms fades.
+- [ ] Every card move (draw, throw, turn, unturn) runs with no "Tried to synchronously call a Remote Function" red screen in a dev build.
+- [ ] The footer and the top row look and lay out as before the tray.
+- [ ] Primitives gallery "Tray" section: the four static states draw correctly in light and dark; in the live row, "Next round" fades the ring in after about 240 (round 1 at once) and "Back a round" fades the token out while the ring returns at once.
+
+**Note and seal**
+
+- [ ] Empty field, then "Skip": results with no envelope. Spaces only still reads "Skip".
+- [ ] "Seal it": the footer reads "See what we found" and is live on that frame; pressing it at `t` 100 goes straight on.
+- [ ] The seal: the card folds, the flap shuts with a 2 dp dip, the disc holds still 150, presses in and stays, the envelope dips 3 dp and turns to -6. No haptic anywhere in it. The flap opens and shuts about its hinge.
+- [ ] 160 characters stop input; the counter shows from 130.
+- [ ] Keyboard open at 360 x 780 at 1.15 and at 375 x 667: the caret line, the counter and the footer are above the keyboard, on iOS and Android (Android edge-to-edge included). After `scrollToEnd` the card's top line is still in view, with no overshoot. The words sit on the rules on both.
+- [ ] No caret glitch on Android during the 150 ms straighten; the label cross-fade looks right.
+- [ ] Kill on the sealed screen, then relaunch: the note comes back in the writing state with the text.
+- [ ] The number and text quiz fields are unchanged at 375 x 667: the footer stays under the keyboard as before, and the focused field is scrolled into view.
+- [ ] After a finished quiz with a sealed note, `profiles.onboarding_note` and `onboarding_note_at` are written once, through both the account-step path and the bridge commit; a skipped note leaves nulls.
+
+**Results exchange**
+
+- [ ] The envelope reaches the deck and is gone by 360; the deck gives at 360.
+- [ ] Token *i* leaves its socket at 450 + 60 *i*, and its bar starts as it lands (870 + 60 *i*). The empty tray is gone by about 1010.
+- [ ] A touch during the tokens' flight lands them and the bars at once. A touch before 450 puts the tokens in their rows at once with the tray empty. The deck's give is not cut short when the move ends.
+- [ ] Skip: no envelope, no give, and the tokens still travel.
+- [ ] Reduce Motion: the envelope fades, the tokens appear in their rows.
+- [ ] The scores step's leaving tray is not focusable with TalkBack, and the pill still holds six tokens and fades and lifts away about 750 ms in.
+- [ ] Then the scores-to-program pan still carries the program card's tokens, and the program card still shelves into the deck.
+
+**Finale** (gallery `celebration.program-note-live`, and `celebration.program-note` at rest)
+
+- [ ] The envelope arrives at `fin` + 540 and the CTA is live at `fin` + 440. Nothing opens the envelope but a press; a press during its slide (3000 to 3320) only snaps it, and from 3320 a press opens it. It does not bob or pulse. A press on its top edge, under the area, opens it.
+- [ ] The envelope visibly slides out from behind the book (z-order on Android). After opening, the card rises over the heading, not under it.
+- [ ] Opening sets `onboarding_note_opened_at`: the gallery never writes, so check the row in local Supabase on a real finale, with a signed-in local account that has a note and completes its first program.
+- [ ] `celebration.program-note-slow` (a 4 s delay): the finale plays as shipped, with no envelope and no reflow.
+- [ ] Book style, tile gather, with and without a note (`celebration.program-live` and `celebration.program-note-live`, on Fabric): each row of board tiles flies up and lands on the book's spine at tick0 to tick3, drawn over the book, and looks the same in both. They do not vanish at the book's lower edge.
+- [ ] A touch skip at any point leaves the envelope at rest and sealed with the CTA live; Reduce Motion fades the envelope in, then the press and a 100 ms cross-fade to the card.
+- [ ] VoiceOver and TalkBack: the envelope reads "Open your note, button" only once it has arrived; after opening, focus lands on the card and reads the overline and the note. Dark mode: the card is white with navy text.
 
 ## Android baseline (2026-11-24, before any Ledge v2 styling)
 
