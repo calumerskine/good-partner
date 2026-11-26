@@ -20,7 +20,13 @@ export const quizStep = defineType({
       ],
     }),
     defineField({name: 'showPreamble', title: 'Show Preamble', type: 'boolean', description: 'Toggle to show/hide the preamble sub-screen. Defaults to shown when a preamble is configured.'}),
-    defineField({name: 'showProgressBar', title: 'Show Progress Bar', type: 'boolean'}),
+    defineField({
+      name: 'showProgressBar',
+      title: 'Show Progress Bar',
+      type: 'boolean',
+      description:
+        'No longer read by the app: the quiz shows the round tray instead of a progress bar. Kept so existing content still validates.',
+    }),
     defineField({
       name: 'layout',
       title: 'Layout',

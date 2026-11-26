@@ -77,6 +77,7 @@ Run at quarter speed with the `t` readout where a time is named. Times are ms fr
 - [ ] Round 1 card 2 pick: the token is in its socket by 380 with a visible pop. Rounds 2 to 5 by 280 with a barely visible one. Round 6 by 380 with a visible pop. No haptic past the pick's `select`. If the pop is wrong, tune the spring, not the number.
 - [ ] Card 1 pick: card 2 is flat and live by 240, nothing is drawn from the deck.
 - [ ] A touch on an option of the incoming card before 120 into a turn only snaps it; from 120 it snaps and selects. The same at 385 into a draw.
+- [ ] Touch off any option during a draw before 385 (a snap only), then pick an option with no touch-down of its own (Switch Control, or a TalkBack double-tap): it selects on the first activation. A touch on an option before 385 still only snaps it.
 - [ ] Round 4 card 1, then Back: token 3 fades back to the plate and the ring moves to socket 3 by 250, nothing flies; the hand's undraw and the unthrow (380) follow the shipped deck back. Back from round *n* card 1 brings round *n* - 1 card 2 up on the shipped 380 ms unthrow.
 - [ ] Forward off a round's last card: the card throws in 200.
 - [ ] A touch during a round-end flight: the token is in its socket at once with no second pop. Back during the flight: the socket is empty and the plate's token is visible. Going forward again fills that socket normally.
@@ -95,7 +96,7 @@ Run at quarter speed with the `t` readout where a time is named. Times are ms fr
 - [ ] "Seal it": the footer reads "See what we found" and is live on that frame; pressing it at `t` 100 goes straight on.
 - [ ] The seal: the card folds, the flap shuts with a 2 dp dip, the disc holds still 150, presses in and stays, the envelope dips 3 dp and turns to -6. No haptic anywhere in it. The flap opens and shuts about its hinge. The contact dip is a hard 3 dp step at 600; if it looks harsh, ease it in over a frame (`Motion.note.seal`).
 - [ ] 160 characters stop input; the counter shows from 130.
-- [ ] Keyboard open at 360 x 780 at 1.15 and at 375 x 667: the caret line, the counter and the footer are above the keyboard, on iOS and Android (Android edge-to-edge included). After `scrollToEnd` the card's top line is still in view, with no overshoot. The words sit on the rules on both.
+- [ ] Skip, and Back from the note to the blind spot (with the counter showing, over 130 characters): the question heading and the counter fade and drift 12 left by 150, leaving with the card; nothing of the note draws over the incoming scores card or the blind-spot card coming back. Under Reduce Motion the note is cut as before.- [ ] Keyboard open at 360 x 780 at 1.15 and at 375 x 667: the caret line, the counter and the footer are above the keyboard, on iOS and Android (Android edge-to-edge included). After `scrollToEnd` the card's top line is still in view, with no overshoot. The words sit on the rules on both.
 - [ ] No caret glitch on Android during the 150 ms straighten; the label cross-fade looks right.
 - [ ] Kill on the sealed screen, then relaunch: the note comes back in the writing state with the text.
 - [ ] The number and text quiz fields are unchanged at 375 x 667: the footer stays under the keyboard as before, and the focused field is scrolled into view.
@@ -105,7 +106,7 @@ Run at quarter speed with the `t` readout where a time is named. Times are ms fr
 
 - [ ] The envelope reaches the deck and is gone by 360; the deck gives at 360.
 - [ ] Token *i* leaves its socket at 450 + 60 *i*, and its bar starts as it lands (870 + 60 *i*). The empty tray is gone by about 1010.
-- [ ] A touch during the tokens' flight lands them and the bars at once. A touch before 450 puts the tokens in their rows at once with the tray empty. The deck's give is not cut short when the move ends.
+- [ ] A touch during the tokens' flight lands them and the bars at once. A touch before 450 puts the tokens in their rows at once with the tray empty, and no token shows in both a socket and its row for a frame (step through the frames at quarter speed). The deck's give is not cut short when the move ends.
 - [ ] Skip: no envelope, no give, and the tokens still travel.
 - [ ] Reduce Motion: the envelope fades, the tokens appear in their rows.
 - [ ] The scores step's leaving tray is not focusable with TalkBack, and the pill still holds six tokens and fades and lifts away about 750 ms in.
