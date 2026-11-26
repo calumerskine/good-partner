@@ -222,7 +222,6 @@ async function main() {
     keptSheetKeptLabel: t.keptSheetKeptLabel,
     keptSheetWhyLabel: t.keptSheetWhyLabel,
     firstRunCta: t.firstRunCta,
-    firstRunCaption: t.firstRunCaption,
     programCompleteState: state(t.programCompleteState),
     // The next-program screen. `emptyState` is a heading and a button only.
     nextProgram: {

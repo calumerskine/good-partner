@@ -88,12 +88,8 @@ export type TodayPage = {
   extraA11y?: string;
   /** The extra card's green button, "Did it". */
   extraDone?: string;
-  /** Its text button on the first and second draw, "Put it back". */
+  /** Its text button, "Put it back". */
   extraPutBack?: string;
-  /** Its text button on the last draw, "Not today". */
-  extraNotToday?: string;
-  /** Where the deck was once the day's draws are spent: "That's the deck for today." */
-  extraEmpty?: string;
   /** "Did it" failed to save: "Couldn't save that. Try again." */
   extraFailed?: string;
   historyLabel?: string;
@@ -173,7 +169,6 @@ export type TodayPage = {
   noProgramState?: ScreenState;
   noActionState?: ScreenState;
   firstRunCta?: string;
-  firstRunCaption?: string;
 };
 
 /** A selectable reminder time. `time` is 24-hour "HH:MM" in the user's timezone. */

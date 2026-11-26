@@ -50,6 +50,7 @@ import {
   extrasDay,
   localDay,
   seededOrder,
+  nextSideCard,
   sideDeckKey,
   sideDeckPool,
   sideDeckShown,
@@ -116,7 +117,6 @@ export function todayCopy(c: TodayPage | undefined) {
     } as Partial<Record<string, string>>,
     completeCta: c?.completeCta || t.completeCta,
     firstRunCta: c?.firstRunCta || t.firstRunCta,
-    firstRunCaption: c?.firstRunCaption || t.firstRunCaption,
     writeFailedNotice: c?.writeFailedNotice || t.writeFailedNotice,
     loadFailedNotice: c?.loadFailedNotice || t.loadFailedNotice,
     doneTodayHeading: c?.doneTodayHeading || t.doneTodayHeading,
@@ -130,8 +130,6 @@ export function todayCopy(c: TodayPage | undefined) {
     extraA11y: c?.extraA11y || t.extraA11y,
     extraDone: c?.extraDone || t.extraDone,
     extraPutBack: c?.extraPutBack || t.extraPutBack,
-    extraNotToday: c?.extraNotToday || t.extraNotToday,
-    extraEmpty: c?.extraEmpty || t.extraEmpty,
     extraFailed: c?.extraFailed || t.extraFailed,
     historyLabel: c?.historyLabel || t.historyLabel,
     historyRowLabel: c?.historyRowLabel || t.historyRowLabel,
@@ -341,14 +339,13 @@ export type TodayController = {
   lineSaving: boolean;
   /** The sheet is open to write: it holds a field, so it rides the keyboard. */
   lineEditing: boolean;
-  /** The HUD's one button, or null (done, no action, loading). */
+  /** The one button, or null (done, no action, loading). The day's write
+   *  (first run, active) is drawn under the card; the rest by the HUD. */
   footer: StepHud["footer"];
   /** Mint for the day's write, lavender for the states' buttons. */
   footerIntent: "success" | "primary";
   /** `inline-notice` above the button: a failed write, or a retry that failed. */
   notice: string | null;
-  /** Under the button: the first run's line. */
-  caption: string | null;
   retry(): void;
   /**
    * Today is busy (spec §6, "Inert while busy"): the stamp holds or its card
@@ -367,12 +364,11 @@ export type TodayController = {
 
 /** The side deck's day as Today draws it (spec §6.5). */
 export type SideDeck = {
-  /** The stack, the card in hand, or the deck spent for today. */
-  view: "stack" | "card" | "empty";
-  /** Cards left on the stack today. */
+  /** The stack, or the card in hand. The day's hand never runs out: cards
+   *  put back come round again. */
+  view: "stack" | "card";
+  /** Cards on the stack. */
   remaining: number;
-  /** The card in hand is the day's last: "Not today", not "Put it back". */
-  last: boolean;
   /** The card in hand, read. */
   card: { id: string; action: Action; done: boolean } | null;
   /** "Did it" is out (`button-loading`; never optimistic). */
@@ -385,7 +381,6 @@ export type SideDeck = {
   /** Each is ignored (false) while busy or when it doesn't apply. */
   draw(): boolean;
   putBack(): boolean;
-  notToday(): boolean;
   done(): void;
   openWhy(): void;
 };
@@ -517,12 +512,7 @@ export function useTodayController({
   // The card in hand, and the next one on the stack: read ahead, so a draw has
   // its face the moment it leaves the stack.
   const extraQ = useAction(deck.current ?? undefined, { retry: 1 });
-  const nextExtraQ = useAction(
-    deckView.kind !== "empty" && !deckView.last && !deck.done
-      ? deckOrder[deck.draws]
-      : undefined,
-    { retry: 1 },
-  );
+  const nextExtraQ = useAction(nextSideCard(deck, deckOrder) ?? undefined, { retry: 1 });
   const sideDeckNow = sideDeckShown({
     kept: deckOn && deckKey !== null,
     libraryLoaded: !!libraryQ.data && profileRow !== undefined,
@@ -758,7 +748,6 @@ export function useTodayController({
     ? {
         view: deckView.kind,
         remaining: deckView.remaining,
-        last: deckView.last,
         card:
           deck.current !== null && extraAction
             ? { id: deck.current, action: extraAction, done: deck.done }
@@ -775,14 +764,6 @@ export function useTodayController({
           if (busy) return false;
           insertExtra.reset();
           return stepDeck("putBack");
-        },
-        notToday: () => {
-          if (busy) return false;
-          insertExtra.reset();
-          const left = stepDeck("notToday");
-          // Said once, as the card goes (spec §8).
-          if (left) AccessibilityInfo.announceForAccessibility(copy.extraEmpty);
-          return left;
         },
         // Never optimistic: the card turns done when the server has kept it.
         done: () => {
@@ -1060,7 +1041,6 @@ export function useTodayController({
     footer,
     footerIntent: writing ? "success" : "primary",
     notice,
-    caption: kind === "first-run" ? copy.firstRunCaption : null,
     retry,
     busy,
     openBoard: () => {

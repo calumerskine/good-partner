@@ -12,7 +12,9 @@ import { useDeal } from "@/components/table/use-deal";
 import { Board } from "@/components/ui/board";
 import { CheckInOffer } from "@/components/ui/check-in-offer";
 import { CarrySlot } from "@/components/stage/carry";
+import { Button } from "@/components/ui/button";
 import { DealtCard } from "@/components/ui/dealt-card";
+import { InlineNotice } from "@/components/ui/inline-notice";
 import { KeptCard } from "@/components/ui/kept-card";
 import { TomorrowCard } from "@/components/ui/tomorrow-card";
 import { AfterSkeleton, Skeleton, SkeletonGroup, useLoadHandoff } from "@/components/ui/skeleton";
@@ -570,7 +572,34 @@ function TodayActive({
       />
       </StampedCard>
       </CarrySlot>
+      <TodayWriteButton today={today} />
     </ScreenShell>
+  );
+}
+
+/**
+ * The day's one button, under the card: "Begin day 1" on the first run, then
+ * "Mark as done". In the region rather than the HUD, so it pans with the table
+ * and is simply there on a tab return. The notice of a failed write sits
+ * above it, next to what will retry it.
+ */
+function TodayWriteButton({ today }: { today: TodayController }) {
+  const footer = today.footer;
+  if (!footer) return null;
+  return (
+    <View className="gap-[12px]">
+      {today.notice ? <InlineNotice message={today.notice} /> : null}
+      <Button
+        variant="filled"
+        intent={today.footerIntent}
+        loading={footer.state === "loading"}
+        dimmed={footer.state === "dimmed"}
+        haptic={footer.haptic ?? "tap"}
+        onPress={footer.onPress}
+      >
+        {footer.label}
+      </Button>
+    </View>
   );
 }
 

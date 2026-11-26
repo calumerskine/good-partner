@@ -384,11 +384,13 @@ export function ProgramEnd({
             {heading}
           </ThemedText>
         </RiseAt>
-        <RiseAt t={moving ? t : null} at={P.fin + P.text.line}>
-          <ThemedText type="body" className="text-center text-navy-muted dark:text-navy-muted-dark">
-            {body}
-          </ThemedText>
-        </RiseAt>
+        {body ? (
+          <RiseAt t={moving ? t : null} at={P.fin + P.text.line}>
+            <ThemedText type="body" className="text-center text-navy-muted dark:text-navy-muted-dark">
+              {body}
+            </ThemedText>
+          </RiseAt>
+        ) : null}
       </View>
       <View accessible accessibilityLabel={boardLabel}>
         <Board

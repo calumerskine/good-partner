@@ -37,9 +37,11 @@ export function Plaque({ title, body, counters }: PlaqueProps) {
         <ThemedText type="heading" accessibilityRole="header">
           {title}
         </ThemedText>
-        <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
-          {body}
-        </ThemedText>
+        {body ? (
+          <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
+            {body}
+          </ThemedText>
+        ) : null}
       </View>
       <View className="flex-row gap-[10px]">
         {counters.map((c) => (

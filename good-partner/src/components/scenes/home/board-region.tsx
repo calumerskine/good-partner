@@ -9,6 +9,7 @@ import { DiaryList, type DiaryRow } from "@/components/ui/diary-list";
 import { FutureWeekSheet, type FutureCard } from "@/components/ui/future-week-sheet";
 import { useActionSummaries } from "@/hooks/use-action";
 import { fill } from "@/utils/fill";
+import { tileState } from "@/utils/program/tile-state";
 import type { CheckInOffer } from "@/utils/scoring/check-in";
 import { tileLabelFor, type TodayController } from "./today-controller";
 
@@ -52,8 +53,9 @@ export function BoardRegion({
   // Every future week's cards in one fetch, so a sheet opens with its content
   // on frame 0 (nothing loads on a press).
   const { copy, program, board } = today;
+  // The weeks whose sheet opens: the current week and those ahead.
   const futureIds = board.weeks.flatMap((w) =>
-    w.state === "future" ? (board.plans[w.week - 1]?.actionIds ?? []) : [],
+    w.state !== "kept" ? (board.plans[w.week - 1]?.actionIds ?? []) : [],
   );
   const summariesQ = useActionSummaries(futureIds);
   // A celebration takes the region: nothing of the board's own stays up.
@@ -68,9 +70,17 @@ export function BoardRegion({
 
   const open = sheet === null ? null : board.weeks[sheet.week - 1];
   const plan = sheet === null ? null : board.plans[sheet.week - 1];
-  const cards: FutureCard[] = (plan?.actionIds ?? []).map((id) => {
+  // The board's day: one past the end once every day is kept.
+  const boardDay = today.kind === "program-complete" ? today.totalDays + 1 : today.day;
+  const cards: FutureCard[] = (plan?.actionIds ?? []).map((id, i) => {
     const summary = summariesQ.data?.[id];
+    const n = (open?.firstDay ?? 1) + i;
+    const state = tileState(n, boardDay, today.keptToday);
     return {
+      face:
+        state === "kept" || state === "just" ? "kept" : state === "today" ? "today" : "down",
+      title: summary?.title ?? "",
+      dayLabel: label(n, state),
       key: id,
       dimensionId: summary?.dimension ?? null,
       dimensionName: board.dimensionName(summary?.dimension),
@@ -136,7 +146,13 @@ export function BoardRegion({
       <FutureWeekSheet
         open={sheet?.open ?? false}
         onClose={() => setSheet((s) => (s === null ? s : { ...s, open: false }))}
-        accessibilityLabel={open ? futureLabel(open.week, open.theme, open.firstDay) : ""}
+        accessibilityLabel={
+          open === null
+            ? ""
+            : open.state === "future"
+              ? futureLabel(open.week, open.theme, open.firstDay)
+              : `${open.theme}, ${copy.nowLabel}`
+        }
         theme={open?.theme ?? ""}
         outcome={plan?.outcome}
         cards={cards}

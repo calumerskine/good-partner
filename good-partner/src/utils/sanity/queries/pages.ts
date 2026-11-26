@@ -96,8 +96,6 @@ export const todayPageQuery = /* groq */ `
     extraA11y,
     extraDone,
     extraPutBack,
-    extraNotToday,
-    extraEmpty,
     extraFailed,
     historyLabel,
     historyRowLabel,
@@ -158,6 +156,5 @@ export const todayPageQuery = /* groq */ `
     noProgramState { heading, body, cta },
     noActionState { heading, body, cta },
     firstRunCta,
-    firstRunCaption,
   }
 `;

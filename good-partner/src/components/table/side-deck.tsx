@@ -157,16 +157,14 @@ export type SideDeckCopy = {
   extraA11y: string;
   extraDone: string;
   extraPutBack: string;
-  extraNotToday: string;
-  extraEmpty: string;
   extraFailed: string;
   cardFlipHint: string;
   minutesUnit: string;
   momentLabels: Record<MomentKey, string>;
 };
 
-/** A card that has left the table: thrown back (put back) or faded (not today). */
-type Leaving = { action: Action; kind: "throw" | "fade" };
+/** A card that has left the table: thrown back onto the stack. */
+type Leaving = { action: Action };
 
 const measureCentre = (node: View | null) =>
   new Promise<Point | null>((resolve) => {
@@ -180,16 +178,18 @@ const measureCentre = (node: View | null) =>
   });
 
 /**
- * The done state's last block (spec §6.5): the side deck, the extra drawn from
- * it, or "That's the deck for today."
+ * The done state's last block (spec §6.5): the side deck, or the extra drawn
+ * from it.
  *
  * - **Draw** (a press on the stack, `tap`): on finger-up the card is drawn from
  *   the stack into the block's place on the quiz's move (`table.draw.shape`,
  *   face up by 55% of the flight, no landing beat) as the stack fades
  *   (`dur-fast`); its buttons `content-rise` from the landing (~450).
- * - **Put it back** (1st and 2nd draw): the card is thrown (`table.throw`) and
- *   the stack returns with one card fewer.
- * - **Not today** (the last draw): the card fades and the deck is spent.
+ * - **Put it back**: the card is thrown (`table.throw`) and the stack returns
+ *   with one card fewer — or, after the hand's last card, whole again: the
+ *   day's cards come round, so none is ever out of reach. The block holds the
+ *   card's height while it flies, then eases down to the stack's, so the page
+ *   under it never jumps.
  * - **Did it**: the controller's write, never optimistic (`button-loading`);
  *   the card's spine turns mint (`ExtraCard`) and the buttons fade. A failure
  *   is an `inline-notice` (and `warn`, the controller's), the buttons stay.
@@ -215,9 +215,21 @@ export function SideDeckBlock({
   const [leaving, setLeaving] = useState<Leaving | null>(null);
   const [leaves, setLeaves] = useState(0);
   const drawClip = useClip({ duration: DRAW_MS });
-  const leaveMs =
-    leaving?.kind === "throw" ? T.throw.ms : reduced ? Motion.reduce.fade : Motion.duration.fast;
-  const leaveClip = useClip({ duration: leaveMs, onEnd: () => setLeaving(null) });
+  const leaveMs = reduced ? Motion.reduce.fade : T.throw.ms;
+  // The block's floor while a card leaves: the card's height, held through the
+  // throw, then eased to nothing so the stack's own height takes over.
+  const cardHeight = useRef(0);
+  const hold = useSharedValue(0);
+  const holdStyle = useAnimatedStyle(() => ({ minHeight: hold.get() }));
+  const release = () => {
+    setLeaving(null);
+    hold.set(
+      reduced
+        ? 0
+        : withTiming(0, { duration: Motion.duration.base, easing: Motion.easing.inOut }),
+    );
+  };
+  const leaveClip = useClip({ duration: leaveMs, onEnd: release });
 
   // A touch-down lands a move in the air (catalogue rule 6).
   useOnArrivalTouch(() => {
@@ -259,21 +271,21 @@ export function SideDeckBlock({
         drawing.current = false;
       });
   };
-  const leave = (kind: Leaving["kind"]) => {
+  const putBack = () => {
     const card = deck.card;
     if (!card) return;
-    const left = kind === "throw" ? deck.putBack() : deck.notToday();
-    if (!left) return;
+    if (!deck.putBack()) return;
     if (drawClip.playing) drawClip.skip();
+    hold.set(cardHeight.current);
     setDrawnFrom(null);
-    setLeaving({ action: card.action, kind });
+    setLeaving({ action: card.action });
     setLeaves((n) => n + 1);
   };
 
   const card = deck.view === "card" ? deck.card : null;
   const stackFade = reduced ? Motion.reduce.fade : Motion.duration.fast;
   return (
-    <View>
+    <Animated.View style={holdStyle}>
       {deck.view === "stack" ? (
         <Animated.View
           entering={
@@ -293,7 +305,13 @@ export function SideDeckBlock({
         </Animated.View>
       ) : null}
       {card ? (
-        <View key={card.id} className="gap-[12px]">
+        <View
+          key={card.id}
+          className="gap-[12px]"
+          onLayout={(e) => {
+            cardHeight.current = e.nativeEvent.layout.height;
+          }}
+        >
           <DrawFlight
             from={drawnFrom}
             t={drawClip.t}
@@ -344,9 +362,9 @@ export function SideDeckBlock({
                     variant="text"
                     intent="neutral"
                     disabled={inert}
-                    onPress={() => leave(deck.last ? "fade" : "throw")}
+                    onPress={putBack}
                   >
-                    {deck.last ? copy.extraNotToday : copy.extraPutBack}
+                    {copy.extraPutBack}
                   </Button>
                 </View>
               </ClockRise>
@@ -354,23 +372,8 @@ export function SideDeckBlock({
           )}
         </View>
       ) : null}
-      {deck.view === "empty" ? (
-        <Animated.View
-          entering={
-            leaving ? FadeIn.duration(stackFade).reduceMotion(ReduceMotion.Never) : undefined
-          }
-          className="min-h-[44px] items-center justify-center"
-        >
-          <ThemedText
-            type="caption"
-            className="text-center text-content-muted dark:text-content-muted-dark"
-          >
-            {copy.extraEmpty}
-          </ThemedText>
-        </Animated.View>
-      ) : null}
       {leaving ? (
-        <LeavingCard key={leaves} t={leaveClip.t} kind={leaving.kind} reduced={reduced}>
+        <LeavingCard key={leaves} t={leaveClip.t} reduced={reduced}>
           <ExtraCard
             dimensionId={leaving.action.primaryDimensionTag ?? null}
             dimensionName={dimensionName(leaving.action.primaryDimensionTag)}
@@ -385,7 +388,7 @@ export function SideDeckBlock({
           />
         </LeavingCard>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -508,31 +511,24 @@ function DrawFlight({
 
 /**
  * A card leaving the table, over the block in the place it held: thrown back
- * to the deck (`table.throw`, down and away) or faded (`dur-fast`). Reduce
- * Motion: either is a Fade, `reduce.fade`. Takes no touch and is unspoken.
+ * to the deck (`table.throw`, down and away). Reduce Motion: a Fade,
+ * `reduce.fade`. Takes no touch and is unspoken.
  */
 function LeavingCard({
   t,
-  kind,
   reduced,
   children,
 }: {
   t: SharedValue<number>;
-  kind: Leaving["kind"];
   reduced: boolean;
   children: ReactNode;
 }) {
   const fade = useSharedValue(1);
-  const fadeOnly = reduced || kind === "fade";
+  const fadeOnly = reduced;
   useEffect(() => {
     if (!fadeOnly) return;
-    fade.set(
-      withTiming(0, {
-        duration: reduced ? Motion.reduce.fade : Motion.duration.fast,
-        easing: Motion.easing.in,
-      }),
-    );
-  }, [fadeOnly, reduced, fade]);
+    fade.set(withTiming(0, { duration: Motion.reduce.fade, easing: Motion.easing.in }));
+  }, [fadeOnly, fade]);
   const style = useAnimatedStyle(() => {
     if (fadeOnly) return { opacity: fade.get() };
     const p = throwPose(t.get(), T.throw, Motion.bezier.in);

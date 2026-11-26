@@ -21,7 +21,7 @@ export type WeekLines = {
   checkInLabel: string;
   /** A future week's chip, spoken: "Week 3, Taking the lead. Opens on day 11." */
   futureLabel: (week: BoardWeek) => string;
-  /** A future week's chip opens its sheet. */
+  /** A future week's chip, or the current week's, opens its sheet. */
   onPressFuture: (week: number) => void;
   /** The check-in row's button. Without it the row isn't drawn. */
   onPressCheckIn?: (week: number) => void;
@@ -145,8 +145,8 @@ export function Board({
 /**
  * A week's theme line, above its row and level with its tiles (past the "W{n}"
  * column): a kept week's theme in muted caption; the current week's in bold
- * with a lavender dot and its outcome under it; a future week's as a slab chip
- * with a chevron, which opens its sheet. A week whose check-in waits has the
+ * with a lavender dot and its outcome under it, on a slab chip with a chevron
+ * that opens its sheet; a future week's as the same chip. A week whose check-in waits has the
  * text button at the end.
  */
 function WeekLine({ week, lines }: { week: BoardWeek; lines: WeekLines }) {
@@ -199,32 +199,43 @@ function WeekLine({ week, lines }: { week: BoardWeek; lines: WeekLines }) {
   return (
     <View className="gap-[2px] pl-[32px]">
       <View className="flex-row items-center justify-between gap-[12px]">
-        <View
-          accessible
-          accessibilityLabel={
-            now ? `${week.theme}, ${lines.nowLabel}` : week.theme
-          }
-          className="shrink flex-row items-center gap-[6px]"
-        >
-          {now ? (
+        {now ? (
+          <Ledge
+            depth="sm"
+            radius="pill"
+            fit
+            className="shrink"
+            onPress={() => lines.onPressFuture(week.week)}
+            disabled={lines.disabled}
+            faded={false}
+            accessibilityRole="button"
+            accessibilityLabel={`${week.theme}, ${lines.nowLabel}`}
+            faceClassName="flex-row items-center gap-[6px] py-[4px] pl-[12px] pr-[8px]"
+          >
             <View
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               className="h-[8px] w-[8px] rounded-full bg-action-face dark:bg-action-face-dark"
             />
-          ) : null}
-          <ThemedText
-            type="caption"
-            className={cn(
-              "shrink",
-              now
-                ? "font-gabarito-bold"
-                : "text-content-muted dark:text-content-muted-dark",
-            )}
+            <ThemedText type="caption" className="shrink font-gabarito-bold">
+              {`${week.theme} · ${lines.nowLabel}`}
+            </ThemedText>
+            <Icon name="chev" size={12} color={Colors[scheme].contentMuted} />
+          </Ledge>
+        ) : (
+          <View
+            accessible
+            accessibilityLabel={week.theme}
+            className="shrink flex-row items-center gap-[6px]"
           >
-            {now ? `${week.theme} · ${lines.nowLabel}` : week.theme}
-          </ThemedText>
-        </View>
+            <ThemedText
+              type="caption"
+              className="shrink text-content-muted dark:text-content-muted-dark"
+            >
+              {week.theme}
+            </ThemedText>
+          </View>
+        )}
         {checkIn}
       </View>
       {now && week.outcome ? (

@@ -1,0 +1,89 @@
+/* Onboarding arrivals lab: how the quiz's cards arrive once there is no deck before program selection.
+   Every colour is a Ledge token and no primitive is restyled. Delete with the page once a direction ships. */
+
+.labbar { padding: 10px 24px; }
+.labbar .back { font: 500 13px/18px Gabarito; color: var(--accent); text-decoration: none; }
+.labbar .ttl { font: 800 18px/22px Gabarito; }
+.labbar .labtag { font: 700 11px/14px Gabarito; letter-spacing: .6px; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; outline: 1.5px dashed var(--border-strong); color: var(--muted); }
+.labbar .jump a { font: 500 13px/18px Gabarito; color: var(--muted); text-decoration: none; padding: 2px 6px; }
+.labbar .jump a:hover { color: var(--accent); }
+.labpage { max-width: 1720px; margin: 0 auto; padding: 0 24px 140px; }
+
+.lab-pitch { padding: 28px 0 4px; display: grid; gap: 12px; }
+.lab-pitch h1 { font: 800 34px/40px Gabarito; letter-spacing: -.5px; }
+.lab-pitch p { font: 500 17px/26px Gabarito; max-width: 920px; }
+.lab-cols { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 18px; }
+.lab-cols .panel { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; font: 400 14px/20px Gabarito; }
+.lab-cols h3 { font: 700 15px/20px Gabarito; }
+.lab-cols ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+@media (max-width: 1000px) { .lab-cols { grid-template-columns: 1fr; } }
+
+.lab-sec { margin-top: 56px; scroll-margin-top: 70px; }
+.lab-sec > header { border-bottom: 2px solid var(--border-strong); padding-bottom: 8px; margin-bottom: 12px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.lab-sec h2 { font: 800 28px/34px Gabarito; }
+.lab-sec h2 small { font: 500 14px/20px Gabarito; color: var(--muted); margin-left: 8px; }
+.lab-sec .pick { font: 700 12px/16px Gabarito; padding: 3px 10px; border-radius: 999px; background: var(--indigo-face); color: var(--indigo-on); }
+.lab-sec .lead { max-width: 920px; font: 400 15px/22px Gabarito; margin-bottom: 18px; }
+.lab-notes { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); margin-top: 22px; }
+.lab-notes .panel { padding: 16px 18px; font: 400 14px/20px Gabarito; display: flex; flex-direction: column; gap: 8px; }
+.lab-notes h4 { font: 700 14px/20px Gabarito; }
+.lab-notes ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.lab-notes code, .lab-cols code, .lab-sec .lead code, .lab-t code { font: 12px/16px ui-monospace, Menlo, monospace; background: var(--canvas-subtle); padding: 1px 5px; border-radius: 6px; }
+@media (max-width: 1000px) { .lab-notes { grid-template-columns: 1fr; } }
+.labbtn { font: 600 13px/18px Gabarito; padding: 5px 14px; border-radius: 999px; border: 2px solid var(--indigo-ledge); background: var(--indigo-face); color: var(--indigo-on); cursor: pointer; margin-left: 6px; }
+.labbtn.ghost { background: none; color: var(--content); border-color: var(--border-strong); }
+.lab-t { border-collapse: collapse; font: 400 13px/18px Gabarito; width: 100%; }
+.lab-t th, .lab-t td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--border-strong); }
+.lab-t th { font: 700 11px/14px Gabarito; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+.lab-t td:first-child { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lab-t .was { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+.toolbar [data-speed].on { background: var(--indigo-face); color: var(--indigo-on); }
+
+/* ── the side-by-side phones ── */
+.oa-row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+.oa-col { display: flex; flex-direction: column; gap: 10px; }
+.oa-col > h3 { font: 800 18px/22px Gabarito; display: flex; gap: 8px; align-items: baseline; }
+.oa-col > h3 small { font: 500 13px/18px Gabarito; color: var(--muted); }
+.oa-stats { font: 500 13px/18px Gabarito; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 18px; }
+.oa-stats b { color: var(--content); font-weight: 700; }
+.oa-live .phone { overflow: hidden; }
+.oa-live .option { cursor: pointer; }
+.oa-live .body { perspective: 1100px; }
+.oa-fly { position: absolute !important; flex: none !important; margin: 0 !important; z-index: 20; pointer-events: none; }
+.oa-dim { opacity: .5; }
+
+/* the quiz's top row */
+.oa-top { display: flex; align-items: center; gap: 14px; min-height: 44px; }
+
+/* ── the program's deck: first seen under the chosen program's card ── */
+.oa-deckwrap { position: relative; isolation: isolate; margin-bottom: 18px; }
+.oa-deckwrap > .navycard { position: relative; z-index: 2; }
+.oa-back { position: absolute; inset: 0; z-index: 1; border-radius: 22px; background: var(--indigo-soft); border: 2px solid var(--indigo-soft-ledge); box-shadow: 0 4px 0 var(--indigo-soft-ledge); transform-origin: 50% 0; }
+.oa-back.b1 { transform: translate(5px, 7px) rotate(1.2deg); }
+.oa-back.b2 { transform: translate(10px, 13px) rotate(2.4deg); }
+.oa-back.b3 { transform: translate(15px, 18px) rotate(3.4deg); }
+.oa-count { position: absolute; right: 2px; bottom: -34px; z-index: 3; font: 800 12px/16px Gabarito; padding: 1px 9px; border-radius: 999px; background: var(--card); border: 2px solid var(--border-strong); color: var(--content); }
+.oa-count span { font-weight: 500; color: var(--muted); }
+
+/* the reading pan inside the debut phone */
+.oa-pan { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.oa-live .shot > header, #s-debut > header { display: none; }
+
+/* ── the debut phone: a fixed screen, and the table's top-right corner ── */
+.oa-debut .phone { height: 800px; }
+.oa-debut .body { overflow: hidden; }
+/* effects-table's .deck box: right -34, top -166, 150 x 210, 9 degrees. Above the screens, which pan under it. */
+.oa-corner { position: absolute; right: -34px; top: -166px; width: 150px; height: 210px; transform: rotate(9deg); z-index: 24; pointer-events: none; }
+.oa-corner[hidden] { display: none; }
+.oa-corner-deck { z-index: 25; }
+/* the envelope on its side (-90 inside the corner's 9 = -81), nudged 5 px up so the deck covers it */
+.oa-corner-env .envelope { position: absolute; left: 50%; top: 50%; margin: -71px 0 0 -108px; transform: translateY(-5px) rotate(-90deg); }
+.oa-corner-env .envelope .when { display: none; }
+.oa-corner .dk, .oa-shelf .dk { position: absolute; inset: 0; border-radius: 22px; background: var(--indigo-soft); border: 2px solid var(--indigo-soft-ledge); box-shadow: 0 5px 0 var(--indigo-soft-ledge); transform: translate(calc(var(--i, 0) * -3px), calc(var(--i, 0) * 3px)); }
+.oa-corner .dkmark, .oa-shelf .dkmark { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); width: 24px; height: 24px; color: var(--indigo-face); display: grid; place-items: center; }
+.oa-corner .dkmark svg, .oa-shelf .dkmark svg { width: 100%; height: 100%; }
+.oa-corner .dkcount { position: absolute; left: 12px; top: calc(100% + 12px); transform: rotate(-9deg); font: 800 13px/16px Gabarito; padding: 1px 10px; border-radius: 999px; background: var(--card); border: 2px solid var(--border-strong); color: var(--content); white-space: nowrap; }
+.oa-corner .dkcount::after { content: " left"; font-weight: 500; color: var(--muted); }
+.oa-shelf { z-index: 26; transform-origin: 50% 50%; }
+.oa-shelf > .oa-deckwrap .oa-count { display: none; }

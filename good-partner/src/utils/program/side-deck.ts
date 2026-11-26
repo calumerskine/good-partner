@@ -3,14 +3,15 @@ import type { LibraryAction } from "@/utils/sanity/types/library";
 import { fits, type LivingSituation } from "./assign-swaps.ts";
 import { isTodaysActionDone } from "./done-today.ts";
 
-/** Draws a day at most (spec §6.5): the last one offers "Not today". */
+/** Cards in the day's hand (spec §6.5). Put back, they come round again. */
 export const SIDE_DECK_DRAWS = 3;
 
 export type RelationshipState = "thriving" | "drifting" | "strained";
 
 /** The side deck's day, as stored at `extra:<userId>:<day>`. */
 export type SideDeckState = {
-  /** Cards drawn today, put back or not. */
+  /** Cards drawn today, put back or not. The day's hand cycles: the next card
+   *  is `order[draws % hand]`. */
   draws: number;
   /** "Did it" landed on the card in hand. */
   done: boolean;
@@ -18,7 +19,7 @@ export type SideDeckState = {
   current: string | null;
 };
 
-export type SideDeckEvent = "draw" | "putBack" | "notToday" | "done";
+export type SideDeckEvent = "draw" | "putBack" | "done";
 
 export const EMPTY_SIDE_DECK: SideDeckState = { draws: 0, done: false, current: null };
 
@@ -106,16 +107,16 @@ export function seededOrder(ids: string[], seed: string): string[] {
   return out;
 }
 
-/** How many draws the day has: three, or fewer from a thin pool. */
-const limit = (order: readonly string[]) => Math.min(SIDE_DECK_DRAWS, order.length);
+/** The day's hand: three cards, or fewer from a thin pool. */
+const hand = (order: readonly string[]) => Math.min(SIDE_DECK_DRAWS, order.length);
 
 /**
- * One step of the day's side deck. Anything that doesn't apply returns the
- * same state (so a double press is a no-op):
- * - `draw`: the next card in `order`, while no card is out, nothing is done and
- *   draws are left;
- * - `putBack`: a card out, not done, and not the last draw;
- * - `notToday`: the last draw's card, not done;
+ * One step of the day's side deck. The day's hand never runs out: a card put
+ * back goes under the stack, and once every card has been seen the first comes
+ * round again. Anything that doesn't apply returns the same state (so a double
+ * press is a no-op):
+ * - `draw`: the next card of the hand, while no card is out and nothing is done;
+ * - `putBack`: a card out, not done;
  * - `done`: the card out, once.
  */
 export function sideDeckStep(
@@ -123,18 +124,14 @@ export function sideDeckStep(
   event: SideDeckEvent,
   order: readonly string[],
 ): SideDeckState {
-  const last = state.draws >= limit(order);
+  const n = hand(order);
   switch (event) {
     case "draw": {
-      const next = order[state.draws];
-      if (state.done || state.current !== null || last || next === undefined) return state;
-      return { draws: state.draws + 1, done: false, current: next };
+      if (state.done || state.current !== null || n === 0) return state;
+      return { draws: state.draws + 1, done: false, current: order[state.draws % n] };
     }
     case "putBack":
-      if (state.done || state.current === null || last) return state;
-      return { ...state, current: null };
-    case "notToday":
-      if (state.done || state.current === null || !last) return state;
+      if (state.done || state.current === null) return state;
       return { ...state, current: null };
     case "done":
       if (state.done || state.current === null) return state;
@@ -142,20 +139,25 @@ export function sideDeckStep(
   }
 }
 
+/** The card the next draw deals, or null (a card out, done, or no pool). */
+export function nextSideCard(state: SideDeckState, order: readonly string[]): string | null {
+  const n = hand(order);
+  if (state.done || state.current !== null || n === 0) return null;
+  return order[state.draws % n] ?? null;
+}
+
 /**
- * What the block shows: the stack (with `remaining` cards on it), the card in
- * hand (`last`: its text button is "Not today", not "Put it back"), or the
- * deck done for today ("That's the deck for today.").
+ * What the block shows: the stack (with `remaining` cards on it — the cards of
+ * the hand not yet seen this time round, or the full hand again), or the card
+ * in hand.
  */
 export function sideDeckView(
   state: SideDeckState,
   order: readonly string[],
-): { kind: "stack" | "card" | "empty"; last: boolean; remaining: number } {
-  const n = limit(order);
-  const last = state.draws >= n;
-  const remaining = Math.max(0, n - state.draws);
-  if (state.current !== null) return { kind: "card", last, remaining };
-  return { kind: last ? "empty" : "stack", last, remaining };
+): { kind: "stack" | "card"; remaining: number } {
+  const n = hand(order);
+  if (state.current !== null) return { kind: "card", remaining: 0 };
+  return { kind: "stack", remaining: n === 0 ? 0 : n - (state.draws % n) };
 }
 
 /** Where the day's side deck is kept on the device (`expo-sqlite/kv-store`). */
@@ -163,7 +165,7 @@ export function sideDeckKey(userId: string, day: string): string {
   return `extra:${userId}:${day}`;
 }
 
-/** A stored day, or a fresh deck for anything unreadable. Draws are capped. */
+/** A stored day, or a fresh deck for anything unreadable. */
 export function parseSideDeck(raw: string | null): SideDeckState {
   if (!raw) return EMPTY_SIDE_DECK;
   try {
@@ -173,7 +175,7 @@ export function parseSideDeck(raw: string | null): SideDeckState {
     if (typeof draws !== "number" || !Number.isInteger(draws) || draws < 0) return EMPTY_SIDE_DECK;
     if (typeof done !== "boolean") return EMPTY_SIDE_DECK;
     if (current !== null && typeof current !== "string") return EMPTY_SIDE_DECK;
-    return { draws: Math.min(draws, SIDE_DECK_DRAWS), done, current };
+    return { draws, done, current };
   } catch {
     return EMPTY_SIDE_DECK;
   }
@@ -184,16 +186,16 @@ export function parseSideDeck(raw: string | null): SideDeckState {
  * is optional, so anything missing leaves it out rather than showing an error:
  * a day not kept, the library not loaded (pending, offline or failed), an
  * empty pool, or the action the block shows — the next card on the stack, or
- * the card in hand — not read yet. The deck done for today needs no card.
+ * the card in hand — not read yet.
  */
 export function sideDeckShown(i: {
   kept: boolean;
   libraryLoaded: boolean;
   poolSize: number;
-  view: "stack" | "card" | "empty";
+  view: "stack" | "card";
   cardReady: boolean;
 }): boolean {
-  return i.kept && i.libraryLoaded && i.poolSize > 0 && (i.view === "empty" || i.cardReady);
+  return i.kept && i.libraryLoaded && i.poolSize > 0 && i.cardReady;
 }
 
 /**

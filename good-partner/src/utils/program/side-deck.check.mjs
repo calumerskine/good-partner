@@ -6,6 +6,7 @@ import {
   localDay,
   parseSideDeck,
   seededOrder,
+  nextSideCard,
   sideDeckKey,
   sideDeckPool,
   sideDeckStep,
@@ -115,7 +116,7 @@ test("seededOrder is a permutation and leaves its input alone", () => {
 
 const order = ["a", "b", "c", "d"];
 
-test("sideDeckStep: three draws a day, then a fourth draw is a no-op", () => {
+test("sideDeckStep: the day's hand of three comes round again", () => {
   let s = EMPTY_SIDE_DECK;
   s = sideDeckStep(s, "draw", order);
   assert.deepEqual(s, { draws: 1, done: false, current: "a" });
@@ -126,20 +127,18 @@ test("sideDeckStep: three draws a day, then a fourth draw is a no-op", () => {
   s = sideDeckStep(s, "putBack", order);
   s = sideDeckStep(s, "draw", order);
   assert.deepEqual(s, { draws: 3, done: false, current: "c" });
-  assert.equal(sideDeckStep(s, "draw", order), s);
-});
-
-test("sideDeckStep: the third card can't be put back, only left for today", () => {
-  let s = { draws: 3, done: false, current: "c" };
-  assert.equal(sideDeckStep(s, "putBack", order), s);
-  s = sideDeckStep(s, "notToday", order);
+  // The third card goes back too, and the first is drawn again: never "d".
+  s = sideDeckStep(s, "putBack", order);
   assert.deepEqual(s, { draws: 3, done: false, current: null });
-  assert.equal(sideDeckStep(s, "draw", order), s);
+  assert.equal(nextSideCard(s, order), "a");
+  s = sideDeckStep(s, "draw", order);
+  assert.deepEqual(s, { draws: 4, done: false, current: "a" });
 });
 
-test("sideDeckStep: \"Not today\" is only the last card's", () => {
+test("sideDeckStep: a draw with a card out is a no-op", () => {
   const s = { draws: 1, done: false, current: "a" };
-  assert.equal(sideDeckStep(s, "notToday", order), s);
+  assert.equal(sideDeckStep(s, "draw", order), s);
+  assert.equal(nextSideCard(s, order), null);
 });
 
 test("sideDeckStep: done sets done and keeps the card; nothing moves after", () => {
@@ -150,32 +149,31 @@ test("sideDeckStep: done sets done and keeps the card; nothing moves after", () 
   assert.equal(sideDeckStep(s, "done", order), s);
 });
 
-test("sideDeckStep: a pool of two makes the second draw the last", () => {
-  let s = sideDeckStep(EMPTY_SIDE_DECK, "draw", ["a", "b"]);
-  s = sideDeckStep(s, "putBack", ["a", "b"]);
-  s = sideDeckStep(s, "draw", ["a", "b"]);
-  assert.deepEqual(sideDeckView(s, ["a", "b"]), { kind: "card", last: true, remaining: 0 });
-  assert.equal(sideDeckStep(s, "putBack", ["a", "b"]), s);
+test("sideDeckStep: a pool of two cycles its two cards", () => {
+  const two = ["a", "b"];
+  let s = sideDeckStep(EMPTY_SIDE_DECK, "draw", two);
+  s = sideDeckStep(s, "putBack", two);
+  s = sideDeckStep(s, "draw", two);
+  assert.equal(s.current, "b");
+  s = sideDeckStep(s, "putBack", two);
+  assert.equal(sideDeckStep(s, "draw", two).current, "a");
 });
 
-test("sideDeckView: the stack counts down, then the deck is done for today", () => {
-  assert.deepEqual(sideDeckView(EMPTY_SIDE_DECK, order), { kind: "stack", last: false, remaining: 3 });
+test("sideDeckView: the stack counts down, then is whole again", () => {
+  assert.deepEqual(sideDeckView(EMPTY_SIDE_DECK, order), { kind: "stack", remaining: 3 });
   assert.deepEqual(sideDeckView({ draws: 1, done: false, current: null }, order), {
     kind: "stack",
-    last: false,
     remaining: 2,
   });
   assert.deepEqual(sideDeckView({ draws: 2, done: false, current: "b" }, order), {
     kind: "card",
-    last: false,
-    remaining: 1,
-  });
-  assert.deepEqual(sideDeckView({ draws: 3, done: false, current: null }, order), {
-    kind: "empty",
-    last: true,
     remaining: 0,
   });
-  assert.deepEqual(sideDeckView(EMPTY_SIDE_DECK, []), { kind: "empty", last: true, remaining: 0 });
+  assert.deepEqual(sideDeckView({ draws: 3, done: false, current: null }, order), {
+    kind: "stack",
+    remaining: 3,
+  });
+  assert.deepEqual(sideDeckView(EMPTY_SIDE_DECK, []), { kind: "stack", remaining: 0 });
 });
 
 test("the kv key is extra:<userId>:<day>", () => {
@@ -192,7 +190,7 @@ test("parseSideDeck reads what was stored, and anything else as a fresh deck", (
   assert.deepEqual(parseSideDeck("not json"), EMPTY_SIDE_DECK);
   assert.deepEqual(parseSideDeck(JSON.stringify({ draws: "x" })), EMPTY_SIDE_DECK);
   assert.deepEqual(parseSideDeck(JSON.stringify({ draws: 9, done: false, current: null })), {
-    draws: 3,
+    draws: 9,
     done: false,
     current: null,
   });
@@ -221,10 +219,6 @@ test("an empty pool → the block is absent", () => {
 test("the card's own read not landed (offline) → absent until it does", () => {
   assert.equal(sideDeckShown({ ...ready, cardReady: false }), false);
   assert.equal(sideDeckShown({ ...ready, view: "card", cardReady: false }), false);
-});
-
-test("the deck done for today needs no card read", () => {
-  assert.equal(sideDeckShown({ ...ready, view: "empty", cardReady: false }), true);
 });
 
 test("not kept (or a new day) → absent", () => {
