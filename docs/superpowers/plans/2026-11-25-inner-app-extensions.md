@@ -129,7 +129,7 @@ Each task names the subagent model. **haiku**: mechanical data/copy/docs. **sonn
 ### Task 6: The migration and C2 · model: sonnet
 
 **Files:**
-- Create: `supabase/migrations/20261125000001_inner_app.sql`
+- Create: `supabase/migrations/20261126000001_inner_app.sql`
 - Modify: `good-partner/src/utils/supabase/types/database.ts`, `src/utils/supabase/api/onboarding.ts` (`saveOnboardingResults` writes `relationship_age_months` from `answers.relationship_age_months`), `src/utils/supabase/api/completions.ts` + `src/utils/supabase/types/completions.ts` (`CompletedAction.note: string | null`, selected)
 
 **Interfaces:**
