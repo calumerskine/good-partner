@@ -358,11 +358,17 @@ export function useHudInsets(): { top: number; bottom: number } {
   const { controller, hud, bottomAfter } = useStageContext();
   const region = use(RegionIdCtx);
   // The region a move is landing on is padded for the HUD it will have, so
-  // nothing in it shifts on the frame the tab bar goes; every other region
-  // keeps the HUD it has now, so the one being left does not shift either.
-  return region !== null && region === controller.region
-    ? { top: hud.top, bottom: bottomAfter }
-    : hud;
+  // nothing in it shifts on the frame the tab bar goes.
+  const live =
+    region !== null && region === controller.region ? { top: hud.top, bottom: bottomAfter } : null;
+  // Every other region keeps the room it last had on stage, so the one left
+  // behind never changes size off screen. The next-program screen unmounts
+  // the tab bar once the pan up lands: Today's scroll view grew by its height,
+  // and a short scroll clamped to the top while the player was away.
+  const [held, setHeld] = useState(live ?? hud);
+  if (live && (live.top !== held.top || live.bottom !== held.bottom)) setHeld(live);
+  if (live) return live;
+  return region === null ? hud : held;
 }
 
 /**

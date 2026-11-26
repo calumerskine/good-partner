@@ -69,6 +69,14 @@ export type TodayPage = {
   swapNote?: { ldr?: string; separated?: string };
   completeCta?: string;
   writeFailedNotice?: string;
+  /** The pill under the card that opens the shuffle. */
+  shuffleCta?: string;
+  /** The shuffle sheet's heading. Variable: {week}. */
+  shuffleTitle?: string;
+  /** A shuffle row's day. Variable: {day}. */
+  shuffleDayLabel?: string;
+  /** Above the rows when a shuffle fails to save. */
+  shuffleFailed?: string;
   loadFailedNotice?: string;
   doneTodayHeading?: string;
   doneTodayBody?: string;

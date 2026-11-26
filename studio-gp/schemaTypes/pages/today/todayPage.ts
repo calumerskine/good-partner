@@ -210,6 +210,38 @@ export const todayPage = defineType({
       initialValue: "Couldn't save today. Try again.",
       group: 'action',
     }),
+    defineField({
+      name: 'shuffleCta',
+      title: 'Shuffle Button',
+      description: 'The pill under the card that opens the shuffle, e.g. "Shuffle"',
+      type: 'string',
+      initialValue: 'Shuffle',
+      group: 'action',
+    }),
+    defineField({
+      name: 'shuffleTitle',
+      title: 'Shuffle Sheet Heading',
+      description: 'Heading of the sheet listing the week\'s later cards. Variable: {week}',
+      type: 'string',
+      initialValue: 'Pick another from week {week}',
+      group: 'action',
+    }),
+    defineField({
+      name: 'shuffleDayLabel',
+      title: 'Shuffle Row Day Label',
+      description: 'Each row\'s day, before its minutes. Variable: {day}',
+      type: 'string',
+      initialValue: 'Day {day}',
+      group: 'action',
+    }),
+    defineField({
+      name: 'shuffleFailed',
+      title: 'Shuffle Failed Notice',
+      description: 'Above the rows when a shuffle fails to save. A row press retries.',
+      type: 'string',
+      initialValue: "Couldn't shuffle. Try again.",
+      group: 'action',
+    }),
 
     // ── First run (day one only) ──────────────────────────────────────
     defineField({
