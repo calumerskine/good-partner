@@ -162,6 +162,30 @@ Run at quarter speed with the `t` readout where a time is named. Times are ms fr
 - [ ] A touch skip at any point leaves the envelope at rest and sealed with the CTA live; Reduce Motion fades the envelope in, then the press and a 100 ms cross-fade to the card.
 - [ ] VoiceOver and TalkBack: the envelope reads "Open your note, button" only once it has arrived; after opening, focus lands on the card and reads the overline and the note. Dark mode: the card is white with navy text.
 
+## Bridge board (2026-11-26, `feat/bridge-board`): built, not yet seen on a device
+
+Plan: `docs/superpowers/plans/2026-11-26-bridge-board.md`. The commit screen ("Your first action")
+drops the deck's count, the "Week 1 of 4" caption and the inert Board chip, and draws the board
+(each week's theme over its five tiles, weeks ahead plain) under the "Why this one" card. Today's
+deck loses its count too; its week caption and Board piece stay. Only the row of tiles is carried
+from the bridge to Today now (`WeekTrack`'s `tilesSlot`), at both ends.
+
+Five CMS fields are deleted from schema and code: `bridgeStep.weekCaption`, `bridgeStep.deckLabel`,
+`bridgeStep.deckA11yLabel`, `todayPage.deckLabel`, `todayPage.deckA11yLabel`.
+
+**Owner actions, in order:**
+1. Ship the app build and deploy the Studio schema (`npx sanity deploy`, then
+   `npx sanity schema deploy`).
+2. Then unset the stored values, or Studio flags "unknown field" on those documents: on
+   `todayPage` (draft and published) unset `deckLabel`, `deckA11yLabel`; on the onboarding flow's
+   `bridgeStep` member unset `weekCaption`, `deckLabel`, `deckA11yLabel`.
+
+**Device checklist:** onboarding → bridge: the card deals from the deck (no count under it), the
+board rises last and scrolls into view, the card flips. Start day 1 → the tiles fly to Today and
+land without a squash or a jump, with "Week 1 · {theme}" and the Board piece already under them.
+Today: no count under the deck, the deal still draws from it, VoiceOver skips the deck. Light and
+dark, Reduce Motion on.
+
 ## Android baseline (2026-11-24, before any Ledge v2 styling)
 
 `npx expo run:android` on the `Pixel_8_Pro` AVD (JDK 17, Gradle 9.3.1): the native build succeeds

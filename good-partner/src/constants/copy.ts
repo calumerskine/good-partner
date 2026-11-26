@@ -43,14 +43,11 @@ export const Copy = {
       "{dimension} was your lowest score at {score}. {program} opens on it — day one is {minutes} minutes.",
     ctaLabel: "Commit to day 1",
     insightLabel: "Why this one",
-    weekCaption: "Week {week} of {weeks}",
     tileLabel: "Day {day}",
     todayTileLabel: "Day {day}, today",
     cardFlipHint: "Why this works",
     cardBackHint: "Back to the action",
     minutesUnit: "min",
-    deckLabel: "{count} left",
-    deckA11yLabel: "{count} cards left in the deck",
   },
   welcome: { ctaText: "Get started", signInPrompt: "Already have an account? Sign in" },
   quiz: {
@@ -178,8 +175,6 @@ export const Copy = {
     // The Board piece: the week's pips in a chip that pans down to the board.
     boardA11y: "Board, week {week} of {weeks}",
     // The deck and the dealt card.
-    deckLabel: "{count} left",
-    deckA11yLabel: "{count} cards left in the deck",
     cardFlipHint: "Why this works",
     cardBackHint: "Back to the action",
     minutesUnit: "min",

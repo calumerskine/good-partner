@@ -19,8 +19,10 @@ type WeekTrackProps = {
   day: number;
   /** Today's action is done: today's tile is `just`, tomorrow's is `next`. */
   keptToday: boolean;
-  /** Under the track, beside the week pips: "Week 2 · Showing up". */
-  caption: string;
+  /** Under the track, beside the week pips: "Week 2 · Showing up". Without
+   *  it, and without `board`, there is no caption row: the tiles alone (the
+   *  bridge). */
+  caption?: string;
   /** Spoken for each tile: "Day 3, kept". */
   tileLabel: (day: number, state: TileState) => string;
   /** Makes the kept tiles (and today's, once done) presses; gets the day. */
@@ -45,25 +47,24 @@ type WeekTrackProps = {
    * drawn bare (the gallery).
    */
   board?: BoardSlot;
+  /**
+   * Wraps the row of tiles alone (not the caption row): a `CarrySlot`, so the
+   * bridge's tiles and Today's are the two ends of the hand-off whatever
+   * either draws under them.
+   */
+  tilesSlot?: (tiles: ReactNode) => ReactNode;
 };
 
 /**
  * The Board piece in the caption row. Live on Today: it pans down to the
  * board, takes no press while `disabled` (spec §6, "Inert while busy"), and
- * is spoken by `label` ("Board, week 2 of 4"). `"inert"`: the same chip, the
- * same 24 dp, but no press and nothing for the screen reader — the bridge's
- * track, carried onto Today's on the hand-off, so the copy in flight is the
- * height and the look of the track it becomes.
+ * is spoken by `label` ("Board, week 2 of 4").
  */
-export type BoardSlot =
-  | {
-      onPress: () => void;
-      disabled?: boolean;
-      label: (week: number, weeks: number) => string;
-    }
-  | "inert";
-
-const noop = () => {};
+export type BoardSlot = {
+  onPress: () => void;
+  disabled?: boolean;
+  label: (week: number, weeks: number) => string;
+};
 
 /** The gap between tiles, `gap-[10px]` below. */
 const GAP = 10;
@@ -85,6 +86,7 @@ export function WeekTrack({
   focusRef,
   landing,
   board,
+  tilesSlot,
 }: WeekTrackProps) {
   const onNavy = useOnNavy();
   const [rowWidth, setRowWidth] = useState(0);
@@ -96,52 +98,57 @@ export function WeekTrack({
   const weeks = Math.max(1, Math.ceil(totalDays / 5));
   // One past the last day: every week is kept, the last pip included.
   const allKept = day > totalDays;
-  return (
-    <View className="gap-[12px]">
-      <View
-        className="flex-row items-end gap-[10px]"
-        onLayout={hop || landing ? (e) => setRowWidth(e.nativeEvent.layout.width) : undefined}
-      >
-        {weekDays(day, totalDays).map((n, i, days) => {
-          // A short last week (a program not a multiple of five) keeps its
-          // cells, so the tiles stay the width of every other week's, but
-          // draws no day past the program's end.
-          if (n > totalDays) return <View key={n} className="flex-1" />;
-          const state = tileState(n, day, keptToday);
-          const pressable = onPressKept && (state === "kept" || state === "just");
-          const focus = state === "today" || state === "just";
-          if (landing) {
-            const mark = days.findIndex((d) => tileState(d, day, keptToday) === "just");
-            return (
-              <LandingCell
-                key={n}
-                t={landing}
-                mark={i === mark}
-                distance={Math.abs(centreOf(i) - centreOf(Math.max(mark, 0)))}
-                cellRef={focus ? focusRef : undefined}
-              >
-                <Tile
-                  day={n}
-                  state={state}
-                  accessibilityLabel={tileLabel(n, state)}
-                  onPress={pressable ? () => onPressKept(n) : undefined}
-                />
-              </LandingCell>
-            );
-          }
+  const tiles = (
+    <View
+      className="flex-row items-end gap-[10px]"
+      onLayout={hop || landing ? (e) => setRowWidth(e.nativeEvent.layout.width) : undefined}
+    >
+      {weekDays(day, totalDays).map((n, i, days) => {
+        // A short last week (a program not a multiple of five) keeps its
+        // cells, so the tiles stay the width of every other week's, but
+        // draws no day past the program's end.
+        if (n > totalDays) return <View key={n} className="flex-1" />;
+        const state = tileState(n, day, keptToday);
+        const pressable = onPressKept && (state === "kept" || state === "just");
+        const focus = state === "today" || state === "just";
+        if (landing) {
+          const mark = days.findIndex((d) => tileState(d, day, keptToday) === "just");
           return (
-            <HopCell key={n} hop={hop} distance={distance(i)} cellRef={focus ? focusRef : undefined}>
+            <LandingCell
+              key={n}
+              t={landing}
+              mark={i === mark}
+              distance={Math.abs(centreOf(i) - centreOf(Math.max(mark, 0)))}
+              cellRef={focus ? focusRef : undefined}
+            >
               <Tile
                 day={n}
                 state={state}
                 accessibilityLabel={tileLabel(n, state)}
                 onPress={pressable ? () => onPressKept(n) : undefined}
-                pulse={pulseToday && state === "today"}
               />
-            </HopCell>
+            </LandingCell>
           );
-        })}
-      </View>
+        }
+        return (
+          <HopCell key={n} hop={hop} distance={distance(i)} cellRef={focus ? focusRef : undefined}>
+            <Tile
+              day={n}
+              state={state}
+              accessibilityLabel={tileLabel(n, state)}
+              onPress={pressable ? () => onPressKept(n) : undefined}
+              pulse={pulseToday && state === "today"}
+            />
+          </HopCell>
+        );
+      })}
+    </View>
+  );
+  const row = tilesSlot ? tilesSlot(tiles) : tiles;
+  if (caption === undefined && !board) return <>{row}</>;
+  return (
+    <View className="gap-[12px]">
+      {row}
       <View className="flex-row items-center justify-between gap-[12px]">
         <ThemedText
           type="caption"
@@ -154,18 +161,7 @@ export function WeekTrack({
         >
           {caption}
         </ThemedText>
-        {board === "inert" ? (
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <BoardPiece
-              week={week}
-              weeks={weeks}
-              allKept={allKept}
-              onPress={noop}
-              disabled
-              accessibilityLabel=""
-            />
-          </View>
-        ) : board ? (
+        {board ? (
           <BoardPiece
             week={week}
             weeks={weeks}

@@ -4,10 +4,12 @@ import { Rise } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
 import { useStepMotion, useStepSettled } from "@/components/onboarding/step-motion";
+import { todayCopy } from "@/components/scenes/home/today-controller";
 import { CarrySlot } from "@/components/stage/carry";
 import { Deck, PROGRAM_SLOT } from "@/components/table/deck";
 import { useDeal } from "@/components/table/use-deal";
 import { ThemedText } from "@/components/themed-text";
+import { Board } from "@/components/ui/board";
 import { Card } from "@/components/ui/card";
 import { DealtCard } from "@/components/ui/dealt-card";
 import { DimensionLabel } from "@/components/ui/dimension-token";
@@ -24,6 +26,7 @@ import { momentLabels } from "@/utils/action/moment-labels";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { assignProgramSwaps } from "@/utils/program/assign-swaps";
+import { boardWeeks } from "@/utils/program/board-weeks";
 import { computeCurrentDayInfo, DAYS_PER_WEEK } from "@/utils/program/compute-day";
 import type { Program } from "@/utils/sanity/types/program";
 import { toLivingSituation } from "@/utils/supabase/api/onboarding";
@@ -34,8 +37,9 @@ import type { StepScreenProps } from "../step-types";
  * The last onboarding screen, and the one press that writes `user_programs`.
  *
  * The quietest screen in the flow: the dimension it starts on, one line, the
- * week ahead with day 1 lit, why this card, and the card itself — dealt from
- * the program's deck. "Commit to day 1" is the only `press` in onboarding.
+ * week ahead with day 1 lit, the card itself — dealt from the program's deck
+ * — why this card, and the whole program under it as the board. "Commit to
+ * day 1" is the only `press` in onboarding.
  * Nothing is optimistic: a failed write leaves the user here with a notice,
  * and the card is only marked as dealt once every write has landed.
  */
@@ -126,6 +130,9 @@ export function BridgeStepScreen({
 
   if (!b) return null;
 
+  // The board's words are Today's: the same board, before anything is kept.
+  const board = todayCopy(todayPage.data ?? undefined);
+
   const weakest = dimensionScores ? weakestTwo(dimensionScores, dimensions)[0] : undefined;
   const weeks = selectedProgram?.weeks.length ?? 0;
   const days = weeks * DAYS_PER_WEEK;
@@ -182,10 +189,9 @@ export function BridgeStepScreen({
       flying={deal.playing}
       deck={
         days > 0 ? (
+          // No count: the board under the card says how long the program is.
           <Deck
             count={count}
-            label={b.deckLabel ?? Copy.bridge.deckLabel}
-            accessibilityLabel={fill(b.deckA11yLabel ?? Copy.bridge.deckA11yLabel, { count })}
             anchorRef={deal.deckRef}
             give={{ t: deal.t, at: deal.lead + Motion.deal.wind }}
             slot={PROGRAM_SLOT}
@@ -210,34 +216,27 @@ export function BridgeStepScreen({
       {selectedProgram && days > 0 ? (
         <Rise index={1}>
           {/* Day 1 lit, nothing kept: the first thing Today does is put a mark
-              on a track the user has already held. */}
-          {/* Carried to Today with the card on the hand-off (`table-flow`). */}
-          <CarrySlot
-            scope="bridge"
-            name="track"
-            render={() => (
-              <WeekTrack
-                day={1}
-                keptToday={false}
-                totalDays={days}
-                caption={fill(b.weekCaption ?? Copy.bridge.weekCaption, vars)}
-                tileLabel={trackLabel}
-                board="inert"
-              />
+              on a track the user has already held. The tiles alone are carried
+              to Today's with the card on the hand-off (`table-flow`): Today
+              draws its own caption row under them. */}
+          <WeekTrack
+            day={1}
+            keptToday={false}
+            totalDays={days}
+            tileLabel={trackLabel}
+            hop={{ t: deal.t, at: deal.contact }}
+            tilesSlot={(tiles) => (
+              <CarrySlot
+                scope="bridge"
+                name="track"
+                render={() => (
+                  <WeekTrack day={1} keptToday={false} totalDays={days} tileLabel={trackLabel} />
+                )}
+              >
+                {tiles}
+              </CarrySlot>
             )}
-          >
-            <WeekTrack
-              day={1}
-              keptToday={false}
-              totalDays={days}
-              caption={fill(b.weekCaption ?? Copy.bridge.weekCaption, vars)}
-              tileLabel={trackLabel}
-              hop={{ t: deal.t, at: deal.contact }}
-              // Today's track holds the Board piece: the same chip here, inert,
-              // so the track carried on the hand-off lands at its own height.
-              board="inert"
-            />
-          </CarrySlot>
+          />
         </Rise>
       ) : null}
 
@@ -276,6 +275,42 @@ export function BridgeStepScreen({
               {fill(b.insight ?? Copy.bridge.insight, vars)}
             </ThemedText>
           </Card>
+        </Rise>
+      ) : null}
+
+      {/* The whole program, last: each week's theme over its five tiles, day 1
+          lit. Nothing on it presses — the weeks ahead are plain lines, not
+          Today's chips. */}
+      {selectedProgram && days > 0 && action ? (
+        <Rise index={5}>
+          <View className="gap-[12px]">
+            <View className="gap-[2px]">
+              <ThemedText
+                type="overline"
+                className="text-content-muted dark:text-content-muted-dark"
+              >
+                {board.boardTitle}
+              </ThemedText>
+              <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+                {fill(board.boardMeta, { weeks, days })}
+              </ThemedText>
+            </View>
+            <Board
+              day={1}
+              keptToday={false}
+              totalDays={days}
+              tileLabel={trackLabel}
+              weekLabel={(week) => fill(board.boardWeekLabel, { week })}
+              weeks={boardWeeks(selectedProgram, 1, false, [])}
+              weekLines={{
+                nowLabel: board.nowLabel,
+                checkInLabel: board.checkInRow,
+                futureLabel: (w) =>
+                  fill(board.futureWeekA11y, { week: w.week, theme: w.theme, day: w.firstDay }),
+                futureDay: (w) => fill(board.historyRowLabel, { day: w.firstDay }),
+              }}
+            />
+          </View>
         </Rise>
       ) : null}
 

@@ -532,7 +532,7 @@ Contents: back icon, display "Your first week is on us", subtitle, a timeline ca
 
 ### 4.10 Bridge
 
-Contents: back icon, dimension chip for the lowest score, display "One action a day. Starting now.", the week track (Week 1 of 4, today lavender, no ring), "Why this one" card, the dealt card (navy front, dealt with `deal-in`), footer "Commit to day 1". The quietest screen in the flow.
+Contents: back icon, the program's deck at the top right (no count), dimension chip for the lowest score, display "Your first action", the week track (five tiles, today lavender, no ring, **no caption row**), the dealt card (navy front, dealt with `deal-in`), "Why this one" card, then **the board**: "The board" overline, "{weeks} weeks · {days} daily actions", and a row of five per week under its theme line (week 1 "· now" with its outcome; weeks ahead plain, "Day {n}" at the right, no press). Footer "Start day 1". The quietest screen in the flow.
 
 **Entry** (from `A`)
 
@@ -542,6 +542,7 @@ Contents: back icon, dimension chip for the lowest score, display "One action a 
 | 180 / 11 | Week track | `content-rise` block 1. **No `today-ring-pulse`**: Today owns it a moment later. | | none | |
 | 260 / 16 | "Why this one" card | `content-rise` block 2 | | none | |
 | 340 / 20 | Dealt card | **`deal-in`** in block 3's slot (`dist-deal`, `rot-deal`, `spring-card`); lands at about 590. The bridge's signature beat. | | none | Pressable from its frame 0 (`card-flip`, `tap`) |
+| 420 / 25 | The board | `content-rise` block 5, under the fold on most phones. Nothing on it presses. | | none | |
 | 420 / 25 | Footer | `content-rise` last block (cap 320 + 100) | | none | Live from 100 |
 
 **Interactions**
@@ -578,6 +579,8 @@ Onboarding ends and the daily loop begins.
 | W + 100 / 6 | Today | First-run form: numeral `content-rise` at T0; the week track at T0 + 80; the card already in place, `content-rise` at T0 + 160 (**no `deal-in`**: dealt on the bridge); footer "Begin day 1" at T0 + 320; `today-ring-pulse` at T0 + 420. No streak piece (streak 0). | Native tab bar already in place | none | Card pressable from T0 + 160; footer live from T0 |
 | W + 100 + 820 / 55 | Settled | | | none | |
 | W + 350 / 21 | VoiceOver | Focus moves to Today's "Day 1" numeral | | | |
+
+**The carried track** (`table-flow`, `scenes/hand-off.tsx`): the track's carry slot is the row of five tiles alone, on the bridge and on Today (`WeekTrack`'s `tilesSlot`). The bridge draws no caption row; Today's caption ("Week 1 · {theme}") and Board piece are its own, and are simply there under the flight.
 
 The press is `press` on frame 0 and the arrival is silent: **haptics answer a touch or a record change, never an arrival.** The commit is the record change, so the haptic is already spent. The root swap starts when `onComplete` sets `onboardingDone`.
 

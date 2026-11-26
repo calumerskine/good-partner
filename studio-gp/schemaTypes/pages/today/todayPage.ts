@@ -97,22 +97,6 @@ export const todayPage = defineType({
 
     // ── Daily action ────────────────────────────────────────────────
     defineField({
-      name: 'deckLabel',
-      title: 'Deck Count',
-      description: 'On the deck at the top right. Variable: {count} (cards left)',
-      type: 'string',
-      initialValue: '{count} left',
-      group: 'action',
-    }),
-    defineField({
-      name: 'deckA11yLabel',
-      title: 'Deck (Screen Reader)',
-      description: 'Variable: {count}',
-      type: 'string',
-      initialValue: '{count} cards left in the deck',
-      group: 'action',
-    }),
-    defineField({
       name: 'cardFlipHint',
       title: 'Card Flip Hint',
       description: "On the card's front; also heads its back, e.g. \"Why this works\"",

@@ -506,10 +506,9 @@ function TodayActive({
     <ScreenShell
       flying={deal.playing}
       deck={
+        // No count: the deck thins as the days go, and the board says how many.
         <Deck
           count={count}
-          label={copy.deckLabel}
-          accessibilityLabel={fill(copy.deckA11yLabel, { count })}
           anchorRef={deal.deckRef}
           give={{ t: deal.t, at: deal.lead + Motion.deal.wind }}
         />
@@ -522,22 +521,26 @@ function TodayActive({
         streak={today.streak}
         streakUnit={copy.streakUnit}
       >
-        {/* The bridge's track and card land here on the hand-off (`table-flow`). */}
-        <CarrySlot scope="today" name="track" render={() => null}>
-          <WeekTrack
-            day={today.day}
-            keptToday={false}
-            totalDays={today.totalDays}
-            caption={weekCaption}
-            tileLabel={tileLabelFor(copy)}
-            onPressKept={today.openKept}
-            // Only a new day-number rings today's tile (inside `day-arrival`).
-            pulseToday={today.arrival === "deal" || today.arrival === "first-run"}
-            hop={{ t: deal.t, at: deal.contact }}
-            focusRef={today.stamp.tile}
-            board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
-          />
-        </CarrySlot>
+        {/* The bridge's tiles and card land here on the hand-off (`table-flow`):
+            the tiles alone, so the caption row under them is simply there. */}
+        <WeekTrack
+          day={today.day}
+          keptToday={false}
+          totalDays={today.totalDays}
+          caption={weekCaption}
+          tileLabel={tileLabelFor(copy)}
+          onPressKept={today.openKept}
+          // Only a new day-number rings today's tile (inside `day-arrival`).
+          pulseToday={today.arrival === "deal" || today.arrival === "first-run"}
+          hop={{ t: deal.t, at: deal.contact }}
+          focusRef={today.stamp.tile}
+          board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
+          tilesSlot={(tiles) => (
+            <CarrySlot scope="today" name="track" render={() => null}>
+              {tiles}
+            </CarrySlot>
+          )}
+        />
       </TodayMasthead>
       <CarrySlot scope="today" name="card" render={() => null}>
       <StampedCard

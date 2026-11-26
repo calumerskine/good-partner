@@ -102,8 +102,6 @@ export function todayCopy(c: TodayPage | undefined) {
     nextTileLabel: c?.nextTileLabel || t.nextTileLabel,
     boardWeekLabel: c?.boardWeekLabel || t.boardWeekLabel,
     boardA11y: c?.boardA11y || t.boardA11y,
-    deckLabel: c?.deckLabel || t.deckLabel,
-    deckA11yLabel: c?.deckA11yLabel || t.deckA11yLabel,
     cardFlipHint: c?.cardFlipHint || t.cardFlipHint,
     cardBackHint: c?.cardBackHint || t.cardBackHint,
     minutesUnit: c?.minutesUnit || t.minutesUnit,

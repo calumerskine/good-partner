@@ -21,8 +21,14 @@ export type WeekLines = {
   checkInLabel: string;
   /** A future week's chip, spoken: "Week 3, Taking the lead. Opens on day 11." */
   futureLabel: (week: BoardWeek) => string;
-  /** A future week's chip opens its sheet. */
-  onPressFuture: (week: number) => void;
+  /**
+   * A future week's chip opens its sheet. Without it the week is a plain line
+   * instead — its theme, and `futureDay` at the right end — that takes no
+   * press (the bridge, before anything is kept).
+   */
+  onPressFuture?: (week: number) => void;
+  /** The plain line's right end: "Day 6". Only read without `onPressFuture`. */
+  futureDay?: (week: BoardWeek) => string;
   /** The check-in row's button. Without it the row isn't drawn. */
   onPressCheckIn?: (week: number) => void;
   /** Today is busy (spec §6): the chips and the button take no press. */
@@ -171,6 +177,24 @@ function WeekLine({ week, lines }: { week: BoardWeek; lines: WeekLines }) {
         </ThemedText>
       </Pressable>
     ) : null;
+  if (week.state === "future" && !lines.onPressFuture) {
+    return (
+      <View
+        accessible
+        accessibilityLabel={lines.futureLabel(week)}
+        className="flex-row items-center justify-between gap-[12px] pl-[32px]"
+      >
+        <ThemedText type="caption" className="shrink text-content-muted dark:text-content-muted-dark">
+          {week.theme}
+        </ThemedText>
+        {lines.futureDay ? (
+          <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+            {lines.futureDay(week)}
+          </ThemedText>
+        ) : null}
+      </View>
+    );
+  }
   if (week.state === "future") {
     return (
       <View className="flex-row items-center justify-between gap-[12px] pl-[32px]">
@@ -179,7 +203,7 @@ function WeekLine({ week, lines }: { week: BoardWeek; lines: WeekLines }) {
           radius="pill"
           fit
           className="shrink"
-          onPress={() => lines.onPressFuture(week.week)}
+          onPress={() => lines.onPressFuture?.(week.week)}
           disabled={lines.disabled}
           faded={false}
           accessibilityRole="button"

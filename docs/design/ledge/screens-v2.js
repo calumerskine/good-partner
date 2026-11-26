@@ -19,6 +19,17 @@ const pathV2 = (weeks) => `<div class="path">${weeks.map((w) => `<div class="pst
 /** Today's masthead, on paper: the day number, the streak piece, this week's tiles. */
 const masthead = (day, streak, trackHtml) => `<div class="stack g16"><div class="between" style="align-items:flex-end">${dayNumeral(day, PROGRAM.name)}${streak ? streakPiece(streak) : ""}</div>${trackHtml}</div>`;
 const wkOf = (day) => Math.min(4, Math.ceil(Math.min(day, 20) / 5));
+/** The week's five tiles alone, no caption row: the bridge's track (it carries to Today's). */
+const tilesOnly = (day) => weekTrack(day).replace(/<div class="between">[\s\S]*<\/div><\/div>$/, "</div>");
+/** The program's deck at the top right: no count (the board says how long the program is). */
+const deckStack = () => `<div class="deckstack" aria-hidden="true"><i></i><i></i><i></i></div>`;
+/** The board with its theme lines (spec §6.6), as the bridge draws it before anything is kept: week 1 "· now"
+ *  with its outcome, the weeks ahead plain with the day they open, nothing pressing. */
+const boardLines = (day) => `<section class="boardlines stack g12"><div class="stack" style="gap:2px"><span class="t-overline muted">The board</span><span class="t-caption muted">${PROGRAM.weeks.length} weeks · ${PROGRAM.weeks.length * 5} daily actions</span></div><div class="stack g8">${PROGRAM.weeks.map(([theme, outc], i) => {
+  const w = i + 1, now = w === wkOf(day), first = i * 5 + 1;
+  const line = now ? `<span class="now"><i></i>${theme} · now</span><span class="t-caption muted">${outc}</span>` : `<span class="between t-caption muted"><span>${theme}</span><span>Day ${first}</span></span>`;
+  return `<div class="stack g8"><div class="bline">${line}</div><div class="board"><span class="t-caption muted">W${w}</span>${Array.from({ length: 5 }, (_, j) => tile(first + j, tileState(first + j, day, false))).join("")}</div></div>`;
+}).join("")}</div></section>`;
 const trackV2 = (day, kept = false) => weekTrack(day, { kept, caption: `Week ${wkOf(day)} · ${PROGRAM.weeks[wkOf(day) - 1][0]}` }).replace('<div class="wt">', '<div class="wt" data-anim="ring">');
 
 // ── The quiz's rounds and the sealed note ───────────────────────────────────
@@ -84,8 +95,8 @@ function onboardingV2(dim) {
     phone("account-creation", O + "account-creation-step.tsx", iconBack() + head("Save your program", "Create an account so your answers and your first week are kept.") + `<div class="stack">${btnApple()}${btnOutline("Sign in with Google", googleG)}<div class="t-caption muted center" style="padding:2px 0 8px">or</div>${btnOutline("Sign up with email", icon("mail"))}</div><div class="center">${link("Already have an account? Sign in")}</div>`),
     phone("account-creation.email", O + "account-creation-step.tsx", iconBack() + head("Save your program", "Create an account so your answers and your first week are kept.") + `<div class="stack g12">${field("Email", "", "calum@example.com")}${field("Password (6+ characters)", "focus")}<span class="t-caption danger">Connection problem. Check your network and try again.</span>${btn("Create account")}</div><div class="center">${link("Already have an account? Sign in")}</div>`),
     phone("trial", O + "paywall-step.tsx", `${iconBack()}` + head("Your first week is on us", "Start your 7-day free trial. No card needed today.") + timelineV2, { foot: btn("Start my free week") }),
-    phone("bridge", O + "bridge-step.tsx", `${iconBack()}<div class="stack g12"><div>${chip(w1)}</div><div class="t-display">One action a day. Starting now.</div></div>${weekTrack(1, { caption: "Week 1 of 4" })}` +
-      `<div class="card-flat stack g4"><span class="t-label">Why this one</span><span class="t-body muted">${w1.name} was your lowest score at ${w1.score}. ${PROGRAM.name} opens on it — day one is 5 minutes.</span></div>${dealtCard(w1, ACTION)}`, { foot: btn("Commit to day 1") }),
+    phone("bridge", O + "bridge-step.tsx", `<div class="between" style="align-items:flex-start">${iconBack()}${deckStack()}</div><div class="stack g12">${dimLabel({ ...w1, name: `Targeting ${w1.name}` })}<div class="t-display">Your first action</div></div>${tilesOnly(1)}` +
+      `${dealtCard(w1, ACTION)}<div class="card-flat stack g4"><span class="t-label">Why this one</span><span class="t-body muted">${w1.name}, your lowest score: ${w1.score}.</span></div>${boardLines(1)}`, { foot: btn("Start day 1") }),
   ].join("");
 }
 

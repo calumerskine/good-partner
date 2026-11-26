@@ -203,8 +203,6 @@ async function main() {
     todayTileLabel: t.todayTileLabel,
     nextTileLabel: t.nextTileLabel,
     boardWeekLabel: t.boardWeekLabel,
-    deckLabel: t.deckLabel,
-    deckA11yLabel: t.deckA11yLabel,
     cardFlipHint: t.cardFlipHint,
     cardBackHint: t.cardBackHint,
     minutesUnit: t.minutesUnit,
