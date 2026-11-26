@@ -2,7 +2,9 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import {
+  allCheckInsQueryKey,
   checkInsQueryKey,
+  fetchAllCheckIns,
   fetchCheckIns,
   insertCheckIn,
 } from "@/utils/supabase/api/check-ins";
@@ -27,15 +29,29 @@ export function useCheckIns(programId: number | undefined) {
   return { data, taken, isPending: query.isPending, isError: query.isError };
 }
 
-/** Writes a week's check-in, then refreshes the program's check-ins. */
+/**
+ * The user's check-in scores across every program, for Profile's "now" and its
+ * ghost. A failed read leaves `data` undefined: Profile then shows day 1 alone.
+ */
+export function useAllCheckIns() {
+  const userId = useAuth().session?.user?.id;
+  return useQuery({
+    queryKey: allCheckInsQueryKey(userId),
+    queryFn: () => fetchAllCheckIns(userId!),
+    enabled: !!userId,
+  });
+}
+
+/** Writes a week's check-in, then refreshes the program's check-ins and Profile's. */
 export function useInsertCheckIn() {
   const queryClient = useQueryClient();
   const userId = useAuth().session?.user?.id;
   return useMutation({
     mutationFn: insertCheckIn,
     onSuccess: (_row, { programId }) =>
-      queryClient.invalidateQueries({
-        queryKey: checkInsQueryKey(userId, programId),
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: checkInsQueryKey(userId, programId) }),
+        queryClient.invalidateQueries({ queryKey: allCheckInsQueryKey(userId) }),
+      ]),
   });
 }

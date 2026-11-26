@@ -19,6 +19,7 @@ import { useRegionHeading } from "@/components/stage/region";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useAppConfig, useChrome } from "@/hooks/use-app-config";
+import { useAllCheckIns } from "@/hooks/use-check-ins";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useLifetimeStats } from "@/hooks/use-lifetime-stats";
 import { useProfilePage, useTodayPage } from "@/hooks/use-pages";
@@ -31,7 +32,7 @@ import { fill } from "@/utils/fill";
 import { blindSpotFact, FELT_WORDS, yearsTogether, type FeltSummary } from "@/utils/profile/profile-facts";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
-import type { CheckInOffer as Offer } from "@/utils/scoring/check-in";
+import { currentScores, type CheckInOffer as Offer } from "@/utils/scoring/check-in";
 import type { ProfilePage } from "@/utils/sanity/types/pages";
 import type { DimensionScores } from "@/utils/supabase/types/database";
 
@@ -239,6 +240,44 @@ function BlindSpotSection({
   );
 }
 
+/**
+ * What the chart's two lines are, once there are two: the solid line is now,
+ * the dashed one is day 1. Static, like the ghost it names.
+ */
+function ChartLegend({ now, day1 }: { now: string; day1: string }) {
+  return (
+    <View className="mt-[12px] flex-row items-center justify-center gap-[20px]">
+      <View className="flex-row items-center gap-[8px]">
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="h-[3px] w-[22px] rounded-full bg-action-ledge dark:bg-action-face-dark"
+        />
+        <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+          {now}
+        </ThemedText>
+      </View>
+      <View className="flex-row items-center gap-[8px]">
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="w-[22px] flex-row justify-between"
+        >
+          {[0, 1, 2].map((i) => (
+            <View
+              key={i}
+              className="h-[2px] w-[6px] rounded-full bg-content-muted dark:bg-content-muted-dark"
+            />
+          ))}
+        </View>
+        <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+          {day1}
+        </ThemedText>
+      </View>
+    </View>
+  );
+}
+
 /** `profile.loading`: the identity card and the chart's card, as blocks. */
 function ProfileSkeleton() {
   const chrome = useChrome();
@@ -307,13 +346,18 @@ export function ProfileRegion({
   const today = useTodayPage();
   // Not waited for: a failed or slow read leaves "How it's felt" absent.
   const reflections = useReflectionCounts();
+  // The check-ins of every program: "now" and the ghost. A failed read is no
+  // ghost, never an error.
+  const checkIns = useAllCheckIns();
 
   // The page document is copy on top of a local fallback for every field, so a
   // failed or missing one never blocks the screen. The scores and the config
   // that names the dimensions do.
   const c: ProfilePage = page.data ?? {};
 
-  const loading = config.isLoading || row.isLoading || page.isLoading;
+  // The check-ins are waited for once (they are cached after): a spider that
+  // drew day 1 and then redrew "now" when they arrived would play twice.
+  const loading = config.isLoading || row.isLoading || page.isLoading || checkIns.isLoading;
   // Only a read that has nothing to show: a background refetch that fails on
   // top of good data keeps the Profile the user already has.
   const failed = (config.isError && !config.data) || (row.isError && !row.data);
@@ -371,6 +415,18 @@ export function ProfileRegion({
   const focus = sorted.length > 1 ? sorted[sorted.length - 1] : null;
   const hasScores = dimensionScores != null && scored.length >= 2;
 
+  // Once any check-in exists the spider shows "now" (each dimension's latest
+  // check-in, else day 1) with the day-1 polygon behind it. Everything else on
+  // the page still reads day 1, the baseline the penalty and the bands apply to.
+  const hasCheckIns = (checkIns.data?.length ?? 0) > 0;
+  const nowScores =
+    hasScores && hasCheckIns
+      ? currentScores(dimensionScores as Record<string, number>, checkIns.data ?? [])
+      : null;
+  const chartDimensions: ScoredDimension[] = nowScores
+    ? dimensions.map((d) => ({ ...d, answer: nowScores[d.id] ?? d.answer }))
+    : dimensions;
+
   const empty = c.statEmptyValue ?? Copy.profile.statEmptyValue;
   // Before the quiz there is nothing to count against: a dash, not a zero.
   const figure = (n: number | undefined) =>
@@ -401,7 +457,8 @@ export function ProfileRegion({
 
   const chartTitle = c.chartTitle ?? Copy.profile.chartTitle;
   const chartLabel = fill(c.chartLabel ?? Copy.profile.chartLabel, {
-    values: scored
+    values: chartDimensions
+      .filter((d) => d.answer != null)
       .map((d) =>
         fill(c.chartValueLabel ?? Copy.profile.chartValueLabel, {
           name: d.name,
@@ -562,13 +619,20 @@ export function ProfileRegion({
       <Section label={chartTitle}>
         <Card>
           <SpiderGraph
-            dimensions={dimensions}
+            dimensions={chartDimensions}
+            baseline={nowScores ? (dimensionScores as Record<string, number>) : undefined}
             active={active}
             startDelay={Motion.stagger.base}
             replay={finale}
             replayDelay={Motion.program.day.spiderAt}
             accessibilityLabel={chartLabel}
           />
+          {nowScores ? (
+            <ChartLegend
+              now={c.legendNow ?? Copy.profile.legendNow}
+              day1={c.legendDay1 ?? Copy.profile.legendDay1}
+            />
+          ) : null}
         </Card>
       </Section>
 

@@ -15,6 +15,10 @@ export type CheckIn = {
 export const checkInsQueryKey = (userId: string | undefined, programId: number) =>
   ["check-ins", userId, programId] as const;
 
+/** Every program's check-ins for the user: Profile's "now" scores (`useAllCheckIns`). */
+export const allCheckInsQueryKey = (userId: string | undefined) =>
+  ["check-ins", userId, "all"] as const;
+
 /** Postgres `unique_violation`: that week's check-in already exists. */
 const DUPLICATE_KEY = "23505";
 
@@ -52,6 +56,23 @@ export async function fetchCheckIns(
     .order("week_number", { ascending: true });
   if (error) throw error;
   return (data ?? []).map(toCheckIn);
+}
+
+/** What "now" needs of a check-in: never the answers. */
+export type CheckInScore = { dimension: string; score: number; created_at: string };
+
+/**
+ * The signed-in user's check-ins across every program, as scores only (never
+ * the answers). Owner-scoped by RLS as well as by the filter. Throws on a
+ * Supabase error.
+ */
+export async function fetchAllCheckIns(userId: string): Promise<CheckInScore[]> {
+  const { data, error } = await supabase
+    .from("user_check_ins")
+    .select("dimension, score, created_at")
+    .eq("user_id", userId);
+  if (error) throw error;
+  return data ?? [];
 }
 
 /**

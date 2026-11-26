@@ -15,6 +15,8 @@ export const profilePageQuery = /* groq */ `
     focusLabel,
     yearsTogether,
     yearTogether,
+    legendNow,
+    legendDay1,
     feltLabel,
     feltPattern,
     linesWritten,

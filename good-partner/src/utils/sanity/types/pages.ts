@@ -159,6 +159,10 @@ export type ProfilePage = {
   yearsTogether?: string;
   /** The same for exactly one year: "{n} year". */
   yearTogether?: string;
+  /** The chart's legend once a check-in exists: the solid line, today's shape. */
+  legendNow?: string;
+  /** The chart's legend: the dashed line, the shape from day 1. */
+  legendDay1?: string;
   /** Heading of the reflections section: "How it's felt". */
   feltLabel?: string;
   /** Under the counts: "Mostly {word} on {dimension} days." {word} is lower-cased. */

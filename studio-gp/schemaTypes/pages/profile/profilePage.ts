@@ -145,6 +145,22 @@ export const profilePage = defineType({
       group: 'chart',
     }),
     defineField({
+      name: 'legendNow',
+      title: 'Legend: Now',
+      description: 'The solid line, once a check-in exists: the shape as it is now.',
+      type: 'string',
+      initialValue: 'Now',
+      group: 'chart',
+    }),
+    defineField({
+      name: 'legendDay1',
+      title: 'Legend: Day 1',
+      description: 'The dashed line: the shape from the first day.',
+      type: 'string',
+      initialValue: 'Day 1',
+      group: 'chart',
+    }),
+    defineField({
       name: 'noScoresState',
       title: 'No Scores Yet',
       description: 'Replaces the chart before the quiz is finished.',

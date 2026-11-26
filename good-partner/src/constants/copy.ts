@@ -301,6 +301,8 @@ export const Copy = {
     statFocusLabel: "Focus",
     statEmptyValue: "—",
     chartTitle: "Your six dimensions",
+    legendNow: "Now",
+    legendDay1: "Day 1",
     strengthLabel: "Strongest",
     focusLabel: "Where to grow",
     yearsTogether: "{n} years",
