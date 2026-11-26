@@ -2,9 +2,9 @@ import { supabase } from "@/utils/supabase/client";
 import type { Database, DimensionScores } from "@/utils/supabase/types/database";
 import type { Program } from "@/utils/sanity/types/program";
 import { toMonths } from "@/utils/supabase/api/to-months";
-import { fetchLibrary } from "@/utils/sanity/api/library";
-import { DAYS_PER_WEEK } from "@/utils/program/compute-day";
-import { assignSwaps } from "@/utils/program/assign-swaps";
+import { libraryQueryOptions } from "@/utils/sanity/api/library";
+import { queryClient } from "@/utils/query-client";
+import { assignProgramSwaps } from "@/utils/program/assign-swaps";
 
 type LivingSituation = Database["public"]["Tables"]["profiles"]["Row"]["living_situation"];
 type RelationshipState = Database["public"]["Tables"]["profiles"]["Row"]["relationship_state"];
@@ -12,7 +12,7 @@ type RelationshipState = Database["public"]["Tables"]["profiles"]["Row"]["relati
 const LIVING_SITUATIONS: readonly NonNullable<LivingSituation>[] = ["cohabitants", "separated", "ldr"];
 const RELATIONSHIP_STATES: readonly NonNullable<RelationshipState>[] = ["thriving", "drifting", "strained"];
 
-function toLivingSituation(value: string | null): LivingSituation {
+export function toLivingSituation(value: string | null): LivingSituation {
   if (value && LIVING_SITUATIONS.includes(value as NonNullable<LivingSituation>)) {
     return value as NonNullable<LivingSituation>;
   }
@@ -138,8 +138,8 @@ export async function enrollInProgram(
  * be done (spec §6.2), and store the result on the active enrolment. Optional
  * by design: any failure leaves `swaps` null (every day as authored) and never
  * reaches the caller, so enrolment can't be blocked by it. Writes only to a
- * row of this program that has no swaps yet, so a retry never re-deals days
- * already kept, and `{}` marks "assigned, nothing to swap".
+ * fresh row (day 1) of this program that has no swaps yet, so a retry never
+ * re-deals days already kept, and `{}` marks "assigned, nothing to swap".
  */
 export async function assignAndStoreSwaps(
   userId: string,
@@ -148,18 +148,18 @@ export async function assignAndStoreSwaps(
 ): Promise<void> {
   if (!livingSituation) return;
   try {
-    const library = await fetchLibrary();
-    // Slotted by week like `computeCurrentDayInfo`, so a day key is the same day there.
-    const days = program.weeks.flatMap((w) =>
-      Array.from({ length: DAYS_PER_WEEK }, (_, i) => w.actions?.[i]?.replace(/^action-/, "") ?? ""),
-    );
-    const swaps = assignSwaps(days, livingSituation, library);
+    // The same cached read the bridge uses (bounded by `fetchLibrary`'s own
+    // timeout), so the card the bridge dealt and the swaps stored agree.
+    const library = await queryClient.fetchQuery(libraryQueryOptions);
+    const swaps = assignProgramSwaps(program, livingSituation, library);
     await supabase
       .from("user_programs")
       .update({ swaps })
       .eq("user_id", userId)
       .eq("status", "active")
       .eq("program_id", program.programId)
+      // Only a fresh enrolment: never re-deal a day that may be kept already.
+      .eq("current_day", 1)
       .is("swaps", null);
   } catch {
     // Swaps are an improvement, never a requirement: the days stay as authored.

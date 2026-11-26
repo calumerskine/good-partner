@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { assignSwaps } from './assign-swaps.ts'
+import { assignProgramSwaps, assignSwaps } from './assign-swaps.ts'
 
 const a = (id, o = {}) => ({
   id,
@@ -94,4 +94,19 @@ test('the real library: program 3 covers 6 of its 8 long-distance misfit days', 
     assert.ok(!days.includes(id))
   }
   assert.equal(new Set(Object.values(swaps)).size, 6)
+})
+
+test('assignProgramSwaps slots days by week, five to a week, even when a week is short', () => {
+  const lib = [a('h1'), a('h2'), a('h3'), a('call', ldr), a('call2', ldr)]
+  const program = {
+    weeks: [
+      { actions: ['action-h1', 'action-h2'] }, // days 1-2; days 3-5 are empty slots
+      { actions: ['action-h3'] }, // day 6, not day 3
+    ],
+  }
+  assert.deepEqual(assignProgramSwaps(program, 'ldr', lib), { 1: 'call', 2: 'call2' })
+  const second = { weeks: [{ actions: ['action-h1'] }, { actions: ['action-h3'] }] }
+  assert.deepEqual(assignProgramSwaps(second, 'ldr', lib), { 1: 'call', 6: 'call2' })
+  assert.deepEqual(assignProgramSwaps({ weeks: [{}] }, 'ldr', lib), {})
+  assert.deepEqual(assignProgramSwaps(second, null, lib), {})
 })

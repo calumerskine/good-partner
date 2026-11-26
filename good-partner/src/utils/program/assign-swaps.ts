@@ -1,5 +1,7 @@
 // Pure: `assign-swaps.check.mjs` loads this in plain Node.
 import type { LibraryAction } from "@/utils/sanity/types/library";
+import type { Program } from "@/utils/sanity/types/program";
+import { DAYS_PER_WEEK } from "./compute-day.ts";
 
 export type { LibraryAction };
 
@@ -60,4 +62,21 @@ export function assignSwaps(
   });
 
   return swaps;
+}
+
+/**
+ * `assignSwaps` for a whole program: the days are slotted by week, five to a
+ * week, exactly as `computeCurrentDayInfo` finds them, so a swap's day key is
+ * the same day there. A week short of five leaves empty slots (no action, so
+ * never swapped); the `action-` prefix is stripped.
+ */
+export function assignProgramSwaps(
+  program: Pick<Program, "weeks">,
+  livingSituation: LivingSituation | null,
+  library: LibraryAction[],
+): Record<string, string> {
+  const days = program.weeks.flatMap((w) =>
+    Array.from({ length: DAYS_PER_WEEK }, (_, i) => w.actions?.[i]?.replace(/^action-/, "") ?? ""),
+  );
+  return assignSwaps(days, livingSituation, library);
 }

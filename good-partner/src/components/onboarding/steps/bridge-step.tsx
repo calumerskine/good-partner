@@ -17,13 +17,16 @@ import { Motion } from "@/constants/motion";
 import { Copy } from "@/constants/copy";
 import { useAction } from "@/hooks/use-action";
 import { useChrome } from "@/hooks/use-app-config";
+import { useLibrary } from "@/hooks/use-library";
 import { useTodayPage } from "@/hooks/use-pages";
 import { actionTags } from "@/utils/action/action-tags";
 import { momentLabels } from "@/utils/action/moment-labels";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
+import { assignProgramSwaps } from "@/utils/program/assign-swaps";
 import { computeCurrentDayInfo, DAYS_PER_WEEK } from "@/utils/program/compute-day";
 import type { Program } from "@/utils/sanity/types/program";
+import { toLivingSituation } from "@/utils/supabase/api/onboarding";
 import { weakestTwo } from "@/utils/scoring/weakest";
 import type { StepScreenProps } from "../step-types";
 
@@ -53,9 +56,23 @@ export function BridgeStepScreen({
   // Day 1's action, via the same helper Today uses — it owns the `action-`
   // prefix strip, and a second copy of that regex is a second thing to keep
   // in step.
+  //
+  // Day 1 may be swapped for where the player lives (spec §6.2): the enrolment
+  // stored the swaps from the same cached library, so the bridge computes them
+  // from it too and deals the card Today will hold. While that read is in
+  // flight nothing is dealt (never a card that then changes); on an error or
+  // with no situation, the authored card.
+  const living = toLivingSituation((answers.living_situation as string | null) ?? null);
+  const libraryQ = useLibrary({ enabled: !!selectedProgram && !!living });
+  const swaps =
+    selectedProgram && living && libraryQ.data
+      ? assignProgramSwaps(selectedProgram, living, libraryQ.data)
+      : null;
   const { data: action } = useAction(
-    (selectedProgram ? computeCurrentDayInfo(1, selectedProgram).actionId : null) ??
-      undefined,
+    libraryQ.isLoading
+      ? undefined
+      : ((selectedProgram ? computeCurrentDayInfo(1, selectedProgram, swaps).actionId : null) ??
+          undefined),
   );
 
   const [committing, setCommitting] = useState(false);
