@@ -174,6 +174,9 @@ type CheckInResultView = {
   outcome: CheckInOutcome;
   heading: string;
   line: string | null;
+  /** The server kept it. Until then the layer is unseen and unspoken: its row
+   *  would read the day-1 score as the result. */
+  landed: boolean;
   /** A touch-down lands every beat (once the write has landed). */
   skip(): void;
 };
@@ -236,16 +239,22 @@ export function useCheckIn({ today }: { today: TodayController }): CheckInContro
     },
   });
 
-  // The result's clock is left where it is: the layer fades out as it stands
-  // (`CheckInCover`). The next start resets it.
-  const close = () => {
-    clearTimer();
-    attempt.current += 1;
+  // Back to no check-in. The result's clock stops where it stands, so no cue
+  // fires on a closed check-in and the layer fades out as it stands
+  // (`CheckInCover`); the next start resets it. Render-safe: state only, plus
+  // the clock, which the rollover defers to its effect.
+  const resetState = () => {
     setStarted(null);
     setMove(null);
     setLeaving(false);
     setPhase("hand");
     setDoneShown(false);
+  };
+  const close = () => {
+    clearTimer();
+    attempt.current += 1;
+    result.halt();
+    resetState();
   };
 
   const hand = useClip({
@@ -286,16 +295,13 @@ export function useCheckIn({ today }: { today: TodayController }): CheckInContro
   const rolled = started?.region === "today" && started.day !== today.day;
   const [rollovers, setRollovers] = useState(0);
   if (rolled) {
-    setStarted(null);
-    setMove(null);
-    setLeaving(false);
-    setPhase("hand");
-    setDoneShown(false);
+    resetState();
     setRollovers((n) => n + 1);
   }
   const orphan = useEffectEvent(() => {
     clearTimer();
     attempt.current += 1;
+    result.halt();
   });
   useEffect(() => {
     if (rollovers > 0) orphan();
@@ -313,12 +319,19 @@ export function useCheckIn({ today }: { today: TodayController }): CheckInContro
     : undefined;
   const baseline = typeof baselineRaw === "number" ? baselineRaw : null;
   const outcome = score === null ? null : checkInOutcome(baseline, score);
-  const heading =
-    score === null || outcome === null
-      ? ""
-      : outcome.kind === "up"
-        ? fill(copy.upHeading, { dimension: name, n: outcome.by })
-        : fill(copy.levelHeading, { dimension: name, score });
+  /** The result's heading: "{dimension}, up {n} since day 1", or "{dimension}: {score}". */
+  const headingFor = (kept: CheckInOutcome, s: number) =>
+    kept.kind === "up"
+      ? fill(copy.upHeading, { dimension: name, n: kept.by })
+      : fill(copy.levelHeading, { dimension: name, score: s });
+  const heading = score === null || outcome === null ? "" : headingFor(outcome, score);
+
+  /** A save that can't be made: `warn`, said aloud, the notice over Continue. */
+  const fail = () => {
+    haptics.warn();
+    AccessibilityInfo.announceForAccessibility(copy.failed);
+    setPhase("failed");
+  };
 
   const submit = (s: Started, picked: Record<string, string>, last: number) => {
     const computed = scoreDimension({
@@ -327,7 +340,12 @@ export function useCheckIn({ today }: { today: TodayController }): CheckInContro
       dimension: s.offer.dimension,
       blindspotDimension: rowQ.data?.blindspot_dimension ?? null,
     });
-    if (computed === null) return;
+    // Every card is answered by here, but an option can carry no score in the
+    // CMS: nothing to save, said as a failed save (the card stays put).
+    if (computed === null) {
+      fail();
+      return;
+    }
     const id = attempt.current;
     setPhase("writing");
     setDoneShown(false);
@@ -348,21 +366,15 @@ export function useCheckIn({ today }: { today: TodayController }): CheckInContro
         // stored shows what was stored.
         onSuccess: (row) => {
           if (attempt.current !== id) return;
-          const kept = checkInOutcome(baseline, row.score);
-          headingRef.current =
-            kept.kind === "up"
-              ? fill(copy.upHeading, { dimension: name, n: kept.by })
-              : fill(copy.levelHeading, { dimension: name, score: row.score });
+          headingRef.current = headingFor(checkInOutcome(baseline, row.score), row.score);
           setScore(row.score);
           setPhase("result");
         },
         // Never logged: the error can carry the answers.
         onError: () => {
           if (attempt.current !== id) return;
-          haptics.warn();
-          AccessibilityInfo.announceForAccessibility(copy.failed);
+          fail();
           result.reset();
-          setPhase("failed");
           // The throw played back: the card comes up from where it went.
           if (hand.reduced) nextMove({ kind: "return", card: last });
           else hand.rewind(TABLE.throw.ms, 0, () => setMove(null));
@@ -500,6 +512,7 @@ export function useCheckIn({ today }: { today: TodayController }): CheckInContro
                 outcome: outcome ?? { kind: "level" },
                 heading,
                 line: outcome?.kind === "level" ? copy.levelLine : null,
+                landed: phase === "result",
                 skip: () => {
                   if (phase === "result") result.skip();
                 },
@@ -687,6 +700,8 @@ function CheckInResult({ result, topInset }: { result: CheckInResultView; topIns
   return (
     <Animated.View
       style={StyleSheet.absoluteFill}
+      accessibilityElementsHidden={!result.landed}
+      importantForAccessibility={result.landed ? "auto" : "no-hide-descendants"}
       entering={
         result.reduced
           ? FadeIn.duration(Motion.reduce.fade).reduceMotion(ReduceMotion.Never)

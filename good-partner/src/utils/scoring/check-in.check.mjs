@@ -8,6 +8,7 @@ import {
   checkInQuestions,
   currentScores,
   handQuestions,
+  weekCheckIn,
 } from './check-in.ts'
 
 const q = (key, dimension, scores, extra = {}) => ({
@@ -198,4 +199,12 @@ test('checkInOutcome: up by n; same or lower is level (never animated); no day 1
   assert.deepEqual(checkInOutcome(70, 55), { kind: 'level' })
   assert.deepEqual(checkInOutcome(null, 55), { kind: 'alone' })
   assert.deepEqual(checkInOutcome(undefined, 55), { kind: 'alone' })
+})
+
+test('weekCheckIn: the week\'s focus dimension, else the program\'s primary; the offers use it', () => {
+  assert.deepEqual(weekCheckIn(program, 2), { week: 2, dimension: 'expression' })
+  const bare = { ...program, weeks: program.weeks.map((w) => ({ ...w, focusDimension: undefined })) }
+  assert.deepEqual(weekCheckIn(bare, 2), { week: 2, dimension: 'presence' })
+  assert.deepEqual(weekCheckIn(program, 9), { week: 9, dimension: 'presence' }, 'no such week: primary')
+  assert.deepEqual(offers(15, true).today, weekCheckIn(program, 3))
 })

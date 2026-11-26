@@ -69,6 +69,12 @@ export function currentScores(
 export type CheckInOffer = { week: number; dimension: string };
 type Offer = CheckInOffer;
 
+/** A week's check-in: the week's focus dimension, else the program's primary.
+ *  The one rule for every place a week is offered. */
+export function weekCheckIn(program: Program, week: number): CheckInOffer {
+  return { week, dimension: program.weeks[week - 1]?.focusDimension ?? program.primaryDimension };
+}
+
 /**
  * Where a week's check-in is offered (spec §6.7). `day` is the program day on
  * screen and `keptToday` says that day is kept, so the kept days are
@@ -93,11 +99,7 @@ export function checkInOffers(p: {
   const { day, totalDays, keptToday, complete, program, taken } = p;
   const lastWeek = Math.floor(totalDays / DAYS_PER_WEEK);
   const keptDays = complete ? totalDays : keptToday ? day : day - 1;
-  const offer = (week: number): Offer => ({
-    week,
-    dimension:
-      program.weeks[week - 1]?.focusDimension ?? program.primaryDimension,
-  });
+  const offer = (week: number): Offer => weekCheckIn(program, week);
   const open = (week: number) => !taken.includes(week);
 
   const justKept = !complete && keptToday && day % DAYS_PER_WEEK === 0 ? day / DAYS_PER_WEEK : 0;

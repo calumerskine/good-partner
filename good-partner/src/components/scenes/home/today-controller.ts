@@ -47,8 +47,12 @@ import type { TileState } from "@/utils/program/tile-state";
 import { todayKind, todayLoading, type TodayKind } from "@/utils/program/today-kind";
 import type { Action } from "@/utils/sanity/types/action";
 import type { TodayPage } from "@/utils/sanity/types/pages";
-import type { Program } from "@/utils/sanity/types/program";
-import { checkInOffers, handQuestions, type CheckInOffer } from "@/utils/scoring/check-in";
+import {
+  checkInOffers,
+  handQuestions,
+  weekCheckIn,
+  type CheckInOffer,
+} from "@/utils/scoring/check-in";
 import { useSplashGone } from "@/utils/splash";
 
 export type { TodayKind } from "@/utils/program/today-kind";
@@ -163,11 +167,6 @@ function shortDate(iso: string) {
   return Number.isNaN(d.getTime())
     ? ""
     : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-}
-
-/** A week's check-in: the week's focus dimension, else the program's primary. */
-function weekOffer(program: Program, week: number): CheckInOffer {
-  return { week, dimension: program.weeks[week - 1]?.focusDimension ?? program.primaryDimension };
 }
 
 type TodayControllerOptions = {
@@ -514,7 +513,7 @@ export function useTodayController({
   // stamp holds, so nothing is offered under the card in flight).
   const offers = offersAt({ day, keptToday, complete: kind === "program-complete" });
   const boardOffers = (offers?.board ?? []).flatMap((week) => {
-    const o = program ? askable(weekOffer(program, week)) : null;
+    const o = program ? askable(weekCheckIn(program, week)) : null;
     return o ? [o] : [];
   });
   const checkIn: TodayController["checkIn"] = {
