@@ -5,6 +5,7 @@ import { Rise, fadeAway, nudgeIn, settleLayout } from '@/components/animation'
 import { ScreenShell } from '@/components/onboarding/screen-shell'
 import { ProgramDeck } from '@/components/table/program-deck'
 import { useStepHud } from '@/components/onboarding/step-hud'
+import { useStepSettled } from '@/components/onboarding/step-motion'
 import { FieldError, FieldFocusRing, fieldClasses, fieldInputStyleSingle } from '@/components/onboarding/inputs/field'
 import { ThemedText } from '@/components/themed-text'
 import { Button } from '@/components/ui/button'
@@ -185,32 +186,46 @@ export function AccountCreationStepScreen({
   }, [syncAndAdvance])
 
   // Already signed in (returning user, or a resumed session) — skip the form.
+  // The wizard steps over this screen for a session it knows of (`nextLanding`);
+  // this is for one it does not yet. The check starts on mount, so a signed-out
+  // user's form is there as the screen arrives, but the pass-through waits for
+  // the screen to be at rest: moving on mid-move would start a second move
+  // over the first, and the half-arrived form would flash past.
+  const settled = useStepSettled()
+  const [signedInUser, setSignedInUser] = useState<string | null>(null)
   useEffect(() => {
     if (hasRun.current) return
     hasRun.current = true
 
     supabase.auth
       .getSession()
-      .then(async ({ data: { session } }) => {
-        if (!session) return
-        try {
-          await syncRef.current(session.user.id)
-        } catch (e) {
-          setRetryUserId(session.user.id)
-          showError(fill(a.syncFailedMessage, { error: errorMessage(e, a.connectionError) }))
-        }
+      .then(({ data: { session } }) => {
+        if (session) setSignedInUser(session.user.id)
+        else setChecked(true)
       })
-      .catch(() =>
+      .catch(() => {
         setError(
           // The heading may already end in punctuation; never print "..".
           `${chrome.genericError.heading.replace(/[.!?…]+$/, '')}. ${chrome.genericError.body}`,
-        ),
-      )
+        )
+        setChecked(true)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot on mount
+  }, [])
+
+  const passedThrough = useRef(false)
+  useEffect(() => {
+    if (!signedInUser || !settled || passedThrough.current) return
+    passedThrough.current = true
+    syncRef.current(signedInUser)
+      .catch((e: unknown) => {
+        setRetryUserId(signedInUser)
+        showError(fill(a.syncFailedMessage, { error: errorMessage(e, a.connectionError) }))
+      })
       // After a pass-through the wizard has already moved on in the same
       // update, so this never paints the form under a signed-in user.
       .finally(() => setChecked(true))
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot on mount
-  }, [])
+  }, [signedInUser, settled, showError, a.syncFailedMessage, a.connectionError])
 
   const handleRetry = useCallback(async () => {
     if (!retryUserId) return

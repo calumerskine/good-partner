@@ -26,6 +26,25 @@ export function pushTrail(trail: readonly string[], id: string): string[] {
   return trail[trail.length - 1] === id ? [...trail] : [...trail, id];
 }
 
+/**
+ * Where an advance from `from` lands: the next step back could also land on, past any of
+ * the `skip` types (the overview, when "Choose this program" commits). Signed in, that steps
+ * over the account step: landing on it would start its sign-in pass-through mid-move, a second
+ * move over the first. `steps.length` when nothing is left — the flow is complete.
+ */
+export function nextLanding(
+  from: number,
+  steps: readonly TrailStep[],
+  rules: Rules,
+  skip: readonly string[] = [],
+): number {
+  let next = from + 1;
+  while (next < steps.length && (!lands(next, steps, rules) || skip.includes(steps[next].type))) {
+    next++;
+  }
+  return Math.min(next, steps.length);
+}
+
 /** Where the wizard is: the index of the trail's last step, or -1 if it is no longer in the list. */
 export function trailTop(trail: readonly string[], steps: readonly TrailStep[]): number {
   const top = trail[trail.length - 1];
