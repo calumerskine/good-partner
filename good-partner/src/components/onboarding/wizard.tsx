@@ -153,27 +153,42 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   const carryBetween = useCarryBetween()
   const carryHold = useCarryHold()
   const snapCarries = useCarrySnap()
+  // The input rule (§6): a touch-down during a move snaps every running move,
+  // a token's flight included. A touch on the incoming card's option also
+  // picks it only once that card is past halfway in (`takesPick`); earlier,
+  // it only snaps. Decided per touch, at touch-down, before the snap; the
+  // step's pick asks once (`StepMotion.takesPick`). The refusal is that
+  // touch's alone: it is cleared when the touch is over and when a move's
+  // clip ends, so an activation with no touch-down of its own (TalkBack,
+  // Switch Control) is never refused by an earlier touch.
+  const pickAllowed = useRef(true)
   const clip = useClip({
     duration: leaving ? moveMs(leaving) : 0,
-    onEnd: () => setLeaving(null),
+    onEnd: () => {
+      pickAllowed.current = true
+      setLeaving(null)
+    },
   })
   /** A press lands on the step it sees: any move still playing ends first. */
   const finishMove = () => {
     if (leaving) clip.skip()
   }
 
-  // The input rule (§6): a touch-down during a move snaps every running move,
-  // a token's flight included. A touch on the incoming card's option also
-  // picks it only once that card is past halfway in (`takesPick`); earlier,
-  // it only snaps. Decided per touch, at touch-down, before the snap; the
-  // step's pick asks once (`StepMotion.takesPick`).
-  const pickAllowed = useRef(true)
   const handleTouchStart = () => {
-    pickAllowed.current = leaving
+    const allowed = leaving
       ? takesPick(leaving.transition, clip.t.get(), TABLE.turn.live)
       : true
     snapCarries()
     finishMove()
+    // Set after the snap: the skip ends the move's clip at once, and its
+    // `onEnd` clears the flag.
+    pickAllowed.current = allowed
+  }
+  // After the touch's own press, which the same touch-end event runs first.
+  const handleTouchEnd = () => {
+    queueMicrotask(() => {
+      pickAllowed.current = true
+    })
   }
   const takePick = () => {
     const ok = pickAllowed.current
@@ -690,7 +705,12 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
       </StepLayer>
     ) : null
   return (
-    <View className="flex-1" onTouchStart={handleTouchStart}>
+    <View
+      className="flex-1"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+    >
       {under ? outgoing : null}
       <StepLayer
         key={id}
