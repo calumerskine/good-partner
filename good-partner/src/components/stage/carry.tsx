@@ -10,9 +10,11 @@ import {
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   cancelAnimation,
+  makeMutable,
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
+  withDelay,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
@@ -213,17 +215,20 @@ export function CarryProvider({
 
   // Mutable books, never rendered from. `airborne`: each flight in the air, by
   // key, with its `land`. `snaps`: each mounted `FlightView`'s snap, by key.
-  // `waits`: each stagger still waiting, with its resolve.
+  // `waits`: each wait still running (`at`, `apart`), by its timer, with its
+  // resolve. The timer runs on Reanimated's clock, as the flights and the
+  // moments do, so the dev time-scale slows a stagger with everything else (a
+  // `setTimeout` would keep real time and send the tokens early).
   const [airborne] = useState(() => new Map<number, () => void>());
   const [snaps] = useState(() => new Map<number, () => void>());
-  const [waits] = useState(() => new Map<ReturnType<typeof setTimeout>, () => void>());
+  const [waits] = useState(() => new Map<SharedValue<number>, () => void>());
 
   // When the stage goes, nothing still waiting may fly into it.
   useEffect(
     () => () => {
       snapped.current++;
       for (const [timer, resolve] of waits) {
-        clearTimeout(timer);
+        cancelAnimation(timer);
         resolve();
       }
       waits.clear();
@@ -285,11 +290,22 @@ export function CarryProvider({
     reduceMotion || ms <= 0
       ? Promise.resolve()
       : new Promise<void>((resolve) => {
-          const timer = setTimeout(() => {
+          const timer = makeMutable(0);
+          const done = () => {
             waits.delete(timer);
             resolve();
-          }, ms);
+          };
           waits.set(timer, resolve);
+          timer.set(
+            withDelay(
+              ms,
+              withTiming(1, { duration: 0 }, (finished) => {
+                "worklet";
+                // A snap cancels it (`finished` false) and resolves it itself.
+                if (finished) scheduleOnRN(done);
+              }),
+            ),
+          );
         });
 
   // Every flight in the air lands on this frame; a carry still measuring or
@@ -297,7 +313,7 @@ export function CarryProvider({
   const snap = () => {
     snapped.current++;
     for (const [timer, resolve] of waits) {
-      clearTimeout(timer);
+      cancelAnimation(timer);
       resolve();
     }
     waits.clear();
@@ -459,7 +475,7 @@ export function useCarryHold(): (
  * Snaps every carry (spec §6 input rule: a touch-down during a move snaps it,
  * flights included). Each flight in the air lands on this frame — its copy set
  * to its end, its `land` run once — and a carry still measuring or waiting its
- * turn (`apart`) does not fly: its ends show as if it had landed.
+ * turn (`at`, `apart`) does not fly: its ends show as if it had landed.
  */
 export function useCarrySnap(): () => void {
   const ctx = use(CarryCtx);
@@ -484,6 +500,14 @@ export type CarryBetween = {
   /** A stagger: name *i* (by its place in `names`) leaves `apart · i` ms after
    *  the call, each measured when it leaves. Default 0: all at once. */
   apart?: number;
+  /** The first leaves `at` ms after the call (the stagger counts from there).
+   *  A wait like the stagger's: a snap before it ends means nothing flies,
+   *  and the promise resolves at once. Default 0. */
+  at?: number;
+  /** On the frame each copy appears (both its ends now hidden): a caller that
+   *  must keep the source empty after the landing holds it here, younger than
+   *  the flight, so the landing does not clear it (`useCarryHold`). */
+  onLeave?: (name: string) => void;
 };
 
 /**
@@ -500,10 +524,12 @@ export function useCarryBetween(): (c: CarryBetween) => Promise<void> {
     const { slots, frames, fly, setOwners, owner, epoch, wait } = ctx;
     const at = epoch();
     const apart = c.apart ?? 0;
+    const start = c.at ?? 0;
     const flights = c.names.map(async (name, i) => {
       // Owned from the call, so it clears the holds placed before it.
       const id = owner();
-      if (apart > 0 && i > 0) await wait(apart * i);
+      const delay = start + apart * i;
+      if (delay > 0) await wait(delay);
       const a = slots.get(c.from)?.get(name);
       const b = slots.get(c.to)?.get(name);
       if (!a || !b) return;
@@ -525,7 +551,10 @@ export function useCarryBetween(): (c: CarryBetween) => Promise<void> {
             layer: c.layer,
             easing: c.easing,
             render: a.render,
-            onStart: () => setOwners((o) => own(o, ends, { id, kind: "flight" })),
+            onStart: () => {
+              setOwners((o) => own(o, ends, { id, kind: "flight" }));
+              c.onLeave?.(name);
+            },
           },
           at,
         );

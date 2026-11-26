@@ -37,6 +37,7 @@ import { weakestTwo } from '@/utils/scoring/weakest'
 import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
 import { latestProgramQueryKey, userProgressQueryKey } from '@/utils/supabase/api/user-progress'
 import { completedActionsQueryKey, fetchCompletedActions } from '@/utils/supabase/api/completions'
+import { noteExchanges } from '@/utils/onboarding/note'
 import { supabase } from '@/utils/supabase/client'
 import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
@@ -71,9 +72,24 @@ const MOVE_MS = {
 /** The scope a step's carried pieces are found under (`CarrySlot`). */
 const scopeOf = (id: string) => `step:${id}`
 
-/** The step on screen, and the one leaving it while a move plays. */
+/** The results' scores: where the tray's tokens go (§6.6). */
+const isScores = (s?: { _type: string; part?: string }) =>
+  s?._type === 'resultsStep' && s.part === 'scores'
+/** The open-text question's screen: the note (§6.5). */
+const isNote = (s?: { _type: string; part?: string; questions?: { isOpenText?: boolean }[] }) =>
+  s?._type === 'quizStep' && s.part !== 'preamble' && s.questions?.[0]?.isOpenText === true
+
+/** The step on screen, and the one leaving it while a move plays. `exchange`:
+ *  the sealed note's envelope trades into the deck in this move (§6.6). */
 type Shown = { id: string; arrival: StepMotion['arrival'] }
-type Leaving = { id: string; transition: Transition; dir: Direction }
+type Leaving = { id: string; transition: Transition; dir: Direction; exchange: boolean }
+
+const EXCHANGE = Motion.note.exchange
+/** A move's clip: the exchange runs on until the scores' deck has given and settled. */
+const moveMs = (l: Leaving) => {
+  const ms = transitionMs(l.transition, MOVE_MS)
+  return l.exchange ? Math.max(ms, EXCHANGE.giveAt + EXCHANGE.giveMs) : ms
+}
 /** A round's end (§6.3): the socket its token lands in, and the token's slot name. */
 type Landing = { index: number; name: string }
 
@@ -138,7 +154,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   const carryHold = useCarryHold()
   const snapCarries = useCarrySnap()
   const clip = useClip({
-    duration: leaving ? transitionMs(leaving.transition, MOVE_MS) : 0,
+    duration: leaving ? moveMs(leaving) : 0,
     onEnd: () => setLeaving(null),
   })
   /** A press lands on the step it sees: any move still playing ends first. */
@@ -372,13 +388,22 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     const dir: Direction =
       shown === null || jumping || was < 0 ? 'jump' : currentStep > was ? 'forward' : 'back'
     const transition = was < 0 ? 'cut' : transitionFor(shapeOf(steps[was]), shapeOf(here), dir)
+    // Forward from the sealed note to the scores, the envelope goes into the
+    // deck — read off the answers this move starts with (leaving the last
+    // question has merged `openText` into them).
+    const exchange = noteExchanges(
+      { forward: dir === 'forward', fromNote: isNote(steps[was]), toScores: isScores(here) },
+      answers,
+    )
     setShown({ id: hereId, arrival: dir === 'forward' ? 'advance' : dir === 'back' ? 'back' : 'jump' })
-    setLeaving(shown && transition !== 'cut' ? { id: shown.id, transition, dir } : null)
+    setLeaving(shown && transition !== 'cut' ? { id: shown.id, transition, dir, exchange } : null)
     setJumping(false)
     if (shown && transition !== 'cut') setRun((n) => n + 1)
     // Forward off a round's last card ends the round: its token lands in the
     // tray. Forward only — `roundEndAt` also answers for a back off that card.
-    const ended = dir === 'forward' ? roundEndAt(steps[was], here) : null
+    // Never into the scores: there the tray's tokens leave it (§6.6), so none
+    // is posed to land in a socket.
+    const ended = dir === 'forward' && !isScores(here) ? roundEndAt(steps[was], here) : null
     const dimension = ended !== null ? steps[was].round?.dimension : undefined
     setLanding(ended !== null && dimension ? { index: ended, name: `tok:${dimension}` } : null)
   }
@@ -390,6 +415,9 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     if (run > 0) clip.t.set(0)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
   }, [run])
+
+  // Every dimension's token, in config order: socket *i*, score row *i*.
+  const tokens = useMemo(() => dimensions.map((d) => `tok:${d.id}`), [dimensions])
 
   // A round's end (§6.3): the plate's token flies to its socket in the tray.
   // The socket is held hidden from this commit — the one that mounts it — so
@@ -423,6 +451,53 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
   }, [run])
+  // To the scores (§6.6): the tray's six tokens leave their sockets for the
+  // score rows, `trayToRows.apart` apart from `trayToRows.at` into the move,
+  // over the HUD on an ease-out; row *i*'s bar starts as token *i* lands
+  // (`ScoreRows`: `reveal.barsAt` + `rowApart`·*i*). No pop: the row is a slot
+  // and the bar is the beat. The rows are held hidden from this commit, the
+  // one that mounts them, and each shows as its own token lands (the landing
+  // clears the hold). A socket a token has left stays empty after the landing
+  // (held from its departure, younger than its flight) while the empty pill
+  // leaves (`trayLeaves`); once all are done every socket is held, so a token
+  // a snap kept from flying is not left in the tray. A touch lands them all
+  // (`snapCarries`; one before `at` sends none, and they show in their rows).
+  // Reduce Motion: nothing flies or waits — they are in their rows at once.
+  // The holds are always released here: the rows on landing and in cleanup,
+  // the tray's on the next move (back to the note, it refills with no flight).
+  useLayoutEffect(() => {
+    if (run === 0 || !leaving || leaving.dir !== 'forward' || !shown) return
+    if (!isScores(steps.find((s) => getStepId(s) === shown.id))) return
+    const rows = scopeOf(shown.id)
+    const releaseRows = once(carryHold(tokens.map((name) => ({ scope: rows, name }))))
+    const emptied: (() => void)[] = []
+    let live = true
+    const empty = (names: readonly string[]) => {
+      if (live) emptied.push(carryHold(names.map((name) => ({ scope: TRAY_SCOPE, name }))))
+    }
+    const R = TABLE.trayToRows
+    void carryBetween({
+      from: TRAY_SCOPE,
+      to: rows,
+      names: tokens,
+      at: R.at,
+      apart: R.apart,
+      ms: R.ms,
+      lift: R.lift,
+      layer: 'hud',
+      easing: 'out',
+      onLeave: (name) => empty([name]),
+    }).then(() => {
+      empty(tokens)
+      releaseRows()
+    })
+    return () => {
+      live = false
+      releaseRows()
+      for (const release of emptied) release()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
+  }, [run])
   useEffect(() => {
     if (run === 0) return
     clip.play()
@@ -434,7 +509,6 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   // navy card (and back again). Usually the two lowest; every dimension is
   // offered so a match built on another one still has both of its tokens
   // carried — only names with a slot at both ends fly.
-  const tokens = useMemo(() => dimensions.map((d) => `tok:${d.id}`), [dimensions])
   useEffect(() => {
     if (run === 0 || !leaving || leaving.transition !== 'pan' || !shown) return
     const from = steps.find((s) => getStepId(s) === leaving.id)
@@ -595,6 +669,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
           arrival: 'jump',
           deckHeld,
           takesPick: refusePick,
+          exchange: leaving.exchange,
         }}
       >
         <StepScreen
@@ -629,6 +704,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
           arrival: shown?.arrival ?? 'jump',
           deckHeld,
           takesPick: takePick,
+          exchange: moves ? leaving?.exchange : false,
         }}
       >
         <StepScreen

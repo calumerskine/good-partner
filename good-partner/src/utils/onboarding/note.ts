@@ -47,6 +47,21 @@ export function noteFields(answers: Record<string, unknown>): {
   return { onboarding_note: text, onboarding_note_at: at };
 }
 
+/**
+ * Whether a move trades the sealed envelope into the corner deck (§6.6): it is
+ * a forward move from the note to the scores, and the answers hold a note that
+ * will be kept (`noteFields`: words and a seal time). Read from the answers
+ * the move starts with, where leaving the last question has already merged
+ * `openText` (`calculateScores`). A skipped or blank note has no envelope.
+ */
+export function noteExchanges(
+  move: { forward: boolean; fromNote: boolean; toScores: boolean },
+  answers: Record<string, unknown>,
+): boolean {
+  if (!move.forward || !move.fromNote || !move.toScores) return false;
+  return noteFields(answers).onboarding_note !== null;
+}
+
 export type OnboardingNote = {
   text: string;
   sealedAt: string;

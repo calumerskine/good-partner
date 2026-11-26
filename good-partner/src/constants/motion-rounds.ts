@@ -87,7 +87,8 @@ export const TRAY_LEAVE = { at: 750, ms: 260, lift: 14 } as const;
  *
  * `exchange` (`exchangePose`): the sealed envelope flies to the deck over `ms`,
  * turning from `fromRz` to `rz`°, fading from `fadeFrom`; the deck gives at
- * `giveAt`.
+ * `giveAt` and its `spring.pop` has settled (under 0.1 px) `giveMs` later, so
+ * the move runs to `giveAt + giveMs` and the give is never cut short.
  *
  * `arrive` (`arrivePose`): the sealed envelope slides out from behind the book
  * `dx` / `dy` px over `ms`, turning from `rz`° to 0, `at` ms after `fin`.
@@ -115,7 +116,7 @@ export const NOTE = {
     turn: { ms: 260, rz: SEALED_RZ },
     label: { at: 700, ms: 150 },
   },
-  exchange: { ms: 360, fadeFrom: 240, fromRz: SEALED_RZ, rz: 9, giveAt: 360 },
+  exchange: { ms: 360, fadeFrom: 240, fromRz: SEALED_RZ, rz: 9, giveAt: 360, giveMs: 520 },
   arrive: { at: 540, ms: 320, dx: 40, dy: 40, rz: SEALED_RZ },
   open: {
     end: 660,

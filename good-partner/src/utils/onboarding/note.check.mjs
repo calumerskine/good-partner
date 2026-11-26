@@ -2,7 +2,7 @@
 // The note's pure rules: what the footer offers, when the counter shows, and what is stored.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { noteCounter, noteFields, noteFooter, noteForFinale } from './note.ts'
+import { noteCounter, noteExchanges, noteFields, noteFooter, noteForFinale } from './note.ts'
 
 test('the footer follows the field', () => {
   assert.equal(noteFooter('', false), 'skip')
@@ -51,4 +51,18 @@ test('the finale shows only an unopened note on the first program', () => {
   assert.equal(noteForFinale(undefined), null) // not resolved yet: no envelope this time
   assert.equal(noteForFinale({ ...n, firstProgram: false }), null)
   assert.equal(noteForFinale({ ...n, openedAt: 't' }), null)
+})
+
+test('the envelope trades into the deck only forward from a sealed note to the scores', () => {
+  const sealed = { openText: 'we laugh less', openTextAt: '2026-11-25T10:00:00Z' }
+  const move = { forward: true, fromNote: true, toScores: true }
+  assert.equal(noteExchanges(move, sealed), true)
+  // Skip clears both; spaces only is no note; words never sealed are not kept.
+  assert.equal(noteExchanges(move, { openText: '', openTextAt: null }), false)
+  assert.equal(noteExchanges(move, { openText: '  \n ', openTextAt: '2026-11-25T10:00:00Z' }), false)
+  assert.equal(noteExchanges(move, { openText: 'we laugh less' }), false)
+  // Any other move: back, from another step, or to anything but the scores.
+  assert.equal(noteExchanges({ ...move, forward: false }, sealed), false)
+  assert.equal(noteExchanges({ ...move, fromNote: false }, sealed), false)
+  assert.equal(noteExchanges({ ...move, toScores: false }, sealed), false)
 })

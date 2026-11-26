@@ -41,6 +41,13 @@ export type StepMotion = {
    * this returns false once for it. A later touch decides afresh.
    */
   takesPick: () => boolean;
+  /**
+   * This move is the note to the scores with a sealed note (§6.6,
+   * `noteExchanges`): the outgoing note's envelope flies into its deck instead
+   * of the card being thrown, and the incoming scores' deck gives as it takes
+   * it. Under Reduce Motion the outgoing note fades out as the scores fade in.
+   */
+  exchange?: boolean;
 };
 
 /** Off the wizard (the gallery) every pick lands. */
@@ -94,6 +101,13 @@ export function StepLayer({
       fadeIn.set(withTiming(1, { duration: Motion.reduce.fade }));
     }
   }, [reduced, role, fadeIn]);
+  // ...and the outgoing one is cut, except the sealed note in the exchange:
+  // its envelope fades out as the scores fade in (§6.8).
+  const fadesOut = reduced && role === "out" && motion.exchange === true;
+  const fadeOut = useSharedValue(1);
+  useEffect(() => {
+    fadeOut.set(fadesOut ? withTiming(0, { duration: Motion.reduce.fade }) : 1);
+  }, [fadesOut, fadeOut]);
 
   const style = useAnimatedStyle(() => {
     const now = t.get();
@@ -101,7 +115,7 @@ export function StepLayer({
     if (reduced) {
       // The cut: the outgoing step is gone, the incoming one fades in.
       return {
-        opacity: role === "out" ? 0 : fadeIn.get(),
+        opacity: role === "out" ? (fadesOut ? fadeOut.get() : 0) : fadeIn.get(),
         transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }],
       };
     }

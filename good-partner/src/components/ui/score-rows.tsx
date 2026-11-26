@@ -173,7 +173,10 @@ function ScoreRowView({
           style={washStyle}
         />
       ) : null}
-      {/* A piece that can travel (`table-flow`: the two lowest go to the program card). */}
+      {/* A piece that can travel: the tray's token lands here as its bar
+          starts (§6.6; the wizard holds the slot until then, and there is no
+          pop: the bar is the beat), and the two lowest go on to the program
+          card (`table-flow`). */}
       <CarrySlot
         name={`tok:${row.id}`}
         render={() => <DimensionToken dimensionId={row.id} size={28} />}

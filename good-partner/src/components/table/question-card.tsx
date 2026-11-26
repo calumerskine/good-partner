@@ -125,6 +125,7 @@ export function QuestionCard({
   stock = "card",
   focused = false,
   fold,
+  still = false,
 }: {
   children: ReactNode;
   deckRef?: RefObject<View | null>;
@@ -141,6 +142,9 @@ export function QuestionCard({
   focused?: boolean;
   /** The note's pose over its move. Absent: at rest, leaning. */
   fold?: SharedValue<NoteFold>;
+  /** Sits out the wizard's move: the sealed note's card, folded away, while
+   *  its envelope trades into the deck instead of being thrown (§6.6). */
+  still?: boolean;
 }) {
   const note = stock === "note";
   const restFold = useSharedValue(NOTE_REST);
@@ -148,7 +152,7 @@ export function QuestionCard({
   const motion = useStepMotion();
   const zero = useSharedValue(0);
   const t: SharedValue<number> = motion?.t ?? zero;
-  const move = motion && !motion.reduced && motion.role !== "rest" ? motion.move : "rest";
+  const move = motion && !still && !motion.reduced && motion.role !== "rest" ? motion.move : "rest";
   const fromDeck = move === "draw" || move === "undraw";
   // Shortened only for the forward throw (a round's end, §6.3); coming back
   // up from it (`unthrow`) keeps the shipped throw.
