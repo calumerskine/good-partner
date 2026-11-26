@@ -159,3 +159,13 @@ test('the note arrives at fin + 540, after the CTA, only with a note', () => {
   // Not a peak: a skip before it lands the envelope at rest, sealed, and never fires it.
   assert.deepEqual(skipCues(cues, 2800, ['night', 'heavy', 'cta']), ['cta'])
 })
+
+test('the envelope is a button once its arrival has settled (fin + 540 + 320), never before', () => {
+  assert.ok(!programCues(S, false).some((c) => c.id === 'noteSettled'))
+  const cues = programCues(S, true)
+  const settled = cues.find((c) => c.id === 'noteSettled')
+  assert.equal(settled.at, S.fin + 540 + 320)
+  assert.ok(settled.at > cues.find((c) => c.id === 'note').at)
+  // Not a peak either: a skip during the slide fires neither note cue.
+  assert.deepEqual(skipCues(cues, 3100, ['night', 'heavy', 'cta']), [])
+})

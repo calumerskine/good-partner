@@ -183,9 +183,13 @@ export function ProgramEnd({
   // The status bar's glyphs go light with the ground, not before it.
   const [night, setNight] = useState(!play);
   const [confettiGone, setConfettiGone] = useState(!play);
-  // The envelope has arrived (its cue), or the clip has landed (its end, a
-  // skip, `settle`, Reduce Motion): from here it is a button.
+  // The envelope's slide has settled (`noteSettled`, fin + 540 + 320), or the
+  // clip has landed (its end, a skip, `settle`, Reduce Motion): from here it
+  // is a button, and not before.
   const [arrived, setArrived] = useState(!play);
+  // The player has opened the note: only then does its slot draw over the
+  // heading (never over the board while its tiles fly into the book).
+  const [opened, setOpened] = useState(false);
   const skipping = useRef(false);
   const spineRef = useRef<View>(null);
   const tileNodes = useRef<(View | null)[]>([]);
@@ -196,7 +200,8 @@ export function ProgramEnd({
     startAtEnd: !play,
     cues: held ? CUES_NOTE : CUES,
     // Skip and Reduce Motion: the night, one heavy, the CTA; the ticks are
-    // dropped, and so is `note`: a skip lands the envelope at rest, sealed.
+    // dropped, and so are `note` and `noteSettled`: a skip lands the envelope
+    // at rest, sealed (and `onEnd` makes it live).
     peaks: ["night", "heavy", "cta"],
     guardMs,
     onCue: (id) => {
@@ -205,8 +210,9 @@ export function ProgramEnd({
         setNight(true);
       } else if (id === "heavy") haptics.heavy();
       else if (id === "cta") onCta?.();
-      // No haptic on the envelope's arrival.
-      else if (id === "note") setArrived(true);
+      // The slide itself rides the clock (`arrivePose`); no haptic on the
+      // arrival. It is a button once it has settled.
+      else if (id === "noteSettled") setArrived(true);
       else if (id in TICKS) haptics.tick(TICKS[id as keyof typeof TICKS]);
     },
     onEnd: () => {
@@ -271,12 +277,14 @@ export function ProgramEnd({
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      // Touches pass through to the envelope tucked under its bottom edge; a
-      // touch anywhere still reaches the skip, on the screen's own view.
-      pointerEvents="none"
+      // With a note, touches pass through to the envelope tucked under its
+      // bottom edge (a touch anywhere still reaches the skip, on the screen's
+      // own view), and the area draws above the note's slot, within their
+      // wrapper only: the envelope slides out from behind the book. Without
+      // one, the area is exactly as shipped.
+      pointerEvents={held ? "none" : undefined}
       className="self-center"
-      // Above the note's slot: the envelope slides out from behind the book.
-      style={{ width: AREA_W * s, height: AREA_H * s, zIndex: 1 }}
+      style={[{ width: AREA_W * s, height: AREA_H * s }, held ? { zIndex: 1 } : null]}
     >
       {FACES.map(([left, top, size], i) => (
         <Standing
@@ -344,10 +352,20 @@ export function ProgramEnd({
   const content = (
     <View className="gap-[16px]">
       {held ? (
-        // Over the heading, so the note card rises over it, not under it.
-        <View style={{ zIndex: 1 }}>
+        // Raised only once opened, so the card rises over the heading. Until
+        // then the shipped order holds: the board (a later sibling) draws
+        // above the area, so its tiles land on the book's spine.
+        <View style={opened ? { zIndex: 1 } : undefined}>
           {area}
-          <FinaleNote note={held} copy={noteCopy} t={t} arrived={arrived} scale={s} />
+          <FinaleNote
+            note={held}
+            copy={noteCopy}
+            t={t}
+            arrived={arrived}
+            opened={opened}
+            onOpened={() => setOpened(true)}
+            scale={s}
+          />
         </View>
       ) : (
         area
@@ -419,7 +437,8 @@ const BELOW_CAPTION = AREA_H - CAPTION_Y;
  * The envelope rides the finale's clock (`arrivePose` from `fin` + 540): it
  * slides out from behind the book into the caption slot, sealed, and rests;
  * nothing bobs or pulses. A skip or `settle` puts it at rest, still sealed.
- * Once arrived it is a button ("Open your note"). The press is `tap`, and its
+ * Once its slide has settled (or the clip has landed) it is a button ("Open
+ * your note"); during the slide it takes no press. The press is `tap`, and its
  * own clip (`openPose`) presses and breaks the seal, opens the flap and slides
  * the card up out of it while the envelope fades and drops; then focus moves
  * to the card. Reduce Motion: the press, then a 100 ms cross-fade.
@@ -431,16 +450,21 @@ function FinaleNote({
   copy,
   t,
   arrived,
+  opened,
+  onOpened,
   scale,
 }: {
   note: FinaleNoteData;
   copy: FinaleNoteCopy;
   t: SharedValue<number>;
+  /** Its slide has settled (or the clip has landed): it takes the press. */
   arrived: boolean;
+  /** Held by `ProgramEnd`, which raises the slot over the heading once opened. */
+  opened: boolean;
+  onOpened: () => void;
   scale: number;
 }) {
   const reduced = useReduceMotion();
-  const [opened, setOpened] = useState(false);
   const cardRef = useRef<View>(null);
   // Reduce Motion's cross-fade from the envelope to the card.
   const mix = useSharedValue(0);
@@ -476,7 +500,7 @@ function FinaleNote({
   const onPress = () => {
     if (!live) return;
     haptics.tap();
-    setOpened(true);
+    onOpened();
     if (reduced) mix.set(withTiming(1, { duration: Motion.reduce.fade }));
     open.play();
     note.onOpen();
