@@ -78,6 +78,24 @@ export type TodayPage = {
   futureSheetNote?: string;
   /** A week's pending check-in, a text button on its theme line. */
   checkInRow?: string;
+  /**
+   * The weekly check-in (spec §6.7). `title` "Week {week} check-in" and `line`
+   * "Two questions about {dimension}. About a minute." on the offer card, with
+   * its button `cta`; `overline` over each question; the result's heading,
+   * `upHeading` ({dimension}, {n}) or `levelHeading` ({dimension}, {score}) with
+   * `levelLine` under it; the footer's `done`; `failed` when the save fails.
+   */
+  checkIn?: {
+    title?: string;
+    line?: string;
+    cta?: string;
+    overline?: string;
+    upHeading?: string;
+    levelHeading?: string;
+    levelLine?: string;
+    done?: string;
+    failed?: string;
+  };
   keptSheetTitle?: string;
   keptSheetFeelLabel?: string;
   keptSheetKeptLabel?: string;

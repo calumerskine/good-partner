@@ -202,6 +202,18 @@ export const Copy = {
     futureWeekA11y: "Week {week}, {theme}. Opens on day {day}.",
     futureSheetNote: "The cards turn over on their day.",
     checkInRow: "Check in",
+    // The weekly check-in: its offer card, the hand, and the result.
+    checkIn: {
+      title: "Week {week} check-in",
+      line: "Two questions about {dimension}. About a minute.",
+      cta: "Check in",
+      overline: "This week",
+      upHeading: "{dimension}, up {n} since day 1",
+      levelHeading: "{dimension}: {score}",
+      levelLine: "Weeks vary. It'll show in the next one.",
+      done: "Done",
+      failed: "Couldn't save your check-in. Try again.",
+    },
     // The kept-day sheet.
     keptSheetTitle: "Day {day} · {date}",
     keptSheetFeelLabel: "How it felt",

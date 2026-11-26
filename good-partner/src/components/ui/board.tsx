@@ -156,7 +156,8 @@ function WeekLine({ week, lines }: { week: BoardWeek; lines: WeekLines }) {
       <Pressable
         accessibilityRole="button"
         disabled={lines.disabled}
-        hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+        // A 20 dp caption line: 12 above and below make the 44 dp minimum.
+        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         onPress={() => {
           haptics.tap();
           lines.onPressCheckIn?.(week.week);

@@ -97,6 +97,7 @@ export const todayPageQuery = /* groq */ `
     futureWeekA11y,
     futureSheetNote,
     checkInRow,
+    checkIn { title, line, cta, overline, upHeading, levelHeading, levelLine, done, failed },
     keptSheetTitle,
     keptSheetFeelLabel,
     keptSheetKeptLabel,

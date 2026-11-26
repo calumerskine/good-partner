@@ -9,6 +9,7 @@ import { CascadeScope } from "@/components/table/cascade";
 import { StampedCard } from "@/components/table/stamp";
 import { useDeal } from "@/components/table/use-deal";
 import { Board } from "@/components/ui/board";
+import { CheckInOffer } from "@/components/ui/check-in-offer";
 import { CarrySlot } from "@/components/stage/carry";
 import { DealtCard } from "@/components/ui/dealt-card";
 import { KeptCard } from "@/components/ui/kept-card";
@@ -22,6 +23,7 @@ import { sourcesLine } from "@/utils/action/source-forms";
 import { tomorrowA11y } from "@/utils/program/tomorrow";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { fill } from "@/utils/fill";
+import type { CheckInOffer as Offer } from "@/utils/scoring/check-in";
 import { tileLabelFor, type TodayController } from "./today-controller";
 import { TodayMasthead } from "./today-masthead";
 
@@ -31,6 +33,8 @@ type TodayRegionProps = {
    *  plaque and pills in the slot the card left — played into from the
    *  landing (`cascade`), or at rest. */
   celebration?: { day: number; slot: ReactNode; cascade: boolean } | null;
+  /** A check-in offer's button: the check-in plays here, on Today. */
+  onCheckIn: (offer: Offer) => void;
 };
 
 /**
@@ -39,10 +43,10 @@ type TodayRegionProps = {
  * scene's, outside the camera. While the day's celebration plays, the card's
  * slot holds it instead.
  */
-export function TodayRegion({ today, celebration }: TodayRegionProps) {
+export function TodayRegion({ today, celebration, onCheckIn }: TodayRegionProps) {
   const loading = today.kind === "loading";
   const handoff = useLoadHandoff(loading);
-  if (loading && !celebration) return <TodayBody today={today} />;
+  if (loading && !celebration) return <TodayBody today={today} onCheckIn={onCheckIn} />;
   // The skeleton cross-fades to Today over `dur-fast` (`skeleton-pulse`). One
   // `AfterSkeleton` holds both trees, so a celebration coming and going never
   // fades Today in again.
@@ -57,7 +61,7 @@ export function TodayRegion({ today, celebration }: TodayRegionProps) {
         />
       ) : (
         <Rollover done={today.kind === "done"}>
-          <TodayBody today={today} />
+          <TodayBody today={today} onCheckIn={onCheckIn} />
         </Rollover>
       )}
     </AfterSkeleton>
@@ -170,7 +174,13 @@ function boardLabelFor(today: TodayController) {
 }
 
 /** One branch per kind. Each returns its own tree; nothing is held in a variable. */
-function TodayBody({ today }: { today: TodayController }) {
+function TodayBody({
+  today,
+  onCheckIn,
+}: {
+  today: TodayController;
+  onCheckIn: (offer: Offer) => void;
+}) {
   const { copy } = today;
 
   if (today.kind === "loading") {
@@ -253,12 +263,16 @@ function TodayBody({ today }: { today: TodayController }) {
             program: program.name,
           })}
         />
+        {/* Week 4's check-in, after the finale, until it is taken (spec §6.7). */}
+        {today.checkIn.week4 ? (
+          <TodayCheckInOffer today={today} offer={today.checkIn.week4} onCheckIn={onCheckIn} />
+        ) : null}
       </ScreenShell>
     );
   }
 
   if (today.kind === "done") {
-    return <TodayDone today={today} weekCaption={weekCaption} />;
+    return <TodayDone today={today} weekCaption={weekCaption} onCheckIn={onCheckIn} />;
   }
 
   if (today.kind === "no-action" || !today.action) {
@@ -303,7 +317,7 @@ function TodayBody({ today }: { today: TodayController }) {
 
 /**
  * The done state (S4): the masthead, the kept card, then the blocks below it
- * in reading order — the week's check-in offer (Task 10), tomorrow's card face
+ * in reading order — the week's check-in offer, tomorrow's card face
  * down, the side deck (Task 14).
  *
  * Its arrival (spec §6.3) runs on one clock, `today.doneArrival`: T0 is Today
@@ -320,7 +334,15 @@ function TodayBody({ today }: { today: TodayController }) {
  * A block that arrives after T0 (tomorrow's action loading late) is simply
  * there, and once the arrival has landed everything is at rest.
  */
-function TodayDone({ today, weekCaption }: { today: TodayController; weekCaption: string }) {
+function TodayDone({
+  today,
+  weekCaption,
+  onCheckIn,
+}: {
+  today: TodayController;
+  weekCaption: string;
+  onCheckIn: (offer: Offer) => void;
+}) {
   const { copy } = today;
   const chrome = useChrome();
   const program = today.program;
@@ -369,7 +391,12 @@ function TodayDone({ today, weekCaption }: { today: TodayController; weekCaption
           }}
         />
       </RiseOnCue>
-      {/* Task 10: the week's check-in offer, at `at.offer`. */}
+      {/* The week's check-in, on days 5, 10 and 15 (spec §6.7). */}
+      {today.checkIn.today && at.offer !== undefined ? (
+        <RiseOnCue cue={cue("offer")} at={at.offer}>
+          <TodayCheckInOffer today={today} offer={today.checkIn.today} onCheckIn={onCheckIn} />
+        </RiseOnCue>
+      ) : null}
       {tomorrow && tags && at.tomorrow !== undefined ? (
         <RiseOnCue cue={cue("tomorrow")} at={at.tomorrow}>
           <TomorrowCard
@@ -392,6 +419,30 @@ function TodayDone({ today, weekCaption }: { today: TodayController; weekCaption
       ) : null}
       {/* Task 14: the side deck, at `at.sideDeck`. */}
     </ScreenShell>
+  );
+}
+
+/** A week's check-in offer on Today: the done state's block, or S5's week 4. */
+function TodayCheckInOffer({
+  today,
+  offer,
+  onCheckIn,
+}: {
+  today: TodayController;
+  offer: Offer;
+  onCheckIn: (offer: Offer) => void;
+}) {
+  const { checkIn } = today.copy;
+  const name = today.board.dimensionName(offer.dimension);
+  return (
+    <CheckInOffer
+      dimensionId={offer.dimension}
+      title={fill(checkIn.title, { week: offer.week })}
+      line={fill(checkIn.line, { dimension: name.toLowerCase() })}
+      cta={checkIn.cta}
+      disabled={today.busy}
+      onPress={() => onCheckIn(offer)}
+    />
   );
 }
 

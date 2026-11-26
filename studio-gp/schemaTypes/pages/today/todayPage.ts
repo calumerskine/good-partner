@@ -338,6 +338,67 @@ export const todayPage = defineType({
       group: 'progress',
     }),
     defineField({
+      name: 'checkIn',
+      title: 'Weekly Check-In',
+      description:
+        'The check-in offered on days 5, 10 and 15 (and on the board, and Profile after day 20): ' +
+        'two questions from the quiz, then the score against day 1.',
+      type: 'object',
+      options: {collapsible: true, collapsed: true},
+      group: 'progress',
+      fields: [
+        defineField({
+          name: 'title',
+          title: 'Offer Title',
+          description: 'Variables: {week}',
+          type: 'string',
+          initialValue: 'Week {week} check-in',
+        }),
+        defineField({
+          name: 'line',
+          title: 'Offer Line',
+          description: 'Variables: {dimension}',
+          type: 'string',
+          initialValue: 'Two questions about {dimension}. About a minute.',
+        }),
+        defineField({name: 'cta', title: 'Offer Button', type: 'string', initialValue: 'Check in'}),
+        defineField({
+          name: 'overline',
+          title: 'Question Overline',
+          description: "Above each question. The questions keep the quiz's wording.",
+          type: 'string',
+          initialValue: 'This week',
+        }),
+        defineField({
+          name: 'upHeading',
+          title: 'Result Heading (higher)',
+          description: 'Always against day 1. Variables: {dimension}, {n}',
+          type: 'string',
+          initialValue: '{dimension}, up {n} since day 1',
+        }),
+        defineField({
+          name: 'levelHeading',
+          title: 'Result Heading (same or lower)',
+          description: 'Variables: {dimension}, {score}',
+          type: 'string',
+          initialValue: '{dimension}: {score}',
+        }),
+        defineField({
+          name: 'levelLine',
+          title: 'Result Line (same or lower)',
+          type: 'string',
+          initialValue: "Weeks vary. It'll show in the next one.",
+        }),
+        defineField({name: 'done', title: 'Done Button', type: 'string', initialValue: 'Done'}),
+        defineField({
+          name: 'failed',
+          title: 'Save Failed Notice',
+          type: 'string',
+          initialValue: "Couldn't save your check-in. Try again.",
+        }),
+      ],
+    }),
+    defineField({
       name: 'programCompleteState',
       title: 'Program Finished Card',
       description:

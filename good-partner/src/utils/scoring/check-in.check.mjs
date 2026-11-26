@@ -2,7 +2,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { calculateScores, scoreDimension } from './calculate-scores.ts'
-import { checkInOffers, checkInQuestions, currentScores } from './check-in.ts'
+import {
+  checkInOffers,
+  checkInOutcome,
+  checkInQuestions,
+  currentScores,
+  handQuestions,
+} from './check-in.ts'
 
 const q = (key, dimension, scores, extra = {}) => ({
   key,
@@ -157,4 +163,39 @@ test('complete on an earlier day: week 4 is offered until taken and the board st
   assert.deepEqual(o.profileWeek4, { week: 4, dimension: 'resilience' })
   assert.deepEqual(o.board, [])
   assert.equal(offers(20, false, [4], true).profileWeek4, null)
+})
+
+// ── The hand and the result (Task 10) ─────────────────────────────────────
+
+const steps = [
+  { _type: 'welcomeStep' },
+  { _type: 'quizStep', questions: [questions[0], blind] },
+  { _type: 'quizStep', questions: [questions[1], questions[2], openText] },
+  { _type: 'quizStep', questions: [q('n', 'presence', [], { type: 'number', options: undefined })] },
+  { _type: 'resultsStep' },
+]
+
+test('handQuestions: the dimension\'s scored picks from every quiz step, in quiz order', () => {
+  assert.deepEqual(handQuestions(steps, 'presence').map((x) => x.key), ['a', 'b'])
+  assert.deepEqual(handQuestions(steps, 'curiosity').map((x) => x.key), ['c'])
+  assert.deepEqual(handQuestions(steps, 'resilience'), [])
+  assert.deepEqual(handQuestions(undefined, 'presence'), [], 'no flow loaded: no hand')
+})
+
+test('handQuestions scores like day 1: the same answers give the onboarding score', () => {
+  const answers = { a: pick('a', 1), b: pick('b', 0), c: pick('c', 1), blind: 'blind-0' }
+  const { dimensionScores, blindspotDimension } = calculateScores({ questions, answers })
+  const hand = handQuestions(steps, 'presence')
+  assert.equal(
+    scoreDimension({ questions: hand, answers, dimension: 'presence', blindspotDimension }),
+    dimensionScores.presence,
+  )
+})
+
+test('checkInOutcome: up by n; same or lower is level (never animated); no day 1 is alone', () => {
+  assert.deepEqual(checkInOutcome(40, 55), { kind: 'up', by: 15 })
+  assert.deepEqual(checkInOutcome(55, 55), { kind: 'level' })
+  assert.deepEqual(checkInOutcome(70, 55), { kind: 'level' })
+  assert.deepEqual(checkInOutcome(null, 55), { kind: 'alone' })
+  assert.deepEqual(checkInOutcome(undefined, 55), { kind: 'alone' })
 })

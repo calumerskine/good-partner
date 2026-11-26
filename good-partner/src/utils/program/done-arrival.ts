@@ -3,7 +3,7 @@ import type { TodayKind } from "./today-kind.ts";
 
 /**
  * The done state's blocks below the kept card, in reading order (spec §3, §6.3):
- * the week's check-in offer (Task 10), tomorrow's card, the side deck (Task 14).
+ * the week's check-in offer, tomorrow's card, the side deck (Task 14).
  */
 export const DONE_BLOCKS = ["offer", "tomorrow", "sideDeck"] as const;
 export type DoneBlock = (typeof DONE_BLOCKS)[number];

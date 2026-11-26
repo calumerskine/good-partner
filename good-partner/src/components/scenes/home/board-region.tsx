@@ -9,6 +9,7 @@ import { DiaryList, type DiaryRow } from "@/components/ui/diary-list";
 import { FutureWeekSheet, type FutureCard } from "@/components/ui/future-week-sheet";
 import { useActionSummaries } from "@/hooks/use-action";
 import { fill } from "@/utils/fill";
+import type { CheckInOffer } from "@/utils/scoring/check-in";
 import { tileLabelFor, type TodayController } from "./today-controller";
 
 /**
@@ -29,13 +30,19 @@ import { tileLabelFor, type TodayController } from "./today-controller";
  * content starts below its row (`HUD_ROW`) and scrolls through it. A
  * celebration's end state has no back icon over it and lays out as it always
  * has.
+ *
+ * A week whose check-in waits has a "Check in" text button on its theme line:
+ * the check-in plays here, over the board (spec §6.7).
  */
 export function BoardRegion({
   today,
   celebration,
+  onCheckIn,
 }: {
   today: TodayController;
   celebration?: ReactNode;
+  /** A week's "Check in": the check-in plays in this region. */
+  onCheckIn: (offer: CheckInOffer) => void;
 }) {
   const heading = useRegionHeading();
   const hud = useHudInsets();
@@ -106,6 +113,11 @@ export function BoardRegion({
             onPressFuture: (week) => {
               if (today.busy) return;
               setSheet({ week, open: true });
+            },
+            onPressCheckIn: (week) => {
+              if (today.busy) return;
+              const offer = today.checkIn.board(week);
+              if (offer) onCheckIn(offer);
             },
             disabled: today.busy,
           }}

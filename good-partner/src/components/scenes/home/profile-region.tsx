@@ -8,6 +8,7 @@ import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CheckInOffer } from "@/components/ui/check-in-offer";
 import { DimensionToken } from "@/components/ui/dimension-token";
 import { Icon } from "@/components/ui/icon";
 import { NavyCard } from "@/components/ui/navy";
@@ -30,6 +31,7 @@ import { fill } from "@/utils/fill";
 import { blindSpotFact, FELT_WORDS, yearsTogether, type FeltSummary } from "@/utils/profile/profile-facts";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
+import type { CheckInOffer as Offer } from "@/utils/scoring/check-in";
 import type { ProfilePage } from "@/utils/sanity/types/pages";
 import type { DimensionScores } from "@/utils/supabase/types/database";
 
@@ -271,8 +273,21 @@ function ProfileSkeleton() {
 export function ProfileRegion({
   onFinishQuiz,
   finale = 0,
+  checkIn = null,
 }: {
   onFinishQuiz: () => void;
+  /**
+   * Week 4's check-in, from the program's end until it is taken (spec §6.7,
+   * §6.8): above the spider. The check-in plays here, on Profile.
+   */
+  checkIn?: {
+    offer: Offer;
+    dimensionName: string;
+    copy: { title: string; line: string; cta: string };
+    /** Today is busy (the camera moving, a celebration up): no press. */
+    disabled: boolean;
+    onPress: (offer: Offer) => void;
+  } | null;
   /**
    * Counts the program finale's hand-overs here ("See how you've changed"):
    * the spider draws again on each, `Motion.program.day.spiderAt` after the
@@ -531,6 +546,17 @@ export function ProfileRegion({
     <AfterSkeleton after={handoff}>
     <ScreenShell>
       {head}
+
+      {checkIn ? (
+        <CheckInOffer
+          dimensionId={checkIn.offer.dimension}
+          title={fill(checkIn.copy.title, { week: checkIn.offer.week })}
+          line={fill(checkIn.copy.line, { dimension: checkIn.dimensionName.toLowerCase() })}
+          cta={checkIn.copy.cta}
+          disabled={checkIn.disabled}
+          onPress={() => checkIn.onPress(checkIn.offer)}
+        />
+      ) : null}
 
       {/* The shape itself, on its own white card. */}
       <Section label={chartTitle}>

@@ -16,6 +16,36 @@ export function checkInQuestions(
 }
 
 /**
+ * The cards a week's check-in deals (spec §6.7): the dimension's scored
+ * questions from every quiz step of the live onboarding flow, in quiz order and
+ * with their original wording. Only the ones a single pick answers: those are
+ * the only ones day 1 scored (`scoreDimension` matches one option's value), so
+ * the hand is scored like for like. Empty when the flow is not loaded.
+ */
+export function handQuestions(
+  steps: readonly { _type: string; questions?: OnboardingQuestion[] }[] | undefined,
+  dimension: string,
+): OnboardingQuestion[] {
+  const all = (steps ?? []).flatMap((s) => (s._type === "quizStep" ? (s.questions ?? []) : []));
+  return checkInQuestions(all, dimension).filter(
+    (q) => q.type === "select_one" && (q.options?.length ?? 0) > 0,
+  );
+}
+
+/**
+ * How a check-in reads against day 1, always day 1 and never last week (spec
+ * §6.7): `up` by `by` points (the bar grows and the number counts up), `level`
+ * when the same or lower (both snap: a loss is never animated), `alone` when
+ * there is no day-1 score to compare with.
+ */
+export type CheckInOutcome = { kind: "up"; by: number } | { kind: "level" } | { kind: "alone" };
+
+export function checkInOutcome(baseline: number | null | undefined, score: number): CheckInOutcome {
+  if (baseline == null) return { kind: "alone" };
+  return score > baseline ? { kind: "up", by: score - baseline } : { kind: "level" };
+}
+
+/**
  * "Now" per dimension: its latest check-in, or its day-1 baseline when it has
  * none. The baseline is never rewritten, and a dimension with only a baseline
  * keeps it.
@@ -35,7 +65,9 @@ export function currentScores(
   return now;
 }
 
-type Offer = { week: number; dimension: string };
+/** A week's check-in on offer: the week, and the dimension it asks about. */
+export type CheckInOffer = { week: number; dimension: string };
+type Offer = CheckInOffer;
 
 /**
  * Where a week's check-in is offered (spec §6.7). `day` is the program day on

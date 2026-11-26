@@ -87,6 +87,15 @@ export const Motion = {
    */
   done: { streakAt: 200, blocksAt: 600 },
   /**
+   * The weekly check-in's result (inner-app spec §6.7), ms from the second
+   * pick's auto-advance, as the hand is thrown (`table.throw`): the score row
+   * `content-rise`s at `rowAt` with its bar at the day-1 value (the clock waits
+   * there for the write: never optimistic); at `growAt` a higher score grows
+   * (`score-bars-grow`, `duration.xslow`, with `count-up`) and a same or lower
+   * one snaps; the heading and line rise at `headingAt`; "Done" at `doneAt`.
+   */
+  checkIn: { rowAt: 200, growAt: 420, headingAt: 600, doneAt: 1040 },
+  /**
    * `sheet-drag`: upward drag is rubber-banded at `rubber`; a release past
    * `dismissAt` of the sheet's height, or faster than `dismissVelocity` pt/s,
    * dismisses.

@@ -6,6 +6,7 @@ import {
 } from "@/components/celebrations/celebration-host";
 import type { CaptureWrite } from "@/components/dev/capture-write";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
+import { CheckInCover, CheckInFooter, useCheckIn } from "@/components/scenes/check-in";
 import { BoardBack } from "@/components/scenes/home/board-back";
 import { BoardRegion } from "@/components/scenes/home/board-region";
 import { ProfileRegion } from "@/components/scenes/home/profile-region";
@@ -127,6 +128,9 @@ export function useHomeScene({
   });
   const celebrationUp = celebration.hud !== null;
   if (celebrationUp !== celebrating) setCelebrating(celebrationUp);
+  // The weekly check-in (spec §6.7): it plays in the region it was started
+  // from, and has the HUD while it is up.
+  const checkIn = useCheckIn({ today });
   // On the board the Today tab stays selected: the board is Today's, below it.
   const tab = controller.region === "profile" ? "profile" : "today";
 
@@ -137,18 +141,28 @@ export function useHomeScene({
     controller.snap();
     controller.go("today", { kind: "pan", ...Motion.camera.tabPan });
   };
-  // Android's back, only while the board is the region and nothing is over it
-  // (a celebration is modal; an open sheet takes the press first).
-  const onBoard = !locked && !celebrationUp && controller.region === "board";
-  const hardwareBack = useEffectEvent(panUp);
+  // Android's back, only while a check-in is up or the board is the region,
+  // and nothing is over it (a celebration is modal; an open sheet takes the
+  // press first). A check-in's leaves it without saving, as its back icon does.
+  const checkingIn = checkIn.active !== null;
+  const backable =
+    !locked && !celebrationUp && (checkingIn || controller.region === "board");
+  const hardwareBack = useEffectEvent(() => {
+    if (checkIn.active) {
+      controller.snap();
+      checkIn.back();
+    } else {
+      panUp();
+    }
+  });
   useEffect(() => {
-    if (!onBoard) return;
+    if (!backable) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       hardwareBack();
       return true;
     });
     return () => sub.remove();
-  }, [onBoard]);
+  }, [backable]);
 
   // The gate is the paywall as it always was: nothing beneath it, no tab bar.
   // It blocks every region at once rather than sitting on Today.
@@ -163,13 +177,41 @@ export function useHomeScene({
   const regions = (
     <>
       <Region id="today">
-        <TodayRegion today={today} celebration={celebration.today} />
+        <CheckInCover flow={checkIn} region="today">
+          <TodayRegion
+            today={today}
+            celebration={celebration.today}
+            onCheckIn={(offer) => checkIn.start("today", offer)}
+          />
+        </CheckInCover>
       </Region>
       <Region id="board">
-        <BoardRegion today={today} celebration={celebration.board} />
+        <CheckInCover flow={checkIn} region="board">
+          <BoardRegion
+            today={today}
+            celebration={celebration.board}
+            onCheckIn={(offer) => checkIn.start("board", offer)}
+          />
+        </CheckInCover>
       </Region>
       <Region id="profile">
-        <ProfileRegion onFinishQuiz={onFinishQuiz} finale={celebration.finale} />
+        <CheckInCover flow={checkIn} region="profile">
+          <ProfileRegion
+            onFinishQuiz={onFinishQuiz}
+            finale={celebration.finale}
+            checkIn={
+              today.checkIn.week4
+                ? {
+                    offer: today.checkIn.week4,
+                    dimensionName: today.board.dimensionName(today.checkIn.week4.dimension),
+                    copy: today.copy.checkIn,
+                    disabled: today.busy,
+                    onPress: (offer) => checkIn.start("profile", offer),
+                  }
+                : null
+            }
+          />
+        </CheckInCover>
       </Region>
     </>
   );
@@ -177,6 +219,47 @@ export function useHomeScene({
   // A celebration (or the week-one paywall after one) has the HUD: its own
   // Continue, no tab bar — it is modal, and nothing beneath it is live.
   if (celebration.hud) return { hud: celebration.hud, regions, today };
+
+  // Outside the camera: the sheet does not move with the table under it.
+  const overlay = (
+    <Sheet
+      open={today.keptSheet !== null}
+      onClose={today.closeKept}
+      accessibilityLabel={fill(today.copy.historyRowLabel, { day: today.keptDay ?? 0 })}
+      field={today.lineEditing}
+      locked={today.lineSaving}
+    >
+      {today.keptSheet ? <KeptDaySheet {...today.keptSheet} /> : null}
+    </Sheet>
+  );
+
+  // A check-in has the HUD while it is up: the back icon over its region,
+  // which leaves it without saving, and its footer. No tab bar: the way out is
+  // the back icon, as on the quiz.
+  if (checkIn.active) {
+    const at = checkIn.active.region;
+    return {
+      hud: {
+        top: (
+          <BoardBack
+            stage={controller}
+            region={at}
+            accessibilityLabel={chrome.backCta}
+            onPress={() => {
+              controller.snap();
+              checkIn.back();
+            }}
+          />
+        ),
+        topFloats: true,
+        footer: <CheckInFooter flow={checkIn} continueLabel={chrome.continueCta} />,
+        footerRegion: at,
+        overlay,
+      },
+      regions,
+      today,
+    };
+  }
 
   // Today's footer stays for a move away from Today, stepping aside as it goes.
   // The board has none.
@@ -206,18 +289,7 @@ export function useHomeScene({
           labels={{ today: chrome.todayTab, profile: chrome.profileTab }}
         />
       ),
-      // Outside the camera: the sheet does not move with the table under it.
-      overlay: (
-        <Sheet
-          open={today.keptSheet !== null}
-          onClose={today.closeKept}
-          accessibilityLabel={fill(today.copy.historyRowLabel, { day: today.keptDay ?? 0 })}
-          field={today.lineEditing}
-          locked={today.lineSaving}
-        >
-          {today.keptSheet ? <KeptDaySheet {...today.keptSheet} /> : null}
-        </Sheet>
-      ),
+      overlay,
     },
     regions,
     today,

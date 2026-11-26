@@ -12,11 +12,13 @@ import { Motion } from "@/constants/motion";
 import { useAction, useActionSummaries } from "@/hooks/use-action";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useAuth } from "@/hooks/use-auth";
+import { useCheckIns } from "@/hooks/use-check-ins";
 import { useCompleteDay, type CompleteDay } from "@/hooks/use-complete-day";
 import { useCompletedActions } from "@/hooks/use-completions";
 import { useDayArrival } from "@/hooks/use-day-arrival";
 import { useDayKey } from "@/hooks/use-day-key";
 import { useDoneArrival } from "@/hooks/use-done-arrival";
+import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
 import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
 import { useSaveNote } from "@/hooks/use-save-note";
@@ -45,6 +47,8 @@ import type { TileState } from "@/utils/program/tile-state";
 import { todayKind, todayLoading, type TodayKind } from "@/utils/program/today-kind";
 import type { Action } from "@/utils/sanity/types/action";
 import type { TodayPage } from "@/utils/sanity/types/pages";
+import type { Program } from "@/utils/sanity/types/program";
+import { checkInOffers, handQuestions, type CheckInOffer } from "@/utils/scoring/check-in";
 import { useSplashGone } from "@/utils/splash";
 
 export type { TodayKind } from "@/utils/program/today-kind";
@@ -101,6 +105,17 @@ function todayCopy(c: TodayPage | undefined) {
     futureWeekA11y: c?.futureWeekA11y || t.futureWeekA11y,
     futureSheetNote: c?.futureSheetNote || t.futureSheetNote,
     checkInRow: c?.checkInRow || t.checkInRow,
+    checkIn: {
+      title: c?.checkIn?.title || t.checkIn.title,
+      line: c?.checkIn?.line || t.checkIn.line,
+      cta: c?.checkIn?.cta || t.checkIn.cta,
+      overline: c?.checkIn?.overline || t.checkIn.overline,
+      upHeading: c?.checkIn?.upHeading || t.checkIn.upHeading,
+      levelHeading: c?.checkIn?.levelHeading || t.checkIn.levelHeading,
+      levelLine: c?.checkIn?.levelLine || t.checkIn.levelLine,
+      done: c?.checkIn?.done || t.checkIn.done,
+      failed: c?.checkIn?.failed || t.checkIn.failed,
+    },
     keptSheetTitle: c?.keptSheetTitle || t.keptSheetTitle,
     keptSheetFeelLabel: c?.keptSheetFeelLabel || t.keptSheetFeelLabel,
     keptSheetKeptLabel: c?.keptSheetKeptLabel || t.keptSheetKeptLabel,
@@ -148,6 +163,11 @@ function shortDate(iso: string) {
   return Number.isNaN(d.getTime())
     ? ""
     : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** A week's check-in: the week's focus dimension, else the program's primary. */
+function weekOffer(program: Program, week: number): CheckInOffer {
+  return { week, dimension: program.weeks[week - 1]?.focusDimension ?? program.primaryDimension };
 }
 
 type TodayControllerOptions = {
@@ -226,6 +246,20 @@ export type TodayController = {
     plans: { outcome: string | null; actionIds: string[] }[];
     /** A dimension's configured name; "" for an unknown one. */
     dimensionName(id: string | null | undefined): string;
+  };
+  /**
+   * The weekly check-in's offers (spec §6.7). None until the program's
+   * check-ins have been read (a taken week never flashes), and none for a
+   * dimension the quiz has no questions for. The weeks waiting on the board
+   * are `board.weeks[].checkIn`.
+   */
+  checkIn: {
+    /** Days 5, 10 and 15, kept: the done state's offer block. */
+    today: CheckInOffer | null;
+    /** The program complete, week 4 untaken: Today's S5 and Profile. */
+    week4: CheckInOffer | null;
+    /** A week waiting on the board, by its number; null if it isn't. */
+    board(week: number): CheckInOffer | null;
   };
   keptDay: number | null;
   /** The open kept-day sheet's content, from the cache. Null when closed. */
@@ -310,8 +344,30 @@ export function useTodayController({
       ? tomorrowInfo(derived.day, progress.totalActions, program)
       : null;
   const tomorrowQ = useAction(tomorrowPlan?.actionId ?? undefined, { retry: 1 });
+  // The week's check-in (spec §6.7): the weeks taken, and the quiz its
+  // questions come from (never the library). Neither holds Today.
+  const checkInsQ = useCheckIns(progress?.programId);
+  const flowQ = useOnboardingFlow();
+  const askable = (o: CheckInOffer | null | undefined) =>
+    o && handQuestions(flowQ.data?.steps, o.dimension).length > 0 ? o : null;
+  const offersAt = (p: { day: number; keptToday: boolean; complete: boolean }) =>
+    program && progress && !checkInsQ.isPending
+      ? checkInOffers({
+          ...p,
+          totalDays: progress.totalActions,
+          program,
+          taken: checkInsQ.taken,
+        })
+      : null;
+  const offerNow =
+    keptNow && derived
+      ? askable(
+          offersAt({ day: derived.day, keptToday: derived.keptToday, complete: derived.complete })
+            ?.today,
+        )
+      : null;
   // The done blocks there now (the kind is not known yet: `keptNow` stands in).
-  const presentBlocks = { tomorrow: !!tomorrowPlan && !!tomorrowQ.data };
+  const presentBlocks = { offer: offerNow !== null, tomorrow: !!tomorrowPlan && !!tomorrowQ.data };
   const blocksNow = keptNow ? doneBlocks("done", presentBlocks) : [];
   const completionsQ = useCompletedActions(progress?.programId);
   const realWrite = useCompleteDay();
@@ -454,12 +510,27 @@ export function useTodayController({
     summariesQ.data?.[actionId]?.title ?? fill(copy.historyRowLabel, { day: dayNumber });
   const totalDays = progress?.totalActions ?? 0;
 
+  // The check-in's offers against the day on screen (the open day while the
+  // stamp holds, so nothing is offered under the card in flight).
+  const offers = offersAt({ day, keptToday, complete: kind === "program-complete" });
+  const boardOffers = (offers?.board ?? []).flatMap((week) => {
+    const o = program ? askable(weekOffer(program, week)) : null;
+    return o ? [o] : [];
+  });
+  const checkIn: TodayController["checkIn"] = {
+    today: kind === "done" ? askable(offers?.today) : null,
+    week4: kind === "program-complete" ? askable(offers?.profileWeek4) : null,
+    board: (week) => boardOffers.find((o) => o.week === week) ?? null,
+  };
+
   // The board's theme lines: the program's weeks against the day on screen,
-  // one past the end once every day is kept. No check-in is pending until the
-  // check-in itself is wired.
+  // one past the end once every day is kept, with the weeks whose check-in waits.
   const boardDay = kind === "program-complete" ? totalDays + 1 : day;
   const board: TodayController["board"] = {
-    weeks: program && totalDays > 0 ? boardWeeks(program, boardDay, keptToday, []) : [],
+    weeks:
+      program && totalDays > 0
+        ? boardWeeks(program, boardDay, keptToday, boardOffers.map((o) => o.week))
+        : [],
     plans: (program?.weeks ?? []).map((w) => ({
       outcome: w.outcome ?? null,
       actionIds: (w.actions ?? []).map((id) => id.replace(/^action-/, "")),
@@ -476,7 +547,10 @@ export function useTodayController({
       : null;
   const doneArrival: TodayController["doneArrival"] = {
     cue: (piece) => doneCueFor(done.state, piece),
-    at: doneSchedule(doneBlocks(kind, { tomorrow: tomorrow !== null }), doneTiming),
+    at: doneSchedule(
+      doneBlocks(kind, { offer: checkIn.today !== null, tomorrow: tomorrow !== null }),
+      doneTiming,
+    ),
     settle: done.settle,
   };
 
@@ -684,6 +758,7 @@ export function useTodayController({
     tomorrow,
     doneArrival,
     board,
+    checkIn,
     keptDay: keptSheet ? keptDay : null,
     keptSheet,
     // Only a day that has a completion row opens; a second tap while open is
