@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { NOTE } from '../../constants/motion-rounds.ts'
-import { arrivePose, exchangePose, openPose, sealPose } from './note-pose.ts'
+import { arrivePose, exchangePose, headingLeave, openPose, sealPose } from './note-pose.ts'
 
 const ease = { in: [0.32, 0, 0.67, 0], out: [0.33, 1, 0.68, 1], inOut: [0.37, 0, 0.63, 1] }
 const settle = { damping: 20, stiffness: 180, mass: 1 }
@@ -40,6 +40,16 @@ test('the seal: heading exits by 150, the card folds to 0.65 and is gone by 220'
   assert.equal(sealPose(220, S).card.opacity, 0)
   assert.equal(sealPose(0, S).card.rz, NOTE.tilt)
   assert.equal(sealPose(220, S).card.rz, 0)
+})
+
+test('the heading leave: the seal\'s exit leg on any clock, at rest before 0 and past 150', () => {
+  assert.deepEqual(headingLeave(-20, S), { opacity: 1, x: 0 })
+  assert.deepEqual(headingLeave(0, S), { opacity: 1, x: 0 })
+  near(headingLeave(75, S).opacity, 0.5)
+  assert.ok(headingLeave(75, S).x < 0 && headingLeave(75, S).x > -6, 'ease-in: under half the drift at half time')
+  assert.deepEqual(headingLeave(150, S), { opacity: 0, x: -12 })
+  assert.deepEqual(headingLeave(900, S), { opacity: 0, x: -12 })
+  for (const t of [0, 40, 75, 120, 150]) assert.deepEqual(headingLeave(t, S), sealPose(t, S).heading)
 })
 
 test('the seal: the envelope fades in 140-220 and the disc fades in 360-400', () => {

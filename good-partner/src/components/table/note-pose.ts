@@ -71,6 +71,21 @@ const lerp = (a: number, b: number, u: number) => {
   return a + (b - a) * u + 0;
 };
 
+/**
+ * The question heading's exit leg (§6.5, 0 to `heading.ms`): it fades and
+ * drifts `heading.x` on `ease-in`. The seal plays it on its own clock; the
+ * note's off-card pieces (heading, counter, "Sealed") play it on the move's
+ * when the step is thrown or undrawn, so they leave with the card.
+ */
+export function headingLeave(
+  t: number,
+  s: { heading: SealShape["heading"]; ease: Ease },
+): { opacity: number; x: number } {
+  "worklet";
+  const u = seg(t, 0, s.heading.ms);
+  return { opacity: lerp(1, 0, u), x: lerp(0, s.heading.x, bezierAt(s.ease.in, u)) };
+}
+
 /** The note card as it folds, the heading as it leaves, and the envelope that takes the card's place. */
 export function sealPose(
   t: number,
@@ -99,10 +114,7 @@ export function sealPose(
       text: lerp(1, 0, seg(T, 0, s.fold.textMs)),
       rz: lerp(s.fold.fromRz, 0, fold),
     },
-    heading: {
-      opacity: lerp(1, 0, seg(T, 0, s.heading.ms)),
-      x: lerp(0, s.heading.x, bezierAt(e.in, seg(T, 0, s.heading.ms))),
-    },
+    heading: headingLeave(T, s),
     envelope: {
       opacity: seg(T, s.envelope.at, s.envelope.ms) + 0,
       x: 0,

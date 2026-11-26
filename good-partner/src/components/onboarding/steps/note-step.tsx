@@ -21,7 +21,7 @@ import { useStepHud } from "@/components/onboarding/step-hud";
 import { useStepMotion } from "@/components/onboarding/step-motion";
 import { useClip } from "@/components/stage/use-clip";
 import { Deck, DECK_CARD } from "@/components/table/deck";
-import { exchangePose, sealPose } from "@/components/table/note-pose";
+import { exchangePose, headingLeave, sealPose } from "@/components/table/note-pose";
 import { QuestionCard } from "@/components/table/question-card";
 import { sealView } from "@/components/table/seal-view";
 import { ThemedText } from "@/components/themed-text";
@@ -39,6 +39,8 @@ const SEAL = NOTE.seal;
 const EXCHANGE = NOTE.exchange;
 /** Where the exchange aims before its deck is measured: where the envelope is. */
 const IN_PLACE = { dx: 0, dy: 0, scale: 1 };
+/** An off-card piece that is not leaving. */
+const STAYS = { opacity: 1, x: 0 };
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -159,6 +161,12 @@ export function NoteStepScreen({
     sealed && motion?.role === "out" && motion.exchange === true && !motion.reduced;
   const notMoving = useSharedValue(0);
   const moveT = motion?.t ?? notMoving;
+  // Thrown or undrawn (Skip, back to the blind spot), the outgoing note is
+  // drawn above the incoming step at full opacity, so what sits off the card
+  // (heading, counter, "Sealed") leaves with it: the seal's heading exit leg,
+  // on the move's clock. Reduce Motion: the layer cuts or fades the step.
+  const leaves = motion?.role === "out" && !exchanging && !motion.reduced;
+  const offCard = useDerivedValue(() => (leaves ? headingLeave(moveT.get(), SEAL) : STAYS));
   // The deck's centre, size and angle as seen from the envelope, once measured.
   const toDeck = useSharedValue<{ dx: number; dy: number; scale: number } | null>(null);
 
@@ -195,12 +203,17 @@ export function NoteStepScreen({
   );
   const headingStyle = useAnimatedStyle(() => {
     const h = view.get().heading;
-    return { opacity: h.opacity, transform: [{ translateX: h.x }] };
+    const l = offCard.get();
+    return { opacity: h.opacity * l.opacity, transform: [{ translateX: h.x + l.x }] };
   });
   // "Sealed" goes as the envelope does: it names what is leaving.
-  const titleStyle = useAnimatedStyle(() => ({
-    opacity: view.get().title * (exchanging ? envelope.get().opacity : 1),
-  }));
+  const titleStyle = useAnimatedStyle(() => {
+    const l = offCard.get();
+    return {
+      opacity: view.get().title * (exchanging ? envelope.get().opacity : 1) * l.opacity,
+      transform: [{ translateX: l.x }],
+    };
+  });
 
   // Measured as the move starts (the envelope has rested since the seal), as
   // a card going back to the deck is (`QuestionCard`): the deck's anchor is
@@ -219,7 +232,8 @@ export function NoteStepScreen({
   // The counter goes with the card's words.
   const counterStyle = useAnimatedStyle(() => {
     const c = view.get().card;
-    return { opacity: c.text * c.opacity };
+    const l = offCard.get();
+    return { opacity: c.text * c.opacity * l.opacity, transform: [{ translateX: l.x }] };
   });
 
   const skip = () => {
