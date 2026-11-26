@@ -87,6 +87,38 @@ motion has been run on hardware**: the emulator was unusable under host load. Op
 
 **Known asymmetry (by design, flagged not fixed):** the `process_action_completion_events` trigger emits *only* `program_complete` on the final day — no `action_complete` for the last action, and no 4th `week_complete`. Every other day emits `action_complete` (plus `week_complete` on multiples of 5). If the last day should also celebrate the action, change the `if new.day_number >= v_total_days` branch in the migration.
 
+## Inner app extensions (2026-11-26, `feat/inner-app`): built, not yet seen on a device
+
+Plan `docs/superpowers/plans/2026-11-25-inner-app-extensions.md`, spec
+`docs/superpowers/specs/2026-11-25-inner-app-extensions-design.md`, built on top of Ledge v2 Phase 4
+(`4161710` … task 15). Lint and typecheck at zero, `npm run check` 358/0, `studio-gp` typechecks and
+`npx sanity schema validate` passes (0 errors, 0 warnings). Closes product-gaps A1, B3, C2, C3, D1, D2
+and partly B2 and B4 (`docs/product-gaps.md`).
+
+**Shipped**
+- **Card tags and sources:** minutes, moment and effort on the card's front (`ActionTags`); "From {source}" on the back and the full citations in the kept-day sheet.
+- **Done state:** a text button "Add a line" (140 characters, `note` on the completion row, local draft, masked in session replay); tomorrow's card face down; the side deck ("Draw an extra", up to three a day, `user_extra_completions`, never counted); a check-in offer on days 5, 10 and 15. The done arrival runs on one clock from T0 (`flows/today.md` §3.3c).
+- **The board as a place:** a Board piece in the masthead pans (`camera.tabPan`) to a region with each week's theme, future weeks previewed in a sheet, and the diary (the old "Kept so far" list, now off Today).
+- **Weekly check-in:** two cards, scored like day 1 with the blind-spot penalty, stored in `user_check_ins`, always compared with day 1; week 4's offer after the finale on Today and Profile; a skipped week waits on the board.
+- **Profile:** years together, "How it's felt" (from five reflections), the blind-spot section, and the day-1 polygon as a dashed ghost once a check-in exists.
+- **Swaps:** `assignSwaps` at enrolment writes `user_programs.swaps` for days a long-distance or living-apart couple cannot do. Program 1 still has 7 and 5 days with no sibling (content). Retake does not re-assign (follow-up).
+- **Content tooling:** `check:content` asserts week `focusDimension` / `outcome` and action `sources`, and prints the swap coverage table. Studio: every new copy field is on `todayPage` / `profilePage` with a description, grouped (Card Tags, Card Back, Tomorrow Card, Side Deck, The Board, Weekly Check-In, The Line; Profile: How It's Felt, Blind Spot). **Not deployed.**
+
+**Not applied / not done**
+- **Migration `supabase/migrations/20261125000001_inner_app.sql` is not applied** to any stack (`note`, `swaps`, `user_extra_completions`, `user_check_ins`, `relationship_age_months`, the freeze trigger's new message). It was validated inside a rolled-back transaction only; `check:db` was not run. Apply with `supabase migration up` (local; never `db reset` from the worktree, the stack is shared) or `supabase db push`.
+- **Studio schema not deployed** (`npx sanity schema deploy`) and no new copy has been written to the dataset; the app runs on `copy.ts` fallbacks until then.
+- **Pre-existing `check:content` failure:** `todayPage.finaleBookCaption` is empty in Sanity (the Phase 4 field above never got its Studio deploy and backfill). The only failure in 673 checks; the content owner fills it.
+- The finale's baseline-to-now spider morph and `profile-arrival`'s stagger are not built (catalogue notes).
+- Deferred minors per task are in `.superpowers/sdd/2026-11-25-inner-app-extensions/progress.md`.
+
+**Unverified on a device (all of it; nothing here has run on hardware)**
+- The bridge-to-Today hand-off flight with the Board piece in the track (`[cascade-geom]`) and the Board piece staying visible but inert for about 1.6 s during the cascade.
+- The done arrival: blocks at 600 + 80·i, the kept card at rest on days 5, 10 and 15 while the camera is away, the paywall-dismissed T0; the board's masthead growth on S5 (36 dp), content scrolling behind the status bar and back icon on the board.
+- The line sheet: keyboard avoidance on Android and the iOS safe-area gap; VoiceOver and TalkBack reading the line inside the masked view.
+- The side deck's draw, put back and not today (the draw flight, the ~96 dp block), and the extra's save.
+- The check-in: hand deal and throw, the result row's grow and snap, the tab bar hiding during it, Reduce Motion cuts, no focus move to a newly dealt card for screen readers.
+- Profile's ghost polygon timing (visible about 0.4 s before the rings fade in) and the long "+n" sources hint when the first citation is long.
+
 ---
 
 ---

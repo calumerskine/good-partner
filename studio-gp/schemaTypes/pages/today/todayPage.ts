@@ -9,7 +9,14 @@ export const todayPage = defineType({
     {name: 'action', title: 'Daily Action'},
     {name: 'firstRun', title: 'First Run'},
     {name: 'progress', title: 'Progress & History'},
+    {name: 'tags', title: 'Card Tags'},
+    {name: 'cardBack', title: 'Card Back'},
+    {name: 'tomorrow', title: 'Tomorrow Card'},
+    {name: 'sideDeck', title: 'Side Deck'},
+    {name: 'board', title: 'The Board'},
+    {name: 'checkIn', title: 'Weekly Check-In'},
     {name: 'sheet', title: 'Kept-Day Sheet'},
+    {name: 'line', title: 'The Line'},
     {name: 'celebration', title: 'Celebration Screens'},
     {name: 'states', title: 'Empty & Error States'},
   ],
@@ -85,7 +92,7 @@ export const todayPage = defineType({
       description: 'Spoken for the pips beside the week caption, which pan down to the board. Variables: {week}, {weeks}',
       type: 'string',
       initialValue: 'Board, week {week} of {weeks}',
-      group: 'header',
+      group: 'board',
     }),
 
     // ── Daily action ────────────────────────────────────────────────
@@ -135,7 +142,7 @@ export const todayPage = defineType({
       description: 'On the card back, under the why. Variable: {source} (the first source)',
       type: 'string',
       initialValue: 'From {source}',
-      group: 'action',
+      group: 'cardBack',
     }),
     defineField({
       name: 'sourcesMore',
@@ -143,7 +150,7 @@ export const todayPage = defineType({
       description: 'Added after the sources line when there are more. Variable: {n}',
       type: 'string',
       initialValue: '+{n}',
-      group: 'action',
+      group: 'cardBack',
     }),
     defineField({
       name: 'swapNote',
@@ -152,7 +159,7 @@ export const todayPage = defineType({
         'On the card back, above the sources line, when the day was swapped for where the player lives. Variable: {n} (the day number)',
       type: 'object',
       options: {collapsible: true, collapsed: true},
-      group: 'action',
+      group: 'cardBack',
       fields: [
         defineField({
           name: 'ldr',
@@ -175,7 +182,7 @@ export const todayPage = defineType({
         'The tag line on the card, by the action\'s moment. "Any moment" actions show none.',
       type: 'object',
       options: {collapsible: true, collapsed: true},
-      group: 'action',
+      group: 'tags',
       fields: [
         defineField({name: 'solo', title: 'Solo', type: 'string', initialValue: 'On your own'}),
         defineField({name: 'presence', title: 'Presence', type: 'string', initialValue: 'Together'}),
@@ -246,7 +253,7 @@ export const todayPage = defineType({
         "Starts the face-down card's spoken label: \"Tomorrow: Presence, 15 minutes, …\". Never the title.",
       type: 'string',
       initialValue: 'Tomorrow',
-      group: 'progress',
+      group: 'tomorrow',
     }),
     defineField({
       name: 'tomorrowOverline',
@@ -254,7 +261,7 @@ export const todayPage = defineType({
       description: 'Above the dimension on the face-down card. Variable: {day} — the day it opens',
       type: 'string',
       initialValue: 'Day {day} · tomorrow',
-      group: 'progress',
+      group: 'tomorrow',
     }),
     defineField({
       name: 'lastDayOverline',
@@ -262,7 +269,7 @@ export const todayPage = defineType({
       description: "The overline instead, when tomorrow is the program's last day.",
       type: 'string',
       initialValue: 'Last day',
-      group: 'progress',
+      group: 'tomorrow',
     }),
     defineField({
       name: 'newWeekBand',
@@ -270,7 +277,7 @@ export const todayPage = defineType({
       description: "On a week's last day kept. Variable: {theme} — the next week's theme",
       type: 'string',
       initialValue: 'New week · {theme}',
-      group: 'progress',
+      group: 'tomorrow',
     }),
     defineField({
       name: 'extraLabel',
@@ -278,7 +285,7 @@ export const todayPage = defineType({
       description: 'The last block of the kept day: a small stack to draw an extra card from.',
       type: 'string',
       initialValue: 'Draw an extra',
-      group: 'progress',
+      group: 'sideDeck',
     }),
     defineField({
       name: 'extraNote',
@@ -286,7 +293,7 @@ export const todayPage = defineType({
       description: 'Muted, under the label. Extras pay nothing: no streak, no days kept.',
       type: 'string',
       initialValue: 'Extras never count toward your days.',
-      group: 'progress',
+      group: 'sideDeck',
     }),
     defineField({
       name: 'extraA11y',
@@ -294,7 +301,7 @@ export const todayPage = defineType({
       description: 'Spoken for the stack.',
       type: 'string',
       initialValue: "Draw an extra card. Extras don't count toward your days.",
-      group: 'progress',
+      group: 'sideDeck',
     }),
     defineField({
       name: 'extraDone',
@@ -302,7 +309,7 @@ export const todayPage = defineType({
       description: "The extra card's green button. Saving it celebrates nothing.",
       type: 'string',
       initialValue: 'Did it',
-      group: 'progress',
+      group: 'sideDeck',
     }),
     defineField({
       name: 'extraPutBack',
@@ -310,7 +317,7 @@ export const todayPage = defineType({
       description: 'On the first and second card of the day: the card goes back and the stack returns one card fewer.',
       type: 'string',
       initialValue: 'Put it back',
-      group: 'progress',
+      group: 'sideDeck',
     }),
     defineField({
       name: 'extraNotToday',
@@ -318,7 +325,7 @@ export const todayPage = defineType({
       description: "On the day's last card, instead of Put it back.",
       type: 'string',
       initialValue: 'Not today',
-      group: 'progress',
+      group: 'sideDeck',
     }),
     defineField({
       name: 'extraEmpty',
@@ -326,7 +333,7 @@ export const todayPage = defineType({
       description: "Where the deck was once the day's draws are spent.",
       type: 'string',
       initialValue: "That's the deck for today.",
-      group: 'progress',
+      group: 'sideDeck',
     }),
     defineField({
       name: 'extraFailed',
@@ -334,7 +341,7 @@ export const todayPage = defineType({
       description: 'When Did it fails to save. The buttons stay.',
       type: 'string',
       initialValue: "Couldn't save that. Try again.",
-      group: 'progress',
+      group: 'sideDeck',
     }),
     defineField({
       name: 'historyLabel',
@@ -358,7 +365,7 @@ export const todayPage = defineType({
       description: 'The big title of the board region.',
       type: 'string',
       initialValue: 'The board',
-      group: 'progress',
+      group: 'board',
     }),
     defineField({
       name: 'boardMeta',
@@ -366,7 +373,7 @@ export const todayPage = defineType({
       description: 'Under the board title. Variables: {weeks}, {days}',
       type: 'string',
       initialValue: '{weeks} weeks · {days} daily actions',
-      group: 'progress',
+      group: 'board',
     }),
     defineField({
       name: 'nowLabel',
@@ -374,7 +381,7 @@ export const todayPage = defineType({
       description: "After the current week's theme on the board.",
       type: 'string',
       initialValue: 'now',
-      group: 'progress',
+      group: 'board',
     }),
     defineField({
       name: 'diaryLabel',
@@ -382,7 +389,7 @@ export const todayPage = defineType({
       description: 'Heads the list of kept days on the board.',
       type: 'string',
       initialValue: 'The diary',
-      group: 'progress',
+      group: 'board',
     }),
     defineField({
       name: 'diaryExtra',
@@ -390,7 +397,7 @@ export const todayPage = defineType({
       description: "After a diary row's reflection when an extra card was drawn that day.",
       type: 'string',
       initialValue: '+1 extra',
-      group: 'progress',
+      group: 'board',
     }),
     defineField({
       name: 'diaryNoteA11y',
@@ -398,7 +405,7 @@ export const todayPage = defineType({
       description: 'Spoken for a diary row that has a line. The line itself is never read here.',
       type: 'string',
       initialValue: 'has a line',
-      group: 'progress',
+      group: 'board',
     }),
     defineField({
       name: 'futureWeekA11y',
@@ -406,7 +413,7 @@ export const todayPage = defineType({
       description: 'Variables: {week}, {theme}, {day}',
       type: 'string',
       initialValue: 'Week {week}, {theme}. Opens on day {day}.',
-      group: 'progress',
+      group: 'board',
     }),
     defineField({
       name: 'futureSheetNote',
@@ -414,7 +421,7 @@ export const todayPage = defineType({
       description: "Under the week's five cards.",
       type: 'string',
       initialValue: 'The cards turn over on their day.',
-      group: 'progress',
+      group: 'board',
     }),
     defineField({
       name: 'checkInRow',
@@ -422,7 +429,7 @@ export const todayPage = defineType({
       description: "A text button at the end of a week's theme line when its check-in is waiting.",
       type: 'string',
       initialValue: 'Check in',
-      group: 'progress',
+      group: 'checkIn',
     }),
     defineField({
       name: 'checkIn',
@@ -432,7 +439,7 @@ export const todayPage = defineType({
         'two questions from the quiz, then the score against day 1.',
       type: 'object',
       options: {collapsible: true, collapsed: true},
-      group: 'progress',
+      group: 'checkIn',
       fields: [
         defineField({
           name: 'title',
@@ -448,7 +455,13 @@ export const todayPage = defineType({
           type: 'string',
           initialValue: 'Two questions about {dimension}. About a minute.',
         }),
-        defineField({name: 'cta', title: 'Offer Button', type: 'string', initialValue: 'Check in'}),
+        defineField({
+          name: 'cta',
+          title: 'Offer Button',
+          description: "The offer card's button, e.g. \"Check in\"",
+          type: 'string',
+          initialValue: 'Check in',
+        }),
         defineField({
           name: 'overline',
           title: 'Question Overline',
@@ -473,10 +486,17 @@ export const todayPage = defineType({
         defineField({
           name: 'levelLine',
           title: 'Result Line (same or lower)',
+          description: 'Under the heading when the score is level or lower. Never a loss; weeks vary.',
           type: 'string',
           initialValue: "Weeks vary. It'll show in the next one.",
         }),
-        defineField({name: 'done', title: 'Done Button', type: 'string', initialValue: 'Done'}),
+        defineField({
+          name: 'done',
+          title: 'Done Button',
+          description: "The footer button that closes the result, e.g. \"Done\"",
+          type: 'string',
+          initialValue: 'Done',
+        }),
         defineField({
           name: 'failed',
           title: 'Save Failed Notice',
@@ -535,7 +555,7 @@ export const todayPage = defineType({
         'The text button on the kept card when the day has no line. There is no prompt to write one, ever.',
       type: 'string',
       initialValue: 'Add a line',
-      group: 'sheet',
+      group: 'line',
     }),
     defineField({
       name: 'yourLine',
@@ -543,7 +563,7 @@ export const todayPage = defineType({
       description: 'The same button once a line exists, e.g. "Your line"',
       type: 'string',
       initialValue: 'Your line',
-      group: 'sheet',
+      group: 'line',
     }),
     defineField({
       name: 'lineEdit',
@@ -551,7 +571,7 @@ export const todayPage = defineType({
       description: 'Beside a day\'s line in the kept-day sheet, e.g. "Edit"',
       type: 'string',
       initialValue: 'Edit',
-      group: 'sheet',
+      group: 'line',
     }),
     defineField({
       name: 'lineField',
@@ -559,14 +579,15 @@ export const todayPage = defineType({
       description: 'Spoken for the text field, e.g. "A line about this day, optional"',
       type: 'string',
       initialValue: 'A line about this day, optional',
-      group: 'sheet',
+      group: 'line',
     }),
     defineField({
       name: 'lineSave',
       title: 'Save Line Button',
+      description: "The sheet's primary button once the line has text, e.g. \"Save\"",
       type: 'string',
       initialValue: 'Save',
-      group: 'sheet',
+      group: 'line',
     }),
     defineField({
       name: 'lineDelete',
@@ -574,7 +595,7 @@ export const todayPage = defineType({
       description: 'Shown once a line exists. No confirmation: it is one line and can be rewritten.',
       type: 'string',
       initialValue: 'Delete line',
-      group: 'sheet',
+      group: 'line',
     }),
     defineField({
       name: 'lineCounter',
@@ -582,7 +603,7 @@ export const todayPage = defineType({
       description: 'Appears in the last 20 characters. Variable: {n}',
       type: 'string',
       initialValue: '{n} left',
-      group: 'sheet',
+      group: 'line',
     }),
     defineField({
       name: 'lineSaveFailed',
@@ -590,7 +611,7 @@ export const todayPage = defineType({
       description: 'Notice above the Save button when the line could not be saved',
       type: 'string',
       initialValue: "Couldn't save your line. Try again.",
-      group: 'sheet',
+      group: 'line',
     }),
 
     // ── Celebrations (end states on the table: the day on Today, the week on

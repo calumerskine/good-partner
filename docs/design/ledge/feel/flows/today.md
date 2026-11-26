@@ -45,15 +45,16 @@ A full daily loop is at most five haptics (`press`, `success`, `tap` at the turn
 | S0 | Booting | n/a | Splash overlay (600 ms) over a mounting tab | no |
 | S1 | Loading | `today.loading` | Skeleton in the shape of masthead, five tiles and card. Tab bar static | no |
 | S2 | First run | `today.first-run` | Day 1, empty track, card, "Begin day 1" + caption | no: **no `deal-in`** (day 1 is dealt by "Commit to day 1", which sets `lastDealtDay = 1`) |
-| S3 | Active (undone) | `today.mid-streak` | Masthead, track, dealt card (front or reason side), history, "Mark as done" | yes if `lastDealtDay` differs from the day-number |
-| S4 | Done | `today.done` | Masthead (today's tile mint), kept card, history. No footer | no |
-| S5 | Program complete | `today.program-complete` | Masthead, board (20 mint tiles), kept card. No footer | no |
+| S3 | Active (undone) | `today.mid-streak` | Masthead (track with the Board piece), dealt card with its tag line (front or reason side; sources line on the back), "Mark as done". No history list: kept days live in the board's diary | yes if `lastDealtDay` differs from the day-number |
+| S4 | Done | `today.done` | Masthead (today's tile mint, Board piece), then the done blocks, top to bottom: the **kept card** with a text button, "Add a line" ("Your line" once one exists); the **check-in offer** on days 5, 10 and 15 only; the **tomorrow card** (face down: dimension, minutes, moment and effort, never the title; on a week's last day a band, "New week · {theme}"; "Last day" on day 19; absent on day 20 or if tomorrow's action is missing); the **side deck** ("Draw an extra"; absent until the library and profile are read, or if the pool is empty). No footer. History moved to the board (S10) | no |
+| S5 | Program complete | `today.program-complete` | Masthead (Board piece), board (20 mint tiles), kept card ("Add a line"), and the week-4 check-in offer under it while untaken. No tomorrow card, no side deck. No footer | no |
 | S6 | No action | `today.no-action` | Masthead, track, inline `StateView`, no footer | yes for the masthead, **never consumes the deal** |
 | S7 | Error | `today.error` | Full-screen `StateView` (error mark), "Try again" | no; never consumes the deal |
 | S8 | No program | `today.no-program` | Full-screen `StateView` (sparkle mark), "Finish the quiz" | no |
-| S9 | Kept-day sheet | `today.kept-day` | S3, S4 or S5 with the sheet open over a scrim | overlay, not a state change |
+| S9 | Kept-day sheet | `today.kept-day` | S3, S4 or S5 with the sheet open over a scrim; also in edit mode for the day's line (field under "How it felt", "Save", and "Delete line" once one exists) | overlay, not a state change |
+| S10 | The board | `board` region | The board region the Board piece pans down to: each week's theme line, the check-in row where one waits, future weeks as chips, and the diary (kept days, newest first). Reached by `camera.tabPan`, not a route; the HUD back icon, the Today tab or Android back pan up | not an arrival of Today |
 
-Sub-states of S3: front or reason side (`card-flip`); idle, pending write (`button-loading`), write failed (`inline-notice`). Overlays above any state: `celebrate-action`, `celebrate-week`, `celebrate-program`, week-one paywall.
+Sub-states of S3: front or reason side (`card-flip`); idle, pending write (`button-loading`), write failed (`inline-notice`). Sub-states of the side deck in S4: stack (3, 2 or 1 draws left), drawn (card face up with its buttons), saved (spine mint, a check), spent ("That's the deck for today."). Overlays above any state: `celebrate-action`, `celebrate-week`, `celebrate-program`, week-one paywall, the weekly check-in (takes the region over from S4, S5 or the board).
 
 ### 2.2 Transitions
 
@@ -71,11 +72,16 @@ Sub-states of S3: front or reason side (`card-flip`); idle, pending write (`butt
 | S3 | S3 (pending) | Press "Mark as done" | `ledge-press` (button), `press`, then `button-loading` after `delay-spinner` |
 | S3 | S3 (failed) | Write fails or budget spent | `button-loading` ends, `inline-notice`, `warn` |
 | S3, S2 | Celebrating | Write resolves (T0) | `overlay-fade` (150), then `celebrate-action` (day 20: `night-enter`, `celebrate-program`) |
-| Celebrating | S4 | Continue (last event) | `overlay-fade` exit, kept card `content-rise`, `streak-roll` at +200 (§3.3c) |
+| Celebrating | S4 | Continue (last event) | `overlay-fade` exit, then the done arrival from T0 (§3.3c): kept card `content-rise`, `streak-roll` at +200, the blocks present as `content-rise` from +600, 80 ms apart |
 | Celebrating | Celebrating | Continue, day 5 | `overlay-fade` cross-fade, no exit, `celebrate-week` |
 | Celebrating (week) | Paywall | Continue, trial, `completedActions` = 5 | `overlay-fade` (250) cross-fade; Today stays covered |
 | Celebrating (program) | Profile | "See how you've changed" | `night-exit`, tab switch under it, `spider-draw`. Today becomes S5 unseen |
 | S3, S4, S5 | S9 | Tap a kept tile | `ledge-press` (tile), `tap`, `sheet-open` |
+| S4, S5 | S9 (edit) | "Add a line" / "Your line" | `ledge-press` (text button), `tap`, `sheet-open`, the line field focused |
+| S2 to S6 | S10 | Board piece | `ledge-press` (`press-sm`), `tap`, then `camera.tabPan` down. The HUD back icon fades in (`dur-fast`) when the pan lands |
+| S10 | previous | Back icon, Today tab, Android back | `camera.tabPan` up; the icon fades out as it starts |
+| S4, S5, S10 | Check-in | The offer's "Check in" (or the board row's) | `ledge-press`, `tap`; the region's content fades (`dur-fast`) and two question cards are dealt (`table.draw`, thrown with `table.throw`); `score-bars-grow` and `count-up` on the result. Back leaves without saving |
+| S4 | S4 (drawn) | Stack in the side deck | `ledge-press` (`press-sm`), `tap`, then `table.draw.shape`, face up by 55% of the flight |
 | S9 | previous | Close, scrim, drag, Android back | `sheet-dismiss` |
 | S4 | S3 | Day rolls over (resume or focus) | `dur-fast` fade out, then `day-arrival` incl. `deal-in` (§3.8) |
 | S6 | S3 | Action appears (refetch, resume) | `StateView` fades `dur-fast`, `deal-in` into the empty card slot, CTA `content-rise` |
@@ -147,19 +153,27 @@ Foreground on the same day-number: **nothing animates** (§3.8). Tab focus: noth
 
 A skip between 1040 and 1320 lands the tile mint at once. VoiceOver: heading announced at 600, focus to the heading at settle; `accessibilityViewIsModal`.
 
-**(c) Continue and the return to Today.** On day 5 the exit is a cross-fade onto `celebrate-week` instead; Today stays covered.
+**(c) Continue and the done arrival.** The done state's blocks wait for **T0 = Today visible and uncovered**, not for Continue as such:
 
-| t from Continue's finger-up ms / f@60 | Target | Effect + token | Neighbours | Haptic | Input live? |
+- an ordinary day: T0 is Continue's finger-up (the overlay starts to leave);
+- days 5, 10 and 15: Continue cross-fades onto `celebrate-week`; T0 is when that celebration's pan back up lands (`camera.tabPan`, 460 ms after its Continue);
+- when the week-one paywall follows: T0 is when the paywall is dismissed. While Today is covered nothing plays; the blocks sit laid out and unseen (`wait`), so nothing moves at T0.
+
+The clock is one pure latch (`useDoneArrival`, `stepDoneArrival`) with three cues: `wait` (a celebration or the paywall has the table), `play` (T0 has passed; each block present at T0 rises from its own `at`), `rest` (everything in place). Leaving Today before T0 (Profile, the finale), a cold launch, a re-open, a tab return and a new day-number all land on `rest`. **The play-to-rest latch:** `play` decays to `rest` `doneSettleMs` after T0 (the last beat's start plus one `dur-base`), or on any touch-down (which lands every beat). A block that mounts after T0 (tomorrow's action loading late, the side deck once the library is read) is simply there and never rises on its own.
+
+| t from T0 ms / f@60 | Target | Effect + token | Neighbours | Haptic | Input live? |
 | --- | --- | --- | --- | --- | --- |
 | (touch-down) | Continue button | `ledge-press` (button) | | `tap` on press-in; cancels pending haptics | |
-| 0 / 0 | Overlay | `overlay-fade` exit (`dur-fast`, `ease-in`). Overlay goes `pointerEvents: none` at once. Acknowledge fires and is **not awaited** | Today beneath already S4 and settled | none | Today is live from 0 |
-| 0 / 0 | Kept card (in place of dealt card and CTA) | `content-rise` (single block), as the overlay starts to leave | The track's tile is already mint | none | yes |
-| 0 / 0 | History | New top row appears with the kept card block | | none | |
-| 200 / 12 | Streak piece | `streak-roll` if streak increased: old number up and out (`dur-fast`, `ease-in`), new in `dur-base` from +60, piece squashes `scale-squash` on `spring-pop`. 0 to 1: the piece appears via `content-rise` (no roll) | Piece is auto-width; grows on `LinearTransition` | none | |
-| ~520 / 31 | Settled | | | none | |
+| Continue's finger-up | Overlay | `overlay-fade` exit (`dur-fast`, `ease-in`). Overlay goes `pointerEvents: none` at once. Acknowledge fires and is **not awaited** | Today beneath already S4 and settled | none | Today is live from T0 |
+| 0 / 0 | Kept card (with "Add a line") | `content-rise` (single block), as the overlay starts to leave. **On a week's last day it is already at rest:** drawn from the action's Continue, as the camera drops to the board, so there is never an empty slot while the camera is away; only the blocks below it wait for T0. Kept days are not listed on Today (the board's diary holds them) | The track's tile is already mint | none | yes |
+| 200 / 12 | Streak piece | `streak-roll` if streak increased: old number up and out (`dur-fast`, `ease-in`), new in `dur-base` from +60, piece squashes `scale-squash` on `spring-pop`. 0 to 1: the piece appears via `content-rise` (no roll). In this build the piece already carries its new number before Continue (the cascade's roll), so nothing further moves here | Piece is auto-width; grows on `LinearTransition` | none | |
+| 600 + 80 i / 36 + 5 i | The i-th block present, in reading order: check-in offer (days 5, 10, 15), tomorrow card, side deck (i from 0) | `content-rise`, one block each (`stagger-base` apart), no flight and no deal: a quiet beat after the roll | An absent block leaves no gap: the next takes its slot in the stagger | none | each from its rise |
+| ~850 to ~1010 / 51 to 61 | Settled (one block present: 850; three: 1010) | The last block's rise ends one `dur-base` after its start; the cue latches to `rest` | | none | |
 | settle | VoiceOver focus | To the kept card heading | | none | |
 
-If a paywall follows (week one), the kept card rise and `streak-roll` start when the **last** overlay starts to leave.
+Tomorrow's card *appears*; it is not drawn off the deck, and the deck is not on screen in the done state, so the deck count is untouched. Under Reduce Motion each block takes the Fade form (`reduce.fade`, no travel, no delay).
+
+If a paywall follows (week one), T0 is its dismissal: the kept card's rise (where it is not already at rest) and the blocks start then.
 
 ### 3.4 Card flip (and a flip during the deal)
 
@@ -196,7 +210,7 @@ Build as a native `formSheet` route (catalogue `sheet-open`); the tokens below a
 | drag | Sheet | `sheet-drag`: 1:1 down, upward rubber-banded at 0.15, scrim follows. Release past 30% of height or faster than 800 pt/s dismisses, else `spring-glide` back | | none | |
 | dismiss | Sheet, scrim | `sheet-dismiss`: sheet to height over `dur-sheet-out` 220 / 13, `ease-in` (drag velocity carried); scrim over `dur-fast` | Today unchanged | none (the close icon button has its own `tap`) | a touch mid-dismiss re-opens from the current offset |
 
-No reflection: the "How it felt" row is omitted, not shown empty. The sheet is read-only.
+No reflection: the "How it felt" row is omitted, not shown empty. The sheet is read-only, except for the day's line: it also shows "Why it works" with the action's full sources, and under "How it felt" either "Add a line" (a text button) or the line with "Edit". Opened from the kept card's "Add a line" it starts in edit mode: the field (140 characters, a counter "{n} left" in the last 20), "Save" (`button-loading` after `delay-spinner`; on success `sheet-dismiss`), "Delete line" once one exists (no confirm). A failed save keeps the text, shows `inline-notice` and `warn`, and holds a local draft. The sheet is the custom Reanimated sheet with a `KeyboardAvoidingView`, not a native `formSheet`.
 
 ### 3.6 Error to retry
 
@@ -271,10 +285,19 @@ Day rollover (S4 to S3, Today visible at resume):
 | "Mark as done" / "Begin day 1" | S3, S2 | `ledge-press` (button, `press-control`), `mark-done-commit`, `button-loading` | `press` | Ignored while loading; after a failure it retries |
 | Kept week tile | S3, S4 | `ledge-press` (tile, `press-sm`), `sheet-open` | `tap` | Ignored while the sheet is opening or open |
 | Kept board tile | S5 | As the kept week tile | `tap` | As above |
+| Board piece (the week's pips in a slab chip with a chevron; spoken "Board, week {week} of {weeks}") | S2 to S6, right end of the week caption row | `ledge-press` (`press-sm`), then `camera.tabPan` to the board. `hitSlop` to 44 x 44. Inert while `busy` (a celebration or a write); stays on screen but dead during the cascade | `tap` | Ignored while the camera is moving |
+| "Add a line" / "Your line" | S4, S5, on the kept card | `ledge-press` (text button), opens the kept-day sheet in edit mode (§3.5). Inert while `busy`. Never prompted, never badged | `tap` | Ignored while the sheet is opening or open |
+| Check-in offer's "Check in" | S4 (days 5, 10, 15), S5 (week 4), the board's row, Profile | `ledge-press` (button), the region's content fades and the hand is dealt (`table.draw`); each pick `select`, auto-advance after `delay-advance`; result `score-bars-grow` and `count-up` (no extra haptic). Back icon or Android back leaves without saving | `tap`, then `select` per pick | Ignored while starting |
+| Tomorrow card | S4 | **Static**: flat, a card back with no slab. A press that did nothing would break the slab grammar; one that showed the title would spend tomorrow's deal | none | n/a |
+| Side deck stack (three card backs, 52 x 72 dp, on a slab, "Draw an extra") | S4, last block | `ledge-press` (`press-sm`), then the extra is drawn into the block's place on `table.draw.shape`, face up by 55% of the flight, no landing beat; the stack and its label fade (`dur-fast`) | `tap` | Ignored once drawn; a touch-down lands a draw in flight |
+| Extra card's "Did it" | S4, once drawn | `ledge-press` (button), write to `user_extra_completions` (never optimistic; `button-loading` after `delay-spinner`). On success the spine cross-fades to mint with a check (`dur-base`) and the buttons fade: no scale, pop, plaque, counter, streak or `success`. On failure `inline-notice` and `warn`, buttons stay | `tap` (never `press`) | Ignored while saving |
+| Extra card's "Put it back" (draws 1 and 2) / "Not today" (the 3rd) | S4, once drawn | Put it back: the card is thrown (`table.throw`) and the stack returns one card fewer. Not today: the card fades and "That's the deck for today." stays | `tap` | Ignored while leaving |
+| Extra card's title | S4, once drawn | Opens the sheet with its why and sources | `tap` | Ignored while opening |
+| Board region: kept tile, future week chip, "Check in" row | S10 | Kept tile as on Today. A future week's chip: `sheet-open` with the theme, the outcome and the week's five cards as one `content-rise` block of small card backs, and "The cards turn over on their day." The row's "Check in" starts the check-in | `tap` | As above |
 | Today's tile | S3 | **Static**: steady ring and `today-ring-pulse`, no travel | none | n/a |
 | Streak piece | S3, S4, S5 | **Static**: a number, not a piece | none | n/a |
 | Future tiles, sockets | all | Flat, not pressable | none | n/a |
-| History rows, kept card | S3, S4, S5 | Static | none | n/a |
+| Kept card's body | S4, S5 | Static (the diary rows are on the board) | none | n/a |
 | "Try again" | S7 | `ledge-press` (button), `button-loading` | `tap`; `warn` if it fails again | Ignored while loading |
 | "Finish the quiz" | S8 | `ledge-press` (button) then navigation | `tap` | Ignored once navigating |
 | Sheet close button | S9 | `ledge-press` (icon button, `press-sm`), `sheet-dismiss` | `tap` | Ignored while dismissing |
@@ -339,6 +362,7 @@ Every hit area is at least 44 x 44 pt, with `hitSlop` where the piece is smaller
 | `overlay-fade` | Fade, 100 ms | Overlay up |
 | `celebrate-action` | End state after a 100 ms overlay fade; no ring; tile already mint; `success` once at about 100 ms; pills usable from the start | Heading, tile, mint track, pills |
 | `streak-roll` | Snap | New number |
+| Done blocks (offer, tomorrow, side deck) | Fade, 100 ms, no travel, no delay | Blocks shown |
 | `sheet-open`, `sheet-dismiss` | Fade, 100 ms, no slide (native sheet follows the OS) | |
 | `sheet-drag` | Unchanged (direct manipulation); release snaps | |
 | Day rollover | Fade, 100 ms out then in; `deal-in` as Fade | New day shown |

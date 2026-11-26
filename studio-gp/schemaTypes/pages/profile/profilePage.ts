@@ -222,6 +222,7 @@ export const profilePage = defineType({
     defineField({
       name: 'lineWritten',
       title: 'Lines Written (exactly one)',
+      description: 'The same, for one line. {n} is the count.',
       type: 'string',
       initialValue: '{n} line written',
       group: 'felt',
@@ -231,6 +232,7 @@ export const profilePage = defineType({
     defineField({
       name: 'blindSpotLabel',
       title: 'Section Label',
+      description: 'Heads the blind-spot section, shown once the player has named one.',
       type: 'string',
       initialValue: 'Your blind spot',
       group: 'blindSpot',
