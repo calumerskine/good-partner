@@ -75,8 +75,34 @@ export function assignProgramSwaps(
   livingSituation: LivingSituation | null,
   library: LibraryAction[],
 ): Record<string, string> {
-  const days = program.weeks.flatMap((w) =>
+  const days = (program.weeks ?? []).flatMap((w) =>
     Array.from({ length: DAYS_PER_WEEK }, (_, i) => w.actions?.[i]?.replace(/^action-/, "") ?? ""),
   );
   return assignSwaps(days, livingSituation, library);
+}
+
+/**
+ * How many of a program's days don't fit the living situation (`misfit`), and
+ * how many of those `assignProgramSwaps` finds no sibling for (`unswappable`;
+ * they stay as authored). Counted by the same `fits` and the same assignment
+ * that decide the swaps, for `check:content`'s coverage warning (spec §6.2).
+ */
+export function swapCoverage(
+  program: Pick<Program, "weeks">,
+  livingSituation: LivingSituation,
+  library: LibraryAction[],
+): { misfit: number; unswappable: number } {
+  const byId = new Map(library.map((a) => [a.id, a]));
+  const swaps = assignProgramSwaps(program, livingSituation, library);
+  let misfit = 0;
+  let unswappable = 0;
+  (program.weeks ?? []).forEach((w, wi) => {
+    for (let i = 0; i < DAYS_PER_WEEK; i++) {
+      const authored = byId.get(w.actions?.[i]?.replace(/^action-/, "") ?? "");
+      if (!authored || fits(authored, livingSituation)) continue;
+      misfit++;
+      if (!swaps[String(wi * DAYS_PER_WEEK + i + 1)]) unswappable++;
+    }
+  });
+  return { misfit, unswappable };
 }

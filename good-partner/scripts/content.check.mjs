@@ -13,7 +13,8 @@ import { programsQuery } from '../src/utils/sanity/queries/programs.ts'
 import { paywallPageQuery, profilePageQuery, todayPageQuery } from '../src/utils/sanity/queries/pages.ts'
 import { filled } from '../src/utils/content/filled.ts'
 import { libraryQuery } from '../src/utils/sanity/queries/library.ts'
-import { assignProgramSwaps } from '../src/utils/program/assign-swaps.ts'
+import { swapCoverage } from '../src/utils/program/assign-swaps.ts'
+import { normaliseLibrary } from '../src/utils/program/normalise-library.ts'
 
 const RELATIONSHIP_STATES = ['thriving', 'drifting', 'strained']
 const LEGACY_STATES = ['healthy', 'tension', 'crisis']
@@ -130,20 +131,11 @@ check(
 // situation; "unswappable" is a misfit assignProgramSwaps finds no sibling for. Those days
 // stay as authored, so this is a content job to shrink, not a failure.
 
-const libraryById = new Map((library ?? []).map((a) => [a.id, a]))
+// The app reads the library through normaliseLibrary (an untagged action is "all"); so does this.
+const swapLibrary = normaliseLibrary(library)
 for (const program of programs ?? []) {
   const cells = ['ldr', 'separated'].map((situation) => {
-    const swaps = assignProgramSwaps(program, situation, library)
-    let misfit = 0
-    let unswappable = 0
-    for (const [wi, week] of (program.weeks ?? []).entries()) {
-      for (const [d, ref] of (week.actions ?? []).entries()) {
-        const tags = libraryById.get(String(ref).replace(/^action-/, ''))?.livingSituationTags ?? []
-        if (tags.includes('all') || tags.includes(situation)) continue
-        misfit++
-        if (!swaps[String(wi * 5 + d + 1)]) unswappable++
-      }
-    }
+    const { misfit, unswappable } = swapCoverage(program, situation, swapLibrary)
     return `${situation} ${misfit}/${unswappable}`
   })
   warnings.push(`P${program.programId} ${program.name}: ${cells.join(', ')}`)

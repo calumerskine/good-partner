@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { assignProgramSwaps, assignSwaps } from './assign-swaps.ts'
+import { assignProgramSwaps, assignSwaps, swapCoverage } from './assign-swaps.ts'
+import { normaliseLibrary } from './normalise-library.ts'
 
 const a = (id, o = {}) => ({
   id,
@@ -109,4 +110,29 @@ test('assignProgramSwaps slots days by week, five to a week, even when a week is
   assert.deepEqual(assignProgramSwaps(second, 'ldr', lib), { 1: 'call', 6: 'call2' })
   assert.deepEqual(assignProgramSwaps({ weeks: [{}] }, 'ldr', lib), {})
   assert.deepEqual(assignProgramSwaps(second, null, lib), {})
+})
+
+test('swapCoverage counts misfits and the ones with no sibling, by the same rule as the swaps', () => {
+  const lib = [a('h1'), a('h2'), a('fits', { livingSituationTags: ['all'] }), a('call', ldr)]
+  const program = { weeks: [{ actions: ['action-h1', 'action-fits', 'action-h2'] }] }
+  assert.deepEqual(swapCoverage(program, 'ldr', lib), { misfit: 2, unswappable: 1 })
+  assert.deepEqual(swapCoverage(program, 'cohabitants', lib), { misfit: 0, unswappable: 0 })
+})
+
+test('swapCoverage and assignProgramSwaps tolerate a program with no weeks', () => {
+  assert.deepEqual(swapCoverage({}, 'ldr', []), { misfit: 0, unswappable: 0 })
+  assert.deepEqual(assignProgramSwaps({}, 'ldr', []), {})
+})
+
+test('normaliseLibrary makes an untagged action "all": never a misfit, never a crash', () => {
+  const lib = normaliseLibrary([
+    { ...a('untagged'), livingSituationTags: null, relationshipStateTags: undefined },
+    a('home'),
+    a('call', ldr),
+  ])
+  assert.deepEqual(lib[0].livingSituationTags, ['all'])
+  assert.deepEqual(lib[0].relationshipStateTags, ['all'])
+  const program = { weeks: [{ actions: ['action-untagged', 'action-home'] }] }
+  assert.deepEqual(swapCoverage(program, 'ldr', lib), { misfit: 1, unswappable: 0 })
+  assert.deepEqual(normaliseLibrary(null), [])
 })
