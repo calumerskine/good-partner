@@ -28,6 +28,7 @@ import {
   lifetimeStatsQueryKey,
 } from "@/utils/supabase/api/completions";
 import { userEventQueueQueryKey } from "@/utils/supabase/api/event-queue";
+import { onboardingNoteQueryKey } from "@/utils/supabase/api/onboarding-note";
 import {
   latestProgramQueryKey,
   userProgressQueryKey,
@@ -295,9 +296,36 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
     id: `celebration.${id}`,
     group: "Celebrations",
     label,
-    seed,
+    seed: (qc) => {
+      seed?.(qc);
+      seedNote(qc, celebrate.note);
+    },
     render: () => <HomeAt region="today" capture={{ celebration: celebrate }} />,
   });
+  // The finale's sealed note, where `useOnboardingNote` reads it: at once, or
+  // `delayMs` late (a slow query: the finale has mounted without it).
+  const seedNote = (qc: QueryClient, note: CelebrationCapture["note"]) => {
+    if (!note) return;
+    const queryKey = onboardingNoteQueryKey(userId);
+    const { delayMs } = note;
+    if (!delayMs) {
+      qc.setQueryData(queryKey, note.note);
+      return;
+    }
+    void qc.prefetchQuery({
+      queryKey,
+      queryFn: () => new Promise((resolve) => setTimeout(() => resolve(note.note), delayMs)),
+    });
+  };
+  // Not a real note: a fixture sentence. Sealed on day one of the program.
+  const fixtureNote = {
+    note: {
+      text: "We laugh at the same things again. I want to keep finding the small ways back to each other.",
+      sealedAt: "2026-10-12T19:40:00.000Z",
+      openedAt: null,
+      firstProgram: true,
+    },
+  };
   const completed = (day: number, tiers: ("action" | "week" | "program")[], continues = 0) => ({
     day,
     events: [
@@ -461,6 +489,38 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
       {
         ...completed(program.weeks.flatMap((w) => w.actions ?? []).length, ["action", "week", "program"], 2),
         live: true,
+      },
+    ),
+    // The sealed note on the last day (§6.7): the envelope at `fin` + 540, the
+    // CTA on its own cue, and nothing opens it but a press (nothing is stamped
+    // in the gallery). A note that resolves after the finale mounts is ignored.
+    celebration(
+      "program-note",
+      "Program · the sealed note, at rest",
+      (qc) => seedToday(qc, program, "program-complete"),
+      {
+        ...completed(program.weeks.flatMap((w) => w.actions ?? []).length, ["action", "week", "program"], 2),
+        note: fixtureNote,
+      },
+    ),
+    celebration(
+      "program-note-live",
+      "Program · live, the sealed note returns",
+      (qc) => seedToday(qc, program, "program-complete"),
+      {
+        ...completed(program.weeks.flatMap((w) => w.actions ?? []).length, ["action", "week", "program"], 2),
+        live: true,
+        note: fixtureNote,
+      },
+    ),
+    celebration(
+      "program-note-slow",
+      "Program · live, the note resolves 4 s late (no envelope)",
+      (qc) => seedToday(qc, program, "program-complete"),
+      {
+        ...completed(program.weeks.flatMap((w) => w.actions ?? []).length, ["action", "week", "program"], 2),
+        live: true,
+        note: { ...fixtureNote, delayMs: 4000 },
       },
     ),
     celebration(

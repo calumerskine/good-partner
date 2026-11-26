@@ -150,3 +150,12 @@ test('cues: night, a tick per row, two heavies of one peak, the CTA', () => {
   // A skip between the two heavies: the peak was felt, the second is dropped.
   assert.deepEqual(skipCues(cues, 2600, ['night', 'heavy', 'cta']), ['cta'])
 })
+
+test('the note arrives at fin + 540, after the CTA, only with a note', () => {
+  assert.ok(!programCues(S, false).some((c) => c.id === 'note'))
+  const cues = programCues(S, true)
+  assert.equal(cues.find((c) => c.id === 'note').at, S.fin + 540)
+  assert.equal(cues.find((c) => c.id === 'cta').at, S.fin + S.cta) // the CTA's cue does not move
+  // Not a peak: a skip before it lands the envelope at rest, sealed, and never fires it.
+  assert.deepEqual(skipCues(cues, 2800, ['night', 'heavy', 'cta']), ['cta'])
+})

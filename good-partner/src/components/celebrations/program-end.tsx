@@ -1,10 +1,12 @@
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Pressable, useWindowDimensions, View } from "react-native";
 import Animated, {
   FadeIn,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
+  withTiming,
   type SharedValue,
 } from "react-native-reanimated";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
@@ -13,6 +15,7 @@ import { useClip } from "@/components/stage/use-clip";
 import { Book } from "@/components/table/book";
 import { Confetti } from "@/components/table/confetti";
 import { Emblem } from "@/components/table/emblem";
+import { arrivePose, openPose, type EnvelopePose } from "@/components/table/note-pose";
 import {
   captionAt,
   captionWeek,
@@ -24,17 +27,24 @@ import {
 } from "@/components/table/program-pose";
 import { ThemedText } from "@/components/themed-text";
 import { Board } from "@/components/ui/board";
-import { OnNavyProvider } from "@/components/ui/navy";
+import { ENVELOPE, Envelope } from "@/components/ui/envelope";
+import { OnNavyProvider, OnNavyReset } from "@/components/ui/navy";
 import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
-import { Families, ScreenGutter } from "@/theme";
+import { Depth, Families, ScreenGutter } from "@/theme";
 import { haptics } from "@/utils/haptics";
 import { resolveDimension } from "@/utils/theme/dimension-style";
 import type { TileState } from "@/utils/program/tile-state";
 
 const P = Motion.program;
 const CUES = programCues(P);
+/** With a note to return: the same cues and `note` at `fin` + 540 (not a peak). */
+const CUES_NOTE = programCues(P, true);
+const ARRIVE = Motion.note.arrive;
+const OPEN = Motion.note.open;
+/** The envelope's arrival on the finale's clock. */
+const ARRIVE_AT = P.fin + ARRIVE.at;
 const TICKS = { tick0: 0, tick1: 1, tick2: 2, tick3: 3 } as const;
 
 type ProgramEndProps = {
@@ -64,7 +74,25 @@ type ProgramEndProps = {
   onCta?: () => void;
   /** Bumped by a touch on the CTA's place before it is live: a skip, past the guard. */
   skip?: number;
+  /**
+   * The sealed note to return (§6.7): only on the first completed program,
+   * only unopened. Read once, at mount (Decision 6): a note that resolves
+   * later shows nothing this time, so nothing reflows mid-clip.
+   */
+  note?: FinaleNoteData | null;
+  /** The note's strings: the envelope's label, its button label, and the card's overline (`{date}`). */
+  noteCopy: FinaleNoteCopy;
 };
+
+export type FinaleNoteData = {
+  text: string;
+  /** ISO time the note was sealed. */
+  sealedAt: string;
+  /** The player opened it: stamp it (fire and forget). */
+  onOpen: () => void;
+};
+
+type FinaleNoteCopy = { envelope: string; open: string; overline: (date: string) => string };
 
 /** `.bookarea`: 350 × 290, the book at (25, 34), the emblem at (120, 74). */
 const AREA_W = 350;
@@ -121,6 +149,11 @@ const measure = (node: View | null) =>
  *
  * `Motion.program.style` `"emblem"` is spec §12's fallback: the board is
  * never gathered and no page turns; the open book fades in under the emblem.
+ *
+ * With a `note` (§6.7), the area grows from mount by the note's slot, and at
+ * `fin` + 540 a sealed envelope slides out from behind the book into the
+ * caption slot (`FinaleNote`). It never opens on its own: the player presses
+ * it. The CTA keeps its cue and is never held for it.
  */
 export function ProgramEnd({
   heading,
@@ -135,6 +168,8 @@ export function ProgramEnd({
   guardMs = 0,
   onCta,
   skip = 0,
+  note = null,
+  noteCopy,
 }: ProgramEndProps) {
   const { width } = useWindowDimensions();
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
@@ -143,9 +178,14 @@ export function ProgramEnd({
   const s = Math.min(1, (width - ScreenGutter * 2) / AREA_W);
   const book = P.style === "book";
 
+  // The note this finale was mounted with; a later one is ignored (Decision 6).
+  const [held] = useState(() => note);
   // The status bar's glyphs go light with the ground, not before it.
   const [night, setNight] = useState(!play);
   const [confettiGone, setConfettiGone] = useState(!play);
+  // The envelope has arrived (its cue), or the clip has landed (its end, a
+  // skip, `settle`, Reduce Motion): from here it is a button.
+  const [arrived, setArrived] = useState(!play);
   const skipping = useRef(false);
   const spineRef = useRef<View>(null);
   const tileNodes = useRef<(View | null)[]>([]);
@@ -154,8 +194,9 @@ export function ProgramEnd({
   const clip = useClip({
     duration: P.end,
     startAtEnd: !play,
-    cues: CUES,
-    // Skip and Reduce Motion: the night, one heavy, the CTA; the ticks are dropped.
+    cues: held ? CUES_NOTE : CUES,
+    // Skip and Reduce Motion: the night, one heavy, the CTA; the ticks are
+    // dropped, and so is `note`: a skip lands the envelope at rest, sealed.
     peaks: ["night", "heavy", "cta"],
     guardMs,
     onCue: (id) => {
@@ -164,9 +205,14 @@ export function ProgramEnd({
         setNight(true);
       } else if (id === "heavy") haptics.heavy();
       else if (id === "cta") onCta?.();
+      // No haptic on the envelope's arrival.
+      else if (id === "note") setArrived(true);
       else if (id in TICKS) haptics.tick(TICKS[id as keyof typeof TICKS]);
     },
-    onEnd: () => setConfettiGone(true),
+    onEnd: () => {
+      setConfettiGone(true);
+      setArrived(true);
+    },
   });
 
   // Laid out first, so the board's tiles and the spine can be measured. The
@@ -225,8 +271,12 @@ export function ProgramEnd({
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
+      // Touches pass through to the envelope tucked under its bottom edge; a
+      // touch anywhere still reaches the skip, on the screen's own view.
+      pointerEvents="none"
       className="self-center"
-      style={{ width: AREA_W * s, height: AREA_H * s }}
+      // Above the note's slot: the envelope slides out from behind the book.
+      style={{ width: AREA_W * s, height: AREA_H * s, zIndex: 1 }}
     >
       {FACES.map(([left, top, size], i) => (
         <Standing
@@ -293,7 +343,15 @@ export function ProgramEnd({
 
   const content = (
     <View className="gap-[16px]">
-      {area}
+      {held ? (
+        // Over the heading, so the note card rises over it, not under it.
+        <View style={{ zIndex: 1 }}>
+          {area}
+          <FinaleNote note={held} copy={noteCopy} t={t} arrived={arrived} scale={s} />
+        </View>
+      ) : (
+        area
+      )}
       <View className="items-center gap-[4px]">
         <RiseAt t={moving ? t : null} at={P.fin + P.text.title}>
           <ThemedText type="display" accessibilityRole="header" className="text-center">
@@ -344,6 +402,143 @@ export function ProgramEnd({
         {moving && !confettiGone ? <Confetti t={t} dimensionIds={dimensionIds} /> : null}
       </View>
     </OnNavyProvider>
+  );
+}
+
+/** The card's corners: `.lab-back`'s `border-radius: 6px 20px 20px 20px`. */
+const NOTE_CORNERS = "rounded-[20px] rounded-tl-[6px]";
+/** How far the area's bottom edge is below the caption slot's top: where the envelope rests. */
+const BELOW_CAPTION = AREA_H - CAPTION_Y;
+
+/**
+ * The sealed note's return on the last day (§6.7), in a slot under the book's
+ * area. The slot is laid out from mount at the height of the open card (drawn
+ * there, invisible) or of the envelope's overhang, whichever is taller, so
+ * nothing reflows when the envelope arrives or opens.
+ *
+ * The envelope rides the finale's clock (`arrivePose` from `fin` + 540): it
+ * slides out from behind the book into the caption slot, sealed, and rests;
+ * nothing bobs or pulses. A skip or `settle` puts it at rest, still sealed.
+ * Once arrived it is a button ("Open your note"). The press is `tap`, and its
+ * own clip (`openPose`) presses and breaks the seal, opens the flap and slides
+ * the card up out of it while the envelope fades and drops; then focus moves
+ * to the card. Reduce Motion: the press, then a 100 ms cross-fade.
+ *
+ * White stock and navy ink in both schemes: the ground is the night.
+ */
+function FinaleNote({
+  note,
+  copy,
+  t,
+  arrived,
+  scale,
+}: {
+  note: FinaleNoteData;
+  copy: FinaleNoteCopy;
+  t: SharedValue<number>;
+  arrived: boolean;
+  scale: number;
+}) {
+  const reduced = useReduceMotion();
+  const [opened, setOpened] = useState(false);
+  const cardRef = useRef<View>(null);
+  // Reduce Motion's cross-fade from the envelope to the card.
+  const mix = useSharedValue(0);
+
+  const open = useClip({
+    duration: OPEN.end,
+    onEnd: () => {
+      if (cardRef.current) AccessibilityInfo.sendAccessibilityEvent(cardRef.current, "focus");
+    },
+  });
+
+  const pose = useDerivedValue<EnvelopePose>(() => {
+    if (!opened) return arrivePose(t.get() - ARRIVE_AT, ARRIVE);
+    if (reduced) {
+      const rest = arrivePose(ARRIVE.ms, ARRIVE);
+      return { ...rest, opacity: 1 - mix.get(), disc: { ...rest.disc, press: 1 } };
+    }
+    return openPose(open.t.get(), OPEN).envelope;
+  });
+
+  const cardStyle = useAnimatedStyle(() => {
+    if (!opened) return { opacity: 0, transform: [{ translateY: 0 }, { rotateZ: "0deg" }, { scale: 1 }] };
+    const n = reduced
+      ? { y: 0, scale: 1, rz: OPEN.note.rz, opacity: mix.get() }
+      : openPose(open.t.get(), OPEN).note;
+    return {
+      opacity: n.opacity,
+      transform: [{ translateY: n.y }, { rotateZ: `${n.rz}deg` }, { scale: n.scale }],
+    };
+  });
+
+  const live = arrived && !opened;
+  const onPress = () => {
+    if (!live) return;
+    haptics.tap();
+    setOpened(true);
+    if (reduced) mix.set(withTiming(1, { duration: Motion.reduce.fade }));
+    open.play();
+    note.onOpen();
+  };
+
+  const sealed = new Date(note.sealedAt);
+  const overline = Number.isNaN(sealed.getTime())
+    ? null
+    : copy.overline(sealed.toLocaleDateString(undefined, { day: "numeric", month: "long" }));
+
+  return (
+    <View style={{ minHeight: ENVELOPE.h - BELOW_CAPTION * scale }}>
+      {/* The envelope: its top in the caption slot, tucked under the area. */}
+      <View
+        pointerEvents="box-none"
+        style={{ position: "absolute", left: 0, right: 0, top: -BELOW_CAPTION * scale, alignItems: "center" }}
+      >
+        <Pressable
+          disabled={!live}
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={copy.open}
+          accessibilityElementsHidden={!live}
+          importantForAccessibility={live ? "yes" : "no-hide-descendants"}
+        >
+          <OnNavyReset>
+            <Envelope pose={pose} label={copy.envelope} />
+          </OnNavyReset>
+        </Pressable>
+      </View>
+      {/* The card, in the layout from mount: it is what holds the slot open. */}
+      <Animated.View
+        pointerEvents="none"
+        accessibilityElementsHidden={!opened}
+        importantForAccessibility={opened ? "auto" : "no-hide-descendants"}
+        style={[{ alignSelf: "center", width: AREA_W * scale, paddingBottom: Depth.anchor }, cardStyle]}
+      >
+        <View
+          className={`absolute inset-x-0 bottom-0 bg-navy-2 dark:bg-navy-2-dark ${NOTE_CORNERS}`}
+          style={{ top: Depth.anchor }}
+        />
+        <OnNavyReset>
+          <View
+            ref={cardRef}
+            accessible
+            className={`gap-[8px] bg-card px-[18px] pb-[20px] pt-[18px] dark:bg-card ${NOTE_CORNERS}`}
+          >
+            {overline ? (
+              <ThemedText type="overline" className="text-content-muted dark:text-content-muted">
+                {overline}
+              </ThemedText>
+            ) : null}
+            <ThemedText
+              numberOfLines={6}
+              className="font-gabarito-medium text-[17px] leading-[26px] text-navy dark:text-navy-dark"
+            >
+              {`“${note.text}”`}
+            </ThemedText>
+          </View>
+        </OnNavyReset>
+      </Animated.View>
+    </View>
   );
 }
 
