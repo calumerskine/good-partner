@@ -14,7 +14,7 @@ Tick an item when it ships, and say how in one line.
 
 ## A. The promise the app cannot keep yet
 
-- [ ] **A1. Scores never change.** `profiles.dimension_scores` is written once, by
+- [x] **A1. Scores never change.** *Done 2026-11-26 on `feat/inner-app`: a two-question weekly check-in (days 5, 10, 15 on Today, week 4 after the finale, a skipped week on the board) scores the week's focus dimension with the onboarding function, blind-spot penalty included, into `user_check_ins`; the result is always shown against day 1 and Profile's spider draws the day-1 polygon as a dashed ghost under "now". The finale's baseline-to-now morph is not built.* `profiles.dimension_scores` is written once, by
       `saveOnboardingResults` (`good-partner/src/utils/supabase/api/onboarding.ts`). Nothing writes it
       again. The finale's CTA is "See how you've changed" and the motion spec draws the spider "from
       baseline to now", but there is no "now". A self-improvement app with no measured improvement.
@@ -49,16 +49,17 @@ Tick an item when it ships, and say how in one line.
 - [x] **B1. Curiosity has no content.** *Done 2026-11-25: 20 Curiosity actions; programs 5 and 8 are Curiosity-primary.* The quiz scores it with two questions, but no action has
       `primaryDimensionTag == "curiosity"` (presence 36, initiative 33, expression 28, reliability 28,
       resilience 15, curiosity 0) and neither program has it as primary or supporting.
-- [ ] **B2. Living situation is collected and ignored.** It is saved to the profile and shown on
+- [~] **B2. Living situation is collected and ignored.** It is saved to the profile and shown on
       Profile, but programs are fixed action lists and nothing reads `livingSituationTags`. 33 actions
       are tagged `cohabitants`; none are tagged `ldr` or `separated`. Four of program 1's first five
       days are cohabitants-only ("Phone-free first 10 minutes", "Morning moment", "Device-free meal",
       "Handle one invisible task"), so a long-distance user gets a first week they mostly cannot do.
       *Direction:* per-day alternates by living situation, or separate program variants.
-- [ ] **B3. Action tags are authored and unused.** `relationshipStateTags`, `momentTag` and
+      *Partly done 2026-11-26: the swap is built (`assignSwaps` at enrolment writes `user_programs.swaps`, the card, the board and tomorrow's card deal the sibling, the back says why; `check:content` prints the coverage table). Program 1 still has 7 long-distance and 5 living-apart days with no Presence sibling (programs 3 and 6 a few more), and those stay as authored: a content job. Retaking the quiz does not re-assign swaps yet.*
+- [x] **B3. Action tags are authored and unused.** *Done 2026-11-26: the card's front shows minutes, moment and effort (`momentTag`, `intensityLevel`); the back shows "From {source}" and the kept-day sheet the full citations (`sources`); `livingSituationTags` drive the swap and the side deck's pool, which also filters on `relationshipStateTags`.* `relationshipStateTags`, `momentTag` and
       `intensityLevel` are fetched with every action and never used to choose, filter or label one.
       `sources` (present on all 140) is fetched and never shown.
-- [~] **B4. 101 of 140 actions are in no program.** *2026-11-25: the import deleted the 99 old actions in no program and published the v4 library of 107; the 8 programs deal 91 of them, so 16 are in none.* The two programs use 39 distinct actions. The rest
+- [~] **B4. 101 of 140 actions are in no program.** *2026-11-26: the side deck draws up to three extras a day from the published actions that fit the player and are not in the current program (`user_extra_completions`; never counted toward the days or the streak), so the unused ones now surface. 2026-11-25: the import deleted the 99 old actions in no program and published the v4 library of 107; the 8 programs deal 91 of them, so 16 are in none.* The two programs use 39 distinct actions. The rest
       are published and invisible.
 - [x] **B5. `unlockCondition` is free text nobody reads.** *Done 2026-11-26: locks are the typed `minCompletedPrograms` and `nextPrograms`; the free text is now an internal note.* Program 2's still says "tension or crisis",
       the retired vocabulary.
@@ -71,16 +72,16 @@ Tick an item when it ships, and say how in one line.
       and `onboarding_note_opened_at`) and comes back, sealed, on the finale of the first completed
       program, where only a press opens it. It never reaches a notification, share image or log.
       Was: stored on the device and used nowhere.
-- [ ] **C2. "How long have you been together" is never saved.** `relationship_age_months` is asked as
+- [x] **C2. "How long have you been together" is never saved.** *Done 2026-11-26: `saveOnboardingResults` writes `profiles.relationship_age_months`; Profile's identity card shows "{living situation} · {n} years".* `relationship_age_months` is asked as
       a typed number of months and is not in `saveOnboardingResults`.
-- [ ] **C3. The blind spot is saved and never shown again.** `profiles.blindspot_dimension` feeds the
+- [x] **C3. The blind spot is saved and never shown again.** *Done 2026-11-26: Profile has a "Your blind spot" section that names the dimension the player picked beside their lowest score (differ and match wordings).* `profiles.blindspot_dimension` feeds the
       score penalty and nothing else.
 
 ## D. The daily loop
 
-- [ ] **D1. Nothing to do once the day is kept.** The done state is the masthead, a kept card and the
+- [x] **D1. Nothing to do once the day is kept.** *Done 2026-11-26: the done state gains tomorrow's card face down, the check-in offer on week days and the side deck; the Board piece pans to the board, which holds each week's theme, future weeks previewed and the diary.* The done state is the masthead, a kept card and the
       history list. See "Proposed features" below.
-- [ ] **D2. The reflection is a dead end.** One of three words is stored per kept day and shown only
+- [x] **D2. The reflection is a dead end.** *Done 2026-11-26: an optional line (140 characters, `user_action_completions.note`) on any kept day, written in the kept-day sheet; Profile's "How it's felt" counts the three words and the lines written, never their text.* One of three words is stored per kept day and shown only
       in the kept-day sheet. There is no free-text note and nothing is done with the pattern.
 - [ ] **D3. Day 20 skips the day's own celebration.** The trigger emits only `program_complete` on the
       last day: no `action_complete`, so no "How did that feel?" for day 20 (`docs/status.md`, "Known

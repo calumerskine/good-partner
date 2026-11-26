@@ -1,7 +1,7 @@
 import { useSnapOnTouch } from "@/components/animation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Canvas, Circle, Path, Skia } from "@shopify/react-native-skia";
+import { Canvas, Circle, DashPathEffect, Path, Skia } from "@shopify/react-native-skia";
 import Animated, {
   Extrapolation,
   cancelAnimation,
@@ -33,6 +33,9 @@ const VERTEX_RADIUS = 6;
 const VERTEX_RIM = 2;
 /** The shape's wash over the web: the face at this alpha. */
 const FILL_OPACITY = 0.3;
+/** The day-1 ghost: a thin dashed line, on and off at this length. */
+const GHOST_STROKE = 2;
+const GHOST_DASH = 6;
 
 export type SpiderGraphDimension = AppDimension & { answer?: number };
 
@@ -213,6 +216,12 @@ type SpiderGraphProps = {
    */
   replay?: number;
   replayDelay?: number;
+  /**
+   * The day-1 scores by dimension id (0-100), drawn as a dashed polygon at
+   * rest under the live one: no draw of its own, there from the first frame
+   * (the live line draws over it). Left out, no ghost.
+   */
+  baseline?: Record<string, number>;
 };
 
 export function SpiderGraph({
@@ -222,6 +231,7 @@ export function SpiderGraph({
   accessibilityLabel,
   replay = 0,
   replayDelay = 0,
+  baseline,
 }: SpiderGraphProps) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const colors = Colors[scheme];
@@ -318,6 +328,22 @@ export function SpiderGraph({
 
   const chart = useMemo(() => ({ ...layout, count }), [layout, count]);
 
+  // The ghost is a finished shape, not an animation: built once, whole.
+  const ghostPath = useMemo(() => {
+    if (!ready || !baseline) return null;
+    const ghostScores = dimensions.map(
+      (dimension) => (baseline[dimension.id] ?? dimension.answer ?? 0) / 100,
+    );
+    return buildSpiderPath(
+      layout.centerX,
+      layout.centerY,
+      layout.chartRadius,
+      count,
+      ghostScores,
+      1,
+    );
+  }, [baseline, count, dimensions, layout, ready]);
+
   const axisLayout = useMemo(() => {
     if (count === 0) return [];
     const { centerX, centerY, chartRadius } = layout;
@@ -410,6 +436,17 @@ export function SpiderGraph({
               start={0}
               end={spokeTrim}
             />
+            {ghostPath ? (
+              <Path
+                path={ghostPath}
+                color={colors.contentMuted}
+                style="stroke"
+                strokeWidth={GHOST_STROKE}
+                strokeJoin="round"
+              >
+                <DashPathEffect intervals={[GHOST_DASH, GHOST_DASH]} />
+              </Path>
+            ) : null}
             <Path path={shapePath} color={action.face} style="fill" opacity={fillOpacity} />
             <Path
               path={shapePath}

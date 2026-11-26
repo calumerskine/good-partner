@@ -33,6 +33,7 @@ export type Database = {
           relationship_state: 'thriving' | 'drifting' | 'strained' | null
           blindspot_dimension: string | null
           dimension_scores: DimensionScores | null
+          relationship_age_months: number | null
           onboarding_completed_at: string | null
           subscription_status: 'free' | 'trial' | 'paid' | 'cancelled'
           subscription_expires_at: string | null
@@ -47,6 +48,7 @@ export type Database = {
           relationship_state?: 'thriving' | 'drifting' | 'strained' | null
           blindspot_dimension?: string | null
           dimension_scores?: DimensionScores | null
+          relationship_age_months?: number | null
           onboarding_completed_at?: string | null
           subscription_status?: 'free' | 'trial' | 'paid' | 'cancelled'
           subscription_expires_at?: string | null
@@ -60,6 +62,7 @@ export type Database = {
           relationship_state?: 'thriving' | 'drifting' | 'strained' | null
           blindspot_dimension?: string | null
           dimension_scores?: DimensionScores | null
+          relationship_age_months?: number | null
           onboarding_completed_at?: string | null
           subscription_status?: 'free' | 'trial' | 'paid' | 'cancelled'
           subscription_expires_at?: string | null
@@ -81,6 +84,7 @@ export type Database = {
           status: 'active' | 'completed' | 'abandoned'
           enrolled_at: string
           completed_at: string | null
+          swaps: Record<string, string> | null
         }
         Insert: {
           id?: string
@@ -93,12 +97,14 @@ export type Database = {
           status?: 'active' | 'completed' | 'abandoned'
           enrolled_at?: string
           completed_at?: string | null
+          swaps?: Record<string, string> | null
         }
         Update: {
           week_theme?: string | null
           current_day?: number
           status?: 'active' | 'completed' | 'abandoned'
           completed_at?: string | null
+          swaps?: Record<string, string> | null
         }
         Relationships: [
           {
@@ -119,6 +125,7 @@ export type Database = {
           action_id: string
           completed_at: string
           reflection: Reflection | null
+          note: string | null
         }
         Insert: {
           id?: string
@@ -128,15 +135,82 @@ export type Database = {
           action_id: string
           completed_at?: string
           reflection?: Reflection | null
+          note?: string | null
         }
-        // Only `reflection` is updatable — a BEFORE UPDATE trigger rejects any
-        // change to the other columns.
+        // Only `reflection` and `note` are updatable — a BEFORE UPDATE trigger
+        // rejects any change to the other columns.
         Update: {
           reflection?: Reflection | null
+          note?: string | null
         }
         Relationships: [
           {
             foreignKeyName: 'user_action_completions_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      user_extra_completions: {
+        Row: {
+          id: string
+          user_id: string
+          action_id: string
+          day: string
+          done_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          action_id: string
+          day: string
+          done_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          action_id?: string
+          day?: string
+          done_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'user_extra_completions_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      user_check_ins: {
+        Row: {
+          id: string
+          user_id: string
+          program_id: number
+          week_number: number
+          dimension: string
+          answers: Json
+          score: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          program_id: number
+          week_number: number
+          dimension: string
+          answers: Json
+          score: number
+          created_at?: string
+        }
+        // Insert-only: there is no update policy.
+        Update: Record<string, never>
+        Relationships: [
+          {
+            foreignKeyName: 'user_check_ins_user_id_fkey'
             columns: ['user_id']
             isOneToOne: false
             referencedRelation: 'profiles'

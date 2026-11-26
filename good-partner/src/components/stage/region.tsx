@@ -1,13 +1,7 @@
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, View, type HostInstance } from "react-native";
+import { KEPT } from "./region-kept";
 import { CELLS, RegionIdCtx, useStageLayout, WORLD, type RegionId } from "./stage";
-
-/**
- * Today and Profile are kept once visited, so a tab switch keeps each one's
- * scroll position and state. The wizard and the board are passed through: they
- * unmount when the camera leaves them.
- */
-const KEPT: ReadonlySet<RegionId> = new Set<RegionId>(["today", "profile"]);
 
 type HeadingSlot = { current: HostInstance | null };
 

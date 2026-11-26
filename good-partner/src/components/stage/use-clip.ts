@@ -46,6 +46,9 @@ export type Clip = {
   resume(): void;
   /** Back to the start, stopped, nothing fired. */
   reset(): void;
+  /** Stopped where it stands: no more cues, no end. What it drew stays drawn
+   *  (a moment fading out as it stands). */
+  halt(): void;
   /**
    * Plays the clip backwards from wherever it is to 0 over `ms` (after
    * `after` ms), linear in the clip's own time — the commit setting its card
@@ -213,6 +216,11 @@ export function useClip(def: ClipDef): Clip {
       real.set(0);
       prev.set(-1);
       t.set(0);
+      setPlaying(false);
+    },
+    halt() {
+      stop();
+      held.set(false);
       setPlaying(false);
     },
     rewind(ms, after = 0, onDone) {

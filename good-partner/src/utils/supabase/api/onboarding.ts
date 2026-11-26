@@ -2,6 +2,10 @@ import { supabase } from "@/utils/supabase/client";
 import type { Database, DimensionScores } from "@/utils/supabase/types/database";
 import type { Program } from "@/utils/sanity/types/program";
 import { noteFields } from "@/utils/onboarding/note";
+import { toMonths } from "@/utils/supabase/api/to-months";
+import { libraryQueryOptions } from "@/utils/sanity/api/library";
+import { queryClient } from "@/utils/query-client";
+import { assignProgramSwaps } from "@/utils/program/assign-swaps";
 
 type LivingSituation = Database["public"]["Tables"]["profiles"]["Row"]["living_situation"];
 type RelationshipState = Database["public"]["Tables"]["profiles"]["Row"]["relationship_state"];
@@ -9,7 +13,7 @@ type RelationshipState = Database["public"]["Tables"]["profiles"]["Row"]["relati
 const LIVING_SITUATIONS: readonly NonNullable<LivingSituation>[] = ["cohabitants", "separated", "ldr"];
 const RELATIONSHIP_STATES: readonly NonNullable<RelationshipState>[] = ["thriving", "drifting", "strained"];
 
-function toLivingSituation(value: string | null): LivingSituation {
+export function toLivingSituation(value: string | null): LivingSituation {
   if (value && LIVING_SITUATIONS.includes(value as NonNullable<LivingSituation>)) {
     return value as NonNullable<LivingSituation>;
   }
@@ -35,6 +39,7 @@ export async function saveOnboardingResults(
     relationshipState: string | null;
     /** The sealed note and its seal time, from `noteFields`. Both null when skipped. */
     note: ReturnType<typeof noteFields>;
+    relationshipAgeMonths?: number | null;
   }
 ): Promise<void> {
   const update: ProfileUpdate = {
@@ -44,6 +49,11 @@ export async function saveOnboardingResults(
     relationship_state: toRelationshipState(results.relationshipState),
     ...results.note,
   };
+  // Only written when the quiz gave a usable answer, so a retry or a skipped
+  // question never clears an earlier value.
+  if (results.relationshipAgeMonths != null) {
+    update.relationship_age_months = results.relationshipAgeMonths;
+  }
   const { error } = await supabase.from("profiles").update(update).eq("id", userId);
 
   if (error) throw error;
@@ -67,11 +77,13 @@ export async function saveOnboardingAnswers(
     livingSituation: (answers.living_situation as string | null) ?? null,
     relationshipState: (answers.relationship_state as string | null) ?? null,
     note: noteFields(answers),
+    relationshipAgeMonths: toMonths(answers.relationship_age_months),
   });
 
   const selectedProgram = answers.selectedProgram as Program | null | undefined;
   if (selectedProgram) {
     await enrollInProgram(userId, selectedProgram);
+    await assignAndStoreSwaps(userId, selectedProgram, toLivingSituation(answers.living_situation as string | null));
   }
 }
 
@@ -137,4 +149,39 @@ export async function enrollInProgram(
   const { error } = await supabase.from("user_programs").insert(insert);
 
   if (error && !isAlreadyActive(error)) throw error;
+}
+
+/**
+ * Swap, for where the player lives, the days of the new enrolment that couldn't
+ * be done (spec §6.2), and store the result on the active enrolment. Optional
+ * by design: any failure leaves `swaps` null (every day as authored) and never
+ * reaches the caller, so enrolment can't be blocked by it. Writes only to a
+ * fresh row (day 1) of this program that has no swaps yet, so a retry never
+ * re-deals days already kept, and `{}` marks "assigned, nothing to swap".
+ */
+export async function assignAndStoreSwaps(
+  userId: string,
+  program: Program,
+  livingSituation: LivingSituation,
+): Promise<void> {
+  if (!livingSituation) return;
+  try {
+    // The same cached read the bridge uses (bounded by `fetchLibrary`'s own
+    // timeout), so the card the bridge dealt and the swaps stored agree. No
+    // retry: the global `retry: 2` would stretch the wait inside enrolment
+    // well past that bound.
+    const library = await queryClient.fetchQuery({ ...libraryQueryOptions, retry: false });
+    const swaps = assignProgramSwaps(program, livingSituation, library);
+    await supabase
+      .from("user_programs")
+      .update({ swaps })
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .eq("program_id", program.programId)
+      // Only a fresh enrolment: never re-deal a day that may be kept already.
+      .eq("current_day", 1)
+      .is("swaps", null);
+  } catch {
+    // Swaps are an improvement, never a requirement: the days stay as authored.
+  }
 }

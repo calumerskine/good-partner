@@ -8,4 +8,5 @@ export type CompletedAction = {
   actionId: string;
   completedAt: string;
   reflection: Reflection | null;
+  note: string | null;
 };

@@ -33,6 +33,7 @@ export async function fetchCompletedActions(
     actionId: row.action_id,
     completedAt: row.completed_at,
     reflection: row.reflection,
+    note: row.note,
   }));
 }
 
@@ -138,5 +139,41 @@ export async function fetchLifetimeStats(): Promise<{ kept: number; streak: numb
   return {
     kept: count ?? rows.length,
     streak: computeStreak(rows.map((r) => r.completed_at)),
+  };
+}
+
+export const reflectionCountsQueryKey = ["reflection-counts"] as const;
+
+/** One reflected day: how it felt, and which action it was. Never the line. */
+export type ReflectedDay = { reflection: Reflection; actionId: string };
+
+/**
+ * What Profile counts across every program: each reflected day (word and
+ * action, for "how it's felt") and how many days carry a line. The lines are
+ * only counted, by a head request that returns no rows, so no line's text ever
+ * reaches the client here. RLS scopes both reads to the signed-in user.
+ */
+export async function fetchReflectionCounts(): Promise<{
+  days: ReflectedDay[];
+  lines: number;
+}> {
+  const [reflected, written] = await Promise.all([
+    supabase
+      .from("user_action_completions")
+      .select("reflection, action_id")
+      .not("reflection", "is", null)
+      .limit(1000),
+    supabase
+      .from("user_action_completions")
+      .select("id", { count: "exact", head: true })
+      .not("note", "is", null),
+  ]);
+  if (reflected.error) throw reflected.error;
+  if (written.error) throw written.error;
+  return {
+    days: (reflected.data ?? []).flatMap((row) =>
+      row.reflection ? [{ reflection: row.reflection, actionId: row.action_id }] : [],
+    ),
+    lines: written.count ?? 0,
   };
 }

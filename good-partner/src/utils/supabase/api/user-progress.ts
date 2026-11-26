@@ -4,7 +4,7 @@ import type { UserProgress } from "@/utils/supabase/types/user-progress";
 export const userProgressQueryKey = ["user-progress"] as const;
 export const latestProgramQueryKey = ["latest-program"] as const;
 
-const ENROLLMENT_COLUMNS = "user_id, program_id, program_name, current_day, total_days";
+const ENROLLMENT_COLUMNS = "user_id, program_id, program_name, current_day, total_days, swaps";
 
 type EnrollmentRow = {
   user_id: string;
@@ -12,6 +12,7 @@ type EnrollmentRow = {
   program_name: string;
   current_day: number;
   total_days: number;
+  swaps: Record<string, string> | null;
 };
 
 async function withCompletions(e: EnrollmentRow): Promise<UserProgress> {
@@ -41,6 +42,7 @@ async function withCompletions(e: EnrollmentRow): Promise<UserProgress> {
     completedActions: count ?? 0,
     totalActions: e.total_days,
     lastCompletedAt: lastCompletion?.completed_at ?? null,
+    swaps: e.swaps,
   };
 }
 

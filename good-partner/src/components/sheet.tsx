@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BackHandler, Pressable, View } from "react-native";
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   cancelAnimation,
@@ -21,6 +21,12 @@ type SheetProps = {
   onClose: () => void;
   /** The sheet's name, spoken when it opens: "Day 6". */
   accessibilityLabel: string;
+  /** The sheet holds a text field: the panel rises with the keyboard, so the
+   *  field and its Save stay above it. */
+  field?: boolean;
+  /** A save is in flight: nothing closes the sheet (scrim, close button, drag,
+   *  Android's back) until it lands. */
+  locked?: boolean;
   children: ReactNode;
 };
 
@@ -44,13 +50,14 @@ const BOTTOM_FLOOR = 34;
  *   glides back.
  * - `sheet-dismiss`: the panel leaves over `duration.sheetOut`, ease-in, the
  *   scrim with it, and only then unmounts. A touch mid-dismiss picks it up.
+ * With a field in it (`field`), the panel rides above the keyboard.
  * Reduce Motion: Fade — panel and scrim fade over 100 ms, no slide; a drag
  *   still follows the finger and its release snaps.
  *
  * The panel's offset is held as a fraction of its own height (0 open, 1 gone),
  * so it can rise before it has been measured.
  */
-export function Sheet({ open, onClose, accessibilityLabel, children }: SheetProps) {
+export function Sheet({ open, onClose, accessibilityLabel, field = false, locked = false, children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const chrome = useChrome();
   const reduceMotion = useReduceMotion();
@@ -67,9 +74,12 @@ export function Sheet({ open, onClose, accessibilityLabel, children }: SheetProp
   const dragFrom = useSharedValue(0);
 
   // Android's back closes the sheet before it does anything else.
-  const closeRef = useRef(onClose);
+  const close = () => {
+    if (!locked) onClose();
+  };
+  const closeRef = useRef(close);
   useEffect(() => {
-    closeRef.current = onClose;
+    closeRef.current = close;
   });
   useEffect(() => {
     if (!open) return;
@@ -107,10 +117,10 @@ export function Sheet({ open, onClose, accessibilityLabel, children }: SheetProp
     );
   }, [open, mounted, reduceMotion, offset, fade]);
 
-  const dismiss = () => onClose();
+  const dismiss = close;
 
   const drag = Gesture.Pan()
-    .enabled(open)
+    .enabled(open && !locked)
     .activeOffsetY([-8, 8])
     .onBegin(() => {
       cancelAnimation(offset);
@@ -147,12 +157,20 @@ export function Sheet({ open, onClose, accessibilityLabel, children }: SheetProp
   if (!mounted) return null;
 
   return (
-    <View className="absolute inset-0" pointerEvents={open ? "auto" : "none"}>
+    // The panel sits at the foot of this box, so a keyboard that takes room from
+    // the box lifts the panel with it: padding on iOS, height on Android, only
+    // while a field is in the sheet.
+    <KeyboardAvoidingView
+      enabled={field}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      className="absolute inset-0 justify-end"
+      pointerEvents={open ? "auto" : "none"}
+    >
       <Animated.View className="absolute inset-0" style={scrimStyle}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={chrome.closeCta}
-          onPress={onClose}
+          onPress={close}
           className="absolute inset-0 bg-scrim dark:bg-scrim-dark"
         />
       </Animated.View>
@@ -161,16 +179,16 @@ export function Sheet({ open, onClose, accessibilityLabel, children }: SheetProp
           accessibilityViewIsModal
           accessibilityLabel={accessibilityLabel}
           onLayout={(e) => height.set(e.nativeEvent.layout.height)}
-          className="absolute bottom-0 left-0 right-0 gap-[18px] rounded-t-[28px] bg-card px-[20px] pt-[12px] dark:bg-card-dark"
+          className="gap-[18px] rounded-t-[28px] bg-card px-[20px] pt-[12px] dark:bg-card-dark"
           style={[{ paddingBottom: Math.max(insets.bottom + 12, BOTTOM_FLOOR) }, panelStyle]}
         >
           <View className="h-[5px] w-[40px] self-center rounded-pill bg-border-strong dark:bg-border-strong-dark" />
           <View className="absolute right-[20px] top-[24px] z-10">
-            <IconButton name="x" onPress={onClose} accessibilityLabel={chrome.closeCta} />
+            <IconButton name="x" onPress={close} accessibilityLabel={chrome.closeCta} />
           </View>
           {children}
         </Animated.View>
       </GestureDetector>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

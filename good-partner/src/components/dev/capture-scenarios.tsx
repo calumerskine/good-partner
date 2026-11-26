@@ -28,6 +28,7 @@ import type { Program, RelationshipState } from "@/utils/sanity/types/program";
 import {
   completedActionsQueryKey,
   lifetimeStatsQueryKey,
+  reflectionCountsQueryKey,
 } from "@/utils/supabase/api/completions";
 import { userEventQueueQueryKey } from "@/utils/supabase/api/event-queue";
 import { completedProgramsQueryKey } from "@/utils/supabase/api/next-program";
@@ -486,6 +487,9 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
     dimension_scores: scores,
     living_situation: "cohabitants",
     relationship_state: relationshipState,
+    blindspot_dimension: "presence",
+    relationship_age_months: 30,
+    onboarding_completed_at: "2026-05-01T09:00:00.000Z",
   });
 
   // The next-program screen over the eight programs' shapes (on the real
@@ -750,6 +754,13 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
         seedToday(qc, program, "mid-program");
         qc.setQueryData(profileRowQueryKey(userId), profileRow(FIXTURE_SCORES));
         qc.setQueryData(lifetimeStatsQueryKey, { kept: 12, streak: 4 });
+        // Seven reflected days and three lines: "How it's felt" shows.
+        qc.setQueryData(reflectionCountsQueryKey, {
+          days: ["insightful", "insightful", "easy", "challenging", "insightful", "easy", "easy"].map(
+            (reflection, i) => ({ reflection, actionId: `fixture-${i}` }),
+          ),
+          lines: 3,
+        });
         qc.setQueryData(customerInfoQueryKey, {
           entitlements: { active: { [ENTITLEMENT_ID]: {} } },
         });

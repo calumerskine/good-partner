@@ -98,7 +98,7 @@ These close the holes the lab found. Each is the default the tasks build.
 | `good-partner/src/utils/sanity/{types/program.ts,queries/programs.ts}` | Read `minCompletedPrograms` and `nextPrograms`; stop reading `unlockCondition` |
 | `good-partner/src/utils/scoring/match-program.ts` (+ `.check.mjs`) | `rankPrograms` gains completed/lock flags; new `programOffer`, `matchCoverage` |
 | `good-partner/scripts/content.check.mjs` | Lock and transition validity, per-state availability, the coverage report |
-| `supabase/migrations/20261125000001_program_once.sql` + `supabase/loop_smoke_test.sql` | One enrolment per program per user |
+| `supabase/migrations/20261125000002_program_once.sql` + `supabase/loop_smoke_test.sql` | One enrolment per program per user |
 | `good-partner/src/utils/supabase/api/next-program.ts` | `fetchCompletedPrograms`, `startNextProgram` |
 | `good-partner/src/utils/supabase/api/onboarding.ts` | `enrollInProgram` swallows only the one-active violation |
 | `good-partner/src/hooks/use-completed-programs.ts` | react-query wrapper |
@@ -185,7 +185,7 @@ These close the holes the lab found. Each is the default the tasks build.
 ### Task 4: One enrolment per program, and the next-program writes
 
 **Files:**
-- Create: `supabase/migrations/20261125000001_program_once.sql`
+- Create: `supabase/migrations/20261125000002_program_once.sql`
 - Modify: `supabase/loop_smoke_test.sql`
 - Modify: `good-partner/src/utils/supabase/api/onboarding.ts` (`enrollInProgram`)
 - Create: `good-partner/src/utils/supabase/api/next-program.ts`

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { doneBlocks, stepDoneArrival } from "./done-arrival.ts";
+import { todayDay } from "./today-day.ts";
 import { todayKind, todayLoading } from "./today-kind.ts";
+import { tomorrowInfo } from "./tomorrow.ts";
 
 const active = {
   loading: false,
@@ -98,4 +101,64 @@ test("loading: progress, programs and copy each hold it", () => {
   assert.equal(todayLoading({ ...settled, progress: true }), true);
   assert.equal(todayLoading({ ...settled, programs: true }), true);
   assert.equal(todayLoading({ ...settled, page: true }), true);
+});
+
+
+// Review Focus 1: the day rolls over while Today shows the done state (the
+// tomorrow card on screen). The kept group still fades as shipped (`Rollover`,
+// keyed on "done"), and nothing of the done state survives into the next day.
+test("rollover from the done state: the next day has no done blocks and its cue is at rest", () => {
+  const week = (n) => ({
+    weekNumber: n,
+    theme: `Theme ${n}`,
+    primaryFocus: "presence",
+    actions: [1, 2, 3, 4, 5].map((d) => `action-w${n}d${d}`),
+  });
+  const program = {
+    _id: "p",
+    programId: 1,
+    name: "P",
+    primaryDimension: "presence",
+    supportingDimension: "expression",
+    weeks: [week(1), week(2), week(3), week(4)],
+  };
+  const progress = {
+    completedActions: 7,
+    totalActions: 20,
+    lastCompletedAt: new Date(2026, 10, 24, 9).toISOString(),
+  };
+  const kindOf = (d) =>
+    todayKind({
+      ...active,
+      completedActions: progress.completedActions,
+      keptToday: d.keptToday,
+      complete: d.complete,
+    });
+
+  // Evening of the day kept: the done state, the tomorrow card, the arrival played.
+  const evening = todayDay(progress, new Date(2026, 10, 24, 20));
+  assert.equal(kindOf(evening), "done");
+  const tomorrow = evening.keptToday ? tomorrowInfo(evening.day, 20, program) : null;
+  assert.equal(tomorrow?.day, 8);
+  assert.deepEqual(doneBlocks(kindOf(evening), { tomorrow: tomorrow !== null }), ["tomorrow"]);
+  const played = { day: evening.day, cue: "play", played: ["tomorrow"] };
+
+  // The next morning, Today on screen: a new day-number, open.
+  const morning = todayDay(progress, new Date(2026, 10, 25, 9));
+  assert.equal(morning.day, 8);
+  assert.equal(kindOf(morning), "active");
+  const next = morning.keptToday ? tomorrowInfo(morning.day, 20, program) : null;
+  assert.equal(next, null);
+  assert.deepEqual(doneBlocks(kindOf(morning), { tomorrow: next !== null }), []);
+  assert.deepEqual(
+    stepDoneArrival(played, {
+      day: morning.day,
+      kept: morning.keptToday,
+      celebrating: false,
+      focused: true,
+      still: true,
+      blocks: doneBlocks(kindOf(morning), { tomorrow: next !== null }),
+    }),
+    { day: 8, cue: "rest", played: [] },
+  );
 });

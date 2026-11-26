@@ -1,23 +1,30 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
+import { RiseOnCue, useOnArrivalTouch } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { StateView } from "@/components/state-view";
 import { Deck } from "@/components/table/deck";
 import { CascadeScope } from "@/components/table/cascade";
+import { SideDeckBlock } from "@/components/table/side-deck";
 import { StampedCard } from "@/components/table/stamp";
 import { useDeal } from "@/components/table/use-deal";
 import { Board } from "@/components/ui/board";
+import { CheckInOffer } from "@/components/ui/check-in-offer";
 import { CarrySlot } from "@/components/stage/carry";
 import { DealtCard } from "@/components/ui/dealt-card";
-import { HistoryList } from "@/components/ui/history-list";
 import { KeptCard } from "@/components/ui/kept-card";
+import { TomorrowCard } from "@/components/ui/tomorrow-card";
 import { AfterSkeleton, Skeleton, SkeletonGroup, useLoadHandoff } from "@/components/ui/skeleton";
-import { WeekTrack } from "@/components/ui/week-track";
+import { BoardPiece, WeekTrack } from "@/components/ui/week-track";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
+import { actionTags } from "@/utils/action/action-tags";
+import { sourcesLine } from "@/utils/action/source-forms";
+import { tomorrowA11y } from "@/utils/program/tomorrow";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { fill } from "@/utils/fill";
+import type { CheckInOffer as Offer } from "@/utils/scoring/check-in";
 import { tileLabelFor, type TodayController } from "./today-controller";
 import { TodayMasthead } from "./today-masthead";
 
@@ -27,6 +34,8 @@ type TodayRegionProps = {
    *  plaque and pills in the slot the card left — played into from the
    *  landing (`cascade`), or at rest. */
   celebration?: { day: number; slot: ReactNode; cascade: boolean } | null;
+  /** A check-in offer's button: the check-in plays here, on Today. */
+  onCheckIn: (offer: Offer) => void;
 };
 
 /**
@@ -35,10 +44,10 @@ type TodayRegionProps = {
  * scene's, outside the camera. While the day's celebration plays, the card's
  * slot holds it instead.
  */
-export function TodayRegion({ today, celebration }: TodayRegionProps) {
+export function TodayRegion({ today, celebration, onCheckIn }: TodayRegionProps) {
   const loading = today.kind === "loading";
   const handoff = useLoadHandoff(loading);
-  if (loading && !celebration) return <TodayBody today={today} />;
+  if (loading && !celebration) return <TodayBody today={today} onCheckIn={onCheckIn} />;
   // The skeleton cross-fades to Today over `dur-fast` (`skeleton-pulse`). One
   // `AfterSkeleton` holds both trees, so a celebration coming and going never
   // fades Today in again.
@@ -53,7 +62,7 @@ export function TodayRegion({ today, celebration }: TodayRegionProps) {
         />
       ) : (
         <Rollover done={today.kind === "done"}>
-          <TodayBody today={today} />
+          <TodayBody today={today} onCheckIn={onCheckIn} />
         </Rollover>
       )}
     </AfterSkeleton>
@@ -148,6 +157,9 @@ function TodayCelebrating({
               tileLabel={tileLabelFor(copy)}
               focusRef={c.tile}
               landing={c.clip.t}
+              // In place, so the masthead keeps its height under the cascade,
+              // but not live: nothing beneath a celebration is.
+              board={{ onPress: today.openBoard, disabled: true, label: boardLabelFor(today) }}
             />
           </TodayMasthead>
           {slot}
@@ -157,8 +169,19 @@ function TodayCelebrating({
   );
 }
 
+/** The Board piece's spoken name: "Board, week 2 of 4". */
+function boardLabelFor(today: TodayController) {
+  return (week: number, weeks: number) => fill(today.copy.boardA11y, { week, weeks });
+}
+
 /** One branch per kind. Each returns its own tree; nothing is held in a variable. */
-function TodayBody({ today }: { today: TodayController }) {
+function TodayBody({
+  today,
+  onCheckIn,
+}: {
+  today: TodayController;
+  onCheckIn: (offer: Offer) => void;
+}) {
   const { copy } = today;
 
   if (today.kind === "loading") {
@@ -204,6 +227,8 @@ function TodayBody({ today }: { today: TodayController }) {
     .replace(/\s*·\s*$/, "");
 
   if (today.kind === "program-complete") {
+    // Every week kept: the piece lights them all, and says the last.
+    const weeks = Math.max(1, Math.ceil(today.totalDays / 5));
     return (
       <ScreenShell>
         <TodayMasthead
@@ -212,6 +237,16 @@ function TodayBody({ today }: { today: TodayController }) {
           dayWord={copy.dayWord}
           streak={today.streak}
           streakUnit={copy.streakUnit}
+          boardPiece={
+            <BoardPiece
+              week={weeks}
+              weeks={weeks}
+              allKept
+              onPress={today.openBoard}
+              disabled={today.busy}
+              accessibilityLabel={fill(copy.boardA11y, { week: weeks, weeks })}
+            />
+          }
         >
           <Board
             day={today.totalDays + 1}
@@ -229,36 +264,16 @@ function TodayBody({ today }: { today: TodayController }) {
             program: program.name,
           })}
         />
+        {/* Week 4's check-in, after the finale, until it is taken (spec §6.7). */}
+        {today.checkIn.week4 ? (
+          <TodayCheckInOffer today={today} offer={today.checkIn.week4} onCheckIn={onCheckIn} />
+        ) : null}
       </ScreenShell>
     );
   }
 
   if (today.kind === "done") {
-    return (
-      <ScreenShell>
-        <TodayMasthead
-          day={today.day}
-          programName={program.name}
-          dayWord={copy.dayWord}
-          streak={today.streak}
-          streakUnit={copy.streakUnit}
-        >
-          <WeekTrack
-            day={today.day}
-            keptToday
-            totalDays={today.totalDays}
-            caption={weekCaption}
-            tileLabel={labels}
-            onPressKept={today.openKept}
-          />
-        </TodayMasthead>
-        <KeptCard
-          title={copy.doneTodayHeading}
-          body={fill(copy.doneTodayBody, { day: today.day + 1 })}
-        />
-        <HistoryList label={fill(copy.historyLabel, { count: today.history.length })} rows={today.history} />
-      </ScreenShell>
-    );
+    return <TodayDone today={today} weekCaption={weekCaption} onCheckIn={onCheckIn} />;
   }
 
   if (today.kind === "no-action" || !today.action) {
@@ -278,6 +293,7 @@ function TodayBody({ today }: { today: TodayController }) {
             caption={weekCaption}
             tileLabel={labels}
             onPressKept={today.openKept}
+            board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
           />
         </TodayMasthead>
         <StateView
@@ -298,6 +314,153 @@ function TodayBody({ today }: { today: TodayController }) {
       weekCaption={weekCaption}
     />
   );
+}
+
+/**
+ * The done state (S4): the masthead, the kept card, then the blocks below it
+ * in reading order — the week's check-in offer, tomorrow's card face
+ * down, the side deck.
+ *
+ * Its arrival (spec §6.3) runs on one clock, `today.doneArrival`: T0 is Today
+ * visible and uncovered after a celebration. The kept card rises at 0 and the
+ * blocks present from 600, `stagger.base` apart, each a `content-rise` with no
+ * flight; nothing changes on the deck, which isn't on the table here. A cold
+ * launch, a re-open or a tab return finds it all at rest. A touch-down lands
+ * every beat. The streak's roll (200) is the cascade's in this build: the
+ * piece has its new number before Continue.
+ *
+ * On a week's last day the done state is drawn from the action's Continue,
+ * as the camera drops to the board: the kept card is at rest from then on
+ * (never an empty slot), and only the blocks wait for the pan back to land.
+ * A block that arrives after T0 (tomorrow's action loading late) is simply
+ * there, and once the arrival has landed everything is at rest.
+ */
+function TodayDone({
+  today,
+  weekCaption,
+  onCheckIn,
+}: {
+  today: TodayController;
+  weekCaption: string;
+  onCheckIn: (offer: Offer) => void;
+}) {
+  const { copy } = today;
+  const chrome = useChrome();
+  const program = today.program;
+  if (!program) return null;
+  const { cue, at } = today.doneArrival;
+  const tomorrow = today.tomorrow;
+  const tags = tomorrow
+    ? actionTags(tomorrow.action, {
+        minutesUnit: copy.minutesUnit,
+        moments: copy.momentLabels,
+        effort: chrome.effort,
+      })
+    : null;
+  const hasLine = today.history.some((row) => row.day === today.day && row.hasLine);
+  const tomorrowDimension = tomorrow?.action.primaryDimensionTag ?? null;
+  const tomorrowDimensionName = today.board.dimensionName(tomorrowDimension);
+  return (
+    <ScreenShell>
+      <SettleOnTouch onTouch={today.doneArrival.settle} />
+      <TodayMasthead
+        day={today.day}
+        programName={program.name}
+        dayWord={copy.dayWord}
+        streak={today.streak}
+        streakUnit={copy.streakUnit}
+      >
+        <WeekTrack
+          day={today.day}
+          keptToday
+          totalDays={today.totalDays}
+          caption={weekCaption}
+          tileLabel={tileLabelFor(copy)}
+          onPressKept={today.openKept}
+          board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
+        />
+      </TodayMasthead>
+      <RiseOnCue cue={cue("kept")} at={at.kept}>
+        <KeptCard
+          title={copy.doneTodayHeading}
+          body={fill(copy.doneTodayBody, { day: today.day + 1 })}
+          line={{
+            label: hasLine ? copy.yourLine : copy.addLine,
+            // A line that exists is read in the sheet, with "Edit" there.
+            onPress: () => (hasLine ? today.openKept(today.day) : today.openLine(today.day)),
+            disabled: today.busy,
+          }}
+        />
+      </RiseOnCue>
+      {/* The week's check-in, on days 5, 10 and 15 (spec §6.7). */}
+      {today.checkIn.today && at.offer !== undefined ? (
+        <RiseOnCue cue={cue("offer")} at={at.offer}>
+          <TodayCheckInOffer today={today} offer={today.checkIn.today} onCheckIn={onCheckIn} />
+        </RiseOnCue>
+      ) : null}
+      {tomorrow && tags && at.tomorrow !== undefined ? (
+        <RiseOnCue cue={cue("tomorrow")} at={at.tomorrow}>
+          <TomorrowCard
+            overline={
+              tomorrow.overline === "last"
+                ? copy.lastDayOverline
+                : fill(copy.tomorrowOverline, { day: tomorrow.day })
+            }
+            band={
+              tomorrow.newWeekTheme
+                ? fill(copy.newWeekBand, { theme: tomorrow.newWeekTheme })
+                : null
+            }
+            dimensionId={tomorrowDimension}
+            dimensionName={tomorrowDimensionName}
+            tags={tags}
+            accessibilityLabel={tomorrowA11y(copy.tomorrowLabel, tomorrowDimensionName, tags.a11y)}
+          />
+        </RiseOnCue>
+      ) : null}
+      {/* The side deck (spec §6.5): last, and absent rather than an error. */}
+      {today.sideDeck && at.sideDeck !== undefined ? (
+        <RiseOnCue cue={cue("sideDeck")} at={at.sideDeck}>
+          <SideDeckBlock
+            deck={today.sideDeck}
+            copy={copy}
+            dimensionName={today.board.dimensionName}
+          />
+        </RiseOnCue>
+      ) : null}
+    </ScreenShell>
+  );
+}
+
+/** A week's check-in offer on Today: the done state's block, or S5's week 4. */
+function TodayCheckInOffer({
+  today,
+  offer,
+  onCheckIn,
+}: {
+  today: TodayController;
+  offer: Offer;
+  onCheckIn: (offer: Offer) => void;
+}) {
+  const { checkIn } = today.copy;
+  const name = today.board.dimensionName(offer.dimension);
+  return (
+    <CheckInOffer
+      dimensionId={offer.dimension}
+      title={fill(checkIn.title, { week: offer.week })}
+      line={fill(checkIn.line, { dimension: name.toLowerCase() })}
+      cta={checkIn.cta}
+      disabled={today.busy}
+      onPress={() => onCheckIn(offer)}
+    />
+  );
+}
+
+/** Inside the done state's `ArrivalScope`: a touch-down lands every beat, and
+ *  the arrival settles so nothing mounted afterwards rises. Draws nothing. */
+function SettleOnTouch({ onTouch }: { onTouch: () => void }) {
+  useOnArrivalTouch(onTouch);
+  return null;
 }
 
 /**
@@ -322,10 +485,19 @@ function TodayActive({
   // and a new day's card must still be dealt.
   const presses = today.stamp.presses;
   const [pressesBefore] = useState(presses);
+  const chrome = useChrome();
   const finishDeal = useEffectEvent(() => deal.skip());
   useEffect(() => {
     if (presses > pressesBefore) finishDeal();
   }, [presses, pressesBefore]);
+  // The deal in flight makes Today busy: the Board piece waits for the card.
+  const reportDeal = useEffectEvent((playing: boolean) => today.reportDeal(playing));
+  const dealing = deal.playing;
+  useEffect(() => {
+    if (!dealing) return;
+    reportDeal(true);
+    return () => reportDeal(false);
+  }, [dealing]);
   if (!today.action) return null;
   // Days left in the deck after today's — and today's too, until it is drawn.
   const left = Math.max(0, today.totalDays - today.day);
@@ -363,6 +535,7 @@ function TodayActive({
             pulseToday={today.arrival === "deal" || today.arrival === "first-run"}
             hop={{ t: deal.t, at: deal.contact }}
             focusRef={today.stamp.tile}
+            board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
           />
         </CarrySlot>
       </TodayMasthead>
@@ -379,8 +552,16 @@ function TodayActive({
         title={today.action.title}
         body={today.action.description}
         why={today.action.rationale}
-        minutes={today.action.estimatedMinutes}
-        minutesUnit={copy.minutesUnit}
+        sources={sourcesLine(today.action.sources, {
+          line: copy.sourcesLine,
+          more: copy.sourcesMore,
+        })}
+        swapNote={today.swapNote ?? undefined}
+        tags={actionTags(today.action, {
+          minutesUnit: copy.minutesUnit,
+          moments: copy.momentLabels,
+          effort: chrome.effort,
+        })}
         flipped={today.flipped}
         onFlip={today.flip}
         hintFront={copy.cardFlipHint}
@@ -389,7 +570,6 @@ function TodayActive({
       />
       </StampedCard>
       </CarrySlot>
-      <HistoryList label={fill(copy.historyLabel, { count: today.history.length })} rows={today.history} />
     </ScreenShell>
   );
 }

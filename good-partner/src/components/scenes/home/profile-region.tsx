@@ -8,6 +8,7 @@ import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CheckInOffer } from "@/components/ui/check-in-offer";
 import { DimensionToken } from "@/components/ui/dimension-token";
 import { Icon } from "@/components/ui/icon";
 import { NavyCard } from "@/components/ui/navy";
@@ -18,17 +19,21 @@ import { useRegionHeading } from "@/components/stage/region";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useAppConfig, useChrome } from "@/hooks/use-app-config";
+import { useAllCheckIns } from "@/hooks/use-check-ins";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useLifetimeStats } from "@/hooks/use-lifetime-stats";
-import { useProfilePage } from "@/hooks/use-pages";
+import { useProfilePage, useTodayPage } from "@/hooks/use-pages";
 import { useProfileRow } from "@/hooks/use-profile-row";
 import { useSignOut } from "@/hooks/use-sign-out";
+import { useReflectionCounts } from "@/hooks/use-reflection-counts";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsPremium } from "@/hooks/use-subscription";
 import { Depth, Families } from "@/theme";
 import { fill } from "@/utils/fill";
+import { blindSpotFact, FELT_WORDS, yearsTogether, type FeltSummary } from "@/utils/profile/profile-facts";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
+import { currentScores, type CheckInOffer as Offer } from "@/utils/scoring/check-in";
 import type { ProfilePage } from "@/utils/sanity/types/pages";
 import type { DimensionScores } from "@/utils/supabase/types/database";
 
@@ -145,6 +150,135 @@ function Note({
   );
 }
 
+/** One reflection word: its name, an ink bar against the biggest count, and the count. */
+function FeltRow({ word, count, max }: { word: string; count: number; max: number }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${word}, ${count}`}
+      className="flex-row items-center gap-[10px]"
+    >
+      <ThemedText
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        className="w-[104px] font-gabarito-semi-bold text-[14px] leading-[20px]"
+      >
+        {word}
+      </ThemedText>
+      <View className="h-[10px] flex-1 overflow-hidden rounded-full bg-track dark:bg-track-dark">
+        <View
+          className="h-full rounded-full bg-content dark:bg-content-dark"
+          style={{ width: max > 0 ? `${(count / max) * 100}%` : 0 }}
+        />
+      </View>
+      <ThemedText className="w-[28px] text-right font-gabarito-semi-bold text-[14px] leading-[20px] tabular-nums">
+        {count}
+      </ThemedText>
+    </View>
+  );
+}
+
+/**
+ * How the days have felt: a row per reflection word with its count, then the
+ * pattern and the number of lines written when there are any. Static: nothing
+ * grows or counts up. The lines are only ever a number.
+ */
+function FeltSection({
+  label,
+  rows,
+  pattern,
+  linesText,
+}: {
+  label: string;
+  rows: { word: string; count: number }[];
+  pattern: string | null;
+  linesText: string | null;
+}) {
+  const max = Math.max(...rows.map((r) => r.count));
+  return (
+    <Section label={label}>
+      <Card className="gap-[12px]">
+        {rows.map((r) => (
+          <FeltRow key={r.word} word={r.word} count={r.count} max={max} />
+        ))}
+        {pattern ? (
+          <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+            {pattern}
+          </ThemedText>
+        ) : null}
+        {linesText ? (
+          <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+            {linesText}
+          </ThemedText>
+        ) : null}
+      </Card>
+    </Section>
+  );
+}
+
+/** The dimension they named against the one their scores put last: two facts, no claim about why. */
+function BlindSpotSection({
+  label,
+  text,
+  ids,
+}: {
+  label: string;
+  text: string;
+  ids: string[];
+}) {
+  return (
+    <Section label={label}>
+      <Card className="flex-row items-center gap-[14px]">
+        <View className="flex-row gap-[8px]">
+          {ids.map((id) => (
+            <DimensionToken key={id} dimensionId={id} size={40} />
+          ))}
+        </View>
+        <ThemedText className="flex-1">{text}</ThemedText>
+      </Card>
+    </Section>
+  );
+}
+
+/**
+ * What the chart's two lines are, once there are two: the solid line is now,
+ * the dashed one is day 1. Static, like the ghost it names.
+ */
+function ChartLegend({ now, day1 }: { now: string; day1: string }) {
+  return (
+    <View className="mt-[12px] flex-row items-center justify-center gap-[20px]">
+      <View className="flex-row items-center gap-[8px]">
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="h-[3px] w-[22px] rounded-full bg-action-ledge dark:bg-action-face-dark"
+        />
+        <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+          {now}
+        </ThemedText>
+      </View>
+      <View className="flex-row items-center gap-[8px]">
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="w-[22px] flex-row justify-between"
+        >
+          {[0, 1, 2].map((i) => (
+            <View
+              key={i}
+              className="h-[2px] w-[6px] rounded-full bg-content-muted dark:bg-content-muted-dark"
+            />
+          ))}
+        </View>
+        <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+          {day1}
+        </ThemedText>
+      </View>
+    </View>
+  );
+}
+
 /** `profile.loading`: the identity card and the chart's card, as blocks. */
 function ProfileSkeleton() {
   const chrome = useChrome();
@@ -179,8 +313,21 @@ function ProfileSkeleton() {
 export function ProfileRegion({
   onFinishQuiz,
   finale = 0,
+  checkIn = null,
 }: {
   onFinishQuiz: () => void;
+  /**
+   * Week 4's check-in, from the program's end until it is taken (spec §6.7,
+   * §6.8): above the spider. The check-in plays here, on Profile.
+   */
+  checkIn?: {
+    offer: Offer;
+    dimensionName: string;
+    copy: { title: string; line: string; cta: string };
+    /** Today is busy (the camera moving, a celebration up): no press. */
+    disabled: boolean;
+    onPress: (offer: Offer) => void;
+  } | null;
   /**
    * Counts the program finale's hand-overs here ("See how you've changed"):
    * the spider draws again on each, `Motion.program.day.spiderAt` after the
@@ -198,6 +345,12 @@ export function ProfileRegion({
   const row = useProfileRow();
   const stats = useLifetimeStats();
   const signOut = useSignOut();
+  const today = useTodayPage();
+  // Not waited for: a failed or slow read leaves "How it's felt" absent.
+  const reflections = useReflectionCounts();
+  // The check-ins of every program: "now" and the ghost. A failed read is no
+  // ghost, never an error.
+  const checkIns = useAllCheckIns();
 
   // The page document is copy on top of a local fallback for every field, so a
   // failed or missing one never blocks the screen. The scores and the config
@@ -293,6 +446,18 @@ export function ProfileRegion({
   const focus = sorted.length > 1 ? sorted[sorted.length - 1] : null;
   const hasScores = dimensionScores != null && scored.length >= 2;
 
+  // Once any check-in exists the spider shows "now" (each dimension's latest
+  // check-in, else day 1) with the day-1 polygon behind it. Everything else on
+  // the page still reads day 1, the baseline the penalty and the bands apply to.
+  const hasCheckIns = (checkIns.data?.length ?? 0) > 0;
+  const nowScores =
+    hasScores && hasCheckIns
+      ? currentScores(dimensionScores as Record<string, number>, checkIns.data ?? [])
+      : null;
+  const chartDimensions: ScoredDimension[] = nowScores
+    ? dimensions.map((d) => ({ ...d, answer: nowScores[d.id] ?? d.answer }))
+    : dimensions;
+
   const empty = c.statEmptyValue ?? Copy.profile.statEmptyValue;
   // Before the quiz there is nothing to count against: a dash, not a zero.
   const figure = (n: number | undefined) =>
@@ -304,9 +469,27 @@ export function ProfileRegion({
       Copy.profile.livingSituationLabels[livingSituation])
     : null;
 
+  // "{living situation} · {n} years": each part is left out when unknown.
+  const years = yearsTogether(
+    row.data?.relationship_age_months ?? null,
+    row.data?.onboarding_completed_at ?? null,
+    new Date(),
+  );
+  const yearsLabel =
+    years == null
+      ? null
+      : fill(
+          years === 1
+            ? (c.yearTogether ?? Copy.profile.yearTogether)
+            : (c.yearsTogether ?? Copy.profile.yearsTogether),
+          { n: years },
+        );
+  const identityLine = [livingLabel, yearsLabel].filter(Boolean).join(" · ") || null;
+
   const chartTitle = c.chartTitle ?? Copy.profile.chartTitle;
   const chartLabel = fill(c.chartLabel ?? Copy.profile.chartLabel, {
-    values: scored
+    values: chartDimensions
+      .filter((d) => d.answer != null)
       .map((d) =>
         fill(c.chartValueLabel ?? Copy.profile.chartValueLabel, {
           name: d.name,
@@ -316,11 +499,59 @@ export function ProfileRegion({
       .join(", "),
   });
 
+  const name = (id: string) => dimensions.find((d) => d.id === id)?.name ?? null;
+
+  // How it's felt: the words are the ones the player tapped (Today's options).
+  const wordOptions = today.data?.reflectionOptions?.length
+    ? today.data.reflectionOptions
+    : Copy.celebration.reflectionOptions;
+  const wordFor = (value: string) => wordOptions.find((o) => o.value === value)?.label ?? value;
+  const felt: FeltSummary | null = reflections.felt;
+  const feltRows = felt
+    ? FELT_WORDS.map((w) => ({ word: wordFor(w), count: felt.counts[w] }))
+    : [];
+  const patternDimension = felt?.pattern ? name(felt.pattern.dimensionId) : null;
+  const pattern =
+    felt?.pattern && patternDimension
+      ? fill(c.feltPattern ?? Copy.profile.feltPattern, {
+          word: wordFor(felt.pattern.word).toLowerCase(),
+          dimension: patternDimension.toLowerCase(),
+        })
+      : null;
+  const linesText =
+    reflections.lines > 0
+      ? fill(
+          reflections.lines === 1
+            ? (c.lineWritten ?? Copy.profile.lineWritten)
+            : (c.linesWritten ?? Copy.profile.linesWritten),
+          { n: reflections.lines },
+        )
+      : null;
+
+  // The blind spot they named against their lowest score (both as displayed,
+  // penalty included).
+  const fact = blindSpotFact(
+    row.data?.blindspot_dimension ?? null,
+    Object.fromEntries(scored.map((d) => [d.id, d.answer ?? 0])),
+    dimensions.map((d) => d.id),
+  );
+  const pickedName = fact ? name(fact.picked) : null;
+  const lowestName = fact ? name(fact.lowest) : null;
+  const blindSpotText =
+    fact && pickedName && lowestName
+      ? fill(
+          fact.kind === "match"
+            ? (c.blindSpotMatch ?? Copy.profile.blindSpotMatch)
+            : (c.blindSpotDiffer ?? Copy.profile.blindSpotDiffer),
+          { picked: pickedName, lowest: lowestName },
+        )
+      : null;
+
   const head = (
     <NavyCard>
       <Identity
         email={session?.user?.email ?? ""}
-        livingLabel={livingLabel}
+        livingLabel={identityLine}
         proLabel={isPremium ? (c.proLabel ?? Copy.profile.proLabel) : null}
       />
       <StatTiles
@@ -405,17 +636,37 @@ export function ProfileRegion({
     <ScreenShell>
       {head}
 
+      {checkIn ? (
+        <CheckInOffer
+          dimensionId={checkIn.offer.dimension}
+          title={fill(checkIn.copy.title, { week: checkIn.offer.week })}
+          line={fill(checkIn.copy.line, { dimension: checkIn.dimensionName.toLowerCase() })}
+          cta={checkIn.copy.cta}
+          disabled={checkIn.disabled}
+          onPress={() => checkIn.onPress(checkIn.offer)}
+        />
+      ) : null}
+
       {/* The shape itself, on its own white card. */}
       <Section label={chartTitle}>
         <Card>
           <SpiderGraph
-            dimensions={dimensions}
-            active={active}
+            dimensions={chartDimensions}
+            baseline={nowScores ? (dimensionScores as Record<string, number>) : undefined}
+            // Only the chart waits on the check-ins (optional data never holds the
+            // screen): drawn day 1 first, it would redraw "now" when they arrive.
+            active={active && !checkIns.isLoading}
             startDelay={Motion.stagger.base}
             replay={finale}
             replayDelay={Motion.program.day.spiderAt}
             accessibilityLabel={chartLabel}
           />
+          {nowScores ? (
+            <ChartLegend
+              now={c.legendNow ?? Copy.profile.legendNow}
+              day1={c.legendDay1 ?? Copy.profile.legendDay1}
+            />
+          ) : null}
         </Card>
       </Section>
 
@@ -431,6 +682,23 @@ export function ProfileRegion({
           <Note label={c.focusLabel ?? Copy.profile.focusLabel} dimension={focus} />
         ) : null}
       </View>
+
+      {/* Below the first viewport, so they render in place: nothing grows. */}
+      {felt ? (
+        <FeltSection
+          label={c.feltLabel ?? Copy.profile.feltLabel}
+          rows={feltRows}
+          pattern={pattern}
+          linesText={linesText}
+        />
+      ) : null}
+      {fact && blindSpotText ? (
+        <BlindSpotSection
+          label={c.blindSpotLabel ?? Copy.profile.blindSpotLabel}
+          text={blindSpotText}
+          ids={fact.kind === "match" ? [fact.picked] : [fact.picked, fact.lowest]}
+        />
+      ) : null}
 
       <ReminderCard page={c} />
       {subscription}

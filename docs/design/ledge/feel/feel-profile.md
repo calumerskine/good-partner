@@ -123,6 +123,23 @@ Differences between neighbours (each pair differs on at least two channels):
 
 Checks. No frequent event is above T2. T4 has one event. Rarer events are never below more frequent ones on any channel for input-caused events (rule 1). The welcome arrival sits at T1 with no haptic by rule 1.
 
+**Inner-app events (2026-11-26).** The done state's blocks, the board, the line, the side deck and the weekly check-in each sit at or below an existing event of the same frequency. No tier gains a channel. Spec: `docs/superpowers/specs/2026-11-25-inner-app-extensions-design.md` §5.
+
+| Event | Tier | How often | Motion | Haptic |
+| --- | --- | --- | --- | --- |
+| Tag line, sources line, theme lines, profile sections (years together, how it's felt, blind spot) | none | always | Arrive with their parent, never on their own. Profile's new sections are static: `profile-arrival` is not built in code, so there is no stagger to join | none |
+| Tomorrow card appears | T0 | once a day | `content-rise` with the done state's blocks (the done arrival, `flows/today.md` §3.3c). No flight | none |
+| Board pan | T0 | on demand | `camera.tabPan` | `tap` (the piece) |
+| Future week sheet | T1 | on demand | `sheet-open`. Five face-down mini cards `content-rise` as one block (no draw) | `tap` (the chip) |
+| Kept-day sheet in edit mode | T1 | on demand | `sheet-open` (as shipped) | `tap` (the button) |
+| Side deck draw | T1 low | at most 3 a day, optional | `table.draw.shape`, face up by 55%, no landing beat | `tap` (the stack) |
+| Put back | T0 | at most 2 a day | `table.throw` | `tap` |
+| Extra done | T0 | at most 1 a day | Spine to mint and the check in, cross-faded over `dur-base`. No scale, no pop | `tap` (the button) only |
+| Check-in cards | T0 | weekly | the quiz's draw and throw | `select` per pick |
+| Check-in result | T1 | weekly | `score-bars-grow` and `count-up` on one row (a higher score only; same or lower snaps, rule 3) | none (the pick's `select` answered the touch) |
+
+Checks. No new event is above T1. Nothing optional fires `success`, `triumph`, `tick`, `press` or `thud`. The extra's "done" is below the day's keep on every channel: no plaque, chips, ring, counter or pop. **One deal-like flight a day at most:** the morning `deal-in`; tomorrow's card *appears*, it isn't dealt.
+
 **Quiet before the loud.** T4's contrast is a 600 ms navy hold before any text, then the emblem lands, then confetti. T3's is the 200 ms beat of clear paper before the tile drops.
 
 **Non-goal.** No streak-milestone celebrations (7, 30, 100 days). They would add a fourth reward tier and push toward streak anxiety. The only streak motion is `streak-roll` going up.

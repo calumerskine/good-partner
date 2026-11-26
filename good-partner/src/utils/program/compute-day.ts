@@ -14,12 +14,20 @@ export type CurrentDayInfo = {
   dayInWeek: number;
   /** 1-based day across the whole program, clamped to its length. */
   dayNumber: number;
+  /** The day's action: the swapped sibling when the enrolment holds one. */
   actionId: string | null;
+  /** The action the program's week authors for this day, swap or not. */
+  authoredActionId: string | null;
 };
 
+/**
+ * `swaps` is the enrolment's `{ day: actionId }` (spec §6.2): a day it names is
+ * dealt that action instead of the authored one. Absent or null: as authored.
+ */
 export function computeCurrentDayInfo(
   currentDay: number,
   program: Program,
+  swaps?: Record<string, string> | null,
 ): CurrentDayInfo {
   const totalDays = program.weeks.length * DAYS_PER_WEEK;
   const clampedDay = Math.min(Math.max(1, currentDay), totalDays);
@@ -27,11 +35,16 @@ export function computeCurrentDayInfo(
   const dayInWeek = ((clampedDay - 1) % DAYS_PER_WEEK) + 1;
   const week = program.weeks[weekIndex];
 
+  const authoredActionId =
+    (week?.actions?.[dayInWeek - 1] ?? null)?.replace(/^action-/, '') ?? null;
+
   return {
     weekNumber: weekIndex + 1,
     weekTheme: week?.theme ?? "",
     dayInWeek,
     dayNumber: clampedDay,
-    actionId: (week?.actions?.[dayInWeek - 1] ?? null)?.replace(/^action-/, '') ?? null,
+    // A swap only replaces a day that has an authored action: never a card on an empty day.
+    actionId: authoredActionId ? (swaps?.[String(clampedDay)] ?? authoredActionId) : null,
+    authoredActionId,
   };
 }

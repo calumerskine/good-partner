@@ -29,6 +29,15 @@ type ScreenShellProps = {
    *  does not inset itself for the keyboard as well (`keyboardPlan`). Pass
    *  it from the same value the step publishes. */
   footerRidesKeyboard?: boolean;
+  /**
+   * Room above the content, measured from the region's top edge, for a region
+   * under a floating HUD row (`topFloats`): the board's back icon. The scroll
+   * view then runs to the region's top edge and the content's own top padding is
+   * this plus 8, so the content starts clear of the row and scrolls through it
+   * rather than being clipped at it. Without it the content starts under the
+   * HUD's inset, as every region does.
+   */
+  topInset?: number;
 };
 
 /**
@@ -60,6 +69,7 @@ export function ScreenShell({
   flying = false,
   keepEndInView = false,
   footerRidesKeyboard = false,
+  topInset,
 }: ScreenShellProps) {
   const hud = useHudInsets();
   const { scrollInsets } = keyboardPlan(footerRidesKeyboard);
@@ -90,7 +100,7 @@ export function ScreenShell({
   const content = (
     <ArrivalScope>
       {backdrop}
-      <View className="flex-1" style={{ paddingTop: hud.top, paddingBottom: hud.bottom }}>
+      <View className="flex-1" style={{ paddingTop: topInset === undefined ? hud.top : 0, paddingBottom: hud.bottom }}>
         <ScrollView
           ref={scrollRef}
           onLayout={toEnd}
@@ -100,7 +110,7 @@ export function ScreenShell({
           contentContainerStyle={{
             flexGrow: 1,
             gap: Spacing.lg,
-            paddingTop: Spacing.md,
+            paddingTop: topInset === undefined ? Spacing.md : topInset + Spacing.sm,
             paddingBottom: Spacing.lg,
             paddingHorizontal: ScreenGutter,
           }}

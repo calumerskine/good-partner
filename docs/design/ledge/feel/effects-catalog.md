@@ -800,6 +800,8 @@ CTA "See how you've changed" is hidden and inert until its `content-rise` at 124
 | **Interrupt / skip** | Touch-down snaps everything to final. |
 | **Reduce Motion** | Snap for numbers and chart; Fade 100 ms for blocks. |
 | **RN** | First-focus tracking from `useIsFocused`; last-seen stats in memory. A vertex whose score fell is drawn at its value, never animated (rule 4). |
+| **Baseline polygon (inner app)** | The day-1 polygon is the dashed **ghost** under today's, shown on **every visit** once any check-in exists (not only in the finale form), at rest when `spider-draw` starts. The tab form draws only the "now" line. The legend reads "Now" / "Day 1". The day-1 scores (`profiles.dimension_scores`) are never rewritten; "now" is the latest check-in's score per dimension, else the day-1 score. |
+| **Built vs specified** | **Not built as written:** the block stagger, the navy card's `count-up` and the first-focus-per-session tracking. `profile-region.tsx` shows its blocks, including the newer ones (years together, how it's felt, blind spot, the week-4 offer), without a rise; the spider starts when the camera arrives (`active`) and redraws on each finale hand-over (`Motion.program.day.spiderAt`). **The finale's baseline → now morph is not built either:** the spider draws from the centre in both forms, and the ghost is the only baseline polygon in code. |
 
 #### `welcome-ambient` · T1
 The glow plus the come-and-go tonal field. Tempo: Medium (table below).

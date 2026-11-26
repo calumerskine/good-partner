@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import Purchases from 'react-native-purchases'
 import { identify, resetAnalytics } from '@/utils/analytics'
+import { queryClient } from '@/utils/query-client'
 import { supabase } from '@/utils/supabase/client'
 
 type AuthProfile = {
@@ -55,6 +56,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else if (!nextUserId) {
           currentUserId = null
           setProfile(null)
+          // Nothing cached outlives the account: some keys carry no user id
+          // (a kept day's line sits under the program's completions).
+          queryClient.clear()
           // Only an identified user can be logged out — on a signed-out cold
           // start RevenueCat is already anonymous, and logOut() would log an
           // error on every launch.

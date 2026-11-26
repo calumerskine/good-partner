@@ -6,11 +6,14 @@ import {
   fetchActionSummaries,
 } from '@/utils/sanity/api/action'
 
-export function useAction(actionId: string | undefined) {
+/** `retry`: for an optional read (tomorrow's card), fewer retries than the
+ *  default, so a failing fetch gives up quickly and the card is just absent. */
+export function useAction(actionId: string | undefined, options?: { retry?: number }) {
   return useQuery({
     queryKey: actionQueryKey(actionId ?? ''),
     queryFn: () => fetchAction(actionId!),
     enabled: !!actionId,
+    ...(options?.retry !== undefined ? { retry: options.retry } : {}),
   })
 }
 

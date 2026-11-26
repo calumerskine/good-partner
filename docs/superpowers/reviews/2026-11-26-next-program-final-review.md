@@ -50,7 +50,7 @@ None.
 #### Minor
 
 **M1. Production deploy of `user_programs_once`: no dedupe step, and the push is not recorded** `(ledger: Task 4 ⚠️)`
-`supabase/migrations/20261125000001_program_once.sql`, `docs/status.md:41-60`
+`supabase/migrations/20261125000002_program_once.sql`, `docs/status.md:41-60`
 - **Can production already hold duplicates? Through the app, no.** At 173563d:
   - `enrollInProgram` was called only from onboarding, and it returns early if any program is active.
   - Concurrent inserts lose to `user_programs_one_active`. Swallowing every 23505 only ever hid rows that were never written.

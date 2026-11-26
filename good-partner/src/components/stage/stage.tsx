@@ -100,6 +100,12 @@ const TAB_RISE = 140;
 /** The reference's footer bottom padding (`.hud-foot`), a floor where there is no home indicator. */
 const FOOTER_FLOOR = 22;
 
+/**
+ * The HUD's top row under the safe area: 16 above, the 44 pt back icon, 4
+ * below. A region under a floating top row (`topFloats`) clears it by this.
+ */
+export const HUD_ROW = 64;
+
 export type Move =
   | { kind: "cut" }
   | { kind: "pan"; ms: number; pull: number }
@@ -396,6 +402,14 @@ export function useModalOverlay(open: boolean): void {
  */
 export type StageHud = {
   top?: ReactNode;
+  /**
+   * The top row floats over the regions instead of making room in them: the
+   * board's back icon, which comes and goes with the camera. Today and
+   * Profile, on screen under it while the camera pans, keep their room, so
+   * nothing on them moves; the region it belongs to clears it itself
+   * (`HUD_ROW`).
+   */
+  topFloats?: boolean;
   footer?: ReactNode;
   /**
    * The region the footer belongs to. A camera move away from it fades the
@@ -422,6 +436,7 @@ type StageProps = StageHud & {
 export function Stage({
   controller,
   top,
+  topFloats = false,
   footer,
   footerRegion,
   tabs,
@@ -591,7 +606,7 @@ export function Stage({
   // (its scroll would clamp and jump). The last measured height stands in
   // while the HUD is hidden.
   const hud = {
-    top: Math.max(insets.top, hasTop ? topHeight : 0),
+    top: Math.max(insets.top, hasTop && !topFloats ? topHeight : 0),
     bottom: Math.max(insets.bottom, hasBottom ? bottomHeight : 0),
   };
   // Without the tab bar that is dropping away: what the HUD will hold once the

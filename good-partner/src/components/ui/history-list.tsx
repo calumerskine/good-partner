@@ -5,6 +5,8 @@ import { Section } from "./section";
 
 export type HistoryRow = {
   key: string;
+  /** The day-number, for the row that opens its kept-day sheet. */
+  day: number;
   /** The day, as the ledger prints it: "07". */
   number: string;
   title: string;
