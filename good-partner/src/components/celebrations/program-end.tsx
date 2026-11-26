@@ -355,7 +355,15 @@ export function ProgramEnd({
         // Raised only once opened, so the card rises over the heading. Until
         // then the shipped order holds: the board (a later sibling) draws
         // above the area, so its tiles land on the book's spine.
-        <View style={opened ? { zIndex: 1 } : undefined}>
+        //
+        // This wrapper must never flatten. On Fabric a props-less view is
+        // layout-only: its children are hoisted into the nearest concrete
+        // ancestor and sorted by zIndex there, so the area's `zIndex: 1`
+        // would compete with the heading and the board and draw over the
+        // gathering tiles. A zIndex (0 included) on this view and
+        // `collapsable={false}` keep it a stacking context of its own from
+        // mount, so the area's order stays inside it.
+        <View collapsable={false} style={{ zIndex: opened ? 1 : 0 }}>
           {area}
           <FinaleNote
             note={held}
