@@ -1,0 +1,64 @@
+/* Bridge board lab: the commit screen ("Your first action", bridge-step.tsx) without the deck's count, the week
+   caption or the Board chip, and the board drawn under the card instead. Every colour is a Ledge token and no
+   primitive is restyled. Delete with the page once the change ships and screens-v2.js's bridge is updated. */
+
+.bb-row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+.bb-row .shot { display: flex; flex-direction: column; gap: 8px; }
+.bb-row .shot > header { display: flex; flex-direction: column; gap: 2px; }
+.bb-row .shot > header b { font: 700 15px/20px Gabarito; }
+.bb-row .shot > header small { font: 500 12px/16px Gabarito; color: var(--muted); }
+.bb-cap { max-width: 390px; font: 400 13px/18px Gabarito; color: var(--muted); }
+
+/* Device height: a 390 x 844 phone whose body scrolls between the top row and the footer, as ScreenShell does. */
+body[data-fold="on"] .bb-phone { height: 844px; min-height: 0; }
+body[data-fold="on"] .bb-phone .body { overflow-y: auto; min-height: 0; scrollbar-width: thin; }
+.bb-phone .foot { background: var(--canvas); box-shadow: 0 -1px 0 var(--border-strong); }
+.bb-phone .body { padding-top: 8px; }
+
+/* The program's deck, at the region's top-right edge (Deck, slot PROGRAM_SLOT). */
+.bb-top { display: flex; justify-content: space-between; align-items: flex-start; min-height: 64px; }
+.bb-deck { position: relative; width: 46px; height: 62px; margin-right: 6px; }
+.bb-deck i { position: absolute; inset: 0; border-radius: 9px; background: var(--stage, #1E2240); outline: 2px solid var(--canvas); }
+.bb-deck i:nth-child(1) { transform: translate(-6px, 4px) rotate(-7deg); opacity: .55; }
+.bb-deck i:nth-child(2) { transform: translate(-3px, 2px) rotate(-3deg); opacity: .8; }
+.bb-deck i:nth-child(3) { transform: none; }
+.bb-deck i:nth-child(3)::after { content: ""; position: absolute; inset: 7px; border-radius: 5px; border: 1.5px solid rgb(255 255 255 / .22); }
+.bb-count { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); white-space: nowrap; font: 500 12px/16px Gabarito; color: var(--muted); padding: 1px 9px; border-radius: 999px; background: var(--card); border: 2px solid var(--border-strong); }
+.bb-count b { font-weight: 800; color: var(--content); }
+
+/* What the change removes, marked on the before phone. */
+.bb-cut { position: relative; border-radius: 10px; outline: 2px dashed var(--pink-face, #E8457A); outline-offset: 3px; }
+.bb-cut::after { content: attr(data-cut); position: absolute; right: -4px; bottom: -22px; font: 700 10px/14px Gabarito; letter-spacing: .4px; text-transform: uppercase; color: var(--pink-face, #E8457A); white-space: nowrap; }
+.bb-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 10px; border-radius: 999px; background: var(--card); border: 2px solid var(--border-strong); font: 600 12px/16px Gabarito; color: var(--muted); }
+.bb-chip .pips i { width: 12px; }
+
+/* The board under the card: header, then each week's theme line above its row of five (Board + WeekLine). */
+.bb-board { display: flex; flex-direction: column; gap: 12px; }
+.bb-board-head { display: flex; flex-direction: column; gap: 2px; }
+.bb-weeks { display: flex; flex-direction: column; gap: 8px; }
+.bb-week { display: flex; flex-direction: column; gap: 8px; }
+.bb-week + .bb-week { margin-top: 4px; }
+.bb-line { padding-left: 32px; display: flex; flex-direction: column; gap: 2px; }
+.bb-line .now { display: flex; align-items: center; gap: 6px; font: 700 13px/18px Gabarito; }
+.bb-line .now i { width: 8px; height: 8px; border-radius: 999px; background: var(--indigo-face); flex: none; }
+.bb-line .plain { display: flex; justify-content: space-between; gap: 12px; font: 500 13px/18px Gabarito; color: var(--muted); }
+.bb-line .plain span:last-child { flex: none; }
+.bb-line .chipline { display: none; }
+body[data-future="chips"] .bb-line .plain { display: none; }
+body[data-future="chips"] .bb-line .chipline { display: flex; }
+.bb-fchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 12px; border-radius: 999px; background: var(--card); box-shadow: 0 3px 0 var(--border-strong); font: 500 13px/18px Gabarito; cursor: pointer; border: 0; color: var(--content); }
+.bb-fchip svg.i { width: 12px; height: 12px; color: var(--muted); }
+.bb-board .board { grid-template-columns: 24px repeat(5, minmax(0, 1fr)); }
+
+/* Arrival: the rises in order (Rise index), replayable. */
+.bb-phone.play [data-rise] { animation: bb-rise 420ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 90ms); }
+@keyframes bb-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bb-phone.play [data-rise] { animation: none; } }
+
+/* Hand-off panel. */
+.bb-hand { display: grid; grid-template-columns: minmax(0, 1fr) 60px minmax(0, 1fr); gap: 16px; align-items: center; max-width: 960px; }
+.bb-hand .panel { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.bb-hand .arrow { font: 800 28px/1 Gabarito; color: var(--muted); text-align: center; }
+.bb-carried { border-radius: 16px; outline: 2px dashed var(--indigo-face); outline-offset: 6px; }
+@media (max-width: 1000px) { .bb-hand { grid-template-columns: 1fr; } .bb-hand .arrow { transform: rotate(90deg); } }
+.bb-cut.top::after { top: -22px; bottom: auto; }
