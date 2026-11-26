@@ -44,7 +44,7 @@ export type SealShape = {
   ease: Ease;
 };
 
-export type ExchangeShape = { ms: number; fadeFrom: number; fromRz: number; rz: number; giveAt: number; ease: Ease };
+export type ExchangeShape = { ms: number; lift: number; fromRz: number; rz: number; labelMs: number; ease: Ease };
 
 export type ArriveShape = { ms: number; dx: number; dy: number; rz: number; ease: Ease };
 
@@ -134,23 +134,34 @@ export function sealPose(
 }
 
 /**
- * The sealed envelope flying to the corner deck (§6.6): from its resting pose
- * to `to` (the deck's offset and scale from where the envelope sits), turning
- * to the deck's angle, on an ease-in; solid until `fadeFrom`, gone by `ms`.
+ * The sealed envelope parking in the table's top-right corner (the park,
+ * `onboarding-arrivals-lab.html`): from its resting pose to `to` (the corner's
+ * offset from where the envelope sits) on an ease-out, `lift` px above the
+ * straight line at the middle, turning onto its side, keeping its size and
+ * staying solid; its label gone by `labelMs`. It ends as `parkedPose`.
  */
-export function exchangePose(t: number, s: ExchangeShape, to: { dx: number; dy: number; scale: number }): EnvelopePose {
+export function exchangePose(t: number, s: ExchangeShape, to: { dx: number; dy: number }): EnvelopePose {
   "worklet";
-  const u = bezierAt(s.ease.in, seg(t, 0, s.ms));
+  const q = seg(t, 0, s.ms);
+  const u = bezierAt(s.ease.out, q);
+  // Exactly 0 at both ends (`Math.sin(Math.PI)` is not).
+  const air = q <= 0 || q >= 1 ? 0 : Math.sin(Math.PI * q);
   return {
-    opacity: lerp(1, 0, seg(t, s.fadeFrom, s.ms - s.fadeFrom)),
+    opacity: 1,
     x: lerp(0, to.dx, u),
-    y: lerp(0, to.dy, u),
+    y: lerp(0, to.dy, u) - s.lift * air + 0,
     rz: lerp(s.fromRz, s.rz, u),
-    scale: lerp(1, to.scale, u),
+    scale: 1,
     flap: 1,
     disc: { opacity: 1, y: 0, press: 1 },
-    label: 1,
+    label: 1 - seg(t, 0, s.labelMs) + 0,
   };
+}
+
+/** The sealed envelope waiting in the corner for the deck (`CornerEnvelope`): `exchangePose`'s end, in place. */
+export function parkedPose(s: ExchangeShape): EnvelopePose {
+  "worklet";
+  return { ...exchangePose(s.ms, s, { dx: 0, dy: 0 }) };
 }
 
 /** The sealed envelope sliding out from behind the book (§6.7): seal disc up, flap shut, label shown. */

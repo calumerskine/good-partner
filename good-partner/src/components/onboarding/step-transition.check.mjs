@@ -7,12 +7,15 @@ import test from 'node:test'
 import {
   layerMoves,
   panOffset,
+  peekPose,
+  risePose,
   takesPick,
   throwPose,
   transitionFor,
   transitionMs,
   turnPose,
 } from './step-transition.ts'
+import { RISE, TURN } from '../../constants/motion-rounds.ts'
 
 const welcome = { type: 'welcomeStep' }
 const preamble = { type: 'quizStep', part: 'preamble' }
@@ -32,19 +35,24 @@ test('leaving welcome is night-exit; coming back to it is night-return', () => {
   assert.equal(transitionFor(preamble, welcome, 'back'), 'night-return')
 })
 
-test('question to question is the deck, both ways', () => {
-  assert.equal(transitionFor(q, q, 'forward'), 'deck')
-  assert.equal(transitionFor(q, q, 'back'), 'deck')
+test('question to question rises, and back it sinks: no deck before the program', () => {
+  assert.equal(transitionFor(q, q, 'forward'), 'rise')
+  assert.equal(transitionFor(q, q, 'back'), 'sink')
 })
 
-test('the scores are drawn from the deck like any card; back puts them back', () => {
-  assert.equal(transitionFor(q, scores, 'forward'), 'deck')
-  assert.equal(transitionFor(scores, q, 'back'), 'deck')
+test('the scores rise like any card; back they sink', () => {
+  assert.equal(transitionFor(q, scores, 'forward'), 'rise')
+  assert.equal(transitionFor(scores, q, 'back'), 'sink')
 })
 
-test('the preamble to the first question draws it; back puts it back in the deck', () => {
-  assert.equal(transitionFor(preamble, q, 'forward'), 'draw')
-  assert.equal(transitionFor(q, preamble, 'back'), 'undraw')
+test('the preamble to the first question: it rises in; back it sinks out', () => {
+  assert.equal(transitionFor(preamble, q, 'forward'), 'rise-in')
+  assert.equal(transitionFor(q, preamble, 'back'), 'sink-out')
+})
+
+test('a card to a screen that is not one lifts out; back it comes down again', () => {
+  assert.equal(transitionFor(q, overview, 'forward'), 'lift-out')
+  assert.equal(transitionFor(overview, q, 'back'), 'unlift-in')
 })
 
 test('reading steps pan across the table', () => {
@@ -53,7 +61,16 @@ test('reading steps pan across the table', () => {
   assert.equal(transitionFor(overview, bridge, 'forward'), 'pan')
 })
 
-test('each layer knows its part in the deck, by direction', () => {
+test('each layer knows its part in Rise', () => {
+  assert.deepEqual(layerMoves('rise', 'forward'), { out: 'lift', in: 'rise' })
+  assert.deepEqual(layerMoves('sink', 'back'), { out: 'sink', in: 'unlift' })
+  assert.deepEqual(layerMoves('rise-in', 'forward'), { out: 'fade', in: 'rise' })
+  assert.deepEqual(layerMoves('sink-out', 'back'), { out: 'sink', in: 'rest' })
+  assert.deepEqual(layerMoves('lift-out', 'forward'), { out: 'lift', in: 'rest' })
+  assert.deepEqual(layerMoves('unlift-in', 'back'), { out: 'fade', in: 'unlift' })
+})
+
+test('each layer knows its part in the deck (the check-in), by direction', () => {
   assert.deepEqual(layerMoves('deck', 'forward'), { out: 'throw', in: 'draw' })
   assert.deepEqual(layerMoves('deck', 'back'), { out: 'undraw', in: 'unthrow' })
   assert.deepEqual(layerMoves('throw', 'forward'), { out: 'throw', in: 'rest' })
@@ -95,9 +112,9 @@ test('card to card in one round is the turn, and back is the unturn', () => {
   assert.equal(transitionFor(r(2, 1), r(2, 0), 'back'), 'unturn')
 })
 
-test('across rounds it stays the deck', () => {
-  assert.equal(transitionFor(r(2, 1), r(3, 0), 'forward'), 'deck')
-  assert.equal(transitionFor(r(3, 0), r(2, 1), 'back'), 'deck')
+test('across rounds it rises (and sinks back)', () => {
+  assert.equal(transitionFor(r(2, 1), r(3, 0), 'forward'), 'rise')
+  assert.equal(transitionFor(r(3, 0), r(2, 1), 'back'), 'sink')
 })
 
 test('layer moves for the turn', () => {
@@ -106,30 +123,75 @@ test('layer moves for the turn', () => {
 })
 
 const E = { in: [0.42, 0, 1, 1], out: [0, 0, 0.58, 1], inOut: [0.42, 0, 0.58, 1] }
-const TURN = {
-  outMs: 180,
-  inMs: 240,
-  backOutMs: 200,
-  backInMs: 240,
-  x: -54,
-  y: 22,
-  rz: -6,
-  peek: { x: 7, y: 10, rz: 2.2 },
-}
+const R = { ...RISE, rise: { ...RISE.rise } }
 
-test('turn poses start and end where §6.2 and §6.4 put them', () => {
-  assert.deepEqual(turnPose('turn-in', 0, TURN, E), { x: 7, y: 10, rz: 2.2, opacity: 1 })
-  assert.deepEqual(turnPose('turn-in', 240, TURN, E), { x: 0, y: 0, rz: 0, opacity: 1 })
-  assert.deepEqual(turnPose('turn-out', 0, TURN, E), { x: 0, y: 0, rz: 0, opacity: 1 })
-  assert.deepEqual(turnPose('turn-out', 180, TURN, E), { x: -54, y: 22, rz: -6, opacity: 0 })
-  assert.deepEqual(turnPose('unturn-out', 0, TURN, E), { x: 0, y: 0, rz: 0, opacity: 1 })
-  assert.deepEqual(turnPose('unturn-out', 200, TURN, E), { x: 7, y: 10, rz: 2.2, opacity: 1 })
-  assert.deepEqual(turnPose('unturn-in', 0, TURN, E), { x: -54, y: 22, rz: -6, opacity: 0 })
-  assert.deepEqual(turnPose('unturn-in', 240, TURN, E), { x: 0, y: 0, rz: 0, opacity: 1 })
+test('the tuck: card 1 dips to the tuck pose, its face gone by 120, itself gone by 170', () => {
+  assert.deepEqual(turnPose('turn-out', 0, TURN, E), { x: 0, y: 0, rz: 0, scale: 1, opacity: 1, face: 1 })
+  const down = turnPose('turn-out', 120, TURN, E)
+  assert.deepEqual([down.x, down.y, down.rz, down.scale, down.face, down.opacity], [12, 40, 2.8, 0.97, 0, 1])
+  assert.equal(turnPose('turn-out', 170, TURN, E).opacity, 0)
+  // Its face fades between 30 and 120, not before.
+  assert.equal(turnPose('turn-out', 30, TURN, E).face, 1)
+})
+
+test('card 2 comes forward from the peek in 240 and goes back to it in 200', () => {
+  assert.deepEqual(turnPose('turn-in', 0, TURN, E), { x: 7, y: 10, rz: 2.2, scale: 1, opacity: 1, face: 1 })
+  assert.deepEqual(turnPose('turn-in', 240, TURN, E), { x: 0, y: 0, rz: 0, scale: 1, opacity: 1, face: 1 })
+  assert.deepEqual(turnPose('unturn-out', 200, TURN, E), { x: 7, y: 10, rz: 2.2, scale: 1, opacity: 1, face: 1 })
+})
+
+test('the untuck: card 1 hidden while the peek dips, blank at the tuck by 140, flat with its face by 250', () => {
+  assert.equal(turnPose('unturn-in', 0, TURN, E).opacity, 0)
+  assert.equal(turnPose('unturn-in', 100, TURN, E).opacity, 0)
+  const swapped = turnPose('unturn-in', 140, TURN, E)
+  assert.deepEqual([swapped.x, swapped.y, swapped.opacity, swapped.face], [12, 40, 1, 0])
+  assert.deepEqual(turnPose('unturn-in', 250, TURN, E), { x: 0, y: 0, rz: 0, scale: 1, opacity: 1, face: 1 })
+})
+
+test('the card behind card 2: hidden until the swap, then from the tuck pose to the peek', () => {
+  assert.equal(peekPose('rest', 0, TURN, E), null)
+  assert.equal(peekPose('turn-in', 100, TURN, E).opacity, 0)
+  assert.equal(peekPose('turn-in', 170, TURN, E).opacity, 1)
+  // On the table (its frame plus card 2's): at the tuck pose at the swap, at the peek by 300.
+  const at = (t) => {
+    const p = peekPose('turn-in', t, TURN, E)
+    const c = turnPose('turn-in', t, TURN, E)
+    return { x: p.x + c.x, y: p.y + c.y, scale: p.scale }
+  }
+  const s = at(120)
+  assert.ok(Math.abs(s.x - 12) < 1e-9 && Math.abs(s.y - 40) < 1e-9 && s.scale === 0.97)
+  const e = at(300)
+  assert.ok(Math.abs(e.x - 7) < 1e-9 && Math.abs(e.y - 10) < 1e-9 && e.scale === 1)
+  // Back: from the peek to the tuck, gone by 140.
+  assert.equal(peekPose('unturn-out', 0, TURN, E).opacity, 1)
+  assert.equal(peekPose('unturn-out', 140, TURN, E).opacity, 0)
+})
+
+test('rise: from 56 low, opaque by 35% of the way, flat and in place by 340', () => {
+  assert.deepEqual(risePose('rise', 0, R, E), { y: 56, rz: 1.2, scale: 1, opacity: 0 })
+  assert.equal(risePose('rise', 60, R, E).opacity, 0)
+  assert.equal(risePose('rise', 60 + 98, R, E).opacity, 1)
+  assert.deepEqual(risePose('rise', 340, R, E), { y: 0, rz: 0, scale: 1, opacity: 1 })
+  // No overshoot: it never passes its place.
+  for (let t = 0; t <= 400; t += 5) assert.ok(risePose('rise', t, R, E).y >= 0)
+})
+
+test('lift, sink and unlift start and end where the lab puts them', () => {
+  assert.deepEqual(risePose('lift', 0, R, E), { y: 0, rz: 0, scale: 1, opacity: 1 })
+  assert.deepEqual(risePose('lift', 160, R, E), { y: -26, rz: 0, scale: 0.97, opacity: 0 })
+  assert.deepEqual(risePose('sink', 200, R, E), { y: 40, rz: 0, scale: 1, opacity: 0 })
+  assert.deepEqual(risePose('unlift', 0, R, E), { y: -26, rz: 0, scale: 1, opacity: 0 })
+  assert.deepEqual(risePose('unlift', 240, R, E), { y: 0, rz: 0, scale: 1, opacity: 1 })
 })
 
 test('a pick lands only past halfway', () => {
-  const L = { turn: 120, draw: 385 }
+  const L = { turn: 120, draw: 385, rise: 200 }
+  assert.equal(takesPick('rise', 199, L), false)
+  assert.equal(takesPick('rise', 200, L), true)
+  assert.equal(takesPick('rise-in', 200, L), true)
+  assert.equal(takesPick('sink', 119, L), false)
+  assert.equal(takesPick('unlift-in', 120, L), true)
+  assert.equal(takesPick('lift-out', 0, L), true)
   assert.equal(takesPick('turn', 119, L), false)
   assert.equal(takesPick('turn', 120, L), true)
   assert.equal(takesPick('unturn', 119, L), false)
@@ -144,8 +206,20 @@ test('a pick lands only past halfway', () => {
   assert.equal(takesPick('throw', 0, L), true)
 })
 
-test('the turn is the clip length §6.2 budgets', () => {
-  const MS = { throwMs: 380, drawAt: 160, drawTotal: 450, undrawMs: 350, panMs: 400, nightMs: 600 }
-  assert.equal(transitionMs('turn', { ...MS, turnMs: 240, unturnMs: 240 }), 240)
-  assert.equal(transitionMs('unturn', { ...MS, turnMs: 240, unturnMs: 240 }), 240)
+test('clip lengths: the tuck 300, the untuck 250, Rise 340 forward and 240 back', () => {
+  const MS = {
+    throwMs: 380, drawAt: 160, drawTotal: 450, undrawMs: 350, panMs: 400, nightMs: 600,
+    turnMs: 300, unturnMs: 250, riseMs: 340, liftMs: 160, sinkMs: 200, unliftMs: 240,
+  }
+  assert.equal(transitionMs('turn', MS), 300)
+  assert.equal(transitionMs('unturn', MS), 250)
+  assert.equal(transitionMs('rise', MS), 340)
+  assert.equal(transitionMs('sink', MS), 240)
+  assert.equal(transitionMs('rise-in', MS), 340)
+  assert.equal(transitionMs('sink-out', MS), 200)
+  assert.equal(transitionMs('lift-out', MS), 160)
+  assert.equal(transitionMs('unlift-in', MS), 240)
+  // The tuck's budget is its own shape's.
+  assert.equal(TURN.down + TURN.settle, 300)
+  assert.equal(TURN.back.down + TURN.back.swap + TURN.back.up, 250)
 })

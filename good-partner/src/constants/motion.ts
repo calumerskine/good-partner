@@ -1,5 +1,5 @@
 import { Easing } from "react-native-reanimated";
-import { NOTE, ROUND, TRAY_LEAVE, TRAY_TO_ROWS, TURN } from "./motion-rounds";
+import { NOTE, RISE, ROUND, TRAY_LEAVE, TRAY_TO_ROWS, TURN } from "./motion-rounds";
 
 /** Hoisted: `Motion.note`'s pose shapes carry them (`note-pose.ts` imports no `Motion`). */
 const SETTLE = { damping: 20, stiffness: 180, mass: 1 } as const;
@@ -188,14 +188,29 @@ export const Motion = {
      *  `turn`°, face down by the end. The card leaves on the press; the camera
      *  pans `panAt` ms later. */
     shelve: { ms: 520, lift: 20, turn: 9, panAt: 60 },
+    /** The program's deck first seen (`onboarding-arrivals-lab.html`): on the
+     *  first landing on the results' program, its card backs slide out from
+     *  under the navy card, the top one `at` ms after the pan ends and each
+     *  next `apart` later, on `spring.pop`, to their `backs` poses (px, °). */
+    debut: {
+      at: 80,
+      apart: 50,
+      backs: [
+        { x: 5, y: 7, rz: 1.2 },
+        { x: 10, y: 13, rz: 2.4 },
+        { x: 15, y: 18, rz: 3.4 },
+      ],
+    },
     carry: {
       tokens: { ms: 500, lift: 24, rim: 2 },
       card: { ms: 580, lift: 30 },
       track: { ms: 560, lift: 6 },
     },
     tabRiseAt: 120,
-    /** The turn between a round's two cards (`TURN`, `motion-rounds.ts`; §6.2, §6.4). */
+    /** The tuck between a round's two cards (`TURN`, `motion-rounds.ts`). */
     turn: TURN,
+    /** How a quiz card arrives and leaves with no deck before the program (`RISE`). */
+    rise: RISE,
     /** A round's end: the throw, the token's flight and landing (`ROUND`; §6.3). */
     round: ROUND,
     /** The tokens leave the tray for the score rows (`TRAY_TO_ROWS`; §6.6). */

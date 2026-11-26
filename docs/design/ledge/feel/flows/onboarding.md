@@ -63,17 +63,17 @@ Reference order; the Sanity order may differ (Q1). Transitions depend on step ty
 | 0 | Splash to **welcome** (night) | Splash overlay ends | `content-rise`; `welcome-ambient` field already populated |
 | 1 | welcome to **quiz preamble** | Get started | `night-exit`, then `content-rise` (reading) |
 | 1b | welcome to **account** (sign-in mode) | "Already have an account? Sign in" | `night-exit`, then `content-rise` |
-| 2 | preamble to **round 1, card 1** | Continue | `deck` draw of the hand (4.4.9); plate rises; socket 1 takes the ring |
-| 3 | question to question, single pick | Pick | `select-mark`, `delay-advance` 350, then `quiz-auto-advance`: a round's card 1 to card 2 is a **turn**, a round's card 2 to the next round is a **round end** (token flight), anything else is `step-advance` |
+| 2 | preamble to **round 1, card 1** | Continue | the hand **rises** in (4.4.9; no deck before the program); plate rises; socket 1 takes the ring |
+| 3 | question to question, single pick | Pick | `select-mark`, `delay-advance` 350, then `quiz-auto-advance`: a round's card 1 to card 2 is the **tuck**, a round's card 2 to the next round is a **round end** (the hand lifts away, the token flies, the next hand rises), anything else is `step-advance` |
 | 4 | question to question, many / number / text | Continue | `button-enable` earlier; `step-advance` |
-| 5 | question to previous | Back icon | `step-back`; inside a round an **unturn**; across a round's end the token comes home (4.4.9) |
-| 5b | blind spot to **note** | Pick | the note is drawn from the deck as lined card stock (4.4.10) |
-| 6 | note to **results.scores** | "Skip", or "See what we found" after sealing | the exchange: the envelope trades into the deck, the tray's tokens fly to the score rows (4.5), then the bars |
-| 7 | results.scores to **results.program** | See your program | `step-advance` (reading) |
+| 5 | question to previous | Back icon | `step-back`; inside a round the **untuck**; across a round's end the live card **sinks**, the one before comes back down, and the token comes home (4.4.9) |
+| 5b | blind spot to **note** | Pick | the note rises in as lined card stock (4.4.10) |
+| 6 | note to **results.scores** | "Skip", or "See what we found" after sealing | the park: the envelope flies up to the top-right corner and waits there; the scores card rises; the tray's tokens fly to the score rows (4.5), then the bars |
+| 7 | results.scores to **results.program** | See your program | `step-advance` (reading), then **the deck's debut**: the program's card backs slide out from under its card (4.6) |
 | 7b | results.program to results.scores | Back icon | `step-back` |
-| 8 | results.program to **program overview** | Choose this program / Preview / alt row | `step-advance` (reading), then `mini-track-pop` |
+| 8 | results.program to **program overview** | Preview | `step-advance` (reading); the program's card and deck **glide** up to become the overview's header (one object, its buttons fading), then `mini-track-pop`. Choose this program and an alt row go past the overview |
 | 8b | overview to results.program | Back icon | `step-back` |
-| 9 | overview to **account** | Create account & start week 1 | `step-advance` (reading) |
+| 9 | overview to **account** | Create account & start week 1 | the **shelve**, as Choose this program: the card and deck fly to the corner deck and land on the sealed envelope, hiding it; `step-advance` 60 ms in |
 | 9b | account (already signed in) | Pass-through | Account never paints. `step-advance` from the previous step lands straight on the next. |
 | 10 | account choices to email form | Sign up with email | `inline-reveal` |
 | 11 | account to **trial** | Account created | `step-advance` (reading) |
@@ -261,7 +261,7 @@ Forward: 2.1 exit leg. Back: 2.2. After the note, the results step has no top ro
 
 #### 4.4.9 Rounds
 
-Six rounds in `config.dimensions` order (so socket *i*, score row *i* and the preamble's token *i* are the same place). A round is a **plate** (the dimension's 56 dp token, its name as `heading` and a one-line summary as `caption`) over a **hand** of two cards drawn as one object: card 2 peeks out behind card 1, offset (7, 10) dp and turned 2.2 degrees, and two 14 x 6 pips at the top of each card say which is in front (no "1 of 2" text). Single picks auto-advance after `delay-advance` 350, as 4.4.2; the footer's Continue stays on every card. The plate's accessibility label carries the round just done: "Presence done. Expression: Saying what you feel and need." (round 1 has no prefix). The peeking card is hidden from assistive tech until it comes forward. At 360 x 780 dp with font scale 1.15 the full plate fits; on a short screen or at larger type it collapses to one line (32 dp token and the name).
+Six rounds in `config.dimensions` order (so socket *i*, score row *i* and the preamble's token *i* are the same place). There is no deck before the program (`../../onboarding-arrivals-lab.html`): cards **rise** into place. A round is a **plate** (the dimension's 56 dp token, its name as `heading` and a one-line summary as `caption`) over a **hand** of two cards that rises as one object: card 2 peeks out behind card 1 (and, once card 1 is answered, card 1 is tucked behind card 2), offset (7, 10) dp and turned 2.2 degrees, and two 14 x 6 pips at the top of each card say which is in front (no "1 of 2" text). Single picks auto-advance after `delay-advance` 350, as 4.4.2; the footer's Continue stays on every card. The plate's accessibility label carries the round just done: "Presence done. Expression: Saying what you feel and need." (round 1 has no prefix). The peeking card is hidden from assistive tech until it comes forward. At 360 x 780 dp with font scale 1.15 the full plate fits; on a short screen or at larger type it collapses to one line (32 dp token and the name).
 
 `A` is the 350 ms mark of the auto-advance, or Continue's finger-up. Times in ms from `A`.
 
@@ -269,29 +269,33 @@ Six rounds in `config.dimensions` order (so socket *i*, score row *i* and the pr
 
 | t ms / f@60 | Target | Effect | Haptic |
 | --- | --- | --- | --- |
-| 160 to 610 / 10 to 37 | Hand | Two cards drawn from the deck as one object: `Motion.table.draw` (wind 50, flight 300, arc 24, no squash or rock) | none |
-| 240 to 480 / 14 to 29 | Plate | Rises 10 dp and fades in, `ease-out`, no overshoot (text and a flat token) | none |
+| 60 to 340 / 4 to 20 | Hand | Rises as one object from 56 dp low, turned 1.2 degrees, to flat: `Motion.table.rise` (`bezier(.2,.9,.3,1)`, no overshoot), opaque by 35% of the way. From the preamble, the preamble fades (`dur-fast`) | none |
+| 40 to 280 / 2 to 17 | Plate | Rises 10 dp and fades in, `ease-out`, no overshoot (text and a flat token) | none |
 | 240 to 390 / 14 to 23 | Next socket | Dashed ring fades in (round 1's at once) | none |
-| 610 / 37 | Settled | Card 1's options are live; focus goes to the plate, then the question | |
+| 340 / 20 | Settled | Card 1's options are live (a touch on one picks it from 200 in); focus goes to the plate, then the question | |
 
-**Inside a round: card 1 to card 2** (the turn; seen six times, so at most 300 ms, no flight, no landing)
+**Inside a round: card 1 to card 2** (the tuck; seen six times, so at most 300 ms, no flight, no landing; `Motion.table.turn`)
 
 | t ms / f@60 | Target | Effect | Haptic |
 | --- | --- | --- | --- |
-| 0 to 180 / 0 to 11 | Card 1 | Slides 54 dp left and 22 down, turns -6 degrees, fades out, `ease-in` | none (the pick's `select` fired) |
+| 0 to 120 / 0 to 7 | Card 1 (on top) | Dips to the tuck pose: 12 dp right, 40 down, 2.8 degrees, scale 0.97, `ease-in`; its words and pips fade 30 to 120, so it is a blank card back | none (the pick's `select` fired) |
 | 0 to 240 / 0 to 14 | Card 2 | Comes forward from its peek pose to flat, `ease-out`. Already on the table, so it does not fly | none |
+| 120 to 170 / 7 to 10 | The swap | Card 1 on top fades as the same blank card behind card 2 fades in: the z swap never pops | none |
+| 120 to 300 / 7 to 18 | Card 1 (behind) | Settles from the tuck pose into the peek pose, `ease-out`. It stays there, card 2's peek, until the round ends | none |
 | 0 | Pip 2 | Fills (`dur-instant`) | |
-| 240 / 14 | Settled | Card 2's options are live; focus moves to its question | |
+| 240 / 14 | Settled | Card 2's options are live (from 120); focus moves to its question | |
+
+Back (the untuck, 250): card 2 returns to its peek (200, `ease-in-out`) while the card behind it dips to the tuck pose (100), cross-fades on top as card 1 (40) and rises to flat with its words returning (110).
 
 **Round end: card 2 answered.** The round's one landing. `F` is the flight: 380 for rounds 1 and 6, 280 for rounds 2 to 5 (the ladder is in `../feel-profile.md` section 4).
 
 | t ms / f@60 | Target | Effect | Haptic |
 | --- | --- | --- | --- |
-| 0 to 200 / 0 to 12 | Card 2 | Thrown down-left and faded: the shipped throw shortened to 200 ms (`ease-in`) | none |
+| 0 to 160 / 0 to 10 | The hand | Lifts 26 dp, scales to 0.97 and fades, `ease-in` (`rise.lift`): everything in a round's end travels up, toward the tray | none |
 | 0 to F | Plate token | Lifts off the plate and arcs to its socket (arc 28 dp for rounds 1 and 6, 16 dp for rounds 2 to 5), shrinking 56 to 28 dp, `ease-out`. The plate's name and line fade out over the first 150 | none |
 | F | Token in socket | **Lands** on `spring-pop` from 0.55: peak 1.12 for rounds 1 and 6, 1.06 or less for rounds 2 to 5. Settles within 5% by about F + 180. The ring leaves this socket on the same frame | **none** |
-| 160 onward | Next round, or the blind-spot card after round 6 | The round-opens sheet, or the shipped `deck` draw with no plate | |
-| 610 / 37 | Settled | | |
+| 60 onward | Next round, or the blind-spot card after round 6 | The round-opens sheet, or a rise with no plate | |
+| 380 / 23 | Settled | (the token's full flight; 340 for the card) | |
 
 The peaks are targets: measure the real `spring-pop` from 0.55 on a device and tune the spring, not the number.
 
@@ -350,16 +354,15 @@ Every other landing in the quiz pops; this one presses and stays down, which mak
 
 Contents: display title, subtitle, one card: overline "Your scores", "Start here" legend (star), six score rows (token, name, bar, number), the insight paragraph; footer "See your program". No back icon: the quiz is finished.
 
-`A` is the press on "See what we found" (or on Skip, which drops the envelope rows below). `R0` = the step's arrival = `A + 100`, the moment the scores card has been drawn (it lands at `A + 450`).
+`A` is the press on "See what we found" (or on Skip, which drops the envelope rows below). `R0` = the step's arrival = `A + 100`. The scores card rises like any card (in place by `A + 340`).
 
-**The exchange, then the tokens** (times from `A`; this replaces the start of `results-reveal`)
+**The park, then the tokens** (times from `A`; this replaces the start of `results-reveal`)
 
 | t ms / f@60 | Target | Effect | Haptic |
 | --- | --- | --- | --- |
 | 0 | | | `tap` |
-| 0 to 360 / 0 to 22 | Envelope | Flies to the corner deck, shrinking and turning to the deck's 9 degrees, `ease-in`. It slides **under** the top card and is gone by 360. "Sealed" goes with it | none |
-| 100 to 450 / 6 to 27 | Scores card | Drawn from the same deck (the shipped draw). The deck takes one and gives one | none |
-| 360 / 22 | Deck | Gives 4 dp on `spring-pop` | none |
+| 0 to 460 / 0 to 28 | Envelope | Arcs up to the table's top-right corner, where the quiz's deck used to sit (the deck box: right -34, top -166, 150 x 210), 24 dp above the line at the middle, `ease-out`. Keeps its size; turns from -6 to -81 degrees (on its side at the deck's 9, so the deck can cover it); its label and "Sealed" fade by 120. It **waits there** (`CornerEnvelope`) through the scores, the program and the overview, until the chosen program's deck shelves into the corner and lands on it | none |
+| 60 to 340 / 4 to 20 | Scores card | Rises (as a question card) | none |
 | 450 + 60 *i* / 27 + 4 *i* | Token *i* | Lifts from its socket and travels to row *i*'s token slot: 420 ms, lift 24, `ease-out` (`Motion.table.trayToRows`). No pop: the row is a slot, and the bar is the beat | none |
 | 750 to 1010 / 45 to 61 | Tray pill (now empty) | Fades and lifts 14 dp after the last token departs (`trayLeave`) | none |
 | 870 + 60 *i* | Bar *i* and count *i* | Start **as token *i* lands** (below) | none |
@@ -414,12 +417,20 @@ Contents: back icon, display "Your program", subtitle naming the two lowest dime
 | 180 / 11 | Navy card | `content-rise` block 1 (the card rises as one piece; its buttons and tokens do not stagger inside it) | One navy anchor per screen | none | Live from 100 |
 | 260 / 16 | "Or start with" and the alt row | `content-rise` block 2 | | none | |
 
+**The deck's debut** (first landing by advancing; `Motion.table.debut`; times from the pan's end). This is the first deck the player sees: there is none in the quiz.
+
+| t ms | Target | Effect | Haptic |
+| --- | --- | --- | --- |
+| 80 / 130 / 180 | Three card backs | Slide out from under the navy card, top one first, to (5, 7, 1.2), (10, 13, 2.4), (15, 18, 3.4) dp and degrees, on `spring-pop`. A touch lands them | none |
+
+Back to this screen (from the overview or the account), the deck is at rest. Reduce Motion: at rest.
+
 **Interactions**
 
 | Control | Effect | Haptic | Second tap |
 | --- | --- | --- | --- |
-| Choose this program | `ledge-press` button; writes `selectedProgram` (and the recovered scores if needed), then `step-advance` | `tap` | Ignored |
-| Preview | Text button, then `step-advance` with that programme | none | Ignored |
+| Choose this program | `ledge-press` button; writes `selectedProgram` (and the recovered scores if needed); the **shelve**: the card and its deck fly into the corner deck, face down, landing on the sealed envelope if one waits there; `step-advance` past the overview 60 ms in | `tap` | Ignored |
+| Preview | Text button, then `step-advance` with that programme; the card and its deck glide up to become the overview's header (`morph`: one object at its own size, the buttons fading over the first 35%) | none | Ignored |
 | Alt row | `ledge-press` option geometry, then `step-advance` with that programme | `tap` | Ignored |
 | Back icon | `step-back` to `results.scores` (bars and numbers render final, no replay) | `tap` | |
 
@@ -435,13 +446,13 @@ Contents: back icon, display "Your program", subtitle naming the two lowest dime
 
 ### 4.7 Program overview
 
-Contents: back icon, overline "Your program", display programme name, meta chips; **mini-track** (four dimension discs with connectors); the four-week path; footer "Create account & start week 1".
+Contents: back icon; **the program's card on its deck** as the header (the results' navy card without its buttons: Best match tab, tokens, name as the screen's heading, reason, meta; `onboarding-arrivals-lab.html`); the tagline if set; **mini-track** (four dimension discs with connectors); the four-week path; footer "Create account & start week 1", which **shelves** the card and deck into the corner deck as "Choose this program" does (so the deck is on screen at every step from the program on).
 
 **Entry** (from `A`)
 
 | t ms / f@60 | Target | Effect + token | Neighbours | Haptic | Input live? |
 | --- | --- | --- | --- | --- | --- |
-| 100 / 6 | Back icon, overline, name, meta | `content-rise` block 0 | | none | |
+| 0 to 560 | The card and its deck | Carried from the results' program (Preview), not risen: they glide to the header as the rest pans in | | none | |
 | 180 / 11 | Mini-track frame and connectors | `content-rise` block 1; connectors are static | | none | |
 | 180 + 90·k / 11 + 5·k, k = 0 to 3 | Disc k | `mini-track-pop`: scale `scale-pop-from` 0.4 to 1 on `spring-pop` (peak about 1.13), `stagger-tile` left to right | Path below rises normally | none | |
 | 260 / 16 | Path rows | `content-rise` block 2; the four rows add `stagger-item` 30 (first viewport only) | The path discs do not pop (avoids doubling the mini-track) | none | |

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -7,9 +7,10 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { Rise, useSnapOnTouch } from "@/components/animation";
-import { ProgramMeta } from "@/components/onboarding/program-meta";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
+import { useShelve } from "@/components/onboarding/use-shelve";
+import { matchReason, ProgramHero } from "@/components/program/program-offer";
 import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
 import { DimensionLabel, DimensionToken } from "@/components/ui/dimension-token";
@@ -17,9 +18,11 @@ import { EffortMeter } from "@/components/ui/effort-meter";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
+import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 import type { Program, ProgramWeek } from "@/utils/sanity/types/program";
+import { weakestTwo } from "@/utils/scoring/weakest";
 import type { StepScreenProps } from "../step-types";
 
 /** A week's dimension: its own focus, or the program's lead. */
@@ -122,8 +125,12 @@ function WeekPath({ program, dimensions }: { program: Program; dimensions: AppDi
 }
 
 /**
- * The chosen program before the account: its name and length, the four
- * weeks as a track, then the path. Nothing on it presses but the footer.
+ * The chosen program before the account ("Preview"). Its top is the program's
+ * card on its deck, the same shape as on the results (`ProgramHero` without
+ * its buttons), so the card glides up into it from the results and the deck
+ * is on screen to be shelved from here too (`onboarding-arrivals-lab.html`).
+ * Under it, the four weeks as a track, then the path. Nothing on it presses
+ * but the footer, which shelves the card into the corner deck as it goes on.
  */
 export function ProgramOverviewStepScreen({
   step,
@@ -134,6 +141,19 @@ export function ProgramOverviewStepScreen({
 }: StepScreenProps) {
   const selectedProgram = answers.selectedProgram as Program | null | undefined;
   const s = step._type === "programOverviewStep" ? step : undefined;
+  // The results' copy for the card: the same words as where it came from.
+  const results = useOnboardingFlow().data?.steps.find((x) => x._type === "resultsStep");
+  const r = Copy.results;
+  const scores = answers.dimensionScores as Record<string, number> | undefined;
+  const weakest = scores ? weakestTwo(scores, dimensions) : [];
+  const shelve = useShelve();
+  const going = useRef(false);
+  const goOn = () => {
+    if (going.current) return;
+    going.current = true;
+    // The card and its deck leave on the press for the corner deck.
+    shelve(onNext);
+  };
 
   // Every hook runs before the early return below.
   useStepHud({
@@ -144,7 +164,7 @@ export function ProgramOverviewStepScreen({
       ? {
           label: s.controlsConfig?.ctaLabel || s.freeWeekCta || Copy.overview.freeWeekCta,
           state: "ready",
-          onPress: onNext,
+          onPress: goOn,
         }
       : null,
   });
@@ -153,28 +173,29 @@ export function ProgramOverviewStepScreen({
 
   return (
     <ScreenShell>
-      <Rise index={0}>
-        <View className="gap-[4px]">
-          <ThemedText type="overline" className="text-content-muted dark:text-content-muted-dark">
-            {s.title}
-          </ThemedText>
-          {selectedProgram ? (
-            <ThemedText type="display" accessibilityRole="header">
-              {selectedProgram.name}
-            </ThemedText>
-          ) : null}
-          {s.tagline ? (
-            <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
-              {s.tagline}
-            </ThemedText>
-          ) : null}
-          {selectedProgram ? (
-            <View className="mt-[4px]">
-              <ProgramMeta program={selectedProgram} />
-            </View>
-          ) : null}
+      {selectedProgram ? (
+        // Not a rise: the card arrives carried from the results (the wizard's morph).
+        <View>
+          <ProgramHero
+            program={selectedProgram}
+            bestMatch
+            bestMatchLabel={(results?._type === "resultsStep" ? results.bestMatchLabel : undefined) ?? r.bestMatchLabel}
+            reason={matchReason(selectedProgram, dimensions, weakest, {
+              weakest: (results?._type === "resultsStep" ? results.matchReasonWeakest : undefined) ?? r.matchReasonWeakest,
+              fallback: (results?._type === "resultsStep" ? results.matchReasonDefault : undefined) ?? r.matchReasonDefault,
+            })}
+            deck="rest"
+            nameIsHeader
+          />
         </View>
-      </Rise>
+      ) : null}
+      {s.tagline ? (
+        <Rise index={0}>
+          <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
+            {s.tagline}
+          </ThemedText>
+        </Rise>
+      ) : null}
       {selectedProgram ? (
         <>
           <Rise index={1}>

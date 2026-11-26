@@ -25,7 +25,7 @@ import { transitionMs, type LayerMove } from "@/components/onboarding/step-trans
 import type { TodayController } from "@/components/scenes/home/today-controller";
 import { HUD_ROW, useHudInsets, type RegionId } from "@/components/stage/stage";
 import { useClip } from "@/components/stage/use-clip";
-import { dealContact } from "@/components/table/deal-pose";
+import { MOVE_MS } from "@/components/onboarding/move-ms";
 import { Deck } from "@/components/table/deck";
 import { QuestionCard } from "@/components/table/question-card";
 import { ThemedText } from "@/components/themed-text";
@@ -57,18 +57,6 @@ export type CheckInRegion = Extract<RegionId, "today" | "board" | "profile">;
 
 const TABLE = Motion.table;
 const C = Motion.checkIn;
-/** The quiz's moves, as the wizard times them (`table-flow`). */
-const MOVE_MS = {
-  throwMs: TABLE.throw.ms,
-  drawAt: TABLE.draw.at,
-  drawTotal: dealContact(TABLE.draw.shape) + TABLE.draw.shape.settle,
-  undrawMs: TABLE.draw.shape.wind + TABLE.draw.shape.flight,
-  // The quiz's in-round turn; a check-in never plays one, but the clip table is shared.
-  turnMs: Math.max(TABLE.turn.outMs, TABLE.turn.inMs),
-  unturnMs: Math.max(TABLE.turn.backOutMs, TABLE.turn.backInMs),
-  panMs: Motion.camera.pan.ms,
-  nightMs: Motion.duration.slow,
-};
 /** The result's clip: its last beat, "Done", rising over `duration.base`. */
 const RESULT_MS = C.doneAt + Motion.duration.base;
 const RESULT_CUES = [
