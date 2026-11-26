@@ -109,7 +109,7 @@ and partly B2 and B4 (`docs/product-gaps.md`).
 - **Studio schema not deployed** (`npx sanity schema deploy`) and no new copy has been written to the dataset; the app runs on `copy.ts` fallbacks until then.
 - **Pre-existing `check:content` failure:** `todayPage.finaleBookCaption` is empty in Sanity (the Phase 4 field above never got its Studio deploy and backfill). The only failure in 673 checks; the content owner fills it.
 - The finale's baseline-to-now spider morph and `profile-arrival`'s stagger are not built (catalogue notes).
-- Deferred minors per task are in `.superpowers/sdd/2026-11-25-inner-app-extensions/progress.md`.
+- Deferred minors per task, and every ruling made during the build, are in `docs/superpowers/handovers/2026-11-26-inner-app-build-ledger.md`.
 
 **Unverified on a device (all of it; nothing here has run on hardware)**
 - The bridge-to-Today hand-off flight with the Board piece in the track (`[cascade-geom]`) and the Board piece staying visible but inert for about 1.6 s during the cascade.
