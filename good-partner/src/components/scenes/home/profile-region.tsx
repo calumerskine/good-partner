@@ -355,9 +355,7 @@ export function ProfileRegion({
   // that names the dimensions do.
   const c: ProfilePage = page.data ?? {};
 
-  // The check-ins are waited for once (they are cached after): a spider that
-  // drew day 1 and then redrew "now" when they arrived would play twice.
-  const loading = config.isLoading || row.isLoading || page.isLoading || checkIns.isLoading;
+  const loading = config.isLoading || row.isLoading || page.isLoading;
   // Only a read that has nothing to show: a background refetch that fails on
   // top of good data keeps the Profile the user already has.
   const failed = (config.isError && !config.data) || (row.isError && !row.data);
@@ -621,7 +619,9 @@ export function ProfileRegion({
           <SpiderGraph
             dimensions={chartDimensions}
             baseline={nowScores ? (dimensionScores as Record<string, number>) : undefined}
-            active={active}
+            // Only the chart waits on the check-ins (optional data never holds the
+            // screen): drawn day 1 first, it would redraw "now" when they arrive.
+            active={active && !checkIns.isLoading}
             startDelay={Motion.stagger.base}
             replay={finale}
             replayDelay={Motion.program.day.spiderAt}

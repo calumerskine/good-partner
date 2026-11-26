@@ -39,6 +39,8 @@ export function useAllCheckIns() {
     queryKey: allCheckInsQueryKey(userId),
     queryFn: () => fetchAllCheckIns(userId!),
     enabled: !!userId,
+    // Optional data: one retry, then Profile shows day 1 alone.
+    retry: 1,
   });
 }
 
