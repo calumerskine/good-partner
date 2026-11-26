@@ -7,6 +7,7 @@ import { useStamp, type Stamp } from "@/components/table/use-stamp";
 import type { CompletionRow } from "@/utils/program/celebration-plan";
 import type { HistoryRow } from "@/components/ui/history-list";
 import type { ExtraWhyProps } from "@/components/ui/extra-card";
+import type { ShuffleSheetProps } from "@/components/ui/shuffle-sheet";
 import type { KeptDaySheetProps } from "@/components/ui/kept-day-sheet";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
@@ -26,6 +27,7 @@ import { useTodayPage } from "@/hooks/use-pages";
 import { useProfileRow } from "@/hooks/use-profile-row";
 import { usePrograms } from "@/hooks/use-programs";
 import { useSaveNote } from "@/hooks/use-save-note";
+import { useShuffleDay } from "@/hooks/use-shuffle-day";
 import { useLatestProgram } from "@/hooks/use-user-progress";
 import { momentLabels } from "@/utils/action/moment-labels";
 import { sourceCitations } from "@/utils/action/source-forms";
@@ -45,6 +47,7 @@ import {
   type DoneSchedule,
 } from "@/utils/program/done-arrival";
 import { lineStartText, lineToSave } from "@/utils/program/line";
+import { exchangeDays, shuffleChoices, weekAuthoredIds } from "@/utils/program/shuffle";
 import {
   EMPTY_SIDE_DECK,
   extrasDay,
@@ -115,6 +118,11 @@ export function todayCopy(c: TodayPage | undefined) {
       separated: c?.swapNote?.separated || t.swapNote.separated,
     } as Partial<Record<string, string>>,
     completeCta: c?.completeCta || t.completeCta,
+    // The shuffle is local copy for now: no Sanity fields yet.
+    shuffleCta: t.shuffleCta,
+    shuffleTitle: t.shuffleTitle,
+    shuffleFailed: t.shuffleFailed,
+    shuffleDayLabel: t.shuffleDayLabel,
     firstRunCta: c?.firstRunCta || t.firstRunCta,
     writeFailedNotice: c?.writeFailedNotice || t.writeFailedNotice,
     loadFailedNotice: c?.loadFailedNotice || t.loadFailedNotice,
@@ -324,6 +332,17 @@ export type TodayController = {
   /** The extra's why, in a sheet: open from its title. Null when closed. */
   extraSheet: ExtraWhyProps | null;
   closeExtra(): void;
+  /**
+   * The open day's shuffle: today's card exchanged for a later day's in the
+   * same week (that day takes today's). Null outside first-run and active, and
+   * on a week's last day, when there is nothing left to pick.
+   */
+  shuffle: { label: string; disabled: boolean; open(): void } | null;
+  /** The shuffle's picker, in a sheet. Null when closed. */
+  shuffleSheet: ShuffleSheetProps | null;
+  /** Nothing closes it while its write is in flight. */
+  shuffleSaving: boolean;
+  closeShuffle(): void;
   keptDay: number | null;
   /** The open kept-day sheet's content, from the cache. Null when closed. */
   keptSheet: KeptDaySheetProps | null;
@@ -428,7 +447,15 @@ export function useTodayController({
   // blind spot. Read on every load (the check-in's `useCheckIn` reads the same
   // key unconditionally), but Today never waits on it: the note, the deck and
   // the check-in offers are simply absent until it lands.
-  const swapped = !!info?.authoredActionId && info.actionId !== info.authoredActionId;
+  // A swap made for where the player lives, not a shuffle: a shuffled day's
+  // card is one its own week authors (or a living-situation sibling of one,
+  // which carries that note with it).
+  const swapped =
+    !!info?.authoredActionId &&
+    info.actionId !== info.authoredActionId &&
+    !!program &&
+    !!derived &&
+    !weekAuthoredIds(derived.day, program).includes(info.actionId ?? "");
   const keptNow = !!derived?.keptToday && !derived.complete;
   const profileQ = useProfileRow();
   // Tomorrow's card: fetched as soon as the day is kept (the write's cache
@@ -602,6 +629,16 @@ export function useTodayController({
   const [streakBefore, setStreakBefore] = useState<number | null>(null);
   // The day's card is in the air off the deck (`deal-in`), as its region says.
   const [dealing, setDealing] = useState(false);
+
+  // The shuffle (open day only): the later days of the week, and their titles.
+  const [shuffleOpen, setShuffleOpen] = useState<number | null>(null);
+  const shuffleDay = useShuffleDay();
+  const openDay = derived?.openDay ?? null;
+  const choices =
+    program && progress && openDay !== null
+      ? shuffleChoices(openDay, progress.totalActions, program, progress.swaps)
+      : [];
+  const choicesQ = useActionSummaries(choices.map((c) => c.actionId));
 
   // ── Derivations; no hooks below this line. ──────────────────────────────
 
@@ -993,6 +1030,75 @@ export function useTodayController({
           ? { label: copy.programCompleteState.cta, state: "ready", haptic: "tap", onPress: onChooseNext }
           : null;
 
+  // The shuffle: only on the open day's card, and only with a day left to pick.
+  const sheetUp = keptDay !== null || extraSheet !== null;
+  const shuffle: TodayController["shuffle"] =
+    writing && openDay !== null && choices.length > 0
+      ? {
+          label: copy.shuffleCta,
+          disabled: busy,
+          open: () => {
+            if (busy || sheetUp) return;
+            shuffleDay.reset();
+            setShuffleOpen(openDay);
+          },
+        }
+      : null;
+  const pickShuffle = (pickDay: number) => {
+    const choice = choices.find((c) => c.day === pickDay);
+    if (!choice || !program || !progress || openDay === null || shuffleDay.isPending) return;
+    // The gallery's fixtures are not the user's days: never write them.
+    if (capture) return;
+    shuffleDay.mutate(
+      {
+        programId: progress.programId,
+        swaps: exchangeDays(openDay, choice, program, progress.swaps),
+        actionId: choice.actionId,
+      },
+      {
+        onSuccess: () => {
+          setShuffleOpen(null);
+          setFlip({ day: openDay, flipped: false });
+        },
+        onError: () => {
+          haptics.warn();
+          AccessibilityInfo.announceForAccessibility(copy.shuffleFailed);
+        },
+      },
+    );
+  };
+  const summaries = choicesQ.data ?? {};
+  const shuffleSheet: ShuffleSheetProps | null =
+    shuffle && shuffleOpen === openDay
+      ? {
+          title: fill(copy.shuffleTitle, { week: info?.weekNumber ?? 1 }),
+          loading: choicesQ.isLoading,
+          options: choices.flatMap((c) => {
+            const summary = summaries[c.actionId];
+            if (!summary) return [];
+            return [
+              {
+                day: c.day,
+                title: summary.title,
+                dimensionId: summary.dimension,
+                dimensionName: dimensionName(summary.dimension),
+                meta: [
+                  fill(copy.shuffleDayLabel, { day: c.day }),
+                  summary.minutes ? `${summary.minutes} ${copy.minutesUnit}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              },
+            ];
+          }),
+          savingDay: shuffleDay.isPending
+            ? (choices.find((c) => c.actionId === shuffleDay.variables?.actionId)?.day ?? null)
+            : null,
+          notice: shuffleDay.isError ? copy.shuffleFailed : null,
+          onPick: pickShuffle,
+        }
+      : null;
+
   const notice =
     writing && (writeFailed || capture?.writeFailed)
       ? copy.writeFailedNotice
@@ -1035,6 +1141,10 @@ export function useTodayController({
     sideDeck,
     extraSheet,
     closeExtra: () => setExtraWhy(null),
+    shuffle,
+    shuffleSheet,
+    shuffleSaving: shuffleDay.isPending,
+    closeShuffle: () => setShuffleOpen(null),
     keptDay: keptSheet ? keptDay : null,
     keptSheet,
     // Only a day that has a completion row opens; a second tap while open is

@@ -196,6 +196,11 @@ export const Copy = {
       separated: "Swapped in for living apart.",
     },
     completeCta: "Mark as done",
+    // The shuffle: today's card swapped for a later one from the same week.
+    shuffleCta: "Shuffle",
+    shuffleTitle: "Pick another from week {week}",
+    shuffleDayLabel: "Day {day}",
+    shuffleFailed: "Couldn't shuffle. Try again.",
     writeFailedNotice: "Couldn't save today. Try again.",
     loadFailedNotice: "Still couldn't load. Your streak is safe.",
     doneTodayHeading: "Kept for today",

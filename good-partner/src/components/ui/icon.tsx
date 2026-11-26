@@ -21,6 +21,7 @@ import { LightningIcon } from "phosphor-react-native/src/icons/Lightning";
 import { LockIcon } from "phosphor-react-native/src/icons/Lock";
 import { NoteIcon } from "phosphor-react-native/src/icons/Note";
 import { ShieldIcon } from "phosphor-react-native/src/icons/Shield";
+import { ShuffleIcon } from "phosphor-react-native/src/icons/Shuffle";
 import { SparkleIcon } from "phosphor-react-native/src/icons/Sparkle";
 import { StarIcon } from "phosphor-react-native/src/icons/Star";
 import { TrophyIcon } from "phosphor-react-native/src/icons/Trophy";
@@ -64,7 +65,8 @@ export type UiIconName =
   | "calfill"
   | "userfill"
   | "chat"
-  | "note";
+  | "note"
+  | "shuffle";
 
 export type IconName = GlyphName | UiIconName | "pair";
 
@@ -122,6 +124,8 @@ export function Icon({ name, size = 24, color }: IconProps): ReactElement {
       return <NoteIcon size={size} color={color} weight="bold" />;
     case "check":
       return <CheckIcon size={size} color={color} weight="bold" />;
+    case "shuffle":
+      return <ShuffleIcon size={size} color={color} weight="bold" />;
     case "flip":
       return <ArrowsCounterClockwiseIcon size={size} color={color} weight="bold" />;
     case "clock":

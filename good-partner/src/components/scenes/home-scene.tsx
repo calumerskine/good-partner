@@ -24,10 +24,9 @@ import { Sheet } from "@/components/sheet";
 import { Region } from "@/components/stage/region";
 import type { StageController, StageHud } from "@/components/stage/stage";
 import { TabBar } from "@/components/tab-bar";
-import { Button } from "@/components/ui/button";
-import { InlineNotice } from "@/components/ui/inline-notice";
 import { ExtraWhy } from "@/components/ui/extra-card";
 import { KeptDaySheet } from "@/components/ui/kept-day-sheet";
+import { ShuffleSheet } from "@/components/ui/shuffle-sheet";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
 import { fill } from "@/utils/fill";
@@ -52,47 +51,11 @@ type HomeSceneProps = {
 };
 
 /**
- * Today's HUD footer for the states without a card: the notice of a failed
- * retry above the one button. The day's write button is not here — it sits
- * under the card, in the region, so it travels with the table instead of
- * fading out and back in on every tab move. A HUD press ends any camera move
- * first, as every HUD press does.
- */
-function TodayFooter({
-  today,
-  footer,
-  stage,
-}: {
-  today: TodayController;
-  footer: NonNullable<TodayController["footer"]>;
-  stage: StageController;
-}) {
-  return (
-    <>
-      {today.notice ? <InlineNotice message={today.notice} /> : null}
-      <Button
-        variant="filled"
-        intent={today.footerIntent}
-        loading={footer.state === "loading"}
-        dimmed={footer.state === "dimmed"}
-        haptic={footer.haptic ?? "tap"}
-        onPress={() => {
-          stage.snap();
-          footer.onPress();
-        }}
-      >
-        {footer.label}
-      </Button>
-    </>
-  );
-}
-
-/**
  * The signed-in table: Today, the board below it, Profile to its right.
  *
  * A scene, not a stage: the app has one `Stage` for its whole life, and each
- * scene hands it two things — its HUD and overlay (here the tab bar, Today's
- * footer button and kept-day sheet, a celebration's Continue, or the paywall)
+ * scene hands it two things — its HUD and overlay (here the tab bar, the
+ * kept-day sheet, a celebration's Continue, or the paywall)
  * and its regions. The scene owns the state that decides the HUD — Today's
  * controller and the celebrations' director included — and the regions draw
  * only what the camera sees.
@@ -233,7 +196,7 @@ export function useHomeScene({
   if (celebration.hud) return { hud: celebration.hud, regions, today };
 
   // Outside the camera: the sheets do not move with the table under them.
-  // The kept day's, and the extra card's why (spec §6.5).
+  // The kept day's, the extra card's why (spec §6.5), and today's shuffle.
   const overlay = (
     <>
       <Sheet
@@ -251,6 +214,14 @@ export function useHomeScene({
         accessibilityLabel={today.extraSheet?.title ?? ""}
       >
         {today.extraSheet ? <ExtraWhy {...today.extraSheet} /> : null}
+      </Sheet>
+      <Sheet
+        open={today.shuffleSheet !== null}
+        onClose={today.closeShuffle}
+        accessibilityLabel={today.shuffleSheet?.title ?? ""}
+        locked={today.shuffleSaving}
+      >
+        {today.shuffleSheet ? <ShuffleSheet {...today.shuffleSheet} /> : null}
       </Sheet>
     </>
   );
@@ -283,15 +254,12 @@ export function useHomeScene({
     };
   }
 
-  // Today's footer stays for a move away from Today, stepping aside as it goes.
-  // The board has none.
-  // The day's write button is the region's (under the card), never the HUD's.
-  const onToday = controller.region === "today" || controller.leaving === "today";
-  const writing = today.kind === "first-run" || today.kind === "active";
-  const footer = onToday && !writing ? today.footer : null;
+  // Today's button is the region's (fixed under its content), never the HUD's:
+  // a HUD footer that went away with Today grew Today's scroll view after the
+  // move, and a short scroll clamped back to the top.
+  //
   // The next-program screen has no tab bar: its way out is its back icon. On
-  // the pan up the bar drops away under Today's footer as it steps aside
-  // (`tabsAway`), and is unmounted once the camera lands; on the way back down
+  // the pan up the bar drops away (`tabsAway`), and is unmounted once the camera lands; on the way back down
   // it rises again (`Stage`).
   const tabsAway = controller.region === "next" && controller.leaving !== null;
   const tabsHidden = controller.region === "next" && controller.leaving === null;
@@ -305,8 +273,6 @@ export function useHomeScene({
         <BoardBack stage={controller} accessibilityLabel={chrome.backCta} onPress={panUp} />
       ) : undefined,
       topFloats: true,
-      footer: footer ? <TodayFooter today={today} footer={footer} stage={controller} /> : undefined,
-      footerRegion: "today",
       tabsAway,
       tabs: tabsHidden ? undefined : (
         <TabBar
