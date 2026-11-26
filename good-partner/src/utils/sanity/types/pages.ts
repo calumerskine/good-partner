@@ -45,6 +45,8 @@ export type TodayPage = {
   sourcesLine?: string;
   /** Appended when there are more sources, "+{n}". */
   sourcesMore?: string;
+  /** The back's note on a day swapped for where the player lives. Variable: {n} (the day). */
+  swapNote?: { ldr?: string; separated?: string };
   completeCta?: string;
   writeFailedNotice?: string;
   loadFailedNotice?: string;

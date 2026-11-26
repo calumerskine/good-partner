@@ -56,7 +56,7 @@ export function useDayArrival(onStage: boolean): Arrival {
   const derived = progress ? todayDay(progress) : null;
   const complete = derived?.complete ?? false;
   const dayNumber = derived?.day ?? 0;
-  const info = program ? computeCurrentDayInfo(dayNumber, program) : null;
+  const info = program ? computeCurrentDayInfo(dayNumber, program, progress?.swaps) : null;
   const actionQ = useAction(info?.actionId ?? undefined);
 
   const errored = progressQ.isError || programsQ.isError || actionQ.isError;

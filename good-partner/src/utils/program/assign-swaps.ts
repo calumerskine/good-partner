@@ -1,0 +1,63 @@
+// Pure: `assign-swaps.check.mjs` loads this in plain Node.
+import type { LibraryAction } from "@/utils/sanity/types/library";
+
+export type { LibraryAction };
+
+export type LivingSituation = "cohabitants" | "separated" | "ldr";
+
+const EFFORT = { easy: 1, moderate: 2, vulnerable: 3 } as const;
+
+const effort = (a: LibraryAction) => EFFORT[a.intensityLevel ?? "easy"];
+
+const fits = (a: LibraryAction, ls: LivingSituation) =>
+  a.livingSituationTags.includes("all") || a.livingSituationTags.includes(ls);
+
+/**
+ * Swap for where you live (spec §6.2). `programDays` are the program's action
+ * ids in day order (no `action-` prefix). Each day whose action doesn't fit the
+ * player's living situation takes a sibling from the library: same dimension,
+ * fits, no more effort, not one of the program's own days and not already
+ * given to an earlier day. Ranked: same moment, nearest minutes, a tag naming
+ * the situation over `all`, then id. No candidate: no entry (the authored day
+ * stays). Keys are 1-based day numbers as strings.
+ */
+export function assignSwaps(
+  programDays: string[],
+  livingSituation: LivingSituation | null,
+  library: LibraryAction[],
+): Record<string, string> {
+  const swaps: Record<string, string> = {};
+  if (!livingSituation) return swaps;
+
+  const byId = new Map(library.map((a) => [a.id, a]));
+  const used = new Set(programDays);
+
+  programDays.forEach((id, i) => {
+    const authored = byId.get(id);
+    if (!authored || fits(authored, livingSituation)) return;
+
+    const best = library
+      .filter(
+        (c) =>
+          c.primaryDimensionTag === authored.primaryDimensionTag &&
+          fits(c, livingSituation) &&
+          effort(c) <= effort(authored) &&
+          !used.has(c.id),
+      )
+      .sort(
+        (x, y) =>
+          Number(x.momentTag !== authored.momentTag) - Number(y.momentTag !== authored.momentTag) ||
+          Math.abs((x.estimatedMinutes ?? 0) - (authored.estimatedMinutes ?? 0)) -
+            Math.abs((y.estimatedMinutes ?? 0) - (authored.estimatedMinutes ?? 0)) ||
+          Number(x.livingSituationTags.includes("all")) - Number(y.livingSituationTags.includes("all")) ||
+          (x.id < y.id ? -1 : x.id > y.id ? 1 : 0),
+      )[0];
+
+    if (best) {
+      swaps[String(i + 1)] = best.id;
+      used.add(best.id);
+    }
+  });
+
+  return swaps;
+}

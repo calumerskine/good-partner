@@ -46,6 +46,9 @@ type DealtCardProps = {
    *  composed by `sourcesLine`. Absent when the action has no sources: the back
    *  then carries no line at all. */
   sources?: string;
+  /** Set when the day was swapped for where the player lives (spec §6.2):
+   *  printed on the back above the sources line, never on the front. */
+  swapNote?: string;
   /** When and how hard (`actionTags`): printed under the body, and appended to
    *  the card's spoken label. Without it the card carries no tag line. */
   tags?: ActionTagsData;
@@ -135,6 +138,7 @@ export function DealtCard({
   body,
   why,
   sources,
+  swapNote,
   tags,
   flipped,
   onFlip,
@@ -500,6 +504,14 @@ export function DealtCard({
                           paragraph (~250 characters), which at 22px ran the
                           back — and so both faces — far past the front. */}
                       <ThemedText type="body">{why}</ThemedText>
+                      {swapNote ? (
+                        <ThemedText
+                          type="caption"
+                          className="text-content-muted dark:text-content-muted-dark"
+                        >
+                          {swapNote}
+                        </ThemedText>
+                      ) : null}
                       {sources ? (
                         <ThemedText
                           type="caption"

@@ -114,6 +114,7 @@ export const todayPageQuery = /* groq */ `
     lineSaveFailed,
     sourcesLine,
     sourcesMore,
+    swapNote { ldr, separated },
     programCompleteState { heading, body, cta },
     reflectionPrompt,
     reflectionOptions[] { value, label },

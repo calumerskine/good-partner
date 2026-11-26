@@ -74,3 +74,8 @@ test("the one spoken label: Tomorrow, the dimension, then the tags", () => {
   assert.equal(tomorrowA11y("Tomorrow", "Presence", ""), "Tomorrow: Presence");
   assert.equal(tomorrowA11y("Tomorrow", "", ""), "Tomorrow");
 });
+
+test("a swapped tomorrow shows the swapped card's id", () => {
+  assert.equal(tomorrowInfo(7, 20, program, { 8: "sibling" })?.actionId, "sibling");
+  assert.equal(tomorrowInfo(7, 20, program, { 9: "sibling" })?.actionId, "w2d3");
+});

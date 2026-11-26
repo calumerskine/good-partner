@@ -180,6 +180,11 @@ export const Copy = {
     },
     sourcesLine: "From {source}",
     sourcesMore: "+{n}",
+    // The card back's note on a day swapped for where the player lives.
+    swapNote: {
+      ldr: "Picked for long distance. Day {n} was written for couples who live together.",
+      separated: "Picked for living apart. Day {n} was written for couples who live together.",
+    },
     completeCta: "Mark as done",
     writeFailedNotice: "Couldn't save today. Try again.",
     loadFailedNotice: "Still couldn't load. Your streak is safe.",

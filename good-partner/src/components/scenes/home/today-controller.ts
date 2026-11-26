@@ -20,6 +20,7 @@ import { useDayKey } from "@/hooks/use-day-key";
 import { useDoneArrival } from "@/hooks/use-done-arrival";
 import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
 import { useTodayPage } from "@/hooks/use-pages";
+import { useProfileRow } from "@/hooks/use-profile-row";
 import { usePrograms } from "@/hooks/use-programs";
 import { useSaveNote } from "@/hooks/use-save-note";
 import { useLatestProgram } from "@/hooks/use-user-progress";
@@ -29,7 +30,7 @@ import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { clearLineDraft, readLineDraft, writeLineDraft } from "@/utils/local/line-draft";
 import { boardWeeks, type BoardWeek } from "@/utils/program/board-weeks";
-import { computeCurrentDayInfo } from "@/utils/program/compute-day";
+import { computeCurrentDayInfo, DAYS_PER_WEEK } from "@/utils/program/compute-day";
 import {
   doneBlocks,
   doneCueFor,
@@ -87,6 +88,10 @@ function todayCopy(c: TodayPage | undefined) {
     momentLabels: momentLabels(c),
     sourcesLine: c?.sourcesLine || t.sourcesLine,
     sourcesMore: c?.sourcesMore || t.sourcesMore,
+    swapNote: {
+      ldr: c?.swapNote?.ldr || t.swapNote.ldr,
+      separated: c?.swapNote?.separated || t.swapNote.separated,
+    } as Partial<Record<string, string>>,
     completeCta: c?.completeCta || t.completeCta,
     firstRunCta: c?.firstRunCta || t.firstRunCta,
     firstRunCaption: c?.firstRunCaption || t.firstRunCaption,
@@ -195,6 +200,12 @@ export type TodayController = {
   streak: number | null;
   program: { id: number; name: string; week: number; weekTheme: string } | null;
   action: Action | null;
+  /**
+   * The back's note when today's card was swapped for where the player lives
+   * ("Picked for long distance. Day {n} was written for…"). Null when the day
+   * is as authored, or until the profile read lands.
+   */
+  swapNote: string | null;
   /** Today's action's dimension: its id and its configured name ("" if none). */
   dimension: { id: string | null; name: string };
   /**
@@ -332,15 +343,20 @@ export function useTodayController({
   const program = progress
     ? (programsQ.data?.find((p) => p.programId === progress.programId) ?? null)
     : null;
-  const info = program && derived ? computeCurrentDayInfo(derived.day, program) : null;
+  const info = program && derived ? computeCurrentDayInfo(derived.day, program, progress?.swaps) : null;
   const actionQ = useAction(info?.actionId ?? undefined);
+  // A swapped day's note (spec §6.2) names the player's situation, so the
+  // profile read waits until a day is actually swapped: Today's load never
+  // depends on it, and the note is simply absent until it lands.
+  const swapped = !!info?.authoredActionId && info.actionId !== info.authoredActionId;
+  const profileQ = useProfileRow({ enabled: swapped });
   // Tomorrow's card: fetched as soon as the day is kept (the write's cache
   // patch, under the celebration), so it is usually in the cache by T0. It is
   // optional: it never holds Today, and a failing read gives up after one retry.
   const keptNow = !!derived?.keptToday && !derived.complete;
   const tomorrowPlan =
     program && derived && progress && keptNow
-      ? tomorrowInfo(derived.day, progress.totalActions, program)
+      ? tomorrowInfo(derived.day, progress.totalActions, program, progress.swaps)
       : null;
   const tomorrowQ = useAction(tomorrowPlan?.actionId ?? undefined, { retry: 1 });
   // The week's check-in (spec §6.7): the weeks taken, and the quiz its
@@ -530,9 +546,13 @@ export function useTodayController({
       program && totalDays > 0
         ? boardWeeks(program, boardDay, keptToday, boardOffers.map((o) => o.week))
         : [],
-    plans: (program?.weeks ?? []).map((w) => ({
+    plans: (program?.weeks ?? []).map((w, wi) => ({
       outcome: w.outcome ?? null,
-      actionIds: (w.actions ?? []).map((id) => id.replace(/^action-/, "")),
+      // The swapped sibling, where the enrolment holds one for that day.
+      actionIds: (w.actions ?? []).map(
+        (id, i) =>
+          progress?.swaps?.[String(wi * DAYS_PER_WEEK + i + 1)] ?? id.replace(/^action-/, ""),
+      ),
     })),
     dimensionName,
   };
@@ -745,6 +765,10 @@ export function useTodayController({
         }
       : null,
     action,
+    swapNote:
+      swapped && profileQ.data?.living_situation
+        ? fill(copy.swapNote[profileQ.data.living_situation], { n: day }) || null
+        : null,
     dimension: { id: dimensionId, name: dimensionName(dimensionId) },
     arrival: kind === "first-run" && rawArrival !== "none" ? "first-run" : rawArrival,
     flipped: flip.day === day && flip.flipped,

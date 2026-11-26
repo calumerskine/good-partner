@@ -89,7 +89,7 @@ export function useCompleteDay(): CompleteDay {
     : null;
   const openDay = progress ? todayDay(progress).openDay : null;
   const dayNumber = openDay ?? 0;
-  const info = program && openDay !== null ? computeCurrentDayInfo(openDay, program) : null;
+  const info = program && openDay !== null ? computeCurrentDayInfo(openDay, program, progress?.swaps) : null;
   const { data: action } = useAction(info?.actionId ?? undefined);
 
   const [state, setState] = useState<CompleteDay["state"]>("idle");

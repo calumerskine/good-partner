@@ -2,6 +2,9 @@ import { supabase } from "@/utils/supabase/client";
 import type { Database, DimensionScores } from "@/utils/supabase/types/database";
 import type { Program } from "@/utils/sanity/types/program";
 import { toMonths } from "@/utils/supabase/api/to-months";
+import { fetchLibrary } from "@/utils/sanity/api/library";
+import { DAYS_PER_WEEK } from "@/utils/program/compute-day";
+import { assignSwaps } from "@/utils/program/assign-swaps";
 
 type LivingSituation = Database["public"]["Tables"]["profiles"]["Row"]["living_situation"];
 type RelationshipState = Database["public"]["Tables"]["profiles"]["Row"]["relationship_state"];
@@ -75,6 +78,7 @@ export async function saveOnboardingAnswers(
   const selectedProgram = answers.selectedProgram as Program | null | undefined;
   if (selectedProgram) {
     await enrollInProgram(userId, selectedProgram);
+    await assignAndStoreSwaps(userId, selectedProgram, toLivingSituation(answers.living_situation as string | null));
   }
 }
 
@@ -127,4 +131,37 @@ export async function enrollInProgram(
   const { error } = await supabase.from("user_programs").insert(insert);
 
   if (error && error.code !== UNIQUE_VIOLATION) throw error;
+}
+
+/**
+ * Swap, for where the player lives, the days of the new enrolment that couldn't
+ * be done (spec §6.2), and store the result on the active enrolment. Optional
+ * by design: any failure leaves `swaps` null (every day as authored) and never
+ * reaches the caller, so enrolment can't be blocked by it. Writes only to a
+ * row of this program that has no swaps yet, so a retry never re-deals days
+ * already kept, and `{}` marks "assigned, nothing to swap".
+ */
+export async function assignAndStoreSwaps(
+  userId: string,
+  program: Program,
+  livingSituation: LivingSituation,
+): Promise<void> {
+  if (!livingSituation) return;
+  try {
+    const library = await fetchLibrary();
+    // Slotted by week like `computeCurrentDayInfo`, so a day key is the same day there.
+    const days = program.weeks.flatMap((w) =>
+      Array.from({ length: DAYS_PER_WEEK }, (_, i) => w.actions?.[i]?.replace(/^action-/, "") ?? ""),
+    );
+    const swaps = assignSwaps(days, livingSituation, library);
+    await supabase
+      .from("user_programs")
+      .update({ swaps })
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .eq("program_id", program.programId)
+      .is("swaps", null);
+  } catch {
+    // Swaps are an improvement, never a requirement: the days stay as authored.
+  }
 }

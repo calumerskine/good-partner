@@ -36,4 +36,14 @@ const empty = computeCurrentDayInfo(1, { weeks: [] })
 assert.equal(empty.actionId, null)
 assert.equal(empty.weekTheme, '')
 
-console.log(`compute-day: ${cases.length + 1} checks passed`)
+// Swaps (spec §6.2): a swapped day is dealt the sibling; the authored id stays readable.
+const swapped = computeCurrentDayInfo(7, program, { 7: 'sibling' })
+assert.equal(swapped.actionId, 'sibling')
+assert.equal(swapped.authoredActionId, 'w2d2')
+const other = computeCurrentDayInfo(8, program, { 7: 'sibling' })
+assert.equal(other.actionId, 'w2d3')
+assert.equal(other.authoredActionId, 'w2d3')
+assert.equal(computeCurrentDayInfo(7, program, null).actionId, 'w2d2')
+assert.equal(computeCurrentDayInfo(1, { weeks: [] }, { 1: 'x' }).actionId, null, 'no card on an empty day')
+
+console.log(`compute-day: ${cases.length + 8} checks passed`)

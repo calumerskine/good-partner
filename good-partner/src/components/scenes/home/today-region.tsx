@@ -546,6 +546,7 @@ function TodayActive({
           line: copy.sourcesLine,
           more: copy.sourcesMore,
         })}
+        swapNote={today.swapNote ?? undefined}
         tags={actionTags(today.action, {
           minutesUnit: copy.minutesUnit,
           moments: copy.momentLabels,

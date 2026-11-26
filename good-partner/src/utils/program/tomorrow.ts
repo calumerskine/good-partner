@@ -25,9 +25,10 @@ export function tomorrowInfo(
   day: number,
   totalDays: number,
   program: Program,
+  swaps?: Record<string, string> | null,
 ): TomorrowInfo | null {
   if (day >= totalDays) return null;
-  const next = computeCurrentDayInfo(day + 1, program);
+  const next = computeCurrentDayInfo(day + 1, program, swaps);
   // Clamped past the program's weeks: not tomorrow's.
   if (next.dayNumber !== day + 1 || !next.actionId) return null;
   return {

@@ -146,6 +146,29 @@ export const todayPage = defineType({
       group: 'action',
     }),
     defineField({
+      name: 'swapNote',
+      title: 'Swap Note',
+      description:
+        'On the card back, above the sources line, when the day was swapped for where the player lives. Variable: {n} (the day number)',
+      type: 'object',
+      options: {collapsible: true, collapsed: true},
+      group: 'action',
+      fields: [
+        defineField({
+          name: 'ldr',
+          title: 'Long Distance',
+          type: 'string',
+          initialValue: 'Picked for long distance. Day {n} was written for couples who live together.',
+        }),
+        defineField({
+          name: 'separated',
+          title: 'Living Apart',
+          type: 'string',
+          initialValue: 'Picked for living apart. Day {n} was written for couples who live together.',
+        }),
+      ],
+    }),
+    defineField({
       name: 'momentLabels',
       title: 'Moment Tags',
       description:
