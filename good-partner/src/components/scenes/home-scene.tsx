@@ -24,7 +24,6 @@ import { Sheet } from "@/components/sheet";
 import { Region } from "@/components/stage/region";
 import type { StageController, StageHud } from "@/components/stage/stage";
 import { TabBar } from "@/components/tab-bar";
-import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
 import { ExtraWhy } from "@/components/ui/extra-card";
@@ -53,8 +52,10 @@ type HomeSceneProps = {
 };
 
 /**
- * Today's HUD footer: the notice of a failed write or retry above the one
- * button, the first run's line beneath it. A HUD press ends any camera move
+ * Today's HUD footer for the states without a card: the notice of a failed
+ * retry above the one button. The day's write button is not here — it sits
+ * under the card, in the region, so it travels with the table instead of
+ * fading out and back in on every tab move. A HUD press ends any camera move
  * first, as every HUD press does.
  */
 function TodayFooter({
@@ -82,14 +83,6 @@ function TodayFooter({
       >
         {footer.label}
       </Button>
-      {today.caption ? (
-        <ThemedText
-          type="caption"
-          className="text-center text-content-muted dark:text-content-muted-dark"
-        >
-          {today.caption}
-        </ThemedText>
-      ) : null}
     </>
   );
 }
@@ -292,8 +285,10 @@ export function useHomeScene({
 
   // Today's footer stays for a move away from Today, stepping aside as it goes.
   // The board has none.
+  // The day's write button is the region's (under the card), never the HUD's.
   const onToday = controller.region === "today" || controller.leaving === "today";
-  const footer = onToday ? today.footer : null;
+  const writing = today.kind === "first-run" || today.kind === "active";
+  const footer = onToday && !writing ? today.footer : null;
   // The next-program screen has no tab bar: its way out is its back icon. On
   // the pan up the bar drops away under Today's footer as it steps aside
   // (`tabsAway`), and is unmounted once the camera lands; on the way back down

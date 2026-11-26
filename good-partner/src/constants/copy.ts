@@ -38,10 +38,10 @@ export const Copy = {
   },
   bridge: {
     contextLabel: "Targeting {dimension}",
-    title: "One action a day. Starting now.",
+    title: "Your first action",
     insight:
-      "{dimension} was your lowest score at {score}. {program} opens on it — day one is {minutes} minutes.",
-    ctaLabel: "Commit to day 1",
+      "{dimension}, your lowest score: {score}.",
+    ctaLabel: "Start day 1",
     insightLabel: "Why this one",
     weekCaption: "Week {week} of {weeks}",
     tileLabel: "Day {day}",
@@ -116,8 +116,8 @@ export const Copy = {
   },
   /** The onboarding step. Promises the free week; sells nothing. */
   trial: {
-    title: "Your first week is on us",
-    subtitle: "Start your {days}-day free trial. Cancel anytime.",
+    title: "First week free",
+    subtitle: "{days} days free. Cancel anytime.",
     ctaLabel: "Start my free week",
     footnote: "No card needed today.",
     timeline: [
@@ -129,7 +129,7 @@ export const Copy = {
       {
         label: "Day 5",
         title: "Week one complete",
-        body: "Five actions kept. Your first week is done.",
+        body: "5 actions kept.",
       },
       {
         label: "Day {days}",
@@ -141,7 +141,7 @@ export const Copy = {
   /** The real paywall — the week-one prompt and the hard gate share this copy. */
   paywall: {
     title: "Invest in your relationship",
-    subtitle: "Your free week is done. Keep the daily loop going.",
+    subtitle: "Your free week is done.",
     ctaLabel: "Continue",
     footnote: "Billed through the App Store. Cancel anytime in Settings.",
     footnoteAndroid: "Billed through Google Play. Cancel anytime in the Play Store.",
@@ -160,7 +160,7 @@ export const Copy = {
     restoreError: "No previous purchase found.",
     noOfferingState: {
       heading: "Plans aren't available right now.",
-      body: "Check your connection and try again. You can keep going in the meantime.",
+      body: "Check your connection and try again. The app still works without a plan.",
       cta: "Continue",
     },
   },
@@ -192,14 +192,14 @@ export const Copy = {
     sourcesMore: "+{n}",
     // The card back's note on a day swapped for where the player lives.
     swapNote: {
-      ldr: "Picked for long distance. Day {n} was written for couples who live together.",
-      separated: "Picked for living apart. Day {n} was written for couples who live together.",
+      ldr: "Swapped in for long distance.",
+      separated: "Swapped in for living apart.",
     },
     completeCta: "Mark as done",
     writeFailedNotice: "Couldn't save today. Try again.",
     loadFailedNotice: "Still couldn't load. Your streak is safe.",
     doneTodayHeading: "Kept for today",
-    doneTodayBody: "Day {day} opens tomorrow.",
+    doneTodayBody: "",
     // Tomorrow's card, face down, under the kept card.
     tomorrowLabel: "Tomorrow",
     tomorrowOverline: "Day {day} · tomorrow",
@@ -224,7 +224,7 @@ export const Copy = {
     diaryExtra: "+1 extra",
     diaryNoteA11y: "has a line",
     futureWeekA11y: "Week {week}, {theme}. Opens on day {day}.",
-    futureSheetNote: "The cards turn over on their day.",
+    futureSheetNote: "",
     checkInRow: "Check in",
     // The weekly check-in: its offer card, the hand, and the result.
     checkIn: {
@@ -234,7 +234,7 @@ export const Copy = {
       overline: "This week",
       upHeading: "{dimension}, up {n} since day 1",
       levelHeading: "{dimension}: {score}",
-      levelLine: "Weeks vary. It'll show in the next one.",
+      levelLine: "",
       done: "Done",
       failed: "Couldn't save your check-in. Try again.",
     },
@@ -274,20 +274,19 @@ export const Copy = {
     },
     errorState: {
       heading: "Couldn't load today's action.",
-      body: "Your streak is safe. Try again in a moment.",
+      body: "Your streak is safe.",
       cta: "Try again",
     },
     noProgramState: {
       heading: "No program yet",
-      body: "Finish the quiz and we'll build your first week.",
+      body: "",
       cta: "Finish the quiz",
     },
     noActionState: {
       heading: "Today's action isn't ready yet.",
-      body: "Check back shortly. Your streak is safe.",
+      body: "Your streak is safe.",
     },
-    firstRunCta: "Begin day 1",
-    firstRunCaption: "Your first tile fills when you finish.",
+    firstRunCta: "Mark day 1 done",
   },
   celebration: {
     continueCta: "Continue",
@@ -301,8 +300,8 @@ export const Copy = {
     ],
     // The plaque's heading and line, and its two counters ("Days kept 6 of 20").
     actionComplete: {
-      heading: "Another day kept",
-      body: "That's one more day of showing up for them.",
+      heading: "Day kept",
+      body: "",
     },
     plaqueKeptLabel: "Days kept",
     plaqueWeekLabel: "This week",
@@ -311,11 +310,11 @@ export const Copy = {
     weekBoardOverline: "{program} · your board",
     weekComplete: {
       heading: "Week {week} complete",
-      body: "{program}, one week deeper. Consistency is the whole trick.",
+      body: "",
     },
     programComplete: {
       heading: "{program} complete",
-      body: "Every day of it, done. Take a look at how your profile has shifted.",
+      body: "",
       cta: "See how you've changed",
     },
     // The finale's board, read as one element.
@@ -362,13 +361,13 @@ export const Copy = {
     signOutLabel: "Sign out",
     signOutConfirm: {
       heading: "Sign out?",
-      body: "Your progress stays with your account. Sign back in to pick up where you left off.",
+      body: "Your progress stays saved to your account.",
       cta: "Sign out",
     },
     signOutCancelLabel: "Cancel",
     noScoresState: {
       heading: "Your six dimensions",
-      body: "They appear here once you finish the quiz.",
+      body: "",
       cta: "Take the quiz",
     },
     errorState: {
@@ -388,8 +387,7 @@ export const Copy = {
       { time: "21:00", label: "Night" },
     ],
     reminderNotificationTitle: "Today's action is waiting",
-    reminderNotificationBody:
-      "A few minutes is all it takes. Keep your streak going.",
+    reminderNotificationBody: "Not kept yet today.",
     reminderDeniedState: {
       heading: "Notifications are turned off for this app.",
       cta: "Open settings",

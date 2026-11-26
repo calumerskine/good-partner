@@ -158,6 +158,5 @@ export const todayPageQuery = /* groq */ `
     noProgramState { heading, body, cta },
     noActionState { heading, body, cta },
     firstRunCta,
-    firstRunCaption,
   }
 `;

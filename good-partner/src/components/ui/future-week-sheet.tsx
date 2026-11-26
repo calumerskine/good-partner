@@ -84,9 +84,11 @@ export function FutureWeekSheet({
           ))}
         </View>
       </Rise>
-      <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
-        {note}
-      </ThemedText>
+      {note ? (
+        <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+          {note}
+        </ThemedText>
+      ) : null}
     </Sheet>
   );
 }

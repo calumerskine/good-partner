@@ -173,7 +173,6 @@ export type TodayPage = {
   noProgramState?: ScreenState;
   noActionState?: ScreenState;
   firstRunCta?: string;
-  firstRunCaption?: string;
 };
 
 /** A selectable reminder time. `time` is 24-hour "HH:MM" in the user's timezone. */

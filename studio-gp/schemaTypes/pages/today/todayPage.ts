@@ -220,14 +220,6 @@ export const todayPage = defineType({
       initialValue: 'Begin day 1',
       group: 'firstRun',
     }),
-    defineField({
-      name: 'firstRunCaption',
-      title: 'First Run Caption',
-      description: 'One line under the button on day one only',
-      type: 'string',
-      initialValue: 'Your first tile fills when you finish.',
-      group: 'firstRun',
-    }),
 
     // ── Progress & history ──────────────────────────────────────────
     defineField({

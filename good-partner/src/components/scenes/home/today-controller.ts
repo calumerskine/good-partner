@@ -116,7 +116,6 @@ export function todayCopy(c: TodayPage | undefined) {
     } as Partial<Record<string, string>>,
     completeCta: c?.completeCta || t.completeCta,
     firstRunCta: c?.firstRunCta || t.firstRunCta,
-    firstRunCaption: c?.firstRunCaption || t.firstRunCaption,
     writeFailedNotice: c?.writeFailedNotice || t.writeFailedNotice,
     loadFailedNotice: c?.loadFailedNotice || t.loadFailedNotice,
     doneTodayHeading: c?.doneTodayHeading || t.doneTodayHeading,
@@ -341,14 +340,13 @@ export type TodayController = {
   lineSaving: boolean;
   /** The sheet is open to write: it holds a field, so it rides the keyboard. */
   lineEditing: boolean;
-  /** The HUD's one button, or null (done, no action, loading). */
+  /** The one button, or null (done, no action, loading). The day's write
+   *  (first run, active) is drawn under the card; the rest by the HUD. */
   footer: StepHud["footer"];
   /** Mint for the day's write, lavender for the states' buttons. */
   footerIntent: "success" | "primary";
   /** `inline-notice` above the button: a failed write, or a retry that failed. */
   notice: string | null;
-  /** Under the button: the first run's line. */
-  caption: string | null;
   retry(): void;
   /**
    * Today is busy (spec §6, "Inert while busy"): the stamp holds or its card
@@ -1060,7 +1058,6 @@ export function useTodayController({
     footer,
     footerIntent: writing ? "success" : "primary",
     notice,
-    caption: kind === "first-run" ? copy.firstRunCaption : null,
     retry,
     busy,
     openBoard: () => {

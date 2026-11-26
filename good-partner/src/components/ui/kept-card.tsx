@@ -37,12 +37,14 @@ export function KeptCard({ title, body, line }: KeptCardProps) {
       </View>
       <View className="flex-1 gap-[4px]">
         <ThemedText type="heading">{title}</ThemedText>
-        <ThemedText
-          type="body"
-          className="text-content-muted dark:text-content-muted-dark"
-        >
-          {body}
-        </ThemedText>
+        {body ? (
+          <ThemedText
+            type="body"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
+            {body}
+          </ThemedText>
+        ) : null}
         {line ? (
           <Button
             variant="text"

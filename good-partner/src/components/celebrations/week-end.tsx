@@ -155,11 +155,13 @@ export function WeekEnd({
               {heading}
             </ThemedText>
           </RiseLine>
-          <RiseLine t={t} at={W.pop + W.text.line}>
-            <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
-              {body}
-            </ThemedText>
-          </RiseLine>
+          {body ? (
+            <RiseLine t={t} at={W.pop + W.text.line}>
+              <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
+                {body}
+              </ThemedText>
+            </RiseLine>
+          ) : null}
         </View>
       </View>
       <Board
