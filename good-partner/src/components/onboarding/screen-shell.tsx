@@ -38,6 +38,13 @@ type ScreenShellProps = {
    * HUD's inset, as every region does.
    */
   topInset?: number;
+  /**
+   * Fixed under the scroll view, inside the region: Today's one button. It
+   * does not scroll with the content, and it pans with the table — so the
+   * region's room never changes on a tab move (a HUD footer that left with
+   * Today grew the scroll view, and a short scroll clamped back to the top).
+   */
+  footer?: ReactNode;
 };
 
 /**
@@ -70,6 +77,7 @@ export function ScreenShell({
   keepEndInView = false,
   footerRidesKeyboard = false,
   topInset,
+  footer,
 }: ScreenShellProps) {
   const hud = useHudInsets();
   const { scrollInsets } = keyboardPlan(footerRidesKeyboard);
@@ -120,6 +128,14 @@ export function ScreenShell({
         >
           {children}
         </ScrollView>
+        {footer != null ? (
+          <View
+            className="gap-[12px]"
+            style={{ paddingHorizontal: ScreenGutter, paddingBottom: Spacing.md }}
+          >
+            {footer}
+          </View>
+        ) : null}
       </View>
       {/* Over the content (`.deck` z 3 over `.body` z 2): a drawn card comes
           out from under the stack. */}

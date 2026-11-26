@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 import { RiseOnCue, useOnArrivalTouch } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
@@ -12,6 +12,7 @@ import { useDeal } from "@/components/table/use-deal";
 import { Board } from "@/components/ui/board";
 import { CheckInOffer } from "@/components/ui/check-in-offer";
 import { CarrySlot } from "@/components/stage/carry";
+import { useOptionalStage } from "@/components/stage/stage";
 import { Button } from "@/components/ui/button";
 import { DealtCard } from "@/components/ui/dealt-card";
 import { InlineNotice } from "@/components/ui/inline-notice";
@@ -21,6 +22,12 @@ import { AfterSkeleton, Skeleton, SkeletonGroup, useLoadHandoff } from "@/compon
 import { BoardPiece, WeekTrack } from "@/components/ui/week-track";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Colors } from "@/theme";
+import { cn } from "@/utils/cn";
+import { haptics } from "@/utils/haptics";
+import { ThemedText } from "@/components/themed-text";
+import { Icon } from "@/components/ui/icon";
 import { actionTags } from "@/utils/action/action-tags";
 import { sourcesLine } from "@/utils/action/source-forms";
 import { tomorrowA11y } from "@/utils/program/tomorrow";
@@ -196,7 +203,7 @@ function TodayBody({
 
   if (today.kind === "error") {
     return (
-      <ScreenShell>
+      <ScreenShell footer={today.footer ? <TodayCta today={today} /> : undefined}>
         <View className="flex-1 justify-center">
           <StateView
             kind="error"
@@ -210,7 +217,7 @@ function TodayBody({
 
   if (today.kind === "no-program" || !today.program) {
     return (
-      <ScreenShell>
+      <ScreenShell footer={today.footer ? <TodayCta today={today} /> : undefined}>
         <View className="flex-1 justify-center">
           <StateView
             kind="empty"
@@ -232,7 +239,7 @@ function TodayBody({
     // Every week kept: the piece lights them all, and says the last.
     const weeks = Math.max(1, Math.ceil(today.totalDays / 5));
     return (
-      <ScreenShell>
+      <ScreenShell footer={today.footer ? <TodayCta today={today} /> : undefined}>
         <TodayMasthead
           day={today.day}
           programName={program.name}
@@ -507,11 +514,10 @@ function TodayActive({
   return (
     <ScreenShell
       flying={deal.playing}
+      footer={today.footer ? <TodayCta today={today} /> : undefined}
       deck={
         <Deck
           count={count}
-          label={copy.deckLabel}
-          accessibilityLabel={fill(copy.deckA11yLabel, { count })}
           anchorRef={deal.deckRef}
           give={{ t: deal.t, at: deal.lead + Motion.deal.wind }}
         />
@@ -572,22 +578,53 @@ function TodayActive({
       />
       </StampedCard>
       </CarrySlot>
-      <TodayWriteButton today={today} />
+      {today.shuffle ? <ShuffleButton shuffle={today.shuffle} /> : null}
     </ScreenShell>
   );
 }
 
 /**
- * The day's one button, under the card: "Begin day 1" on the first run, then
- * "Mark as done". In the region rather than the HUD, so it pans with the table
- * and is simply there on a tab return. The notice of a failed write sits
- * above it, next to what will retry it.
+ * "Shuffle", under the card: opens the picker of the week's later cards. A
+ * quiet pill, never louder than the day's button.
  */
-function TodayWriteButton({ today }: { today: TodayController }) {
+function ShuffleButton({ shuffle }: { shuffle: NonNullable<TodayController["shuffle"]> }) {
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  return (
+    <View className="items-center">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: shuffle.disabled }}
+        disabled={shuffle.disabled}
+        onPressIn={() => haptics.tap()}
+        onPress={shuffle.open}
+        hitSlop={8}
+        className={cn(
+          "flex-row items-center gap-[8px] rounded-full border-[2px] border-border-strong px-[16px] py-[8px] active:opacity-60 dark:border-border-strong-dark",
+          shuffle.disabled && "opacity-50",
+        )}
+      >
+        <Icon name="shuffle" size={18} color={Colors[scheme].contentMuted} />
+        <ThemedText type="label" className="text-content-muted dark:text-content-muted-dark">
+          {shuffle.label}
+        </ThemedText>
+      </Pressable>
+    </View>
+  );
+}
+
+/**
+ * Today's one button — "Mark day 1 done", "Mark as done", or a state's way on —
+ * fixed under the region's content (`ScreenShell`'s `footer`), with the notice
+ * of a failed write or retry above it. In the region rather than the HUD, so it
+ * pans with the table and Today's scroll view keeps its size on a tab move. A
+ * press ends any camera move first, as a HUD press does.
+ */
+function TodayCta({ today }: { today: TodayController }) {
+  const stage = useOptionalStage();
   const footer = today.footer;
   if (!footer) return null;
   return (
-    <View className="gap-[12px]">
+    <>
       {today.notice ? <InlineNotice message={today.notice} /> : null}
       <Button
         variant="filled"
@@ -595,11 +632,14 @@ function TodayWriteButton({ today }: { today: TodayController }) {
         loading={footer.state === "loading"}
         dimmed={footer.state === "dimmed"}
         haptic={footer.haptic ?? "tap"}
-        onPress={footer.onPress}
+        onPress={() => {
+          stage?.snap();
+          footer.onPress();
+        }}
       >
         {footer.label}
       </Button>
-    </View>
+    </>
   );
 }
 
