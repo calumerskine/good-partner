@@ -43,6 +43,7 @@ export type AnalyticsEvent =
   // 1. Auth
   | "signed_up"
   | "signed_in"
+  | "signed_out"
   | "auth_failed"
   // 2. Onboarding + scoring
   | "onboarding_started"
@@ -74,6 +75,11 @@ export function track(event: AnalyticsEvent, props?: EventProps): void {
  */
 export function identify(userId: string): void {
   posthog?.identify(userId);
+}
+
+/** Sends whatever is queued now — for the moment before the app reloads. */
+export async function flushAnalytics(): Promise<void> {
+  await posthog?.flush().catch(() => {});
 }
 
 /** Sign-out: start a fresh anonymous id rather than attributing to the last user. */

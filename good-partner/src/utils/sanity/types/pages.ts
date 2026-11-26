@@ -90,6 +90,9 @@ export type ProfilePage = {
   strengthLabel?: string;
   focusLabel?: string;
   manageSubscriptionLabel?: string;
+  signOutLabel?: string;
+  signOutConfirm?: ScreenState;
+  signOutCancelLabel?: string;
   noScoresState?: ScreenState;
   errorState?: ScreenState;
   reminderTitle?: string;

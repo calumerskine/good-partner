@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 import RevenueCatUI from "react-native-purchases-ui";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { SpiderGraph } from "@/components/onboarding/spider-graph";
@@ -22,6 +22,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useLifetimeStats } from "@/hooks/use-lifetime-stats";
 import { useProfilePage } from "@/hooks/use-pages";
 import { useProfileRow } from "@/hooks/use-profile-row";
+import { useSignOut } from "@/hooks/use-sign-out";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsPremium } from "@/hooks/use-subscription";
 import { Depth, Families } from "@/theme";
@@ -196,6 +197,7 @@ export function ProfileRegion({
   const config = useAppConfig();
   const row = useProfileRow();
   const stats = useLifetimeStats();
+  const signOut = useSignOut();
 
   // The page document is copy on top of a local fallback for every field, so a
   // failed or missing one never blocks the screen. The scores and the config
@@ -211,6 +213,36 @@ export function ProfileRegion({
   // branch below is rooted in an `AfterSkeleton` at the same place, so React
   // keeps the one mounted and moving between them never fades again.
   const handoff = useLoadHandoff(loading);
+
+  // The way out of the account, last on the page in every layout but loading,
+  // including the failed one: a profile that will not load must not trap you
+  // in it. Text, not outline — it is the least-used control here and should
+  // read that way. Confirmed first, since it wipes this device's local state.
+  const confirmSignOut = () => {
+    const confirm = c.signOutConfirm;
+    Alert.alert(
+      confirm?.heading ?? Copy.profile.signOutConfirm.heading,
+      confirm?.body ?? Copy.profile.signOutConfirm.body,
+      [
+        { text: c.signOutCancelLabel ?? Copy.profile.signOutCancelLabel, style: "cancel" },
+        {
+          text: confirm?.cta ?? Copy.profile.signOutConfirm.cta,
+          style: "destructive",
+          onPress: () => signOut.mutate(),
+        },
+      ],
+    );
+  };
+  const signOutButton = (
+    <Button
+      variant="text"
+      intent="destructive"
+      loading={signOut.isPending}
+      onPress={confirmSignOut}
+    >
+      {c.signOutLabel ?? Copy.profile.signOutLabel}
+    </Button>
+  );
 
   if (loading) {
     return (
@@ -243,6 +275,7 @@ export function ProfileRegion({
             }}
           />
         </View>
+        {signOutButton}
       </ScreenShell>
       </AfterSkeleton>
     );
@@ -361,6 +394,7 @@ export function ProfileRegion({
         </Card>
         <ReminderCard page={c} />
         {subscription}
+        {signOutButton}
       </ScreenShell>
       </AfterSkeleton>
     );
@@ -400,6 +434,7 @@ export function ProfileRegion({
 
       <ReminderCard page={c} />
       {subscription}
+      {signOutButton}
     </ScreenShell>
     </AfterSkeleton>
   );

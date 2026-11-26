@@ -67,3 +67,14 @@ export async function signInWithGoogle() {
   if (error) throw error
   return data
 }
+
+/**
+ * Ends the session. Supabase drops the stored session even when the revoke
+ * call fails (offline), so this never leaves the device half signed in. The
+ * Google sign-out only clears the SDK's cached account, so the next Google
+ * sign-in offers the account picker rather than silently reusing this one.
+ */
+export async function signOut() {
+  await supabase.auth.signOut()
+  await GoogleSignin.signOut().catch(() => {})
+}

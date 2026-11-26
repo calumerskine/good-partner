@@ -258,6 +258,13 @@ export const Copy = {
     strengthLabel: "Strongest",
     focusLabel: "Where to grow",
     manageSubscriptionLabel: "Manage subscription",
+    signOutLabel: "Sign out",
+    signOutConfirm: {
+      heading: "Sign out?",
+      body: "Your progress stays with your account. Sign back in to pick up where you left off.",
+      cta: "Sign out",
+    },
+    signOutCancelLabel: "Cancel",
     noScoresState: {
       heading: "Your six dimensions",
       body: "They appear here once you finish the quiz.",

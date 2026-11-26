@@ -166,6 +166,29 @@ export const profilePage = defineType({
       initialValue: 'Manage subscription',
       group: 'account',
     }),
+    defineField({
+      name: 'signOutLabel',
+      title: 'Sign Out Label',
+      description: 'The button at the foot of Profile.',
+      type: 'string',
+      initialValue: 'Sign out',
+      group: 'account',
+    }),
+    defineField({
+      name: 'signOutConfirm',
+      title: 'Sign Out Confirmation',
+      description: 'The dialog before signing out. The button label confirms.',
+      type: 'screenState',
+      group: 'account',
+    }),
+    defineField({
+      name: 'signOutCancelLabel',
+      title: 'Sign Out Cancel Label',
+      description: 'Dismisses the sign-out dialog.',
+      type: 'string',
+      initialValue: 'Cancel',
+      group: 'account',
+    }),
 
     // ── Daily reminder ──────────────────────────────────────────────
     defineField({

@@ -169,3 +169,13 @@ export function syncReminders(
   queue = queue.then(() => applySync(settings, progress, content));
   return queue;
 }
+
+/**
+ * Drops every scheduled reminder, for sign-out. Signed out there is no
+ * progress to sync against, so `useReminder` would otherwise never touch the
+ * window again and the last account's nudges would keep arriving.
+ */
+export async function cancelReminders(): Promise<void> {
+  await queue.catch(() => {});
+  await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+}

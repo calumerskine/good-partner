@@ -54,7 +54,9 @@ Every item is confirmed by observation, not assumed.
       if this fails, check `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is the exact reverse of
       `iosUrlScheme` in `app.json`.)*
 - [ ] Welcome → "already have an account" → sign in → skips the quiz, does not re-run onboarding.
-- [ ] Sign out → back to welcome, and a relaunch stays at welcome.
+- [ ] Sign out (Profile, foot of the page → confirm) → the app reloads to welcome, and a
+      relaunch stays at welcome. No reminder arrives for the signed-out account, and a Google
+      sign-in afterwards shows the account picker.
 
 ## 3. Onboarding resume
 
