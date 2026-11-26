@@ -115,7 +115,15 @@ function SealedTitle({ text }: { text: string }) {
  *
  * Privacy: the note is never logged or reported.
  */
-export function NoteStepScreen({ step, answers, onAnswer, onNext, isFirst, questionsLeft = 0 }: StepScreenProps) {
+export function NoteStepScreen({
+  step,
+  answers,
+  onAnswer,
+  onNext,
+  isFirst,
+  questionsLeft = 0,
+  capture,
+}: StepScreenProps) {
   const quizCopy = useOnboardingFlow().data?.quizMessages;
   const copy = {
     skip: quizCopy?.noteSkip ?? Copy.quiz.noteSkip,
@@ -136,10 +144,12 @@ export function NoteStepScreen({ step, answers, onAnswer, onNext, isFirst, quest
   const screen = useWindowDimensions();
   const [compact] = useState(() => plateCompact(screen, PixelRatio.getFontScale()));
 
-  const [sealed, setSealed] = useState(false);
+  // The gallery can mount the step already sealed (`capture`): the seal at rest.
+  const [atRest] = useState(() => capture?.sealed === true);
+  const [sealed, setSealed] = useState(atRest);
   const [focused, setFocused] = useState(false);
   // "Sealed" is mounted from the seal's `titleAt` on (it rises as it mounts).
-  const [titled, setTitled] = useState(false);
+  const [titled, setTitled] = useState(atRest);
   const deckRef = useRef<View>(null);
   const envelopeBox = useRef<View>(null);
 
@@ -162,6 +172,7 @@ export function NoteStepScreen({ step, answers, onAnswer, onNext, isFirst, quest
 
   const clip = useClip({
     duration: SEAL.end,
+    startAtEnd: atRest,
     cues: [{ at: SEAL.titleAt, id: TITLE_CUE }],
     // A snapped seal, and Reduce Motion's, still show the title.
     peaks: [TITLE_CUE],
@@ -171,7 +182,7 @@ export function NoteStepScreen({ step, answers, onAnswer, onNext, isFirst, quest
   });
   // 1 while the seal is shown, 0 while writing; between, the cross-fade
   // (Reduce Motion's seal, and back from sealed) — `sealView`.
-  const mix = useSharedValue(0);
+  const mix = useSharedValue(atRest ? 1 : 0);
   const lean = useNoteLean(focused && !sealed);
   const view = useDerivedValue(() =>
     sealView(mix.get(), sealPose(clip.t.get(), SEAL), lean.get(), NOTE.tilt),

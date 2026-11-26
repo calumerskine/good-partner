@@ -30,4 +30,6 @@ export type StepScreenProps = {
   /** The dimension name of the round that ends just before this step (`doneBefore`), if
    *  one does: the plate's label, or the blind-spot heading's, starts with "{it} done" (§5). */
   doneName?: string
+  /** The UI gallery only (`capture-scenarios`): a state to show at rest instead of reaching it by play. */
+  capture?: { sealed?: boolean }
 }

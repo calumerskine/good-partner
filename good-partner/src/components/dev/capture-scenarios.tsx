@@ -2,9 +2,10 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 import type { CelebrationCapture } from "@/components/celebrations/celebration-host";
 import { flattenSteps, type FlatStep } from "@/components/onboarding/flatten-steps";
-import { trayHeld, type TrayState } from "@/components/onboarding/rounds";
+import { doneBefore, trayHeld, type TrayState } from "@/components/onboarding/rounds";
 import { StepHudProvider } from "@/components/onboarding/step-hud";
 import { StepScreen } from "@/components/onboarding/step-registry";
+import type { StepScreenProps } from "@/components/onboarding/step-types";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { PrimitivesGallery } from "@/components/dev/primitives-gallery";
 import { useHomeScene } from "@/components/scenes/home-scene";
@@ -28,6 +29,7 @@ import {
   lifetimeStatsQueryKey,
 } from "@/utils/supabase/api/completions";
 import { userEventQueueQueryKey } from "@/utils/supabase/api/event-queue";
+import { NOTE_AT_KEY } from "@/utils/onboarding/note";
 import { onboardingNoteQueryKey } from "@/utils/supabase/api/onboarding-note";
 import {
   latestProgramQueryKey,
@@ -126,10 +128,128 @@ function InWizard({
   );
 }
 
+type OnboardingItem = {
+  id: string;
+  label: string;
+  step: FlatStep;
+  tray: TrayState;
+  /** The answers to seed instead of `captureAnswers`' (the note's text and seal time). */
+  answers?: Record<string, unknown>;
+  capture?: StepScreenProps["capture"];
+  /** The round just done, for the plate's label (§5). */
+  doneName?: string;
+  questionsLeft?: number;
+};
+
+/** A fixture sentence for the note, never a real one. */
+const NOTE_TEXT = "Less time on our phones in the evening. Laughing like we used to.";
+const NOTE_SEALED_AT = "2026-10-12T19:40:00.000Z";
+
+/**
+ * The flat list the round scenarios sit in: the flow's own, when it has
+ * `round` steps. Before the flow is re-authored it has none, so rounds are
+ * built from its scored questions, two per dimension in config order: the same
+ * shapes, so the scenarios hold before and after the write.
+ */
+function roundFlow(steps: OnboardingStep[], flat: FlatStep[], dimensions: AppDimension[]) {
+  if (flat.some((s) => s.round)) return flat;
+  const donor = steps.find((s) => s._type === "quizStep");
+  if (!donor || donor._type !== "quizStep") return [];
+  const scored = steps
+    .flatMap((s) => (s._type === "quizStep" ? (s.questions ?? []) : []))
+    .filter((q) => q.dimension && !q.isBlindSpot && !q.isOpenText);
+  const rounds: OnboardingStep[] = [];
+  for (const d of dimensions) {
+    const questions = scored.filter((q) => q.dimension === d.id).slice(0, 2);
+    if (questions.length < 2) continue;
+    rounds.push({
+      ...donor,
+      _key: `fixture-round-${d.id}`,
+      layout: "round",
+      dimension: d.id,
+      showPreamble: false,
+      preamble: undefined,
+      questions,
+    });
+  }
+  return flattenSteps(rounds, true);
+}
+
+/**
+ * A round's two cards (§4, §6.2), with the plate, the peek and the pips: round
+ * 2 when there is one, so the tray shows a token home and the plate says what
+ * is done.
+ */
+function pickRoundItems(
+  steps: OnboardingStep[],
+  flat: FlatStep[],
+  dimensions: AppDimension[],
+): OnboardingItem[] {
+  const rounds = roundFlow(steps, flat, dimensions);
+  const index = rounds.some((s) => s.round?.index === 1) ? 1 : 0;
+  const at = rounds.findIndex((s) => s.round?.index === index && s.round.card === 0);
+  const first = rounds[at];
+  const second = rounds[at + 1];
+  if (!first?.round || !second?.round) return [];
+  const prev = doneBefore(rounds, at) === null ? undefined : rounds[at - 1]?.round?.dimension;
+  const left = rounds.filter((s) => s._type === "quizStep").length - at;
+  return [
+    {
+      id: "quiz-round-1",
+      label: "Quiz · round, card 1",
+      step: first,
+      tray: trayHeld(rounds, at),
+      doneName: dimensions.find((d) => d.id === prev)?.name,
+      questionsLeft: left,
+    },
+    {
+      id: "quiz-round-2",
+      label: "Quiz · round, card 2",
+      step: second,
+      tray: trayHeld(rounds, at + 1),
+      questionsLeft: left - 1,
+    },
+  ];
+}
+
+/** The note (§6.5), writing and sealed, with a fixture sentence and its seal time seeded. */
+function pickNoteItems(
+  flat: FlatStep[],
+  seed: (key: string) => Record<string, unknown>,
+): OnboardingItem[] {
+  const at = flat.findIndex((s) => s._type === "quizStep" && s.questions[0]?.isOpenText);
+  const step = flat[at];
+  const key = step?._type === "quizStep" ? step.questions[0]?.key : undefined;
+  if (!step || !key) return [];
+  const tray = trayHeld(flat, at);
+  const answers = {
+    ...seed(key),
+    [key]: NOTE_TEXT,
+    openText: NOTE_TEXT,
+    [NOTE_AT_KEY]: NOTE_SEALED_AT,
+  };
+  return [
+    { id: "quiz-note", label: "Quiz · note, writing", step, tray, answers, questionsLeft: 1 },
+    {
+      id: "quiz-note-sealed",
+      label: "Quiz · note, sealed",
+      step,
+      tray,
+      answers,
+      capture: { sealed: true },
+      questionsLeft: 1,
+    },
+  ];
+}
+
 /** One of each onboarding layout: quiz steps deduped to one per input type. */
-function pickUniqueSteps(steps: OnboardingStep[]) {
+function pickUniqueSteps(
+  steps: OnboardingStep[],
+  dimensions: AppDimension[],
+  seed: (key: string) => Record<string, unknown>,
+) {
   const flat = flattenSteps(steps, false);
-  const items: { id: string; label: string; step: FlatStep; tray: TrayState }[] = [];
+  const items: OnboardingItem[] = [];
   const seenQuiz = new Set<string>();
 
   for (const [at, step] of flat.entries()) {
@@ -191,6 +311,14 @@ function pickUniqueSteps(steps: OnboardingStep[]) {
       });
     }
   }
+  // The new quiz states sit after the others, so the existing ones keep their places.
+  const lastQuiz = items.findLastIndex((i) => i.id.startsWith("quiz-"));
+  items.splice(
+    lastQuiz + 1,
+    0,
+    ...pickRoundItems(steps, flat, dimensions),
+    ...pickNoteItems(flat, seed),
+  );
   return items;
 }
 
@@ -226,7 +354,9 @@ function queueRow(
 export function buildScenarios(ctx: ScenarioContext): Scenario[] {
   const { program, userId } = ctx;
 
-  const onboarding: Scenario[] = pickUniqueSteps(ctx.steps).map((item) => ({
+  const onboarding: Scenario[] = pickUniqueSteps(ctx.steps, ctx.dimensions, () =>
+    captureAnswers(program, "quizStep"),
+  ).map((item) => ({
     id: `onboarding.${item.id}`,
     group: "Onboarding",
     label: item.label,
@@ -237,7 +367,9 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
           part={item.step.part}
           dimensions={ctx.dimensions}
           allQuestions={ctx.allQuestions}
-          answers={captureAnswers(program, item.step._type)}
+          answers={item.answers ?? captureAnswers(program, item.step._type)}
+          capture={item.capture}
+          doneName={item.doneName}
           onAnswer={noop}
           onNext={noop}
           onBack={noop}
@@ -245,7 +377,7 @@ export function buildScenarios(ctx: ScenarioContext): Scenario[] {
           onSkipToSignIn={noop}
           isFirst={false}
           isLast={false}
-          questionsLeft={5}
+          questionsLeft={item.questionsLeft ?? 5}
         />
       </InWizard>
     ),
