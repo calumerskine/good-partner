@@ -10,31 +10,54 @@
 
 /** The note card's resting tilt, degrees: picked up to write, it straightens. */
 const TILT = -1.2;
-/** The sealed envelope's turn, degrees: where the seal leaves it and the exchange starts. */
+/** The sealed envelope's turn, degrees: where the seal leaves it and the park starts. */
 const SEALED_RZ = -6;
 
 /**
- * Card 1 to card 2 of a round (§6.2) and back (§6.4), `TurnShape` in
- * `step-transition.ts`: card 1 slides `x` / `y` px, tipped `rz`°, over `outMs`;
- * card 2 comes forward from its `peek` over `inMs`; back, card 2 returns to its
- * peek in `backOutMs` and card 1 returns in `backInMs`. `live`: how far into a
- * move a touch on an incoming card's option also selects it (the plan's input
- * rule), for a turn and for a draw.
+ * Card 1 to card 2 of a round, the tuck (`docs/design/ledge/onboarding-arrivals-lab.html`
+ * §The tuck), `TurnShape` in `step-transition.ts`. Forward: card 1 dips to the
+ * `tuck` pose over `down` ms, its face fading over `face` (from, to), then
+ * cross-fades over `swap` ms to the blank card behind card 2 (card 2's peek),
+ * which settles from the tuck pose into the `peek` pose over `settle`. Card 2
+ * comes forward from the peek over `inMs`. Back (the untuck, capped at 250):
+ * card 2 returns to its peek over `backOutMs` while its peek, card 1, dips back
+ * to the tuck pose over `back.down`, cross-fades on top over `back.swap` and
+ * rises to flat over `back.up`, its face returning. `live`: how far into a move
+ * a touch on an incoming card's option also selects it (the plan's input
+ * rule), for a turn, a deck draw (the check-in) and a rise.
  */
 export const TURN = {
-  outMs: 180,
   inMs: 240,
   backOutMs: 200,
-  backInMs: 240,
-  x: -54,
-  y: 22,
-  rz: -6,
+  tuck: { x: 12, y: 40, rz: 2.8, scale: 0.97 },
+  down: 120,
+  swap: 50,
+  settle: 180,
+  face: [30, 120],
+  back: { down: 100, swap: 40, up: 110 },
   peek: { x: 7, y: 10, rz: 2.2 },
-  live: { turn: 120, draw: 385 },
+  live: { turn: 120, draw: 385, rise: 200 },
 } as const;
 
 /**
- * A round's end (§6.3). The card is thrown in `throwMs`; the plate's token
+ * How a quiz card arrives and leaves now that there is no deck before program
+ * selection (Rise, `onboarding-arrivals-lab.html`). `rise`: the incoming card
+ * starts `at` ms in, `y` px low and turned `rz`°, and comes up over `ms` on
+ * `ease` (no overshoot: text never bounces), opaque by `fadeBy` of the way.
+ * `lift`: the outgoing card rises `y` px (negative) and shrinks to `scale`
+ * over `ms`, fading, on an ease-in. Back: `sink`, the live card drops `y` px
+ * and fades over `ms`; `unlift`, the previous card comes back down from the
+ * lift's height over `ms`, fading in.
+ */
+export const RISE = {
+  rise: { at: 60, ms: 280, y: 56, rz: 1.2, fadeBy: 0.35, ease: [0.2, 0.9, 0.3, 1] },
+  lift: { ms: 160, y: -26, scale: 0.97 },
+  sink: { ms: 200, y: 40 },
+  unlift: { ms: 240, y: -26 },
+} as const;
+
+/**
+ * A round's end (§6.3). The hand lifts away (`RISE.lift`); the plate's token
  * flies `flight` ms (`full` for rounds 1 and 6, `low` between) on an arc
  * `lift` px above the straight line, then lands from `popFrom` on a spring
  * (`pop.full` peaks about 1.12; `pop.low`, stiffer in its damping, barely
@@ -45,7 +68,6 @@ export const TURN = {
  * over `tokenOut` and into the plate between `tokenIn[0]` and `tokenIn[1]`.
  */
 export const ROUND = {
-  throwMs: 200,
   flight: { full: 380, low: 280 },
   lift: { full: 28, low: 16 },
   popFrom: 0.55,
@@ -53,7 +75,7 @@ export const ROUND = {
     full: { damping: 25, stiffness: 1000, mass: 1 },
     low: { damping: 35, stiffness: 1000, mass: 1 },
   },
-  plate: { riseAt: 240, riseMs: 240, rise: 10, textOutMs: 150 },
+  plate: { riseAt: 40, riseMs: 240, rise: 10, textOutMs: 150 },
   ring: { at: 240, ms: 150 },
   back: { ms: 250, tokenOut: 150, tokenIn: [100, 250] },
 } as const;
@@ -85,10 +107,13 @@ export const TRAY_LEAVE = { at: 750, ms: 260, lift: 14 } as const;
  * `turn.rz`° over `turn.ms`; the label fades in over `label`. `titleAt`: when
  * "Sealed" rises.
  *
- * `exchange` (`exchangePose`): the sealed envelope flies to the deck over `ms`,
- * turning from `fromRz` to `rz`°, fading from `fadeFrom`; the deck gives at
- * `giveAt` and its `spring.pop` has settled (under 0.1 px) `giveMs` later, so
- * the move runs to `giveAt + giveMs` and the give is never cut short.
+ * `exchange` (`exchangePose`, the park): leaving sealed for the scores, the
+ * envelope flies up to the table's top-right corner, where the program's deck
+ * will land (`useDeckRect`), over `ms` on an ease-out, `lift` px above the
+ * straight line at the middle, keeping its size and turning from `fromRz` to
+ * `rz`° (on its side at the deck's 9°, so the deck covers it whole), its
+ * label gone by `labelMs`. It waits there, `nudge` px up the deck's long
+ * axis, until the deck lands on it (`CornerEnvelope`).
  *
  * `arrive` (`arrivePose`): the sealed envelope slides out from behind the book
  * `dx` / `dy` px over `ms`, turning from `rz`° to 0, `at` ms after `fin`.
@@ -116,7 +141,7 @@ export const NOTE = {
     turn: { ms: 260, rz: SEALED_RZ },
     label: { at: 700, ms: 150 },
   },
-  exchange: { ms: 360, fadeFrom: 240, fromRz: SEALED_RZ, rz: 9, giveAt: 360, giveMs: 520 },
+  exchange: { ms: 460, lift: 24, fromRz: SEALED_RZ, rz: -81, labelMs: 120, nudge: 5 },
   arrive: { at: 540, ms: 320, dx: 40, dy: 40, rz: SEALED_RZ },
   open: {
     end: 660,

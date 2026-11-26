@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  type SharedValue,
+} from "react-native-reanimated";
+import { useSnapOnTouch } from "@/components/animation";
 import { ProgramMeta } from "@/components/onboarding/program-meta";
 import { CarrySlot } from "@/components/stage/carry";
 import { PROGRAM_SLOT } from "@/components/table/deck";
@@ -48,6 +56,62 @@ export function matchReason(
   });
 }
 
+const DEBUT = Motion.table.debut;
+
+/** One card back under the program's card, `p` of the way out to its pose. */
+function Back({ pose, p }: { pose: (typeof DEBUT.backs)[number]; p: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: pose.x * p.get() },
+      { translateY: pose.y * p.get() },
+      { rotateZ: `${pose.rz * p.get()}deg` },
+    ],
+  }));
+  // A deck card (`Deck`): the wash on a slab of its ledge, outlined in it.
+  return (
+    <Animated.View
+      style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, transformOrigin: "50% 0%" }, style]}
+    >
+      <View
+        className="absolute inset-x-0 bottom-[-4px] top-[4px] rounded-[22px] bg-action-soft-ledge dark:bg-action-soft-ledge-dark"
+      />
+      <View className="absolute inset-0 rounded-[22px] border-[2px] border-action-soft-ledge bg-action-soft dark:border-action-soft-ledge-dark dark:bg-action-soft-dark" />
+    </Animated.View>
+  );
+}
+
+/**
+ * The program's deck under its card (`onboarding-arrivals-lab.html`, the
+ * deck's debut): three periwinkle card backs fanned down and to the right.
+ * `build` plays the debut once (the backs slide out on `spring.pop`, a touch
+ * lands them); `rest` draws them in place. Decoration only.
+ */
+function HeroBacks({ build }: { build: "rest" | "wait" | "go" }) {
+  const a = useSharedValue(build === "rest" ? 1 : 0);
+  const b = useSharedValue(build === "rest" ? 1 : 0);
+  const c = useSharedValue(build === "rest" ? 1 : 0);
+  useSnapOnTouch([a, b, c]);
+  useEffect(() => {
+    if (build !== "go") return;
+    [a, b, c].forEach((p, i) =>
+      p.set(withDelay(DEBUT.at + DEBUT.apart * i, withSpring(1, Motion.spring.pop))),
+    );
+  }, [build, a, b, c]);
+  const ps = [a, b, c];
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ position: "absolute", left: 0, right: 0, top: 8, bottom: 0 }}
+    >
+      {[2, 1, 0].map((i) => (
+        <Back key={i} pose={DEBUT.backs[i]} p={ps[i]} />
+      ))}
+    </View>
+  );
+}
+
 /**
  * The recommended program: the screen's one navy anchor (spec §1.2), with the
  * best-match tab on its top edge, the two dimensions it works, its name and
@@ -56,7 +120,10 @@ export function matchReason(
  *
  * On the quiz's results the card and its two tokens are carried pieces
  * (`CarrySlot`s named `PROGRAM_SLOT` and `tok:<dimension>`): the tokens fly in
- * from the score rows and the card is shelved into the deck. `carry={false}`
+ * from the score rows and the card is shelved into the deck. `deck` draws the
+ * program's own deck under it, the first deck the player sees (`HeroBacks`);
+ * without `onChoose` there are no buttons (the overview's header, whose
+ * footer chooses). `carry={false}`
  * draws the same card with no slots, for a screen nothing is carried to or
  * from (the next-program screen), so it can never be found by, or hidden for,
  * a carry of the same name elsewhere on the stage.
@@ -72,21 +139,27 @@ export function ProgramHero({
   onPreview,
   loading = false,
   carry = true,
+  deck,
+  nameIsHeader = false,
 }: {
   program: Program;
   bestMatch: boolean;
   bestMatchLabel: string;
   reason: string;
-  chooseLabel: string;
+  chooseLabel?: string;
   previewLabel?: string;
-  /** Commits: on past the overview, the card shelved into the deck. */
-  onChoose: () => void;
+  /** Commits: on past the overview, the card shelved into the deck. Omitted → no buttons. */
+  onChoose?: () => void;
   /** The program overview, then the account from there. Omitted → no Preview. */
   onPreview?: () => void;
   /** The choice is being written: the button shows its spinner and takes no press. */
   loading?: boolean;
   /** Register the card and its tokens as carried pieces. Default true. */
   carry?: boolean;
+  /** The program's deck under the card: built now (`go`), soon (`wait`), or at rest. */
+  deck?: "rest" | "wait" | "go";
+  /** The program's name is the screen's heading (the overview's header). */
+  nameIsHeader?: boolean;
 }) {
   const card = (
       <NavyCard>
@@ -110,27 +183,32 @@ export function ProgramHero({
             )}
           </View>
           <View className="gap-[4px]">
-            <ThemedText type="heading">{program.name}</ThemedText>
+            <ThemedText type="heading" accessibilityRole={nameIsHeader ? "header" : undefined}>
+              {program.name}
+            </ThemedText>
             <ThemedText type="body" className="text-navy-muted dark:text-navy-muted-dark">
               {reason}
             </ThemedText>
           </View>
           <ProgramMeta program={program} />
-          <View className="mt-[4px] gap-[4px]">
-            <Button variant="filled" intent="primary" loading={loading} onPress={onChoose}>
-              {chooseLabel}
-            </Button>
-            {onPreview ? (
-              <Button variant="text" intent="neutral" haptic="none" onPress={onPreview}>
-                {previewLabel}
+          {onChoose ? (
+            <View className="mt-[4px] gap-[4px]">
+              <Button variant="filled" intent="primary" loading={loading} onPress={onChoose}>
+                {chooseLabel}
               </Button>
-            ) : null}
-          </View>
+              {onPreview ? (
+                <Button variant="text" intent="neutral" haptic="none" onPress={onPreview}>
+                  {previewLabel}
+                </Button>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       </NavyCard>
   );
   const hero = (
     <View className="pt-[8px]">
+      {deck ? <HeroBacks build={deck} /> : null}
       {card}
       {bestMatch ? (
         <View pointerEvents="none" style={{ position: "absolute", top: -5, left: 18 }}>

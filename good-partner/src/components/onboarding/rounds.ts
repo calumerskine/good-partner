@@ -88,11 +88,11 @@ export function plateLabel(
 
 /**
  * What the plate does in a move (§6.1–6.4):
- * - `rise`: a round opens (its hand drawn): it rises and fades in.
+ * - `rise`: a round opens (its hand rises in): it rises and fades in.
  * - `rest`: still — at rest, card 2 coming forward (the same plate, in place), or Reduce Motion
  *   (the step's layer does the fade).
  * - `hidden`: the outgoing card of a turn: the incoming step's plate is the same one, in place.
- * - `textOut`: a round end: the name and line fade, the token is carried to the tray.
+ * - `textOut`: a round end (the hand lifts away): the name and line fade, the token is carried to the tray.
  * - `crossIn` / `crossOut`: back across a round's end (or off round 1): the plate cross-fades,
  *   the returning plate's token fading in as it leaves the tray.
  */
@@ -105,13 +105,13 @@ export function platePhase(
 ): PlatePhase {
   if (role === 'rest' || reduced) return 'rest'
   if (role === 'in') {
-    if (move === 'draw') return 'rise'
-    if (move === 'unthrow') return 'crossIn'
+    if (move === 'rise') return 'rise'
+    if (move === 'unlift') return 'crossIn'
     return 'rest'
   }
   if (move === 'turn-out' || move === 'unturn-out') return 'hidden'
-  if (move === 'throw') return 'textOut'
-  if (move === 'undraw') return 'crossOut'
+  if (move === 'lift') return 'textOut'
+  if (move === 'sink') return 'crossOut'
   return 'rest'
 }
 

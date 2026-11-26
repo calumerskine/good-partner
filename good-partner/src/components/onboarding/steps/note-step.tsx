@@ -20,12 +20,12 @@ import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
 import { useStepMotion } from "@/components/onboarding/step-motion";
 import { useClip } from "@/components/stage/use-clip";
-import { Deck, DECK_CARD } from "@/components/table/deck";
+import { useCornerCentre } from "@/components/table/corner-envelope";
 import { exchangePose, headingLeave, sealPose } from "@/components/table/note-pose";
 import { QuestionCard } from "@/components/table/question-card";
 import { sealView } from "@/components/table/seal-view";
 import { ThemedText } from "@/components/themed-text";
-import { Envelope, ENVELOPE } from "@/components/ui/envelope";
+import { Envelope } from "@/components/ui/envelope";
 import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
@@ -37,8 +37,8 @@ import type { StepScreenProps } from "../step-types";
 const NOTE = Motion.note;
 const SEAL = NOTE.seal;
 const EXCHANGE = NOTE.exchange;
-/** Where the exchange aims before its deck is measured: where the envelope is. */
-const IN_PLACE = { dx: 0, dy: 0, scale: 1 };
+/** Where the park aims before the envelope is measured: where it is. */
+const IN_PLACE = { dx: 0, dy: 0 };
 /** An off-card piece that is not leaving. */
 const STAYS = { opacity: 1, x: 0 };
 
@@ -107,13 +107,14 @@ function SealedTitle({ text }: { text: string }) {
  * Reduce Motion: the seal is a 100 ms cross-fade to the sealed envelope with
  * the disc pressed in (§6.8); back is the same fade the other way.
  *
- * **The exchange** (§6.6): leaving sealed for the scores (`StepMotion.exchange`),
- * the card is not thrown. The envelope flies to this step's own deck on the
- * wizard's clock (`exchangePose`), shrinking to a deck card and turning to its
- * 9°, gone by `exchange.ms` (Decision 7: into the deck's centre, fading over
- * its last part); "Sealed" goes with it. The scores' deck gives as it takes
- * it. Reduce Motion: the whole outgoing note fades as the scores fade in
- * (`StepLayer`).
+ * **The park** (`onboarding-arrivals-lab.html`, the deck's debut): leaving
+ * sealed for the scores (`StepMotion.exchange`), the card does not lift away.
+ * The envelope flies up to the table's top-right corner on the wizard's clock
+ * (`exchangePose`), keeping its size and turning onto its side, where the
+ * program's deck will later land on it; "Sealed" fades as it goes. There is no
+ * deck yet: the wizard's `CornerEnvelope` takes over once the move ends.
+ * Reduce Motion: the whole outgoing note fades as the scores fade in
+ * (`StepLayer`), and the envelope is in the corner at once.
  *
  * Privacy: the note is never logged or reported.
  */
@@ -123,7 +124,6 @@ export function NoteStepScreen({
   onAnswer,
   onNext,
   isFirst,
-  questionsLeft = 0,
   capture,
 }: StepScreenProps) {
   const quizCopy = useOnboardingFlow().data?.quizMessages;
@@ -152,10 +152,10 @@ export function NoteStepScreen({
   const [focused, setFocused] = useState(false);
   // "Sealed" is mounted from the seal's `titleAt` on (it rises as it mounts).
   const [titled, setTitled] = useState(atRest);
-  const deckRef = useRef<View>(null);
   const envelopeBox = useRef<View>(null);
+  const corner = useCornerCentre();
 
-  // Leaving sealed for the scores: the envelope trades into the deck.
+  // Leaving sealed for the scores: the envelope parks in the corner.
   const motion = useStepMotion();
   const exchanging =
     sealed && motion?.role === "out" && motion.exchange === true && !motion.reduced;
@@ -167,8 +167,8 @@ export function NoteStepScreen({
   // on the move's clock. Reduce Motion: the layer cuts or fades the step.
   const leaves = motion?.role === "out" && !exchanging && !motion.reduced;
   const offCard = useDerivedValue(() => (leaves ? headingLeave(moveT.get(), SEAL) : STAYS));
-  // The deck's centre, size and angle as seen from the envelope, once measured.
-  const toDeck = useSharedValue<{ dx: number; dy: number; scale: number } | null>(null);
+  // The corner as seen from the envelope, once measured.
+  const toCorner = useSharedValue<{ dx: number; dy: number } | null>(null);
 
   // The wizard's `onNext`, from the latest render; and the guard that stops a
   // double press moving the wizard on twice.
@@ -198,7 +198,7 @@ export function NoteStepScreen({
   const fold = useDerivedValue(() => view.get().card);
   const envelope = useDerivedValue(() =>
     exchanging
-      ? exchangePose(moveT.get(), EXCHANGE, toDeck.get() ?? IN_PLACE)
+      ? exchangePose(moveT.get(), EXCHANGE, toCorner.get() ?? IN_PLACE)
       : view.get().envelope,
   );
   const headingStyle = useAnimatedStyle(() => {
@@ -206,29 +206,25 @@ export function NoteStepScreen({
     const l = offCard.get();
     return { opacity: h.opacity * l.opacity, transform: [{ translateX: h.x + l.x }] };
   });
-  // "Sealed" goes as the envelope does: it names what is leaving.
+  // "Sealed" goes as the envelope does, with its label: it names what is leaving.
   const titleStyle = useAnimatedStyle(() => {
     const l = offCard.get();
     return {
-      opacity: view.get().title * (exchanging ? envelope.get().opacity : 1) * l.opacity,
+      opacity: view.get().title * (exchanging ? envelope.get().label : 1) * l.opacity,
       transform: [{ translateX: l.x }],
     };
   });
 
-  // Measured as the move starts (the envelope has rested since the seal), as
-  // a card going back to the deck is (`QuestionCard`): the deck's anchor is
-  // its stack's centre, unturned; a deck card is `DECK_CARD.w` wide.
+  // Measured as the move starts (the envelope has rested since the seal). The
+  // corner is in the region's coordinates, which on the onboarding table are
+  // the window's.
   useEffect(() => {
     if (!exchanging) return;
-    void Promise.all([measure(envelopeBox), measure(deckRef)]).then(([env, deck]) => {
-      if (!env || !deck) return;
-      toDeck.set({
-        dx: deck.x + deck.w / 2 - (env.x + env.w / 2),
-        dy: deck.y + deck.h / 2 - (env.y + env.h / 2),
-        scale: DECK_CARD.w / ENVELOPE.w,
-      });
+    void measure(envelopeBox).then((env) => {
+      if (!env) return;
+      toCorner.set({ dx: corner.x - (env.x + env.w / 2), dy: corner.y - (env.y + env.h / 2) });
     });
-  }, [exchanging, toDeck]);
+  }, [exchanging, toCorner, corner.x, corner.y]);
   // The counter goes with the card's words.
   const counterStyle = useAnimatedStyle(() => {
     const c = view.get().card;
@@ -301,7 +297,6 @@ export function NoteStepScreen({
 
   return (
     <ScreenShell
-      deck={<Deck count={questionsLeft} anchorRef={deckRef} />}
       keepEndInView={focused && !sealed}
       footerRidesKeyboard={RIDES_KEYBOARD}
     >
@@ -338,7 +333,6 @@ export function NoteStepScreen({
       </Rise>
       <View>
         <QuestionCard
-          deckRef={deckRef}
           stock="note"
           focused={focused && !sealed}
           fold={fold}

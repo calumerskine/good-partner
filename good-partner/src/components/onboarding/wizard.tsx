@@ -22,7 +22,8 @@ import {
 } from './step-transition'
 import { useCarryBetween, useCarryHold, useCarrySnap } from '@/components/stage/carry'
 import { useClip } from '@/components/stage/use-clip'
-import { dealContact } from '@/components/table/deal-pose'
+import { MOVE_MS } from './move-ms'
+import { CornerEnvelope } from '@/components/table/corner-envelope'
 import { Deck, PROGRAM_SLOT } from '@/components/table/deck'
 import { TRAY_SCOPE } from '@/components/ui/tray'
 import { popKind } from '@/components/ui/tray-motion'
@@ -37,7 +38,7 @@ import { weakestTwo } from '@/utils/scoring/weakest'
 import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
 import { latestProgramQueryKey, userProgressQueryKey } from '@/utils/supabase/api/user-progress'
 import { completedActionsQueryKey, fetchCompletedActions } from '@/utils/supabase/api/completions'
-import { noteExchanges } from '@/utils/onboarding/note'
+import { noteExchanges, noteFields } from '@/utils/onboarding/note'
 import { supabase } from '@/utils/supabase/client'
 import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
@@ -56,18 +57,6 @@ function Waiting() {
 }
 
 const TABLE = Motion.table
-/** Each move's clip length, from the shapes in `Motion.table` (`table-flow`). */
-const MOVE_MS = {
-  throwMs: TABLE.throw.ms,
-  drawAt: TABLE.draw.at,
-  drawTotal: dealContact(TABLE.draw.shape) + TABLE.draw.shape.settle,
-  undrawMs: TABLE.draw.shape.wind + TABLE.draw.shape.flight,
-  // The turn is over when its later layer is (§6.2: card 2 settles at 240; §6.4 back).
-  turnMs: Math.max(TABLE.turn.outMs, TABLE.turn.inMs),
-  unturnMs: Math.max(TABLE.turn.backOutMs, TABLE.turn.backInMs),
-  panMs: Motion.camera.pan.ms,
-  nightMs: Motion.duration.slow,
-}
 
 /** The scope a step's carried pieces are found under (`CarrySlot`). */
 const scopeOf = (id: string) => `step:${id}`
@@ -80,15 +69,15 @@ const isNote = (s?: { _type: string; part?: string; questions?: { isOpenText?: b
   s?._type === 'quizStep' && s.part !== 'preamble' && s.questions?.[0]?.isOpenText === true
 
 /** The step on screen, and the one leaving it while a move plays. `exchange`:
- *  the sealed note's envelope trades into the deck in this move (§6.6). */
+ *  the sealed note's envelope parks in the corner in this move. */
 type Shown = { id: string; arrival: StepMotion['arrival'] }
 type Leaving = { id: string; transition: Transition; dir: Direction; exchange: boolean }
 
 const EXCHANGE = Motion.note.exchange
-/** A move's clip: the exchange runs on until the scores' deck has given and settled. */
+/** A move's clip: the park runs on until the envelope is in the corner. */
 const moveMs = (l: Leaving) => {
   const ms = transitionMs(l.transition, MOVE_MS)
-  return l.exchange ? Math.max(ms, EXCHANGE.giveAt + EXCHANGE.giveMs) : ms
+  return l.exchange ? Math.max(ms, EXCHANGE.ms) : ms
 }
 /** A round's end (§6.3): the socket its token lands in, and the token's slot name. */
 type Landing = { index: number; name: string }
@@ -550,15 +539,40 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
   }, [run])
 
-  // Back to the program (`toBridge` reversed): its card comes out of the deck
-  // and turns face up. (Forward, the card leaves on the press — `ResultsStep`.)
-  // Only a step with the program's deck has the slot, so a pan anywhere else
-  // finds nothing to carry.
+  // Preview (results.program → the overview): the program's card and its deck
+  // glide straight to the overview's header while the rest of the screen pans
+  // (`onboarding-arrivals-lab.html`). One object: it keeps its size and
+  // becomes the header — the buttons fade as it closes up (`morph`). Back
+  // from the overview, the screen just pans.
+  useEffect(() => {
+    if (run === 0 || !leaving || leaving.transition !== 'pan' || !shown) return
+    if (leaving.dir === 'back') return
+    const from = steps.find((s) => getStepId(s) === leaving.id)
+    const to = steps.find((s) => getStepId(s) === shown.id)
+    if (from?.part !== 'program' || to?._type !== 'programOverviewStep') return
+    const frame = requestAnimationFrame(() => {
+      void carryBetween({
+        from: scopeOf(leaving.id),
+        to: scopeOf(shown.id),
+        names: [PROGRAM_SLOT],
+        ms: Motion.camera.pan.ms,
+        lift: 0,
+        morph: true,
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
+  }, [run])
+
+  // Back to the program or the overview (`toBridge` reversed): its card comes
+  // out of the deck and turns face up. (Forward, the card leaves on the press
+  // — `useShelve`.) Only a step with the program's deck has the slot, so a pan
+  // anywhere else finds nothing to carry.
   useEffect(() => {
     if (run === 0 || !leaving || leaving.transition !== 'pan' || !shown) return
     const to = steps.find((s) => getStepId(s) === shown.id)
     const forward = leaving.dir !== 'back'
-    if (forward || to?.part !== 'program') return
+    if (forward || (to?.part !== 'program' && to?._type !== 'programOverviewStep')) return
     const S = TABLE.shelve
     const frame = requestAnimationFrame(() => {
       void carryBetween({
@@ -659,6 +673,20 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     !!answers.selectedProgram &&
     (s?._type === 'accountCreationStep' || s?._type === 'paywallStep' || s?._type === 'bridgeStep')
   const deckHeld = !!moves && leaving?.transition === 'pan' && holdsDeck(out) && holdsDeck(step)
+  // The sealed note's envelope waits in the corner from the scores until the
+  // program's deck lands on it (`CornerEnvelope`): on every step after the
+  // note that does not hold the deck, and through the shelve's pan into one
+  // that does, until the deck has landed. Not while the park itself plays
+  // (the note's own envelope is the one flying there).
+  const noteAt = steps.findIndex((s) => isNote(s))
+  const beforeDeck = (s?: { _type: string }) => {
+    const i = s ? steps.indexOf(s as (typeof steps)[number]) : -1
+    return noteAt >= 0 && i > noteAt && !holdsDeck(s)
+  }
+  const parked =
+    noteFields(answers).onboarding_note !== null &&
+    !leaving?.exchange &&
+    (beforeDeck(step) || (!!moves && leaving?.dir === 'forward' && beforeDeck(out) && holdsDeck(step)))
   // The round just finished, when this step is the first after it: its plate
   // or its heading says so (§5).
   const doneAt = doneBefore(steps, currentStep)
@@ -711,6 +739,8 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
     >
+      {/* Under the steps: a step's deck, landing in the corner, covers it. */}
+      {parked ? <CornerEnvelope /> : null}
       {under ? outgoing : null}
       <StepLayer
         key={id}

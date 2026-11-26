@@ -4,10 +4,9 @@ import { Rise } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
 import { AlternativeRow, matchReason, ProgramHero } from "@/components/program/program-offer";
-import { useStepMotion } from "@/components/onboarding/step-motion";
+import { useStepMotion, useStepSettled } from "@/components/onboarding/step-motion";
+import { useShelve } from "@/components/onboarding/use-shelve";
 import { StateView } from "@/components/state-view";
-import { useCarryOut } from "@/components/stage/carry";
-import { Deck, PROGRAM_SLOT, useDeckRect } from "@/components/table/deck";
 import { QuestionCard } from "@/components/table/question-card";
 import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
@@ -15,7 +14,6 @@ import { Icon } from "@/components/ui/icon";
 import { ScoreRows } from "@/components/ui/score-rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Copy } from "@/constants/copy";
-import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { usePrograms } from "@/hooks/use-programs";
@@ -112,18 +110,15 @@ export function ResultsStepScreen({
   isFirst,
 }: StepScreenProps) {
   const chrome = useChrome();
-  // The quiz's deck: the scores card is drawn from it, and goes back to it.
-  const deckRef = useRef<View>(null);
-  // Drawn as the sealed note's envelope goes into the same deck (§6.6): the
-  // deck takes one and gives one, giving as it takes the envelope.
+  // The program's deck is first seen here (`onboarding-arrivals-lab.html`):
+  // landing on the program by advancing, its card backs slide out from under
+  // the card once the pan has settled. Back to it, it is already there.
   const motion = useStepMotion();
-  const give =
-    motion?.role === "in" && motion.exchange === true && !motion.reduced
-      ? { t: motion.t, at: Motion.note.exchange.giveAt }
-      : undefined;
+  const settled = useStepSettled();
+  const builds = motion !== null && motion.arrival === "advance" && !motion.reduced;
+  const deck = !builds ? "rest" : settled ? "go" : "wait";
   // "Choose this program" shelves the card into the deck at the table edge.
-  const carryOut = useCarryOut();
-  const deckRect = useDeckRect();
+  const shelveCard = useShelve();
   // The move follows the press by `shelve.panAt`: a second press in between
   // must not commit (and skip a step) again.
   const committing = useRef(false);
@@ -186,17 +181,7 @@ export function ResultsStepScreen({
     }
     // The card leaves on the press, before the next screen is mounted, and
     // the camera follows (`toBridge`: the pan starts `shelve.panAt` in).
-    const S = Motion.table.shelve;
-    void carryOut({
-      name: PROGRAM_SLOT,
-      to: deckRect,
-      ms: S.ms,
-      lift: S.lift,
-      turn: [0, S.turn],
-      back: [0, 1],
-      holdMs: S.panAt + Motion.camera.pan.ms - S.ms,
-    });
-    setTimeout(onCommit, S.panAt);
+    shelveCard(onCommit);
   };
 
   const r = Copy.results;
@@ -296,6 +281,7 @@ export function ResultsStepScreen({
                 previewLabel={results.previewCta ?? r.previewCta}
                 onChoose={() => choose(best.program, true, true)}
                 onPreview={() => choose(best.program, false)}
+                deck={deck}
               />
             </Rise>
             {alternative ? (
@@ -331,12 +317,12 @@ export function ResultsStepScreen({
     : undefined;
   const a11y = results.scoreA11yLabel ?? r.scoreA11yLabel;
 
-  // "Drawn like any card" (`table-flow`): the scores are the quiz's last card,
-  // dealt from the same deck, so the heading sits inside the card as a
-  // question's does. Nothing inside rises: the card itself arrives.
+  // "A card like any other" (`table-flow`): the scores are the quiz's last
+  // card and rise in as the cards did, so the heading sits inside the card as
+  // a question's does. Nothing inside rises: the card itself arrives.
   return (
-    <ScreenShell deck={<Deck count={1} anchorRef={deckRef} give={give} />}>
-      <QuestionCard deckRef={deckRef}>
+    <ScreenShell>
+      <QuestionCard>
         <View className="gap-[4px]">
           <ThemedText type="heading" accessibilityRole="header">
             {results.title}

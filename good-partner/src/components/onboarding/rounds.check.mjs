@@ -195,16 +195,16 @@ test('the blind spot heading label carries round 6', () => {
   assert.equal(withDone(null, 'What do you avoid?', C), 'What do you avoid?')
 })
 
-test('the plate moves with its card: rises on a draw, still on a turn, gone with the turned card', () => {
+test('the plate moves with its card: rises with a rise, still on a turn, gone with the turned card', () => {
   assert.equal(platePhase('rest', 'rest', false), 'rest')
-  assert.equal(platePhase('in', 'draw', false), 'rise', 'a round opens (§6.1)')
+  assert.equal(platePhase('in', 'rise', false), 'rise', 'a round opens (§6.1)')
   assert.equal(platePhase('in', 'turn-in', false), 'rest', 'card 2: the same plate, in place (§6.2)')
   assert.equal(platePhase('in', 'unturn-in', false), 'rest')
   assert.equal(platePhase('out', 'turn-out', false), 'hidden', 'the incoming plate is the same one')
   assert.equal(platePhase('out', 'unturn-out', false), 'hidden')
-  assert.equal(platePhase('out', 'throw', false), 'textOut', 'a round end: the token flies, the text fades (§6.3)')
-  assert.equal(platePhase('in', 'unthrow', false), 'crossIn', 'back across a round: cross-fade, token fades in (§6.4)')
-  assert.equal(platePhase('out', 'undraw', false), 'crossOut', 'back off a round: the plate leaves with its hand')
-  assert.equal(platePhase('in', 'draw', true), 'rest', 'Reduce Motion: the step layer fades')
-  assert.equal(platePhase('out', 'throw', true), 'rest')
+  assert.equal(platePhase('out', 'lift', false), 'textOut', 'a round end: the token flies, the text fades (§6.3)')
+  assert.equal(platePhase('in', 'unlift', false), 'crossIn', 'back across a round: cross-fade, token fades in (§6.4)')
+  assert.equal(platePhase('out', 'sink', false), 'crossOut', 'back off a round: the plate leaves with its hand')
+  assert.equal(platePhase('in', 'rise', true), 'rest', 'Reduce Motion: the step layer fades')
+  assert.equal(platePhase('out', 'lift', true), 'rest')
 })

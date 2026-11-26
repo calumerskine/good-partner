@@ -7,7 +7,6 @@ import { plateCompact, plateLabel, withDone } from "@/components/onboarding/roun
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
 import { stepTakesPick, useStepMotion, useStepSettled } from "@/components/onboarding/step-motion";
-import { Deck } from "@/components/table/deck";
 import { QuestionCard } from "@/components/table/question-card";
 import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
@@ -137,8 +136,9 @@ function OptionsError({ message }: { message: string }) {
 }
 
 /**
- * A quiz screen: the preamble, or one question drawn as a card on the table
- * with the program's deck at the top-right edge. The back icon and the bar
+ * A quiz screen: the preamble, or one question as a card on the table. There
+ * is no deck yet: it first appears with the program (`onboarding-arrivals-lab.html`),
+ * and the card rises into place instead (`QuestionCard`). The back icon and the bar
  * are the HUD's; so is Continue, which stays in the footer, dimmed until the
  * question is answered.
  *
@@ -147,8 +147,9 @@ function OptionsError({ message }: { message: string }) {
  * then Continue is the only way on.
  *
  * A round's card (§4) sits under its plate, in a hand: card 1 with card 2
- * peeking behind it, and the pips. Its last card is thrown quickly (§6.3), the
- * plate's token flying to the tray as it goes (the wizard's carry).
+ * peeking behind it, then card 2 with card 1 tucked behind it, and the pips.
+ * At the round's end the hand lifts away, the plate's token flying to the
+ * tray as it goes (the wizard's carry).
  *
  * The open-text question is the note (§6.5), a screen of its own
  * (`NoteStepScreen`): lined paper, its own footer, and the seal.
@@ -167,7 +168,6 @@ function QuizCardScreen({
   onNext,
   isFirst,
   dimensions,
-  questionsLeft = 0,
   doneName,
 }: StepScreenProps) {
   const chrome = useChrome();
@@ -185,7 +185,6 @@ function QuizCardScreen({
   const value = question ? answers[question.key] : undefined;
   const round = question ? step.round : undefined;
   const dimension = round ? dimensions.find((d) => d.id === round.dimension) : undefined;
-  const lastOfRound = round !== undefined && round.card === round.of - 1;
 
   // One line on a short screen or at large type (§7): decided once, at mount,
   // so the plate never jumps.
@@ -210,9 +209,6 @@ function QuizCardScreen({
   }, [settled, screenReader, takesFocus, toPlate]);
 
   const [error, setError] = useState<string | null>(null);
-  // The deck's centre: the question card is drawn from it and goes back to it.
-  const deckRef = useRef<View>(null);
-
   // The auto-advance timer, and the guard that stops a timer and a Continue
   // (or two timers) both moving the wizard on.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -299,12 +295,10 @@ function QuizCardScreen({
 
   if (!quiz) return null;
 
-  const deck = <Deck count={questionsLeft} anchorRef={deckRef} />;
-
   if (isPreamble) {
     const preamble = quiz.preamble;
     return (
-      <ScreenShell deck={deck}>
+      <ScreenShell>
         <Rise index={0}>
           <View className="gap-[8px]">
             <ThemedText type="display">{preamble?.title ?? quiz.title}</ThemedText>
@@ -358,7 +352,7 @@ function QuizCardScreen({
   if (!question) return null;
 
   return (
-    <ScreenShell deck={deck}>
+    <ScreenShell>
       {round && dimension ? (
         <RoundPlate
           ref={plateRef}
@@ -372,12 +366,10 @@ function QuizCardScreen({
         />
       ) : null}
       <QuestionCard
-        deckRef={deckRef}
-        // A hand of one (a content error, §6.9) has no peek and no pips.
-        peek={round !== undefined && round.card < round.of - 1}
+        // A hand of one (a content error, §6.9) has no peek and no pips. Card 1's
+        // peek is card 2 to come; card 2's is card 1, tucked behind it.
+        peek={round !== undefined && round.of > 1}
         pips={round ? { n: round.card + 1, of: round.of } : undefined}
-        // The round's end throw only: the card applies it to `throw`, not `unthrow`.
-        throwMs={lastOfRound ? Motion.table.round.throwMs : undefined}
       >
         <View className="gap-[4px]">
           <ThemedText
