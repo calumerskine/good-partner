@@ -11,6 +11,8 @@ export type AppDimension = {
   id: string
   name: string
   description?: string
+  /** The round's one line under the dimension name. */
+  summary?: string
   scoreBands?: ScoreBand[]
 }
 

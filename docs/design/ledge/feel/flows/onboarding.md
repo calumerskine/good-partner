@@ -6,7 +6,7 @@ Vocabulary: `../effects-catalog.md` (tokens, haptics, effects, transition map). 
 
 ## 1. Intent
 
-Onboarding feels **weighty** without being slow, and **kind**: nothing nags, nothing pays out. Four stages. **Night**: welcome is the one place the background lives: a slow glow behind a still logo, and a field of faint periwinkle shapes that come and go. **Daylight**: the preamble and the quiz are `Present` at the low end: only the press, the pick and a 24 px group slide run; a question costs at most 350 ms. **A beat that is earned**: the scores step is the only place numbers grow, as a staircase of bars, not a fanfare. **Arrival**: the bridge is a still page with one lavender button. "Commit to day 1" is the only `press` in the flow, and the first `deal-in` is the reply. Feel words: **Weighty** (slab travel, never a wait), **Landing** (only pieces land: the marker, the mini-track discs, the star, the dealt card), **Earned** (size follows what the user did), **Kind** (a validation error is noted, not scolded; a failed write says the answers are safe).
+Onboarding feels **weighty** without being slow, and **kind**: nothing nags, nothing pays out. Four stages. **Night**: welcome is the one place the background lives: a slow glow behind a still logo, and a field of faint periwinkle shapes that come and go. **Daylight**: the preamble and the quiz are `Present` at the low end. The scored middle is six rounds, one per dimension, under a tray of six sockets: the press, the pick, the turn from a round's first card to its second, and one quiet token landing per round are all that run, and a card costs at most 350 ms. The open-text question is an optional note the player can seal in an envelope. **A beat that is earned**: the scores step is the only place numbers grow, as a staircase of bars, not a fanfare; the tokens the player collected fly into its rows. **Arrival**: the bridge is a still page with one lavender button. "Commit to day 1" is the only `press` in the flow, and the first `deal-in` is the reply. Feel words: **Weighty** (slab travel, never a wait), **Landing** (only pieces land: the marker, a round's token, the mini-track discs, the star, the dealt card), **Earned** (size follows what the user did), **Kind** (a validation error is noted, not scolded; a failed write says the answers are safe).
 
 Haptic volume follows frequency. A quiz answer is the most frequent event, so it gets the smallest haptic (`select`). Arrivals are silent in the hands.
 
@@ -16,14 +16,14 @@ Haptic volume follows frequency. A quiz answer is the most frequent event, so it
 
 **Time origin.** `A` is the moment a step change starts: the finger-up on a Continue-type button, or the 350 ms mark of `quiz-auto-advance`. Each entry sheet is `t` from `A` unless it says `T0` (welcome only: the splash overlay unmounting). Frames are at 60 fps (`ms × 0.06`, rounded).
 
-**Persistent chrome** (does not rise, slide or fade with a step): the quiz top row (back icon plus bar), the quiz footer CTA, the status bar. See section 8.
+**Persistent chrome** (does not rise, slide or fade with a step): the quiz top row (back icon plus tray), the quiz footer CTA, the status bar. See section 8.
 
 ### 2.1 Shared sheet: `step-advance` (forward)
 
 | t ms / f@60 | Target | Effect + token | Neighbours | Haptic | Input live? |
 | --- | --- | --- | --- | --- | --- |
 | 0 / 0 | Outgoing step | `step-advance` exit leg: opacity 1 to 0, translateX 0 to `-dist-rise` (12 px), `dur-fast` 150, `ease-in` | Top row and footer CTA stay. Keyboard dismisses on this frame. | none beyond the pressed control's own | Old controls inert from frame 0 (a double Continue cannot skip a step) |
-| 0 / 0 | `progress-spring` | Bar to its new % on `spring-settle` (question to question only) | Back icon still | none | n/a |
+| 0 / 0 | Tray | Unchanged by a forward step (a round end lands a token, 4.4.9) | Back icon still | none | n/a |
 | 100 / 6 | Incoming, **question step** | One group: opacity 0 to 1, translateX `dist-slide` (24 px) to 0, `dur-base` 250, `ease-out`, no stagger | Top row still | none | New controls live from 100 ms |
 | 100 + 80·n / 6 + 5·n (n capped at 4, so at most 420 / 25) | Incoming, **reading step**, block n | `content-rise`: opacity 0 to 1, translateY `dist-rise` to 0, `dur-base`, `ease-out`. Rows inside a block add `stagger-item` 30, cap six. Footer CTA is the last block. | Blocks below the fold render in place | none | Live from 100 ms; hit-testing follows the transform |
 | 350 / 21 | VoiceOver | Focus moves to the step heading once the heading's own block has landed (not after the whole stagger) | | none | |
@@ -35,7 +35,7 @@ Skip: a touch-down anywhere on the incoming step snaps its pending blocks to the
 | t ms / f@60 | Target | Effect + token | Neighbours | Haptic | Input live? |
 | --- | --- | --- | --- | --- | --- |
 | 0 / 0 | Outgoing | Opacity 1 to 0, translateX 0 to +`dist-rise`, `dur-fast`, `ease-in` | Top row stays | `tap` (the icon button, on its press frame) | Old controls inert |
-| 0 / 0 | `progress-spring` | Bar retreats on `spring-settle` with `overshootClamping` | | none | |
+| 0 / 0 | Tray | Unchanged by a back step inside a round; across a round's end the token returns (4.4.9) | | none | |
 | 100 / 6 | Previous step | **One group on every step type**: opacity 0 to 1, translateX -`dist-slide` to 0, `dur-base`, `ease-out`. No rise, no stagger (nothing is new). | | none | Live from 100 ms |
 
 A previously given answer shows at rest on return: marker filled, no `select-mark` pop, no `select`.
@@ -63,11 +63,12 @@ Reference order; the Sanity order may differ (Q1). Transitions depend on step ty
 | 0 | Splash to **welcome** (night) | Splash overlay ends | `content-rise`; `welcome-ambient` field already populated |
 | 1 | welcome to **quiz preamble** | Get started | `night-exit`, then `content-rise` (reading) |
 | 1b | welcome to **account** (sign-in mode) | "Already have an account? Sign in" | `night-exit`, then `content-rise` |
-| 2 | preamble to **question 1** | Continue | `step-advance` (question entrance); bar track fades in with the group |
-| 3 | question to question, single pick | Pick | `select-mark`, `delay-advance` 350, then `quiz-auto-advance` (`step-advance` + `progress-spring`) |
-| 4 | question to question, many / number / text | Continue | `button-enable` earlier; `step-advance` + `progress-spring` |
-| 5 | question to previous | Back icon | `step-back` + `progress-spring` |
-| 6 | last question to **results.scores** | Pick or Continue | `step-advance` (reading), then `results-reveal` |
+| 2 | preamble to **round 1, card 1** | Continue | `deck` draw of the hand (4.4.9); plate rises; socket 1 takes the ring |
+| 3 | question to question, single pick | Pick | `select-mark`, `delay-advance` 350, then `quiz-auto-advance`: a round's card 1 to card 2 is a **turn**, a round's card 2 to the next round is a **round end** (token flight), anything else is `step-advance` |
+| 4 | question to question, many / number / text | Continue | `button-enable` earlier; `step-advance` |
+| 5 | question to previous | Back icon | `step-back`; inside a round an **unturn**; across a round's end the token comes home (4.4.9) |
+| 5b | blind spot to **note** | Pick | the note is drawn from the deck as lined card stock (4.4.10) |
+| 6 | note to **results.scores** | "Skip", or "See what we found" after sealing | the exchange: the envelope trades into the deck, the tray's tokens fly to the score rows (4.5), then the bars |
 | 7 | results.scores to **results.program** | See your program | `step-advance` (reading) |
 | 7b | results.program to results.scores | Back icon | `step-back` |
 | 8 | results.program to **program overview** | Choose this program / Preview / alt row | `step-advance` (reading), then `mini-track-pop` |
@@ -79,7 +80,7 @@ Reference order; the Sanity order may differ (Q1). Transitions depend on step ty
 | 12 | trial to **bridge** | Start my free week | `step-advance` (reading). **No purchase, no `success`, no `inline-notice`.** |
 | 13 | bridge to **Today** (first run) | Commit to day 1 | `mark-done-commit` (`press`), then `overlay-fade` root swap (wizard to tabs), then `day-arrival` first-run form, **no `deal-in`** (dealt on the bridge) |
 | 14 | account sign-in (returning user) to Today | Sign-in succeeds | `overlay-fade` root swap, then Today's normal `day-arrival` or repeat-open fade |
-| 15 | Relaunch into a saved step | App open | One 150 ms fade of the whole step. Bar sets without springing. |
+| 15 | Relaunch into a saved step | App open | One 150 ms fade of the whole step. The tray sets without pops. |
 | 16 | preamble to welcome | Back icon | `step-back` plus `night-return` |
 
 ---
@@ -176,9 +177,9 @@ Its own step (`${_key}:preamble`, section 8). Contents: back icon, display title
 
 ### 4.4 Quiz questions
 
-One persistent frame (`QuizFrame`: back icon, bar, footer Continue) around a keyed group. The group holds the heading, optional subtext and the input as a single block.
+One persistent frame (the HUD's top row: back icon and tray; the footer Continue) around a keyed group. The group holds the heading, optional subtext and the input as a single block. Three kinds of screen share it: the relationship cards and the blind spot (a single card each, 4.4.1 to 4.4.8), the **rounds** (4.4.9) and the **note** (4.4.10).
 
-**Progress bar.** `progress-spring` to `quizCount / total` on every question change. The bar track appears with the Q1 group (opacity only, `dur-base`, part of the group, no translate) and springs from 0. Hydration after a relaunch sets the value without springing.
+**The tray.** A pill of six 28 dp sockets beside the back icon (`bg-card`, gap 6, padding 5), on screen from the first relationship card to the last quiz step, preamble included. It replaced the progress bar and never changes shape mid-quiz. On the relationship cards and the preamble it shows six empty sockets with no ring, hidden from assistive tech. When round 1 opens, socket 1 takes a 2.5 dp dashed lavender ring (fade, `dur-fast` 150). A socket holds its dimension's token exactly when the player is past that round: it shows position, never a score. It reads "{done} of 6 rounds done". `quizStep.showProgressBar` in Sanity is **no longer read**. Hydration after a relaunch sets the tray without pops. Landing and leaving: `tray-token-land` in the catalogue.
 
 #### 4.4.1 Entry, any question (from `A`)
 
@@ -192,7 +193,7 @@ As the question row of 2.1: old group out 0 to 150, new group in 100 to 350. Con
 | 0 / 0 | Continue | `button-enable`: opacity 0.5 to 1 over `dur-fast` | | none | Yes (an early Continue press advances at once and cancels the timer) |
 | 190 / 11 | Marker | Peak about 1.15 | | none | |
 | 283 / 17 | Marker | Within 5% of rest | | none | |
-| 350 / 21 | `delay-advance` ends | `quiz-auto-advance`: `step-advance` begins (exit leg 0, entrance 100); `progress-spring` begins; Continue dims back to 0.5 over `dur-fast` (reverse of `button-enable`) | | none | Old group inert |
+| 350 / 21 | `delay-advance` ends | `quiz-auto-advance`: `step-advance` begins (exit leg 0, entrance 100); Continue dims back to 0.5 over `dur-fast` (reverse of `button-enable`) | | none | Old group inert |
 | 450 / 27 | Next question | Group arrives (2.1) | | none | Live |
 | 700 / 42 | Settled | | | | |
 
@@ -215,7 +216,7 @@ As the question row of 2.1: old group out 0 to 150, new group in 100 to 350. Con
 | Checkbox row (select) | `ledge-press` option, `select-mark` (tick 0.3 to about 1.15 to 1 on `spring-pop`) | `select` | Toggles off |
 | Checkbox row (deselect) | Un-fills over `dur-fast`, no pop | `select` | |
 | First valid selection | `button-enable` on Continue (`dur-fast`) | none | Clearing all reverses it |
-| Continue | `step-advance` at once (0 ms), `progress-spring` | `tap` | Ignored |
+| Continue | `step-advance` at once (0 ms) | `tap` | Ignored |
 
 No auto-advance. Entry: the group (heading, caption "Choose all that apply", rows) slides as one piece.
 
@@ -249,14 +250,99 @@ No shake, no red flash. The pick or keystroke that clears the error also clears 
 
 #### 4.4.8 Exit
 
-Forward: 2.1 exit leg. Back: 2.2. The last question's exit leg also dismisses the bar's track (chrome of the old frame; the new step has no top row).
+Forward: 2.1 exit leg. Back: 2.2. After the note, the results step has no top row, so the tray leaves with the exchange (4.5).
 
 **States**
-- Pre-answered (return or resume): marker at rest, Continue ready, bar at its value, no timer.
+- Pre-answered (return or resume): marker at rest, Continue ready, the tray at its place, no timer.
 - Disabled: none. A dimmed Continue is live (`ledge-press` `dimmed`).
 - Empty: n/a. A question with no options is a CMS error caught by `check:content`.
 
-**Reduce Motion:** Group Fade 100 ms (no translate). Marker appears filled. Bar and enable are Snap. The 350 ms timer is unchanged (timing, not motion). `field-error` message appears at once.
+**Reduce Motion:** Group Fade 100 ms (no translate). Marker appears filled. Enable is Snap. The 350 ms timer is unchanged (timing, not motion). `field-error` message appears at once. For the rounds and the note see 4.4.9 and 4.4.10.
+
+#### 4.4.9 Rounds
+
+Six rounds in `config.dimensions` order (so socket *i*, score row *i* and the preamble's token *i* are the same place). A round is a **plate** (the dimension's 56 dp token, its name as `heading` and a one-line summary as `caption`) over a **hand** of two cards drawn as one object: card 2 peeks out behind card 1, offset (7, 10) dp and turned 2.2 degrees, and two 14 x 6 pips at the top of each card say which is in front (no "1 of 2" text). Single picks auto-advance after `delay-advance` 350, as 4.4.2; the footer's Continue stays on every card. The plate's accessibility label carries the round just done: "Presence done. Expression: Saying what you feel and need." (round 1 has no prefix). The peeking card is hidden from assistive tech until it comes forward. At 360 x 780 dp with font scale 1.15 the full plate fits; on a short screen or at larger type it collapses to one line (32 dp token and the name).
+
+`A` is the 350 ms mark of the auto-advance, or Continue's finger-up. Times in ms from `A`.
+
+**A round opens** (relationship card 3 to round 1, or round *n* to *n* + 1)
+
+| t ms / f@60 | Target | Effect | Haptic |
+| --- | --- | --- | --- |
+| 160 to 610 / 10 to 37 | Hand | Two cards drawn from the deck as one object: `Motion.table.draw` (wind 50, flight 300, arc 24, no squash or rock) | none |
+| 240 to 480 / 14 to 29 | Plate | Rises 10 dp and fades in, `ease-out`, no overshoot (text and a flat token) | none |
+| 240 to 390 / 14 to 23 | Next socket | Dashed ring fades in (round 1's at once) | none |
+| 610 / 37 | Settled | Card 1's options are live; focus goes to the plate, then the question | |
+
+**Inside a round: card 1 to card 2** (the turn; seen six times, so at most 300 ms, no flight, no landing)
+
+| t ms / f@60 | Target | Effect | Haptic |
+| --- | --- | --- | --- |
+| 0 to 180 / 0 to 11 | Card 1 | Slides 54 dp left and 22 down, turns -6 degrees, fades out, `ease-in` | none (the pick's `select` fired) |
+| 0 to 240 / 0 to 14 | Card 2 | Comes forward from its peek pose to flat, `ease-out`. Already on the table, so it does not fly | none |
+| 0 | Pip 2 | Fills (`dur-instant`) | |
+| 240 / 14 | Settled | Card 2's options are live; focus moves to its question | |
+
+**Round end: card 2 answered.** The round's one landing. `F` is the flight: 380 for rounds 1 and 6, 280 for rounds 2 to 5 (the ladder is in `../feel-profile.md` section 4).
+
+| t ms / f@60 | Target | Effect | Haptic |
+| --- | --- | --- | --- |
+| 0 to 200 / 0 to 12 | Card 2 | Thrown down-left and faded: the shipped throw shortened to 200 ms (`ease-in`) | none |
+| 0 to F | Plate token | Lifts off the plate and arcs to its socket (arc 28 dp for rounds 1 and 6, 16 dp for rounds 2 to 5), shrinking 56 to 28 dp, `ease-out`. The plate's name and line fade out over the first 150 | none |
+| F | Token in socket | **Lands** on `spring-pop` from 0.55: peak 1.12 for rounds 1 and 6, 1.06 or less for rounds 2 to 5. Settles within 5% by about F + 180. The ring leaves this socket on the same frame | **none** |
+| 160 onward | Next round, or the blind-spot card after round 6 | The round-opens sheet, or the shipped `deck` draw with no plate | |
+| 610 / 37 | Settled | | |
+
+The peaks are targets: measure the real `spring-pop` from 0.55 on a device and tune the spring, not the number.
+
+**Back**
+
+| From to | Effect | Haptic |
+| --- | --- | --- |
+| Card 2 back to card 1 | Card 2 returns to its peek pose (200, `ease-in-out`); card 1 comes in from the left (240, `ease-out`); pip 2 empties; card 1 shows its answer at rest | `tap` |
+| Round *n* card 1 back to round *n* - 1 card 2 | Capped at 250 ms, nothing flies: the token fades out of its socket (150) as it fades in on the plate (100 to 250), the ring moves back at once, hand *n* is undrawn to the deck and card 2 of round *n* - 1 unthrows (380, as shipped); the plate cross-fades | `tap` |
+| Round 1 card 1 back to the preamble | The ring fades from socket 1; plate and hand leave as the shipped `undraw` | `tap` |
+| Blind spot back to round 6 card 2 | Token 6 returns to the plate as above, so the tray is no longer full | `tap` |
+
+**Input rule.** A touch-down while a move runs snaps every running move to its end state, flights included. If the incoming card is past halfway (from 120 ms into a turn, from 385 ms into a draw), a touch on one of its options snaps the move **and selects** that option, so a fast player never loses a tap. Earlier, the touch only snaps. The back icon and the footer are live throughout.
+
+**Reduce Motion:** card moves are the shipped 100 ms fades; the turn is a 100 ms cross-fade; the round-end token **appears in its socket** with a 100 ms fade (no flight, no pop). The tray's filled sockets, the pips and the heading text carry every state, so nothing depends on motion.
+
+**Errors and edge states:** a dimmed Continue is as 4.4.6 and changes nothing in the tray. A relaunch mid-round sets the tray without pops (filled up to the current round, ring on it) and shows the plate and hand at rest with the cursor's card in front. A round with one card (a content error `check:content` catches) shows a hand of one: no peek, a single pip.
+
+#### 4.4.10 The note and the seal
+
+The open-text question is a note on lined card stock, and it is **optional**: the footer says "Skip" while the field is empty, "Seal it" once it holds non-space text, and "See what we found" once sealed (150 ms cross-fade between labels). The card is full width, 220 dp minimum (140 on a short screen or at larger type), with one squared corner, leaning -1.2 degrees at rest, its words on the rules (19/34). It is drawn from the deck like any card, with no autofocus (the keyboard and the draw would compete).
+
+**Writing**
+
+| Moment | Effect | Haptic |
+| --- | --- | --- |
+| Field focus | The card straightens from -1.2 to 0 degrees over 150 ms (`ease-out`) and `field-focus` runs; it leans back on blur. The whole card turns, never the field alone (a rotated `TextInput` misplaces its caret on Android) | none |
+| Keyboard open | The body scrolls so the caret line and the counter sit above the keyboard; the footer rides above the keyboard | none |
+| Typing | At 130 characters a counter shows under the card: "{n} left". The limit is 160 | none |
+| Skip | Clears the note and goes on: a `deck` move to results, with the tray's tokens as 4.5 and no envelope | `tap` |
+
+**Seal** (`A` = the press on "Seal it"; plays once)
+
+| t ms / f@60 | Target | Effect | Haptic |
+| --- | --- | --- | --- |
+| 0 | Keyboard, field | Keyboard dismisses, the field goes read-only; the footer relabels to "See what we found" and is **live from 0** | `tap` |
+| 0 to 150 | Question heading | Exit leg (fades, 12 dp left) | |
+| 0 to 220 | Note card | Folds towards the envelope's footprint (`ease-in`); its lines and words fade 0 to 160 | |
+| 140 to 220 | Envelope | Cross-fades in over the folded card, flap open | |
+| 220 to 360 | Flap | Closes (scaleY -1 to 1, `ease-in-out`), dipping 2 dp as it shuts | |
+| 360 to 510 | Seal disc | Fades in above the flap, raised on its slab, and **holds still 150 ms**: the one held beat in the quiz | |
+| 510 to 600 | Seal disc | **Presses in** (contact at 600): the face travels the full 4 dp slab depth on `ease-in` and stays down. The envelope dips 3 dp on contact and releases on `spring-settle` | **none** |
+| 600 to 860 | Envelope | Turns 0 to -6 degrees and settles; the label "Opens on your last day" fades in 700 to 850 | |
+| 760 | Heading | `content-rise`: "Sealed" | |
+| 860 | Settled | | |
+
+Every other landing in the quiz pops; this one presses and stays down, which makes it the once-only beat without making it louder. A press on the footer before 860 snaps the seal to its end and goes on. **Back from sealed** cross-fades (150, no reverse fold) to the writing state with the text intact; back again goes to the blind spot. The sealed flag is never stored: a kill and relaunch, or back from results, arrives in the writing state with the text.
+
+**Reduce Motion:** the seal is a 100 ms cross-fade from the note card to the sealed envelope with the disc already pressed in; back is the same fade the other way.
+
+**Privacy:** the note never enters a notification, share image, analytics payload, log or error report.
 
 ---
 
@@ -264,7 +350,21 @@ Forward: 2.1 exit leg. Back: 2.2. The last question's exit leg also dismisses th
 
 Contents: display title, subtitle, one card: overline "Your scores", "Start here" legend (star), six score rows (token, name, bar, number), the insight paragraph; footer "See your program". No back icon: the quiz is finished.
 
-`R0` = the step's arrival = `A + 100`. After the final question's auto-advance, `R0` is 450 ms after the pick.
+`A` is the press on "See what we found" (or on Skip, which drops the envelope rows below). `R0` = the step's arrival = `A + 100`, the moment the scores card has been drawn (it lands at `A + 450`).
+
+**The exchange, then the tokens** (times from `A`; this replaces the start of `results-reveal`)
+
+| t ms / f@60 | Target | Effect | Haptic |
+| --- | --- | --- | --- |
+| 0 | | | `tap` |
+| 0 to 360 / 0 to 22 | Envelope | Flies to the corner deck, shrinking and turning to the deck's 9 degrees, `ease-in`. It slides **under** the top card and is gone by 360. "Sealed" goes with it | none |
+| 100 to 450 / 6 to 27 | Scores card | Drawn from the same deck (the shipped draw). The deck takes one and gives one | none |
+| 360 / 22 | Deck | Gives 4 dp on `spring-pop` | none |
+| 450 + 60 *i* / 27 + 4 *i* | Token *i* | Lifts from its socket and travels to row *i*'s token slot: 420 ms, lift 24, `ease-out` (`Motion.table.trayToRows`). No pop: the row is a slot, and the bar is the beat | none |
+| 750 to 1010 / 45 to 61 | Tray pill (now empty) | Fades and lifts 14 dp after the last token departs (`trayLeave`) | none |
+| 870 + 60 *i* | Bar *i* and count *i* | Start **as token *i* lands** (below) | none |
+
+With no note (Skip), the envelope rows drop out and the tokens still travel. The program card's token carry (scores row to program card, 4.6) then continues the same tokens' journey.
 
 **Entry** (`results-reveal`; times from `R0`; add 100 ms for time from `A`)
 
@@ -272,12 +372,14 @@ Contents: display title, subtitle, one card: overline "Your scores", "Start here
 | --- | --- | --- | --- | --- | --- |
 | 0 / 0 | Title and subtitle | `content-rise` block 0 | | none | Footer is live from `R0` |
 | 160 / 10 | Scores card (frame, overline, legend, empty bars, names, tokens, insight) | `content-rise` block (`results-reveal` places it at 160) | Rows are not staggered; the bars carry the stagger | none | |
-| 400 + min(80·i, 320) / 24 to 43, i = 0 to 5 | Bar fill i | `score-bars-grow`: fill translates from -100% to 0 inside a rounded `overflow: hidden` track, `dur-xslow` 600, `ease-out`. Rows in dimension order, not score order. Rows 4 and 5 both start at 720 (the cap). | Numbers count in step | none | |
+| 870 + 60·i from `A` (`Motion.reveal.barsAt`, `rowApart`; no cap), i = 0 to 5 | Bar fill i | `score-bars-grow`: fill translates from -100% to 0 inside a rounded `overflow: hidden` track, `dur-xslow` 600, `ease-out`. Rows in dimension order, not score order. Each starts as its token lands. | Numbers count in step | none | |
 | same as bar | Number i | `count-up`: 0 to score over `dur-xslow`, `ease-out`, integers, tabular numerals | | none | |
-| bar-end for each low row (1000 + min(80·i, 320)) | The two lowest rows | `start-here-highlight`: neutral wash fades in over `dur-base`; star `scale-pop-from` 0.4 to 1 on `spring-pop` from +100 ms; name weight changes at once | Other rows unchanged | none | |
-| 1320 / 79 | Last bar lands | | | | |
-| about 1570 to 1700 / 94 to 102 | Settled | Worst case: a low row is index 4 or 5, wash done at 1570, star within 5% at about 1700 | | | |
+| bar-end for each low row (`washAt` 1470 + 60·i) | The two lowest rows | `start-here-highlight`: neutral wash fades in over `dur-base`; star `scale-pop-from` 0.4 to 1 on `spring-pop` from +100 ms; name weight changes at once | Other rows unchanged | none | |
+| 1170 from `A` | Last bar starts | | | | |
+| about 1900 from `A` | Settled | Worst case: a low row is index 5, wash at 1770, star within 5% at about 1900 | | | |
 | 240 / 14 | Footer "See your program" | `content-rise` last block (after the card it acts on) | | none | Live from `R0`, as 2.1 |
+
+**Recorded exception.** Results settles at about 1900 ms against the 1570 to 1700 of the other reveals (`../feel-profile.md` section 4): it is the one earned reveal, it plays once, and a touch snaps it.
 
 The insight paragraph is part of the card block and does not animate separately. Score values and the "Start here" rows are in the accessibility tree from `R0` with final values (`count-up` sets the final value as the `accessibilityLabel`).
 
@@ -285,7 +387,7 @@ The insight paragraph is part of the card block and does not animate separately.
 
 | Control | Effect | Haptic | Second tap |
 | --- | --- | --- | --- |
-| Anywhere (touch-down) | Snaps bars, numbers and start-here to final | none | Does not block the touch's own action |
+| Anywhere (touch-down) | Snaps the exchange, the tokens in flight (they land in their rows), bars, numbers and start-here to final | none | Does not block the touch's own action |
 | See your program | `ledge-press`, then `step-advance` | `tap` | Ignored |
 | Rows, bars, tokens | Static (flat) | none | |
 
@@ -296,7 +398,7 @@ The insight paragraph is part of the card block and does not animate separately.
 - Fewer than two scores: the card renders without the "Start here" legend or highlight; bars still grow.
 - Programmes prefetch (`usePrograms`) while this step is on screen, so 4.6 never waits.
 
-**Reduce Motion:** Fade 100 ms, then final state: bars full length, numbers final, wash and star in place. No `spring-pop` on the star.
+**Reduce Motion:** Fade 100 ms, then final state: the envelope fades out as the scores fade in, the tokens appear in their rows, bars full length, numbers final, wash and star in place. No `spring-pop` on the star.
 
 ---
 
@@ -579,7 +681,7 @@ One `warn` per failed release; a `tap` and a `warn` never share a touch (a dimme
 
 ## 7. Reduce Motion, summary
 
-Same end state always. Group slides and blocks become a 100 ms fade (Fade). Press travel, marker pop, `progress-spring`, `score-bars-grow`, `count-up`, `mini-track-pop`, `start-here-highlight`, `button-enable` become Snap. The `welcome-ambient` field and glow are shown still. The `night` ground swap and `overlay-fade` are 100 ms. Spinners stay. Haptics are unchanged. `delay-advance` is unchanged. `deal-in` is a 100 ms fade of the card in place and `today-ring-pulse` is not drawn.
+Same end state always. Group slides and blocks become a 100 ms fade (Fade). Press travel, marker pop, `tray-token-land` (the token appears in its socket with a 100 ms fade), `score-bars-grow`, `count-up`, `mini-track-pop`, `start-here-highlight`, `button-enable` become Snap. The `welcome-ambient` field and glow are shown still. The `night` ground swap and `overlay-fade` are 100 ms. Spinners stay. Haptics are unchanged. `delay-advance` is unchanged. `deal-in` is a 100 ms fade of the card in place and `today-ring-pulse` is not drawn.
 
 ---
 
@@ -592,10 +694,10 @@ Reanimated 4, expo-router. The wizard is state-driven (not routes); `AppShell` i
 3. **Flattened steps** in `flatten-steps.ts`: a preamble is its own step (`${_key}:preamble`). Results are two steps, `results.scores` and `results.program`, each a step in the Sanity flow. `getStepId`, the quiz counters in `wizard.tsx` (`quizCount` skips the preamble) and `flatten-steps.check.mjs` follow. This is the resume contract; both functions change together.
 4. **`StepTransition`** wraps the keyed step: an `Animated.View` with `entering` and `exiting` as small worklets (not a built-in preset) that read `directionSV` and `reduceMotion`. Exit: opacity 1 to 0 and translateX to `-dist-rise * dir`, `dur-fast`, `ease-in`. Enter, forward on a question step or any back: group slide `dist-slide`; enter, forward on a reading step: none (blocks drive). Under Reduce Motion pass `ReduceMotion.Never` and run the 100 ms opacity path directly. `pointerEvents="none"` on the exiting element; verify on device that an exiting view cannot take a touch.
 5. **Frame key vs step key.** `wizard.tsx` keys `StepScreen` by `frameKey(step)`: the constant `"quiz"` for question steps, the step id for every other type. `QuizStepScreen` stays mounted from question to question and renders its own `StepTransition key={stepId}` around the group. Per-question local state (`error`) lives in a `QuestionBody` child keyed by the step id so it resets. The top row and footer stay still without leaving `ScreenShell`.
-6. **`ScreenShell`** has a `topRow` slot (back icon plus bar) rendered outside the transition; a `footerState` of `ready`, `dimmed` or `loading` with an `onDimmedPress`; and a `skip` signal (shared value set from `onTouchStartCapture`) that `Rise` and the results clock read. Back is the top-row icon, never a text button.
+6. **`ScreenShell`** has a `topRow` slot (back icon plus tray) rendered outside the transition; a `footerState` of `ready`, `dimmed` or `loading` with an `onDimmedPress`; and a `skip` signal (shared value set from `onTouchStartCapture`) that `Rise` and the results clock read. Back is the top-row icon, never a text button.
 7. **`Rise`** reads the transition context: forward reading step, block n, delay `100 + min(80·n, 320)`; question or back, no per-block animation. Footer last. Steps advance through the exit leg, never `setTimeout(onNext, ...)`.
 8. **Quiz auto-advance** lives in `QuizStepScreen`: `select_one` `onChange` writes the answer and, if the value changed and no screen reader is active, starts a timer held in a ref (`delay-advance`). The timer clears in the effect cleanup, on back, on a new pick and on Continue; an `advancedRef` guard blocks a double advance. Read `AccessibilityInfo.isScreenReaderEnabled()` and subscribe to `screenReaderChanged`.
-9. **Progress** is a shared value on `ProgressCtx`, set with `withSpring(target, Motion.spring.settle)` (clamped on back), and set without animation on the first hydrated value. The bar lives in the top row.
+9. **The tray** is state the wizard writes (`useTrayWriter`, `StepHud.tray`: `filled`, `now`, `landing`), computed from the flat step list by `trayHeld` in `rounds.ts`, and drawn by `Tray` (`ui/tray.tsx`) in the top row. A round's token is one `CarrySlot` (`tok:<dimension>`) on the plate and one in its socket, so a round end carries it across; the first hydrated value is set at rest. `ProgressCtx` and `QuizBar` are gone, and `quizStep.showProgressBar` is not read.
 10. **Results** owns one clock shared value per row (`useResultsClock`): bars are translated fills inside rounded `overflow: hidden` tracks, numbers use `Animated.createAnimatedComponent(TextInput)` with `useAnimatedProps({ text })` and `editable={false}`, the star uses `spring-pop`. The `skip` signal calls `cancelAnimation` and sets final values.
 11. **Night ground.** `wizard.tsx` holds `night` as a shared value (1 when the current step is welcome). Ground uses `interpolateColor(night, [0, 1], [canvas, navy])` from `Colors`, so dark mode is right. `night-exit` is `night.set(withTiming(0, { duration: Motion.duration.slow, easing: Motion.easing.out }))`; the status-bar switch at 200 ms is driven from `useAnimatedReaction` with `scheduleOnRN`, not a `setTimeout`.
 12. **Welcome field and glow.** Per catalogue `welcome-ambient`: a seeded layout of 34 `Animated.View`s, each on one Reanimated loop offset by its own phase; the glow in one Skia canvas (or a pre-rendered blurred image); the quiet zone from the copy block's `onLayout`. Pause on blur and on backgrounding; Static under Reduce Motion.

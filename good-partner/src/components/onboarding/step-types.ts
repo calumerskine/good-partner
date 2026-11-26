@@ -27,4 +27,9 @@ export type StepScreenProps = {
   isLast: boolean
   /** Questions still to come in the quiz, this one included: the deck's count. */
   questionsLeft?: number
+  /** The dimension name of the round that ends just before this step (`doneBefore`), if
+   *  one does: the plate's label, or the blind-spot heading's, starts with "{it} done" (§5). */
+  doneName?: string
+  /** The UI gallery only (`capture-scenarios`): a state to show at rest instead of reaching it by play. */
+  capture?: { sealed?: boolean }
 }

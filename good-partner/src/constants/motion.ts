@@ -1,4 +1,16 @@
 import { Easing } from "react-native-reanimated";
+import { NOTE, ROUND, TRAY_LEAVE, TRAY_TO_ROWS, TURN } from "./motion-rounds";
+
+/** Hoisted: `Motion.note`'s pose shapes carry them (`note-pose.ts` imports no `Motion`). */
+const SETTLE = { damping: 20, stiffness: 180, mass: 1 } as const;
+const BEZIER = {
+  out: [0.33, 1, 0.68, 1],
+  in: [0.32, 0, 0.67, 0],
+  inOut: [0.37, 0, 0.63, 1],
+  dealFlight: [0.3, 0.55, 0.25, 1],
+  /** `ease-fall`: confetti. */
+  fall: [0.2, 0.6, 0.4, 1],
+} as const;
 
 /**
  * The motion vocabulary. Source: `docs/design/ledge/feel/effects-catalog.md`
@@ -27,7 +39,7 @@ export const Motion = {
     linear: Easing.linear,
   },
   spring: {
-    settle: { damping: 20, stiffness: 180, mass: 1 },
+    settle: SETTLE,
     bounce: { damping: 16, stiffness: 200, mass: 1 },
     pop:    { damping: 16, stiffness: 340, mass: 1 },
     card:   { damping: 18, stiffness: 170, mass: 1 },
@@ -66,14 +78,15 @@ export const Motion = {
   alpha: { skeletonLow: 0.45, ringPulse: 0.5 },
   /**
    * `results-reveal` / `score-bars-grow` / `start-here-highlight`, ms after the
-   * scores mount: row *i*'s bar starts at `barsAt` + min(`stagger.base` × i,
-   * `staggerCap`); a low row's wash at `washAt` + the same; its star
-   * `starAfter` after its wash. The scores are a drawn card (`table.draw`,
+   * scores mount: row *i*'s bar starts at `barsAt` + `rowApart` × i (no cap:
+   * the last of six is at 1170); a low row's wash at `washAt` + the same; its
+   * star `starAfter` after its wash. The scores are a drawn card (`table.draw`,
    * landing at 450 ms), so the bars wait 420 ms past the landing, as the
    * reference's do (bars at 1040 against its landing at 620); the wash
-   * follows each bar's `duration.xslow`.
+   * follows each bar's `duration.xslow`. Token *i* lands on row *i* as its bar
+   * starts (`table.trayToRows`).
    */
-  reveal: { barsAt: 870, washAt: 1470, starAfter: 100, staggerCap: 320 },
+  reveal: { barsAt: 870, washAt: 1470, starAfter: 100, rowApart: 60 },
   /** `today-ring-pulse`: after the tile appears. */
   ringPulse: { at: 420 },
   /** `streak-roll`: the number's travel, and the new one's start after the old. */
@@ -123,14 +136,7 @@ export const Motion = {
    * clock (a clip's transforms are functions of `t`, not timings). `out`,
    * `in`, `inOut` are `easing.*`'s; `dealFlight` is the deal's flight.
    */
-  bezier: {
-    out: [0.33, 1, 0.68, 1],
-    in: [0.32, 0, 0.67, 0],
-    inOut: [0.37, 0, 0.63, 1],
-    dealFlight: [0.3, 0.55, 0.25, 1],
-    /** `ease-fall`: confetti. */
-    fall: [0.2, 0.6, 0.4, 1],
-  },
+  bezier: BEZIER,
   /**
    * `table-flow` (`effects-table.js`), the onboarding table:
    * - `throw`: the old question card is thrown down and away (`discardClip`):
@@ -171,9 +177,26 @@ export const Motion = {
       track: { ms: 560, lift: 6 },
     },
     tabRiseAt: 120,
-    /** The quiz bar leaves as the results card is drawn: `at` ms in it fades
-     *  and lifts `lift` px over `ms` on `easing.in` (`advance`, "the bar leaves"). */
-    barLeave: { at: 420, ms: 260, lift: 14 },
+    /** The turn between a round's two cards (`TURN`, `motion-rounds.ts`; §6.2, §6.4). */
+    turn: TURN,
+    /** A round's end: the throw, the token's flight and landing (`ROUND`; §6.3). */
+    round: ROUND,
+    /** The tokens leave the tray for the score rows (`TRAY_TO_ROWS`; §6.6). */
+    trayToRows: TRAY_TO_ROWS,
+    /** The empty tray leaves after the last token has departed (`TRAY_LEAVE`; §6.6). */
+    trayLeave: TRAY_LEAVE,
+  },
+  /**
+   * The sealed note (`NOTE`, `motion-rounds.ts`; §6.5–6.7): the field's limits,
+   * and the shapes `sealPose`, `exchangePose`, `arrivePose` and `openPose` take,
+   * with their curves (and, for the seal, `spring.settle`) added here.
+   */
+  note: {
+    ...NOTE,
+    seal: { ...NOTE.seal, spring: SETTLE, ease: BEZIER },
+    exchange: { ...NOTE.exchange, ease: BEZIER },
+    arrive: { ...NOTE.arrive, ease: BEZIER },
+    open: { ...NOTE.open, ease: BEZIER },
   },
   /**
    * `welcome-ambient`: 34 faint shapes (`welcomeField` in `screens-v2.js`,

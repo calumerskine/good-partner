@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from "react-native-reanimated";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -34,6 +34,12 @@ type ButtonProps = {
   iconPosition?: "left" | "right";
   /** Fires on press-in. A commit that changes the record is `press`. */
   haptic?: "tap" | "press" | "none";
+  /** The label cross-fades when this changes (the HUD's footer, keyed on its
+   *  label): the old one out, the new one in, over `labelFadeMs`. Only the
+   *  look: the press is the new label's from the frame it changes. */
+  labelKey?: string;
+  /** Default `Motion.duration.fast`. */
+  labelFadeMs?: number;
 };
 
 /**
@@ -76,6 +82,8 @@ export function Button({
   icon,
   iconPosition = "left",
   haptic = "tap",
+  labelKey,
+  labelFadeMs = Motion.duration.fast,
 }: ButtonProps) {
   const scheme = useColorScheme();
   const onNavy = useOnNavy();
@@ -126,6 +134,8 @@ export function Button({
       labelClass={labelClass}
       spinner={spinner}
       spinnerColor={spinnerColor}
+      labelKey={labelKey}
+      labelFadeMs={labelFadeMs}
     >
       {children}
     </ButtonContent>
@@ -199,6 +209,8 @@ function ButtonContent({
   labelClass,
   spinner,
   spinnerColor,
+  labelKey,
+  labelFadeMs,
 }: {
   children: React.ReactNode;
   icon?: React.ReactNode;
@@ -206,6 +218,8 @@ function ButtonContent({
   labelClass: string;
   spinner: boolean;
   spinnerColor: string;
+  labelKey?: string;
+  labelFadeMs: number;
 }) {
   const chrome = useChrome();
   return (
@@ -220,9 +234,27 @@ function ButtonContent({
         importantForAccessibility={spinner ? "no-hide-descendants" : "auto"}
       >
         {icon && iconPosition === "left" ? icon : null}
-        <ThemedText type="button" className={cn("shrink text-center", labelClass)}>
-          {children}
-        </ThemedText>
+        {labelKey === undefined ? (
+          <ThemedText type="button" className={cn("shrink text-center", labelClass)}>
+            {children}
+          </ThemedText>
+        ) : (
+          // A new key mounts a new label: it fades in while the old one fades
+          // out where it was. Not on the button's own mount or unmount. Reduce
+          // Motion: the system setting skips both, a swap.
+          <LayoutAnimationConfig skipEntering skipExiting>
+            <Animated.View
+              key={labelKey}
+              entering={FadeIn.duration(labelFadeMs)}
+              exiting={FadeOut.duration(labelFadeMs)}
+              className="shrink"
+            >
+              <ThemedText type="button" className={cn("text-center", labelClass)}>
+                {children}
+              </ThemedText>
+            </Animated.View>
+          </LayoutAnimationConfig>
+        )}
         {icon && iconPosition === "right" ? icon : null}
       </View>
       {spinner ? (

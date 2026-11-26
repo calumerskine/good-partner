@@ -1,10 +1,18 @@
-import { createContext, use, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { useSharedValue, type SharedValue } from "react-native-reanimated";
-import { ProgressCtx } from "./quiz-progress-context";
+import {
+  createContext,
+  use,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import type { TrayState } from "./rounds";
 import { useStepInert } from "./step-motion";
 
 /**
- * What a step asks of the HUD: the top row (the back icon, the quiz bar), the
+ * What a step asks of the HUD: the top row (the back icon, the tray), the
  * one footer button, and whether the table is at night. The step decides; the
  * onboarding scene draws it outside the camera, so the chrome stays still
  * while the step under it changes (onboarding flow §2, "persistent chrome").
@@ -14,11 +22,17 @@ import { useStepInert } from "./step-motion";
  */
 export type StepHud = {
   showBack: boolean;
-  showBar: boolean;
-  /** The quiz bar is leaving (`table-flow`: the results card is drawn): the
-   *  top row keeps its room, so the card lands where the questions did, and
-   *  the bar fades and lifts away (`QuizBar` `leaving`). */
-  barLeaves?: boolean;
+  /** The token tray is on the top row (every quiz screen). What it holds is
+   *  the wizard's, through the host (`useTrayWriter`), not the step's. */
+  showTray: boolean;
+  /** The tray is leaving (`table-flow`: the scores card is drawn): the top row
+   *  keeps its room, so the card lands where the questions did, and the pill
+   *  fades and lifts away once its tokens have gone (`Tray` `leaving`). */
+  trayLeaves?: boolean;
+  /** The step's own back: the back icon and Android's hardware back run it
+   *  instead of the wizard's. Compared by presence only, so a fresh closure
+   *  each render does not re-publish. */
+  onBack?: () => void;
   footer: {
     label: string;
     /** `dimmed` still presses: the step runs its validation (PAT-3). */
@@ -27,6 +41,11 @@ export type StepHud = {
     /** The button's press-in haptic. Default `tap`; the bridge's commit is `press`. */
     haptic?: "tap" | "press";
     link?: { label: string; onPress: () => void };
+    /** The footer rides above the keyboard (`keyboardPlan`): only a step
+     *  whose body turns its own keyboard insets off (`ScreenShell`'s
+     *  `footerRidesKeyboard`) asks for it — the note. Without it the footer
+     *  stays where it is and the keyboard covers it, as it always has. */
+    liftWithKeyboard?: boolean;
   } | null;
   night: boolean;
 };
@@ -35,8 +54,51 @@ export type StepHud = {
 export type PublishedHud = StepHud & { owner: string };
 
 /**
+ * What the tray holds: the wizard's `TrayState` for the step on screen, and
+ * the socket a round's token is landing in (it pops as it shows), or null.
+ */
+export type HostTray = TrayState & { landing: number | null };
+
+const EMPTY_TRAY: HostTray = { filled: 0, now: null, landing: null };
+
+/**
+ * What the tray holds, kept outside React state: the wizard writes it at
+ * every step change and at a round's end, mid-move, and only the tray that
+ * draws it (`useHostTray`) re-renders — not the scene, the wizard and the
+ * step, as a state on the host would.
+ */
+export type TrayStore = {
+  get: () => HostTray;
+  /** An unchanged tray notifies no one. */
+  set: (tray: HostTray) => void;
+  subscribe: (onChange: () => void) => () => void;
+};
+
+function createTrayStore(): TrayStore {
+  let tray = EMPTY_TRAY;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => tray,
+    set: (next) => {
+      if (tray.filled === next.filled && tray.now === next.now && tray.landing === next.landing) return;
+      tray = next;
+      for (const l of listeners) l();
+    },
+    subscribe: (onChange) => {
+      listeners.add(onChange);
+      return () => listeners.delete(onChange);
+    },
+  };
+}
+
+/** The tray, for the one component that draws it. */
+export function useHostTray(store: TrayStore): HostTray {
+  return useSyncExternalStore(store.subscribe, store.get);
+}
+
+/**
  * The scene's side of the contract: the HUD the active step published, the
- * back handler the wizard registered, and the quiz bar's progress (0 to 1).
+ * back handler the wizard registered, and what the tray holds.
  */
 export type StepHudHost = {
   hud: PublishedHud | null;
@@ -47,7 +109,10 @@ export type StepHudHost = {
   /** Runs the wizard's back. A no-op until the wizard registers one. */
   back: () => void;
   setBack: (back: (() => void) | null) => void;
-  progress: SharedValue<number>;
+  /** What the tray holds; read with `useHostTray`. */
+  tray: TrayStore;
+  /** The wizard is the only writer (`tray.set`). Stable. */
+  setTray: (tray: HostTray) => void;
 };
 
 const HostCtx = createContext<StepHudHost | null>(null);
@@ -56,7 +121,7 @@ const HostCtx = createContext<StepHudHost | null>(null);
 export function useStepHudHost(): StepHudHost {
   const [hud, setHud] = useState<PublishedHud | null>(null);
   const backRef = useRef<(() => void) | null>(null);
-  const progress = useSharedValue(0);
+  const [tray] = useState(createTrayStore);
   return {
     hud,
     publish: setHud,
@@ -65,17 +130,14 @@ export function useStepHudHost(): StepHudHost {
     setBack: (back) => {
       backRef.current = back;
     },
-    progress,
+    tray,
+    setTray: tray.set,
   };
 }
 
-/** Puts the host (and the quiz bar's progress) in reach of the wizard and its steps. */
+/** Puts the host in reach of the wizard and its steps. */
 export function StepHudProvider({ host, children }: { host: StepHudHost; children: ReactNode }) {
-  return (
-    <HostCtx value={host}>
-      <ProgressCtx value={host.progress}>{children}</ProgressCtx>
-    </HostCtx>
-  );
+  return <HostCtx value={host}>{children}</HostCtx>;
 }
 
 /**
@@ -100,27 +162,32 @@ export function useStepHud(hud: StepHud): void {
   const owner = useId();
   const pressRef = useRef<(() => void) | undefined>(undefined);
   const linkRef = useRef<(() => void) | undefined>(undefined);
+  const backRef = useRef<(() => void) | undefined>(undefined);
 
   useLayoutEffect(() => {
     pressRef.current = hud.footer?.onPress;
     linkRef.current = hud.footer?.link?.onPress;
+    backRef.current = hud.onBack;
   });
 
-  const { showBack, showBar, night, footer } = hud;
-  const barLeaves = hud.barLeaves === true;
+  const { showBack, showTray, night, footer } = hud;
+  const trayLeaves = hud.trayLeaves === true;
+  const hasOnBack = hud.onBack !== undefined;
   const hasFooter = footer !== null;
   const label = footer?.label;
   const state = footer?.state;
   const haptic = footer?.haptic;
   const linkLabel = footer?.link?.label;
+  const liftWithKeyboard = footer?.liftWithKeyboard === true;
 
   useLayoutEffect(() => {
     if (!publish) return;
     publish({
       owner,
       showBack,
-      showBar,
-      barLeaves,
+      showTray,
+      trayLeaves,
+      onBack: hasOnBack ? () => backRef.current?.() : undefined,
       night,
       footer:
         hasFooter && label !== undefined && state !== undefined
@@ -128,6 +195,7 @@ export function useStepHud(hud: StepHud): void {
               label,
               state,
               haptic,
+              liftWithKeyboard: liftWithKeyboard || undefined,
               onPress: () => pressRef.current?.(),
               link:
                 linkLabel !== undefined
@@ -136,7 +204,21 @@ export function useStepHud(hud: StepHud): void {
             }
           : null,
     });
-  }, [publish, owner, showBack, showBar, barLeaves, night, hasFooter, label, state, haptic, linkLabel]);
+  }, [
+    publish,
+    owner,
+    showBack,
+    showTray,
+    trayLeaves,
+    hasOnBack,
+    night,
+    hasFooter,
+    label,
+    state,
+    haptic,
+    linkLabel,
+    liftWithKeyboard,
+  ]);
 
   useLayoutEffect(() => {
     if (!unpublish) return;
@@ -157,4 +239,11 @@ export function useRegisterBack(back: () => void): void {
     setBack(() => backRef.current());
     return () => setBack(null);
   }, [setBack]);
+}
+
+/** The wizard writes the tray: the step on screen's `TrayState`, and a round's landing. */
+export function useTrayWriter(): (tray: HostTray) => void {
+  const host = use(HostCtx);
+  if (!host) throw new Error("useTrayWriter must be used inside a StepHudProvider");
+  return host.setTray;
 }

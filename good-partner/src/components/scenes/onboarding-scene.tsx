@@ -1,35 +1,56 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { BackHandler, View } from "react-native";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  BackHandler,
+  Keyboard,
+  LayoutAnimation,
+  Platform,
+  View,
+  type KeyboardEvent,
+} from "react-native";
 import type { Session } from "@supabase/supabase-js";
+import { keyboardLift, keyboardPlan } from "@/components/onboarding/keyboard-lift";
 import {
   StepHudProvider,
+  useHostTray,
   useStepHudHost,
   type StepHudHost,
+  type TrayStore,
 } from "@/components/onboarding/step-hud";
 import { Wizard } from "@/components/onboarding/wizard";
+import { useCarrySnap } from "@/components/stage/carry";
 import { Region } from "@/components/stage/region";
 import type { StageController, StageHud } from "@/components/stage/stage";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Link } from "@/components/ui/link";
 import { OnNavyProvider } from "@/components/ui/navy";
-import { QuizBar } from "@/components/ui/quiz-bar";
+import { Tray } from "@/components/ui/tray";
 import { acceptsPress } from "@/components/onboarding/hud-guard";
+import { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
+import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
+import { Spacing } from "@/theme";
+import { fill } from "@/utils/fill";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 
 /**
  * The onboarding HUD: the active step's top row and footer, drawn outside the
  * camera so they stay still while the step under them changes, and the night
  * ground the step asks for. Shared by the scene and the capture gallery, so
- * both draw a step the same way.
+ * both draw a step the same way. `dimensions` are the tray's sockets, in
+ * config order.
  */
-export function useOnboardingHud(controller: StageController): {
+export function useOnboardingHud(
+  controller: StageController,
+  dimensions: AppDimension[],
+): {
   host: StepHudHost;
   hud: Pick<StageHud, "top" | "footer">;
 } {
   const chrome = useChrome();
+  const quizCopy = useOnboardingFlow().data?.quizMessages;
   const host = useStepHudHost();
   const step = host.hud;
   const night = step?.night ?? false;
@@ -66,8 +87,9 @@ export function useOnboardingHud(controller: StageController): {
   // Android's hardware back runs the same handler as the icon, and only when
   // the icon is showing (not during a commit, not on the first step) and the
   // camera is on the wizard: its region can stay mounted under Today for a
-  // render. Otherwise it falls through to the home scene.
-  const back = host.back;
+  // render. Otherwise it falls through to the home scene. A step that
+  // publishes its own `onBack` (going back inside the step) is asked first.
+  const back = step?.onBack ?? host.back;
   const onWizard = controller.region === "wizard";
   useEffect(() => {
     if (!showBack || !onWizard) return;
@@ -85,7 +107,7 @@ export function useOnboardingHud(controller: StageController): {
   // no row. 64 = the padding and the 44px icon.
   const top =
     step && !step.night ? (
-      <View className="min-h-[64px] flex-row items-center gap-[14px] px-[20px] pb-[4px] pt-[16px]">
+      <SnapsCarries className="min-h-[64px] flex-row items-center gap-[14px] px-[20px] pb-[4px] pt-[16px]">
         {step.showBack ? (
           <IconButton
             name="back"
@@ -98,14 +120,20 @@ export function useOnboardingHud(controller: StageController): {
             onNavy={night}
           />
         ) : null}
-        {step.showBar || step.barLeaves ? (
-          <QuizBar progress={host.progress} leaving={step.barLeaves === true} />
+        {step.showTray || step.trayLeaves ? (
+          <HudTray
+            store={host.tray}
+            dimensions={dimensions}
+            leaving={step.trayLeaves === true}
+            a11yTemplate={quizCopy?.trayA11y ?? Copy.quiz.trayA11y}
+          />
         ) : null}
-      </View>
+      </SnapsCarries>
     ) : undefined;
 
-  const footer = step?.footer ? (
-    <OnNavyProvider value={night}>
+  // The stage footer's own gap, kept inside the touch wrapper.
+  const footerRow = step?.footer ? (
+    <SnapsCarries className="gap-[8px]">
       <Button
         variant="filled"
         intent="primary"
@@ -117,6 +145,10 @@ export function useOnboardingHud(controller: StageController): {
           controller.snap();
           step.footer?.onPress();
         }}
+        // A relabel ("Skip" → "Seal it" → "See what we found") cross-fades;
+        // the press is the new label's from the frame it is published.
+        labelKey={step.footer.label}
+        labelFadeMs={Motion.note.labelFadeMs}
       >
         {step.footer.label}
       </Button>
@@ -130,10 +162,123 @@ export function useOnboardingHud(controller: StageController): {
           {step.footer.link.label}
         </Link>
       ) : null}
+    </SnapsCarries>
+  ) : null;
+
+  // Only a step that asks (the note) has its footer ride the keyboard; every
+  // other footer is drawn exactly as it was, under the keyboard.
+  const footer = step?.footer ? (
+    <OnNavyProvider value={night}>
+      {keyboardPlan(step.footer.liftWithKeyboard === true).liftFooter ? (
+        <KeyboardRoom>{footerRow}</KeyboardRoom>
+      ) : (
+        footerRow
+      )}
     </OnNavyProvider>
   ) : undefined;
 
   return { host, hud: { top, footer } };
+}
+
+/**
+ * The footer rides above the keyboard (§6.5; acceptance 11): it grows by as
+ * much as the keyboard covers of it (`keyboardLift`), so the stage measures a
+ * taller HUD and the step's body shrinks to end above it — a field in the body
+ * and the footer under it both stay in sight. The footer is the HUD's, drawn
+ * outside the step, so a `KeyboardAvoidingView` in the step cannot move it.
+ * Only for a step that asks (`footer.liftWithKeyboard`, the note), whose body
+ * then leaves its own keyboard insets off (`keyboardPlan`).
+ *
+ * It follows the keyboard's own frame events: on iOS the frame about to change,
+ * on the keyboard's curve (as `KeyboardAvoidingView` does); on Android the
+ * frame once shown. A window that resized for the keyboard leaves nothing to
+ * lift. Reduce Motion: the footer goes straight to its place.
+ */
+function KeyboardRoom({ children }: { children: ReactNode }) {
+  const ref = useRef<View>(null);
+  const [lift, setLift] = useState(0);
+  const liftRef = useRef(0);
+  const reduceMotion = useReduceMotion();
+  const reduceRef = useRef(reduceMotion);
+  useLayoutEffect(() => {
+    reduceRef.current = reduceMotion;
+  });
+
+  useEffect(() => {
+    const ios = Platform.OS === "ios";
+    const place = (keyboardTop: number | null, e: KeyboardEvent) => {
+      ref.current?.measureInWindow((_x, y, _w, h) => {
+        // Where the content ends with no lift: the room's bottom, less its own padding.
+        const next = keyboardLift(y + h - liftRef.current, keyboardTop, Spacing.md);
+        if (next === liftRef.current) return;
+        if (ios && e.duration > 0 && !reduceRef.current) {
+          LayoutAnimation.configureNext({
+            duration: e.duration,
+            update: { duration: e.duration, type: LayoutAnimation.Types.keyboard },
+          });
+        }
+        liftRef.current = next;
+        setLift(next);
+      });
+    };
+    const show = Keyboard.addListener(ios ? "keyboardWillChangeFrame" : "keyboardDidShow", (e) =>
+      place(e.endCoordinates.screenY, e),
+    );
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", (e) =>
+      place(null, e),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  return (
+    <View ref={ref} style={{ paddingBottom: lift }}>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * A row of the HUD that obeys the input rule (§6): a touch-down on it snaps
+ * every carry in the air — a round's token lands in its socket at once —
+ * before the press acts. Drawn by the stage, inside its carry provider.
+ */
+function SnapsCarries({ className, children }: { className: string; children: ReactNode }) {
+  const snap = useCarrySnap();
+  return (
+    <View className={className} onTouchStart={snap}>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * The tray, subscribed to what the wizard writes (`useHostTray`): a write
+ * re-renders this and nothing else on the scene.
+ */
+function HudTray({
+  store,
+  dimensions,
+  leaving,
+  a11yTemplate,
+}: {
+  store: TrayStore;
+  dimensions: AppDimension[];
+  leaving: boolean;
+  /** "{done} of 6 rounds done". */
+  a11yTemplate: string;
+}) {
+  const tray = useHostTray(store);
+  return (
+    <Tray
+      tray={tray}
+      dimensions={dimensions}
+      leaving={leaving}
+      a11yLabel={fill(a11yTemplate, { done: tray.filled })}
+    />
+  );
 }
 
 type OnboardingSceneProps = {
@@ -158,7 +303,7 @@ export function useOnboardingScene({
   onComplete,
   restart = 0,
 }: OnboardingSceneProps): { hud: StageHud; regions: ReactNode } {
-  const { host, hud } = useOnboardingHud(controller);
+  const { host, hud } = useOnboardingHud(controller, dimensions);
   return {
     hud,
     regions: (

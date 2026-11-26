@@ -47,8 +47,18 @@ export function fieldClasses(state: { error?: boolean }, face?: string) {
  * field's own border (put it after the `TextInput`, inside a wrapper the size
  * of the field). `field-error` wins: an error takes the ring away at once, and
  * clearing it while focused brings it back at once. Reduce Motion: Snap.
+ * `className` reshapes the ring for a field that is not card-shaped (the note
+ * card's corners).
  */
-export function FieldFocusRing({ focused, error }: { focused: boolean; error: boolean }) {
+export function FieldFocusRing({
+  focused,
+  error,
+  className,
+}: {
+  focused: boolean;
+  error: boolean;
+  className?: string;
+}) {
   const reduceMotion = useReduceMotion();
   const on = focused && !error;
   const ring = useSharedValue(on ? 1 : 0);
@@ -67,7 +77,10 @@ export function FieldFocusRing({ focused, error }: { focused: boolean; error: bo
   return (
     <Animated.View
       pointerEvents="none"
-      className="absolute inset-0 rounded-card border-[2px] border-action-face dark:border-action-face-dark"
+      className={cn(
+        "absolute inset-0 rounded-card border-[2px] border-action-face dark:border-action-face-dark",
+        className,
+      )}
       style={style}
     />
   );

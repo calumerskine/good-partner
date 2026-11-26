@@ -15,6 +15,7 @@
  * Text never rotates: only paper pieces turn, stand or hinge. The caption
  * under the book counts the weeks by swapping, never by turning.
  */
+import { NOTE } from "../../constants/motion-rounds.ts";
 import { bezierAt, springAt, type Bezier, type SpringCfg } from "./deal-pose.ts";
 
 export type ProgramShape = {
@@ -253,9 +254,14 @@ export function ctaAt(t: number, s: ProgramShape, out: Bezier): { opacity: numbe
  * The clip's cues: the night coming down, a tick as each row of tiles lands
  * (not under the `emblem` style: nothing is gathered), the emblem's two
  * heavies — two cues of one peak, so a skip fires one and an unmount cancels
- * the second — and the CTA going live.
+ * the second — and the CTA going live. With a note to return (§6.7), `note`
+ * at `fin` + `NOTE.arrive.at`, after the CTA, whose cue never moves for it:
+ * the sealed envelope slides out from behind the book; and `noteSettled`
+ * when that slide has ended (`NOTE.arrive.ms` later), from which it is a
+ * button. Neither is a peak, so a skip never fires them; the envelope is
+ * simply at rest, sealed, and live.
  */
-export function programCues(s: ProgramShape): { at: number; id: string }[] {
+export function programCues(s: ProgramShape, withNote = false): { at: number; id: string }[] {
   const ticks =
     s.style === "book"
       ? [0, 1, 2, 3].map((r) => ({ at: s.ticks.at + s.ticks.apart * r, id: `tick${r}` }))
@@ -265,5 +271,11 @@ export function programCues(s: ProgramShape): { at: number; id: string }[] {
     ...ticks,
     ...s.heavy.map((h) => ({ at: s.fin + h, id: "heavy" })),
     { at: s.fin + s.cta, id: "cta" },
+    ...(withNote
+      ? [
+          { at: s.fin + NOTE.arrive.at, id: "note" },
+          { at: s.fin + NOTE.arrive.at + NOTE.arrive.ms, id: "noteSettled" },
+        ]
+      : []),
   ];
 }

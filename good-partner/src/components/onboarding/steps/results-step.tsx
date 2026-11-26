@@ -4,6 +4,7 @@ import { Rise } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
 import { AlternativeRow, matchReason, ProgramHero } from "@/components/program/program-offer";
+import { useStepMotion } from "@/components/onboarding/step-motion";
 import { StateView } from "@/components/state-view";
 import { useCarryOut } from "@/components/stage/carry";
 import { Deck, PROGRAM_SLOT, useDeckRect } from "@/components/table/deck";
@@ -113,6 +114,13 @@ export function ResultsStepScreen({
   const chrome = useChrome();
   // The quiz's deck: the scores card is drawn from it, and goes back to it.
   const deckRef = useRef<View>(null);
+  // Drawn as the sealed note's envelope goes into the same deck (§6.6): the
+  // deck takes one and gives one, giving as it takes the envelope.
+  const motion = useStepMotion();
+  const give =
+    motion?.role === "in" && motion.exchange === true && !motion.reduced
+      ? { t: motion.t, at: Motion.note.exchange.giveAt }
+      : undefined;
   // "Choose this program" shelves the card into the deck at the table edge.
   const carryOut = useCarryOut();
   const deckRect = useDeckRect();
@@ -195,10 +203,10 @@ export function ResultsStepScreen({
   useStepHud({
     // The scores close the quiz, so there is nothing to go back to from them.
     showBack: isProgramPart && !isFirst,
-    showBar: false,
-    // The scores card is drawn where the questions were: the bar's row stays
-    // while the bar itself leaves.
-    barLeaves: !isProgramPart,
+    showTray: false,
+    // The scores card is drawn where the questions were: the tray's row stays
+    // while the tray itself leaves, holding its tokens until they go.
+    trayLeaves: !isProgramPart,
     night: false,
     footer:
       results && !isProgramPart && dimensionScores
@@ -327,7 +335,7 @@ export function ResultsStepScreen({
   // dealt from the same deck, so the heading sits inside the card as a
   // question's does. Nothing inside rises: the card itself arrives.
   return (
-    <ScreenShell deck={<Deck count={1} anchorRef={deckRef} />}>
+    <ScreenShell deck={<Deck count={1} anchorRef={deckRef} give={give} />}>
       <QuestionCard deckRef={deckRef}>
         <View className="gap-[4px]">
           <ThemedText type="heading" accessibilityRole="header">

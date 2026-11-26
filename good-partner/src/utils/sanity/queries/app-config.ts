@@ -6,6 +6,7 @@ export const appConfigQuery = /* groq */ `
       "id": id.current,
       name,
       description,
+      summary,
       scoreBands[] {
         min,
         max,

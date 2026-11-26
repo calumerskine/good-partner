@@ -4,7 +4,15 @@
 // screen that is not a card, or a welcome that never goes back to night.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { layerMoves, panOffset, throwPose, transitionFor } from './step-transition.ts'
+import {
+  layerMoves,
+  panOffset,
+  takesPick,
+  throwPose,
+  transitionFor,
+  transitionMs,
+  turnPose,
+} from './step-transition.ts'
 
 const welcome = { type: 'welcomeStep' }
 const preamble = { type: 'quizStep', part: 'preamble' }
@@ -78,4 +86,66 @@ test('a pan holds the two layers side by side, one screen apart', () => {
   // Back: mirrored.
   assert.equal(panOffset('in', -1, 0, 390), -390)
   assert.equal(panOffset('out', -1, 1, 390), 390)
+})
+
+const r = (index, card) => ({ type: 'quizStep', round: { index, card } })
+
+test('card to card in one round is the turn, and back is the unturn', () => {
+  assert.equal(transitionFor(r(2, 0), r(2, 1), 'forward'), 'turn')
+  assert.equal(transitionFor(r(2, 1), r(2, 0), 'back'), 'unturn')
+})
+
+test('across rounds it stays the deck', () => {
+  assert.equal(transitionFor(r(2, 1), r(3, 0), 'forward'), 'deck')
+  assert.equal(transitionFor(r(3, 0), r(2, 1), 'back'), 'deck')
+})
+
+test('layer moves for the turn', () => {
+  assert.deepEqual(layerMoves('turn', 'forward'), { out: 'turn-out', in: 'turn-in' })
+  assert.deepEqual(layerMoves('unturn', 'back'), { out: 'unturn-out', in: 'unturn-in' })
+})
+
+const E = { in: [0.42, 0, 1, 1], out: [0, 0, 0.58, 1], inOut: [0.42, 0, 0.58, 1] }
+const TURN = {
+  outMs: 180,
+  inMs: 240,
+  backOutMs: 200,
+  backInMs: 240,
+  x: -54,
+  y: 22,
+  rz: -6,
+  peek: { x: 7, y: 10, rz: 2.2 },
+}
+
+test('turn poses start and end where §6.2 and §6.4 put them', () => {
+  assert.deepEqual(turnPose('turn-in', 0, TURN, E), { x: 7, y: 10, rz: 2.2, opacity: 1 })
+  assert.deepEqual(turnPose('turn-in', 240, TURN, E), { x: 0, y: 0, rz: 0, opacity: 1 })
+  assert.deepEqual(turnPose('turn-out', 0, TURN, E), { x: 0, y: 0, rz: 0, opacity: 1 })
+  assert.deepEqual(turnPose('turn-out', 180, TURN, E), { x: -54, y: 22, rz: -6, opacity: 0 })
+  assert.deepEqual(turnPose('unturn-out', 0, TURN, E), { x: 0, y: 0, rz: 0, opacity: 1 })
+  assert.deepEqual(turnPose('unturn-out', 200, TURN, E), { x: 7, y: 10, rz: 2.2, opacity: 1 })
+  assert.deepEqual(turnPose('unturn-in', 0, TURN, E), { x: -54, y: 22, rz: -6, opacity: 0 })
+  assert.deepEqual(turnPose('unturn-in', 240, TURN, E), { x: 0, y: 0, rz: 0, opacity: 1 })
+})
+
+test('a pick lands only past halfway', () => {
+  const L = { turn: 120, draw: 385 }
+  assert.equal(takesPick('turn', 119, L), false)
+  assert.equal(takesPick('turn', 120, L), true)
+  assert.equal(takesPick('unturn', 119, L), false)
+  assert.equal(takesPick('unturn', 120, L), true)
+  assert.equal(takesPick('deck', 384, L), false)
+  assert.equal(takesPick('deck', 385, L), true)
+  assert.equal(takesPick('draw', 384, L), false)
+  assert.equal(takesPick('draw', 385, L), true)
+  assert.equal(takesPick('unthrow', 384, L), false)
+  assert.equal(takesPick('unthrow', 385, L), true)
+  assert.equal(takesPick('pan', 0, L), true)
+  assert.equal(takesPick('throw', 0, L), true)
+})
+
+test('the turn is the clip length §6.2 budgets', () => {
+  const MS = { throwMs: 380, drawAt: 160, drawTotal: 450, undrawMs: 350, panMs: 400, nightMs: 600 }
+  assert.equal(transitionMs('turn', { ...MS, turnMs: 240, unturnMs: 240 }), 240)
+  assert.equal(transitionMs('unturn', { ...MS, turnMs: 240, unturnMs: 240 }), 240)
 })

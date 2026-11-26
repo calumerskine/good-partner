@@ -61,6 +61,14 @@ export const Copy = {
     numberPlaceholder: "Enter a number",
     preambleTimeLabel: "{time} minutes",
     preambleNote: "No wrong answers",
+    noteSkip: "Skip",
+    noteSeal: "Seal it",
+    noteCounter: "{n} left",
+    noteSealedTitle: "Sealed",
+    noteEnvelope: "Opens on your last day",
+    noteNext: "See what we found",
+    trayA11y: "{done} of 6 rounds done",
+    trayDone: "{dimension} done",
   },
   results: {
     loadingLabel: "Loading your results…",
@@ -254,6 +262,9 @@ export const Copy = {
     finaleBoardLabel: "{total} days, every one kept",
     // Under the finale's book while its pages turn: one per week.
     finaleBookCaption: "Week {week}",
+    // The finale's sealed note: the button that opens it, and the line above it once open.
+    finaleNoteOpen: "Open your note",
+    finaleNoteOverline: "You wrote this on {date}",
     errorState: {
       heading: "Couldn't load your celebration.",
       body: "Your day is still kept.",

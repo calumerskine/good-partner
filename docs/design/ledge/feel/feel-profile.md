@@ -55,7 +55,7 @@ Each word has an opposite it must not become, and settles one argument.
 | Zone | Setting | Reason |
 | --- | --- | --- |
 | Everything else (Today, Profile, paywall, results, overview, account, bridge) | `Present` | Warm and tactile, so the chunky press and soft arrivals belong. The user answers 10+ questions in a row; `Performing` everywhere puts juice on the most-used action. |
-| Quiz question steps, number and text fields | `Present`, low end | Answering is reflective, and the frequency is highest here. Only press, select and the group slide run. |
+| Quiz question steps, number and text fields | `Present`, low end | Answering is reflective, and the frequency is highest here. Press, select, the group slide and the turn inside a round run, plus the pieces in the ladder below (a token landing, the seal). |
 | `celebrate-action`, `celebrate-week`, `celebrate-program` | `Performing` | These are the payoff the user came for, once a day, once a week, once a program. |
 | `welcome-ambient` (night bookend) | `Performing` (ambient) | One button, no reading. Glow plus come-and-go field. |
 
@@ -70,6 +70,24 @@ How the setting lands as values:
 | Idle cycle | focused element only, small | **None** on any interactive element. `skeleton-pulse` and the loading spinner are the only loops | Nothing loops where it could read as a control asking to be pressed. One exception: the welcome field (`welcome-ambient`), behind nothing interactive, clear of the copy and button, paused on blur. |
 | Scene transition | overlap, 200–400 ms | 250–400 ms, old content exits as new arrives | Night screens use 400 ms. |
 | Sound | tick, confirm, cancel | **None** (§9) | |
+
+### The quiz as six rounds (amends the quiz row above)
+
+The quiz is six rounds of two cards under a tray of six sockets (`flows/onboarding.md` §4.4). Adding pieces that land raises the quiz above a bare `Present` low end, so each event gets a tier and a ceiling. Source: `docs/superpowers/specs/2026-11-25-onboarding-rounds-and-note-design.md` §5.
+
+| Event | Tier | How often | Ceiling |
+| --- | --- | --- | --- |
+| Pick, turn inside a round | T0 | 12 | At most 240 ms, no landing |
+| Round end, rounds 2 to 5 | T1 low | 4 | 280 ms flight, pop peak at most 1.06 |
+| Round end, round 1 (teaches the move) | T1 | 1 | 380 ms flight, peak 1.12 |
+| Round end, round 6 (tray full) | T1 | 1 | 380 ms flight, peak 1.12. The largest landing in the quiz, with no extra ripple |
+| Seal (the note) | T1, once | 1 | A press, not a pop: the disc travels its slab and stays down |
+| Results (exchange, tokens, bars) | T1, once | 1 | As shipped `results-reveal`, settling at about 1900 ms (exception below) |
+| Last-day note | Inside T4 `celebrate-program` | 1 | Player-opened, no haptic of its own beyond the press |
+
+Arrivals stay silent in the hands: a token landing, the seal's contact and the envelope's arrival fire no haptic. The press that opens the note is a `tap`.
+
+**Recorded exception: results settles at about 1900 ms**, against the 1570 to 1700 ms of the other T1 reveals. It is the one earned reveal (the tray's six tokens become the score rows, then the bars), it plays once, and a touch snaps it. Nothing else in a T1 sequence may run this long.
 
 ---
 
@@ -93,7 +111,7 @@ Rules that make the ladder work:
 
 | Tier | Name | Events in this app | Frequency | Motion | Haptic | Colour change | Particles | Sound |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **T0** | Touch | Press-in and release of any piece (button, option, pill, icon button, tile, card). Select an option, pill, plan. Switch toggle. Field focus. Tab switch. Step advance and back. Quiz auto-advance (350 ms after a single pick). Content rise. Progress bar spring. Skeleton. | Constant: dozens per session | Travel to slab depth (4/6/10 px). Translate at most 24 px. Fades. Marker pop at most 1.15. | `select` where a selection changes; `tap` where a button, icon button, tile or card is pressed; never both | State only: selected frame, focus border | none | none |
+| **T0** | Touch | Press-in and release of any piece (button, option, pill, icon button, tile, card). Select an option, pill, plan. Switch toggle. Field focus. Tab switch. Step advance and back. Quiz auto-advance (350 ms after a single pick). Content rise. Tray ring fade, and the turn inside a quiz round. Skeleton. | Constant: dozens per session | Travel to slab depth (4/6/10 px). Translate at most 24 px. Fades. Marker pop at most 1.15. | `select` where a selection changes; `tap` where a button, icon button, tile or card is pressed; never both | State only: selected frame, focus border | none | none |
 | **T1** | Arrive | `day-arrival` (masthead rise, `deal-in`, `today-ring-pulse`). `results-reveal` (bars, count-up, start-here). `mini-track-pop`. `card-flip`. `sheet-open`. `streak-roll`. `welcome-ambient` field. Field error and inline notice. | A few per session; `deal-in` once a day | Staggered sequences up to 1 s. Spring overshoot up to 12% on objects. Travel up to 48 px. | none for arrivals (silent in the hands). `warn` on an error. The touch that caused it keeps its own T0 haptic. | Wash and star on start-here rows; red border on error | one emanating ring (`today-ring-pulse`) | none |
 | **T2** | Commit | `mark-done-commit`: the press that changes the record ("Mark as done", "Begin day 1", "Commit to day 1"). Purchase confirm. | Once a day | The ordinary press, then `button-loading` after 150 ms | `press` (medium impact), on the press frame | none | none | none |
 | **T3** | Keep | `celebrate-action` (daily) and `celebrate-week` (weekly) | Once a day; once a week | Tile drop (0 to 1.12 to 1), ring burst, copy rise, kept flip. Settled in 1.5 s (day), 2.5 s cap (week). | `success` on the ring burst; week adds `tick` ladder on each tile turn | lavender to mint | one ring burst | none |

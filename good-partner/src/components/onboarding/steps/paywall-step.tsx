@@ -29,7 +29,7 @@ export function PaywallStepScreen({ step, answers, onNext, isFirst }: StepScreen
   // record changes here (onboarding flow §4.9).
   useStepHud({
     showBack: !isFirst,
-    showBar: false,
+    showTray: false,
     night: false,
     footer: s
       ? {

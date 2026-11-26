@@ -299,7 +299,7 @@ Common RN pitfalls for every entry.
 | **Trigger** | A screen or step mounting. Only blocks that intersect the first viewport animate. |
 | **Timeline** | Block *n*: delay `stagger-base` 80 × *n* (cap at 320 ms), opacity 0 → 1, translateY `dist-rise` 12 → 0, `dur-base` 250, `ease-out`. Rows inside a block: `stagger-item` 30 each, cap six. Blocks below the fold render in place with no animation. Footer CTA rises last, never before the content it acts on. A **repeat arrival** on a screen already seen today is one 150 ms fade, no rise. |
 | **Haptic** | None. |
-| **Neighbours** | Persistent chrome (back icon, quiz progress bar, tab bar) does not rise. |
+| **Neighbours** | Persistent chrome (back icon, quiz tray, tab bar) does not rise. |
 | **Interrupt / skip** | Hit-testing follows the transform, so a touch during the rise works. A touch-down anywhere snaps the pending blocks to their end state (total run is up to 570 ms). |
 | **Reduce Motion** | Fade: 100 ms opacity, no delay, no translate. |
 | **RN** | `FadeIn` (`delay`, `distance`, `duration`), default easing `ease-out`. Add a screen-level skip flag set from `onTouchStart` capture. Do not wrap more than six rows separately. |
@@ -309,7 +309,7 @@ Common RN pitfalls for every entry.
 | --- | --- |
 | **Says** | On to the next one. |
 | **Trigger** | Forward in the onboarding wizard: Continue, Get started, Choose this program, Create account, or `quiz-auto-advance`. |
-| **Timeline** | 0 ms: old step opacity 1 → 0 and translateX 0 → −`dist-rise` 12 over `dur-fast` 150, `ease-in`. 100 ms: the new step arrives. **Question steps:** one group, opacity 0 → 1 and translateX `dist-slide` 24 → 0, `dur-base`, `ease-out`, no stagger. **Reading steps** (preamble, results, overview, account, trial, bridge): `content-rise` blocks from 100 ms. `progress-spring` starts at 0. New controls are live from 100 ms. VoiceOver focus moves to the step heading when the arrival ends. |
+| **Timeline** | 0 ms: old step opacity 1 → 0 and translateX 0 → −`dist-rise` 12 over `dur-fast` 150, `ease-in`. 100 ms: the new step arrives. **Question steps:** one group, opacity 0 → 1 and translateX `dist-slide` 24 → 0, `dur-base`, `ease-out`, no stagger. **Reading steps** (preamble, results, overview, account, trial, bridge): `content-rise` blocks from 100 ms. New controls are live from 100 ms. VoiceOver focus moves to the step heading when the arrival ends. |
 | **Haptic** | None beyond the pressed control's own. |
 | **Neighbours** | The quiz top row (back icon plus bar) stays still; the bar springs. |
 | **Interrupt / skip** | Back during a transition runs `step-back` from the current state. The outgoing step is inert, so a double Continue cannot skip a step. |
@@ -321,7 +321,7 @@ Common RN pitfalls for every entry.
 | --- | --- | 
 | **Says** | Back to where you were. |
 | **Trigger** | Back icon or hardware back in the wizard. |
-| **Timeline** | 0 ms: old step opacity 1 → 0 and translateX 0 → +12 over `dur-fast`, `ease-in`. 100 ms: the previous step opacity 0 → 1 and translateX −24 → 0 over `dur-base`, `ease-out`, as one group on every step type (nothing is new, so nothing rises or staggers). The progress bar retreats on `spring-settle` with `overshootClamping`. |
+| **Timeline** | 0 ms: old step opacity 1 → 0 and translateX 0 → +12 over `dur-fast`, `ease-in`. 100 ms: the previous step opacity 0 → 1 and translateX −24 → 0 over `dur-base`, `ease-out`, as one group on every step type (nothing is new, so nothing rises or staggers). The tray moves back as in `tray-token-land` (a socket empties at once, no flight). |
 | **Haptic** | None beyond the icon button's `tap`. |
 | **Neighbours** | As `step-advance`. |
 | **Interrupt / skip** | A second back goes back again. |
@@ -333,7 +333,7 @@ Common RN pitfalls for every entry.
 | --- | --- |
 | **Says** | Your answer counted. Moving on. |
 | **Trigger** | A single pick on a `select_one` question. |
-| **Timeline** | 0 ms: `select-mark`. `delay-advance` 350 ms. 350 ms: `step-advance` and `progress-spring` begin. At 350 ms the marker is within 5% of rest (283 ms), so the pick has been seen. |
+| **Timeline** | 0 ms: `select-mark`. `delay-advance` 350 ms. 350 ms: `step-advance` begins. At 350 ms the marker is within 5% of rest (283 ms), so the pick has been seen. |
 | **Haptic** | `select` on the pick only. No second haptic at the advance. |
 | **Neighbours** | The other options do not react. |
 | **Interrupt / skip** | A different pick inside 350 ms restarts the countdown from that pick. Back cancels it. Unmount clears it. A guard prevents a double advance. **With VoiceOver or Switch Control on, there is no auto-advance: show Continue.** |
@@ -450,17 +450,22 @@ Common RN pitfalls for every entry.
 
 ### 3C. Progress and data
 
-#### `progress-spring` · T0
+#### `progress-spring` · retired
+Replaced by the tray (`tray-token-land`, below). The quiz progress bar, `QuizBar` and `ProgressCtx` are gone, and `quizStep.showProgressBar` in Sanity is no longer read. Left here so old references resolve.
+
+#### `tray-token-land` · T1
 | | |
 | --- | --- |
-| **Says** | You are further along. |
-| **Trigger** | A quiz step change. |
-| **Timeline** | Bar width → target % on `spring-settle` (3% overshoot, clamped at 100%), starting at the step transition's frame 0 (at 350 ms for auto-advance). The lit top edge rides the fill. Going back uses `overshootClamping`. |
-| **Haptic** | None. |
-| **Neighbours** | The back icon beside it does not move. |
-| **Interrupt / skip** | A new target retargets the spring. |
-| **Reduce Motion** | Snap. |
-| **RN** | `withSpring(target, Motion.spring.settle)` on `progressWidth` in `wizard.tsx`; animate `width` (12 px high, negligible layout cost) so the rounded caps do not distort. Shared via `ProgressCtx`. |
+| **Says** | One dimension done. |
+| **Trigger** | A round's last card answered (round end). |
+| **Timeline** | The plate's token lifts, arcs above the straight line to its socket in the tray (28 dp for rounds 1 and 6, 16 dp for rounds 2 to 5) and shrinks 56 → 28 dp, `ease-out`: 380 ms for rounds 1 and 6, 280 ms for rounds 2 to 5. It lands on `spring-pop` from 0.55: peak 1.12 for rounds 1 and 6, 1.06 or less for rounds 2 to 5. The socket's dashed ring leaves on the landing frame, and the next socket's ring fades in after about 240 ms (round 1's at once). The plate's name and line fade out over the first 150 ms. |
+| **Haptic** | None. Arrivals are silent in the hands. |
+| **Neighbours** | The card is thrown (200 ms) beside it; the next round's hand is drawn from 160. |
+| **Interrupt / skip** | A touch-down lands the token in its socket at once, with no second pop. Back across a round's end moves nothing: the token fades out of its socket (150) as it fades in on the plate, capped at 250 ms. |
+| **Reduce Motion** | The token appears in its socket with a 100 ms fade; no flight, no pop. |
+| **RN** | `Tray` (`ui/tray.tsx`) draws; the wizard writes the tray (`useTrayWriter`, `StepHud.tray`). The token is one `CarrySlot` (`tok:<dimension>`) on the plate and one in the socket (`TRAY_SCOPE`); the flight is the shared carry. Timings are `Motion.table.round`. A relaunch sets the tray at rest, with no pops. |
+
+The tray itself (`ui/tray.tsx`): a `bg-card` pill of six 28 dp sockets, gap 6, padding 5, beside the back icon. Before round 1 it shows six empty sockets with no ring and is hidden from assistive tech; it reads "{done} of 6 rounds done". After the scores card is drawn it fades and lifts 14 dp after its tokens have left for the score rows (`trayLeave`).
 
 #### `score-bars-grow` · T1
 | | |
@@ -834,10 +839,10 @@ Wizard steps are state-driven (keyed `StepScreen`), celebrations and the paywall
 | welcome → quiz preamble | Get started | `night-exit`, then `content-rise` (reading step) |
 | welcome → account creation | "Already have an account? Sign in" | `night-exit`, then `content-rise` |
 | quiz preamble → question | Continue | `step-advance` (question entrance) |
-| question → question, single pick | Pick an option | `select-mark`, 350 ms, `quiz-auto-advance` (`step-advance` + `progress-spring`) |
-| question → question, many, number, text | Continue | `button-enable` earlier; `step-advance` + `progress-spring` |
-| question → previous step | Back icon | `step-back` + `progress-spring` |
-| last question → results.scores | Auto-advance or Continue | `step-advance` (reading entrance), then `results-reveal` |
+| question → question, single pick | Pick an option | `select-mark`, 350 ms, `quiz-auto-advance` (`step-advance`; a round's card 1 is a turn, its card 2 a round end with `tray-token-land`) |
+| question → question, many, number, text | Continue | `button-enable` earlier; `step-advance` |
+| question → previous step | Back icon | `step-back` (inside a round, an unturn; across a round's end, the tray gives the token back) |
+| last question (the note) → results.scores | "See what we found" or Skip | the envelope trades into the deck and the tray's tokens fly to the score rows (flow sheet 4.5), then `results-reveal`'s bars |
 | preamble → welcome | Back icon | `step-back` + `night-return` |
 | results.scores → results.program | See your program | `step-advance` (reading) |
 | results.program → results.scores | Back icon | `step-back` |
@@ -953,7 +958,7 @@ Wizard steps are state-driven (keyed `StepScreen`), celebrations and the paywall
 
 **Touch and state:** `ledge-press`, `select-mark`, `switch-toggle`, `field-focus`, `field-error`, `inline-notice`, `inline-reveal`, `button-loading`, `button-enable`.
 **Arrival and transitions:** `content-rise`, `step-advance`, `step-back`, `quiz-auto-advance`, `push-forward`, `push-back`, `tab-switch`, `overlay-fade`, `night-enter`, `night-exit`, `night-return`, `sheet-open`, `sheet-drag`, `sheet-dismiss`.
-**Progress and data:** `progress-spring`, `score-bars-grow`, `count-up`, `start-here-highlight`, `spider-draw`, `mini-track-pop`, `skeleton-pulse`.
+**Progress and data:** `tray-token-land`, `score-bars-grow`, `count-up`, `start-here-highlight`, `spider-draw`, `mini-track-pop`, `skeleton-pulse`.
 **Today:** `deal-in`, `card-flip`, `today-ring-pulse`, `mark-done-commit`, `streak-roll`.
 **Keep:** `tile-drop`, `ring-burst`, `kept-flip`, `badge-drop`, `emblem-drop`, `board-assemble`, `confetti-fall`.
 **Composites and bookends:** `day-arrival`, `day-rollover` (optional), `results-reveal`, `celebrate-action`, `celebrate-week`, `celebrate-program`, `celebrate-error`, `profile-arrival`, `welcome-ambient`.

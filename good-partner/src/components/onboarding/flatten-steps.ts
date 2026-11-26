@@ -10,14 +10,28 @@ import type { OnboardingStep } from '@/utils/sanity/types/onboarding'
 /** Which screen of a step that spans several: a quiz's preamble, or one half of the results. */
 export type StepPart = 'preamble' | 'scores' | 'program'
 
-export type FlatStep = OnboardingStep & { part?: StepPart }
+/** A round card's place in the quiz: which round, which card of it, and how many it has. */
+export type RoundPos = {
+  /** 0-based round number in flow order. */
+  index: number
+  /** 0-based card within the round. */
+  card: number
+  /** Cards in the round. */
+  of: number
+  dimension: string
+}
+
+export type FlatStep = OnboardingStep & { part?: StepPart; round?: RoundPos }
 
 /**
  * One screen per entry. A quizStep explodes into its preamble (when it has one and the
  * session has not already seen it) followed by one step per question; a resultsStep splits
  * into its scores and the program it recommends. No second Sanity step is needed for either.
+ * A `round` quizStep numbers itself in flow order and each of its question steps knows its
+ * place (`round`); its preamble is not a card of the round.
  */
 export function flattenSteps(steps: OnboardingStep[], skipPreamble: boolean): FlatStep[] {
+  let roundIndex = 0
   return steps.flatMap((step): FlatStep[] => {
     if (step._type === 'resultsStep') {
       return [
@@ -29,10 +43,15 @@ export function flattenSteps(steps: OnboardingStep[], skipPreamble: boolean): Fl
     const questions = step.questions ?? []
     if (questions.length === 0) return []
     const showPreamble = step.showPreamble !== false && !skipPreamble && !!step.preamble
-    const perQuestion = questions.map((q): FlatStep => ({
+    const isRound = step.layout === 'round'
+    const index = isRound ? roundIndex++ : 0
+    const perQuestion = questions.map((q, card): FlatStep => ({
       ...step,
       questions: [q],
       preamble: undefined,
+      ...(isRound && {
+        round: { index, card, of: questions.length, dimension: step.dimension ?? '' },
+      }),
     }))
     return showPreamble
       ? [{ ...step, questions: [], part: 'preamble' }, ...perQuestion]

@@ -9,9 +9,12 @@ import {
 } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
+  cancelAnimation,
+  makeMutable,
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
+  withDelay,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
@@ -21,9 +24,21 @@ import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { Colors } from "@/theme";
 import { CardBack } from "@/components/table/card-back";
 import { GroundShadow } from "./ground-shadow";
+import { disown, hiddenKeys, own, settle, type Owners } from "./carry-owners";
 
 /** A box in the stage's own coordinates. */
 export type Rect = { x: number; y: number; w: number; h: number };
+
+/**
+ * Where a copy is drawn. `table`: above the table and its overlay, under the
+ * HUD. `hud`: above everything, the HUD included (a token landing in the
+ * onboarding tray). Only the drawing: whether an end is measured through the
+ * camera is the slot's own business (`CarryOffCamera`, `toOffCamera`).
+ */
+export type CarryLayer = "table" | "hud";
+
+/** The travel's curve: `inOut` (the default) or `out` (a token sent home). */
+export type CarryEasing = "inOut" | "out";
 
 export type CarrySpec = {
   /** The real piece where it is now. */
@@ -33,6 +48,9 @@ export type CarrySpec = {
   /** Or where it is going, already known, in the stage's coordinates: the
    *  flight can start before the destination is mounted. */
   toRect?: Rect;
+  /** The `to` slot is outside the camera (the HUD, `CarryOffCamera`): it lands
+   *  where it is measured, not where the camera will move it. */
+  toOffCamera?: boolean;
   ms: number;
   /** How high it rises at the middle of the flight, in px (the reference's default, 14). */
   lift?: number;
@@ -48,6 +66,10 @@ export type CarrySpec = {
    *  box at rest (`ScopeFrame`). */
   fromFrame?: ScopeFrame;
   toFrame?: ScopeFrame;
+  /** Where the copy is drawn (default `table`). */
+  layer?: CarryLayer;
+  /** The travel's curve (default `inOut`); the height stays a sine of raw time. */
+  easing?: CarryEasing;
   /** Called once both ends are measured, on the frame the copy appears. */
   onStart?: () => void;
   /** Turns the copy from the first to the second angle (degrees) on the way,
@@ -60,6 +82,8 @@ export type CarrySpec = {
 
 type Flight = {
   key: number;
+  layer: CarryLayer;
+  easing: CarryEasing;
   from: Rect;
   to: Rect;
   ms: number;
@@ -68,6 +92,7 @@ type Flight = {
   turn?: readonly [number, number];
   back?: readonly [number, number];
   render: () => ReactNode;
+  /** Ends the flight: runs once, however many times it is called. */
   land: () => void;
 };
 
@@ -87,16 +112,30 @@ export type ScopeFrame = {
   rest: RefObject<View | null>;
 };
 
-/** A named piece that can travel: its view, and how to draw its copy. */
-type Slot = { node: View; render: () => ReactNode };
+/** A named piece that can travel: its view, how to draw its copy, and whether
+ *  it sits outside the camera (`CarryOffCamera`). */
+type Slot = { node: View; render: () => ReactNode; offCamera: boolean };
 
 type CarryCtxValue = {
-  fly: CarryApi;
+  /** `at`: the snap count the carry was asked under (`epoch`); if a snap has
+   *  happened since, it does not fly. Defaults to now. */
+  fly: (spec: CarrySpec, at?: number) => Promise<void>;
   flights: Flight[];
   slots: Map<string, Map<string, Slot>>;
   frames: Map<string, ScopeFrame>;
+  /** The slot keys something keeps hidden (derived from the owners). */
   hidden: ReadonlySet<string>;
-  setHidden: (update: (h: ReadonlySet<string>) => ReadonlySet<string>) => void;
+  setOwners: (update: (o: Owners) => Owners) => void;
+  /** A new owner id (`carry-owners.ts`): a later one is younger. */
+  owner: () => number;
+  /** How many snaps there have been. */
+  epoch: () => number;
+  /** Resolves after `ms` — or at once on a snap, under Reduce Motion, or when
+   *  the stage goes. */
+  wait: (ms: number) => Promise<void>;
+  snap: () => void;
+  /** Each mounted flight's snap: its timings cut and set to their end. */
+  snaps: Map<number, () => void>;
 };
 
 type CarryApi = (spec: CarrySpec) => Promise<void>;
@@ -163,6 +202,10 @@ export function CarryProvider({
   const reduceMotion = useReduceMotion();
   const [flights, setFlights] = useState<Flight[]>([]);
   const next = useRef(0);
+  const ids = useRef(0);
+  // Bumped by every snap (and when the stage goes): a carry asked for before
+  // it, still measuring or waiting its turn, does not fly.
+  const snapped = useRef(0);
   // The latest `toRest`, read when a measurement comes back — after the render
   // that started the flight, possibly after the camera has begun to move.
   const rest = useRef(toRest);
@@ -170,29 +213,65 @@ export function CarryProvider({
     rest.current = toRest;
   });
 
-  const fly: CarryApi = async (spec) => {
-    if (reduceMotion) return;
+  // Mutable books, never rendered from. `airborne`: each flight in the air, by
+  // key, with its `land`. `snaps`: each mounted `FlightView`'s snap, by key.
+  // `waits`: each wait still running (`at`, `apart`), by its timer, with its
+  // resolve. The timer runs on Reanimated's clock, as the flights and the
+  // moments do, so the dev time-scale slows a stagger with everything else (a
+  // `setTimeout` would keep real time and send the tokens early).
+  const [airborne] = useState(() => new Map<number, () => void>());
+  const [snaps] = useState(() => new Map<number, () => void>());
+  const [waits] = useState(() => new Map<SharedValue<number>, () => void>());
+
+  // When the stage goes, nothing still waiting may fly into it.
+  useEffect(
+    () => () => {
+      snapped.current++;
+      for (const [timer, resolve] of waits) {
+        cancelAnimation(timer);
+        resolve();
+      }
+      waits.clear();
+    },
+    [waits],
+  );
+
+  const fly = async (spec: CarrySpec, at = snapped.current) => {
+    if (reduceMotion || at !== snapped.current) return;
     const [origin, a, b] = await Promise.all([
       measure(root),
       measure(spec.from).then((r) => inFrame(r, spec.fromFrame)),
       spec.to ? measure(spec.to).then((r) => inFrame(r, spec.toFrame)) : Promise.resolve(null),
     ]);
+    // Snapped while measuring: it lands before it leaves.
+    if (at !== snapped.current) return;
     if (!origin || !a || a.w === 0 || a.h === 0) return;
     if (!spec.toRect && !b) return;
     const from = { x: a.x - origin.x, y: a.y - origin.y, w: a.w, h: a.h };
-    const atRest = spec.toRect ?? rest.current({ x: b!.x - origin.x, y: b!.y - origin.y, w: b!.w, h: b!.h });
+    const measured = b ? { x: b.x - origin.x, y: b.y - origin.y, w: b.w, h: b.h } : null;
+    // A slot outside the camera (the HUD) is where it is; one on the table is
+    // moved to where the camera will rest.
+    const atRest =
+      spec.toRect ?? (spec.toOffCamera ? measured! : rest.current(measured!));
     const to = spec.toAdjust ? spec.toAdjust(atRest) : atRest;
     spec.onStart?.();
     await new Promise<void>((resolve) => {
       const key = next.current++;
+      let landed = false;
       const land = () => {
+        if (landed) return;
+        landed = true;
+        airborne.delete(key);
         setFlights((all) => all.filter((f) => f.key !== key));
         resolve();
       };
+      airborne.set(key, land);
       setFlights((all) => [
         ...all,
         {
           key,
+          layer: spec.layer ?? "table",
+          easing: spec.easing ?? "inOut",
           from,
           to,
           ms: spec.ms,
@@ -207,18 +286,74 @@ export function CarryProvider({
     });
   };
 
+  const wait = (ms: number) =>
+    reduceMotion || ms <= 0
+      ? Promise.resolve()
+      : new Promise<void>((resolve) => {
+          const timer = makeMutable(0);
+          const done = () => {
+            waits.delete(timer);
+            resolve();
+          };
+          waits.set(timer, resolve);
+          timer.set(
+            withDelay(
+              ms,
+              withTiming(1, { duration: 0 }, (finished) => {
+                "worklet";
+                // A snap cancels it (`finished` false) and resolves it itself.
+                if (finished) scheduleOnRN(done);
+              }),
+            ),
+          );
+        });
+
+  // Every flight in the air lands on this frame; a carry still measuring or
+  // waiting its turn does not fly (its ends show as if it had landed).
+  const snap = () => {
+    snapped.current++;
+    for (const [timer, resolve] of waits) {
+      cancelAnimation(timer);
+      resolve();
+    }
+    waits.clear();
+    for (const [key, land] of airborne) {
+      snaps.get(key)?.();
+      land();
+    }
+  };
+
   // Every slot on the stage, by scope then name. Written by the slots' ref
   // callbacks, read when a carry starts: never rendered from.
   const [slots] = useState(() => new Map<string, Map<string, Slot>>());
   const [frames] = useState(() => new Map<string, ScopeFrame>());
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  // Who keeps each slot hidden: holds and flights (`carry-owners.ts`).
+  const [owners, setOwners] = useState<Owners>(() => new Map());
+  const hidden = hiddenKeys(owners);
 
   return (
-    <CarryCtx value={{ fly, flights, slots, frames, hidden, setHidden }}>{children}</CarryCtx>
+    <CarryCtx
+      value={{
+        fly,
+        flights,
+        slots,
+        frames,
+        hidden,
+        setOwners,
+        owner: () => ++ids.current,
+        epoch: () => snapped.current,
+        wait,
+        snap,
+        snaps,
+      }}
+    >
+      {children}
+    </CarryCtx>
   );
 }
 
 const ScopeCtx = createContext<string>("");
+const OffCameraCtx = createContext(false);
 
 /**
  * Names the scope the `CarrySlot`s inside it belong to (a wizard step, say).
@@ -244,12 +379,22 @@ export function CarryScope({
   return <ScopeCtx value={name}>{children}</ScopeCtx>;
 }
 
+/**
+ * Marks the `CarrySlot`s inside it as outside the camera: the stage's HUD. A
+ * flight to one lands where the slot is measured, not where the camera will
+ * move it (`toOffCamera`). Its source end needs nothing: a source is measured
+ * where it is.
+ */
+export function CarryOffCamera({ children }: { children: ReactNode }) {
+  return <OffCameraCtx value>{children}</OffCameraCtx>;
+}
+
 const slotKey = (scope: string, name: string) => `${scope}/${name}`;
 
 /**
  * A piece that can travel to a slot of the same name in another scope
- * (`useCarryBetween`). It hides while its copy is in the air, at both ends.
- * Off a stage it is a plain view.
+ * (`useCarryBetween`). It hides while its copy is in the air, at both ends,
+ * and while a hold is on it (`useCarryHold`). Off a stage it is a plain view.
  */
 export function CarrySlot({
   name,
@@ -266,12 +411,14 @@ export function CarrySlot({
   render: () => ReactNode;
   /** The slot's own box (a deck lies absolutely over its region). */
   style?: StyleProp<ViewStyle>;
-  /** The piece shows again after a flight (a copy has just landed here). */
+  /** The piece shows again after being hidden, for any reason (a copy has
+   *  just landed here, a hold was released, a snap). */
   onShow?: () => void;
   children: ReactNode;
 }) {
   const ctx = use(CarryCtx);
   const inherited = use(ScopeCtx);
+  const offCamera = use(OffCameraCtx);
   const at = scope ?? inherited;
   const key = slotKey(at, name);
   // `*/name`: a slot of this name anywhere (a destination not yet mounted).
@@ -292,7 +439,7 @@ export function CarrySlot({
           named = new Map();
           slots.set(at, named);
         }
-        named.set(name, { node, render });
+        named.set(name, { node, render, offCamera });
         return () => {
           if (slots.get(at)?.get(name)?.node === node) slots.get(at)?.delete(name);
         };
@@ -301,6 +448,38 @@ export function CarrySlot({
       {children}
     </View>
   );
+}
+
+/**
+ * Hides slots now, before any carry to them is measured (a filled socket must
+ * not flash for the frames a measurement takes). Call it in a layout effect,
+ * then carry, then release. The release un-hides only what this hold still
+ * owns: a flight that has ended on a key has already cleared the holds placed
+ * for it (so a release after `await carryBetween(...)` is a no-op), and a key
+ * a flight in the air or a later hold owns stays hidden.
+ */
+export function useCarryHold(): (
+  keys: readonly { scope: string; name: string }[],
+) => () => void {
+  const ctx = use(CarryCtx);
+  return (keys) => {
+    if (!ctx) return () => {};
+    const id = ctx.owner();
+    const held = keys.map((k) => slotKey(k.scope, k.name));
+    ctx.setOwners((o) => own(o, held, { id, kind: "hold" }));
+    return () => ctx.setOwners((o) => disown(o, held, id));
+  };
+}
+
+/**
+ * Snaps every carry (spec §6 input rule: a touch-down during a move snaps it,
+ * flights included). Each flight in the air lands on this frame — its copy set
+ * to its end, its `land` run once — and a carry still measuring or waiting its
+ * turn (`at`, `apart`) does not fly: its ends show as if it had landed.
+ */
+export function useCarrySnap(): () => void {
+  const ctx = use(CarryCtx);
+  return () => ctx?.snap();
 }
 
 export type CarryBetween = {
@@ -314,50 +493,82 @@ export type CarryBetween = {
   toAdjust?: (r: Rect) => Rect;
   turn?: readonly [number, number];
   back?: readonly [number, number];
+  /** Where the copies are drawn (default `table`). */
+  layer?: CarryLayer;
+  /** The travel's curve (default `inOut`). */
+  easing?: CarryEasing;
+  /** A stagger: name *i* (by its place in `names`) leaves `apart · i` ms after
+   *  the call, each measured when it leaves. Default 0: all at once. */
+  apart?: number;
+  /** The first leaves `at` ms after the call (the stagger counts from there).
+   *  A wait like the stagger's: a snap before it ends means nothing flies,
+   *  and the promise resolves at once. Default 0. */
+  at?: number;
+  /** On the frame each copy appears (both its ends now hidden): a caller that
+   *  must keep the source empty after the landing holds it here, younger than
+   *  the flight, so the landing does not clear it (`useCarryHold`). */
+  onLeave?: (name: string) => void;
 };
 
 /**
- * Carries every named piece found in both scopes, at once; resolves when all
- * have landed. Both ends of each stay hidden while its copy flies. Under
- * Reduce Motion, nothing flies.
+ * Carries every named piece found in both scopes; resolves when all have
+ * landed. Both ends of each stay hidden while its copy flies; when it lands
+ * they show, with any hold placed for it cleared (`useCarryHold`). A slot in
+ * the HUD (`CarryOffCamera`) is measured where it is, one on the table where
+ * the camera will rest. Under Reduce Motion, nothing flies (and nothing waits).
  */
 export function useCarryBetween(): (c: CarryBetween) => Promise<void> {
   const ctx = use(CarryCtx);
   return async (c) => {
     if (!ctx) return;
-    const { slots, frames, fly, setHidden } = ctx;
-    const flights = c.names.flatMap((name) => {
+    const { slots, frames, fly, setOwners, owner, epoch, wait } = ctx;
+    const at = epoch();
+    const apart = c.apart ?? 0;
+    const start = c.at ?? 0;
+    const flights = c.names.map(async (name, i) => {
+      // Owned from the call, so it clears the holds placed before it.
+      const id = owner();
+      const delay = start + apart * i;
+      if (delay > 0) await wait(delay);
       const a = slots.get(c.from)?.get(name);
       const b = slots.get(c.to)?.get(name);
-      if (!a || !b) return [];
+      if (!a || !b) return;
       const ends = [slotKey(c.from, name), slotKey(c.to, name)];
-      return [
-        fly({
-          from: { current: a.node },
-          to: { current: b.node },
-          fromFrame: frames.get(c.from),
-          toFrame: frames.get(c.to),
-          ms: c.ms,
-          lift: c.lift,
-          rim: c.rim,
-          toAdjust: c.toAdjust,
-          turn: c.turn,
-          back: c.back,
-          render: a.render,
-          onStart: () =>
-            setHidden((h) => {
-              const next = new Set(h);
-              for (const k of ends) next.add(k);
-              return next;
-            }),
-        }).finally(() =>
-          setHidden((h) => {
-            const next = new Set(h);
-            for (const k of ends) next.delete(k);
-            return next;
-          }),
-        ),
-      ];
+      // A flight that never leaves (a snap during its wait, a stale epoch)
+      // still leaves its source as `onLeave` asks: the hold placed for it is
+      // younger than this flight, so the `settle` below keeps it, and the
+      // piece is not shown in both places for a frame before the caller's
+      // `.then`.
+      let left = false;
+      try {
+        await fly(
+          {
+            from: { current: a.node },
+            to: { current: b.node },
+            toOffCamera: b.offCamera,
+            fromFrame: frames.get(c.from),
+            toFrame: frames.get(c.to),
+            ms: c.ms,
+            lift: c.lift,
+            rim: c.rim,
+            toAdjust: c.toAdjust,
+            turn: c.turn,
+            back: c.back,
+            layer: c.layer,
+            easing: c.easing,
+            render: a.render,
+            onStart: () => {
+              left = true;
+              setOwners((o) => own(o, ends, { id, kind: "flight" }));
+              c.onLeave?.(name);
+            },
+          },
+          at,
+        );
+      } finally {
+        if (!left) c.onLeave?.(name);
+        setOwners((o) => settle(o, ends, id));
+      }
     });
     await Promise.all(flights);
   };
@@ -391,15 +602,9 @@ export function useCarryOut(): (c: CarryOut) => Promise<void> {
     if (!ctx) return;
     const slot = ctx.slots.get(scope)?.get(c.name);
     if (!slot) return;
-    const own = slotKey(scope, c.name);
+    const mine = slotKey(scope, c.name);
     const anywhere = slotKey("*", c.name);
-    const edit = (add: string[], remove: string[]) =>
-      ctx.setHidden((h) => {
-        const next = new Set(h);
-        for (const k of add) next.add(k);
-        for (const k of remove) next.delete(k);
-        return next;
-      });
+    const id = ctx.owner();
     await ctx.fly({
       from: { current: slot.node },
       fromFrame: ctx.frames.get(scope),
@@ -409,16 +614,19 @@ export function useCarryOut(): (c: CarryOut) => Promise<void> {
       turn: c.turn,
       back: c.back,
       render: slot.render,
-      onStart: () => edit([own, anywhere], []),
+      onStart: () => ctx.setOwners((o) => own(o, [mine, anywhere], { id, kind: "flight" })),
     });
-    edit([], [anywhere]);
-    setTimeout(() => edit([], [own]), c.holdMs ?? 0);
+    ctx.setOwners((o) => settle(o, [anywhere], id));
+    setTimeout(() => ctx.setOwners((o) => settle(o, [mine], id)), c.holdMs ?? 0);
   };
 }
 
-/** The flights in the air, drawn where the stage puts its overlay. */
-export function CarryFlights() {
-  const flights = use(CarryCtx)?.flights ?? [];
+/**
+ * The flights in the air on one layer: `table` where the stage puts its
+ * overlay (under the HUD), `hud` over everything.
+ */
+export function CarryFlights({ layer }: { layer: CarryLayer }) {
+  const flights = (use(CarryCtx)?.flights ?? []).filter((f) => f.layer === layer);
   if (flights.length === 0) return null;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -430,22 +638,43 @@ export function CarryFlights() {
 }
 
 function FlightView({ flight }: { flight: Flight }) {
-  const { from, to, ms, lift, rim, land, turn, back } = flight;
+  const { key, from, to, ms, lift, rim, land, turn, back, easing } = flight;
+  const snaps = use(CarryCtx)?.snaps;
   // Raw time for the height, eased time for the travel: two timings of one length.
   const q = useSharedValue(0);
   const u = useSharedValue(0);
 
   useEffect(() => {
-    u.set(withTiming(1, { duration: ms, easing: Motion.easing.inOut }));
+    u.set(
+      withTiming(1, {
+        duration: ms,
+        easing: easing === "out" ? Motion.easing.out : Motion.easing.inOut,
+      }),
+    );
     q.set(
       withTiming(1, { duration: ms, easing: Motion.easing.linear }, (finished) => {
         if (finished) scheduleOnRN(land);
       }),
     );
-  }, [q, u, ms, land]);
+  }, [q, u, ms, land, easing]);
 
-  // The reference's `carry`: position and size on ease-in-out, height on a
-  // sine of raw time, so it is highest at the middle of the flight.
+  // A snap puts the copy at its end on this frame; the provider lands it
+  // (a cut timing reports unfinished, so it would not land itself).
+  useEffect(() => {
+    if (!snaps) return;
+    snaps.set(key, () => {
+      cancelAnimation(q);
+      cancelAnimation(u);
+      q.set(1);
+      u.set(1);
+    });
+    return () => {
+      snaps.delete(key);
+    };
+  }, [snaps, key, q, u]);
+
+  // The reference's `carry`: position and size on the travel's curve, height
+  // on a sine of raw time, so it is highest at the middle of the flight.
   const air = useDerivedValue(() => Math.sin(Math.PI * q.get()));
   const style = useAnimatedStyle(() => {
     const e = u.get();

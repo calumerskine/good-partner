@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { ArrivalScope } from "@/components/animation";
+import { keyboardPlan } from "@/components/onboarding/keyboard-lift";
 import { useStepInert, useStepMotion, useStepSettled } from "@/components/onboarding/step-motion";
 import { useHudInsets } from "@/components/stage/stage";
 import { NavyScreen } from "@/components/ui/navy";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { ScreenGutter, Spacing } from "@/theme";
 
 type ScreenShellProps = {
@@ -17,10 +19,20 @@ type ScreenShellProps = {
   /** A card is in the air off this region's deck (a deal): open the content to
    *  the whole region while it flies. A step's own moves open it on their own. */
   flying?: boolean;
+  /** While on, the body keeps its end in view: scrolled to the bottom as it
+   *  turns on, whenever the body's room changes (the keyboard lifts the HUD's
+   *  footer) and whenever the content grows. The note, while it is written:
+   *  its caret line and counter stay above the keyboard (§6.5). */
+  keepEndInView?: boolean;
+  /** The step's footer rides the keyboard (it publishes
+   *  `footer.liftWithKeyboard`): the HUD makes the room, so the scroll view
+   *  does not inset itself for the keyboard as well (`keyboardPlan`). Pass
+   *  it from the same value the step publishes. */
+  footerRidesKeyboard?: boolean;
 };
 
 /**
- * A step's content and nothing else. The back icon, the quiz bar and the
+ * A step's content and nothing else. The back icon, the tray and the
  * footer button are the step's HUD (`useStepHud`), drawn by the onboarding
  * scene outside the camera; this only lays the content out between them.
  *
@@ -40,8 +52,30 @@ type ScreenShellProps = {
  * layout: moving the HUD's room in and out of the padding instead made the
  * content jump on device when a deal ended.
  */
-export function ScreenShell({ children, deck, night = false, backdrop, flying = false }: ScreenShellProps) {
+export function ScreenShell({
+  children,
+  deck,
+  night = false,
+  backdrop,
+  flying = false,
+  keepEndInView = false,
+  footerRidesKeyboard = false,
+}: ScreenShellProps) {
   const hud = useHudInsets();
+  const { scrollInsets } = keyboardPlan(footerRidesKeyboard);
+  const reduceMotion = useReduceMotion();
+  const scrollRef = useRef<ScrollView>(null);
+  // Read by the scroll view's layout callbacks, which see the latest value.
+  const keepEnd = useRef({ on: keepEndInView, animated: !reduceMotion });
+  useLayoutEffect(() => {
+    keepEnd.current = { on: keepEndInView, animated: !reduceMotion };
+  });
+  const toEnd = () => {
+    if (keepEnd.current.on) scrollRef.current?.scrollToEnd({ animated: keepEnd.current.animated });
+  };
+  useEffect(() => {
+    if (keepEndInView) scrollRef.current?.scrollToEnd({ animated: !reduceMotion });
+  }, [keepEndInView, reduceMotion]);
   // The deck stays where it is while the step on it changes: an outgoing
   // step's deck is not drawn (the incoming step's sits in the same place), but
   // stays laid out, so a card going back to it can find it.
@@ -58,6 +92,9 @@ export function ScreenShell({ children, deck, night = false, backdrop, flying = 
       {backdrop}
       <View className="flex-1" style={{ paddingTop: hud.top, paddingBottom: hud.bottom }}>
         <ScrollView
+          ref={scrollRef}
+          onLayout={toEnd}
+          onContentSizeChange={toEnd}
           className="flex-1"
           style={{ overflow: moving ? "visible" : "hidden" }}
           contentContainerStyle={{
@@ -69,7 +106,7 @@ export function ScreenShell({ children, deck, night = false, backdrop, flying = 
           }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
+          automaticallyAdjustKeyboardInsets={scrollInsets}
         >
           {children}
         </ScrollView>

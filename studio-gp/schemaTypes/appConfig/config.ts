@@ -34,6 +34,13 @@ export const configSchemaTypes = [
               {name: 'name', title: 'Display Name', type: 'string'},
               {name: 'description', title: 'Description', type: 'text'},
               {
+                name: 'summary',
+                title: 'Summary',
+                type: 'string',
+                description: "The round's one line under the dimension name",
+                validation: (Rule) => Rule.max(40),
+              },
+              {
                 name: 'scoreBands',
                 title: 'Score Bands',
                 type: 'array',

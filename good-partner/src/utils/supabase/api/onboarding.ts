@@ -1,6 +1,7 @@
 import { supabase } from "@/utils/supabase/client";
 import type { Database, DimensionScores } from "@/utils/supabase/types/database";
 import type { Program } from "@/utils/sanity/types/program";
+import { noteFields } from "@/utils/onboarding/note";
 
 type LivingSituation = Database["public"]["Tables"]["profiles"]["Row"]["living_situation"];
 type RelationshipState = Database["public"]["Tables"]["profiles"]["Row"]["relationship_state"];
@@ -32,6 +33,8 @@ export async function saveOnboardingResults(
     blindspotDimension: string | null;
     livingSituation: string | null;
     relationshipState: string | null;
+    /** The sealed note and its seal time, from `noteFields`. Both null when skipped. */
+    note: ReturnType<typeof noteFields>;
   }
 ): Promise<void> {
   const update: ProfileUpdate = {
@@ -39,6 +42,7 @@ export async function saveOnboardingResults(
     blindspot_dimension: results.blindspotDimension,
     living_situation: toLivingSituation(results.livingSituation),
     relationship_state: toRelationshipState(results.relationshipState),
+    ...results.note,
   };
   const { error } = await supabase.from("profiles").update(update).eq("id", userId);
 
@@ -62,6 +66,7 @@ export async function saveOnboardingAnswers(
     blindspotDimension: (answers.blindspotDimension as string | null) ?? null,
     livingSituation: (answers.living_situation as string | null) ?? null,
     relationshipState: (answers.relationship_state as string | null) ?? null,
+    note: noteFields(answers),
   });
 
   const selectedProgram = answers.selectedProgram as Program | null | undefined;

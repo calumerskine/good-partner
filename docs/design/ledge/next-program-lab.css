@@ -1,6 +1,49 @@
 /* Next program lab: the screens docs/superpowers/plans/2026-11-25-next-program-and-locks.md adds or changes.
-   Reuses onboarding-lab.css for the page furniture. Every colour is a Ledge token and no primitive is restyled.
-   Delete with the page once the `next` region ships and its screens move into screens-v2.js. */
+   Every colour is a Ledge token and no primitive is restyled. Delete with the page once the `next` region
+   ships and its screens move into screens-v2.js. The page furniture (toolbar, sections, notes) comes first;
+   it was shared with the onboarding lab, which is retired. */
+
+
+.labbar { padding: 10px 24px; }
+.labbar .back { font: 500 13px/18px Gabarito; color: var(--accent); text-decoration: none; }
+.labbar .ttl { font: 800 18px/22px Gabarito; }
+.labbar .labtag { font: 700 11px/14px Gabarito; letter-spacing: .6px; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; outline: 1.5px dashed var(--border-strong); color: var(--muted); }
+.labbar .jump a { font: 500 13px/18px Gabarito; color: var(--muted); text-decoration: none; padding: 2px 6px; }
+.labbar .jump a:hover { color: var(--accent); }
+.labpage { max-width: 1720px; margin: 0 auto; padding: 0 24px 140px; }
+
+.lab-pitch { padding: 28px 0 4px; display: grid; gap: 12px; }
+.lab-pitch h1 { font: 800 34px/40px Gabarito; letter-spacing: -.5px; }
+.lab-pitch p { font: 500 17px/26px Gabarito; max-width: 900px; }
+.lab-cols { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 18px; }
+.lab-cols .panel { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; font: 400 14px/20px Gabarito; }
+.lab-cols h3 { font: 700 15px/20px Gabarito; }
+.lab-cols ol, .lab-cols ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+.lab-cols b { font-weight: 700; }
+@media (max-width: 1000px) { .lab-cols { grid-template-columns: 1fr; } }
+
+.lab-sec { margin-top: 56px; scroll-margin-top: 70px; }
+.lab-sec > header { border-bottom: 2px solid var(--border-strong); padding-bottom: 8px; margin-bottom: 12px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.lab-sec h2 { font: 800 28px/34px Gabarito; }
+.lab-sec h2 small { font: 500 14px/20px Gabarito; color: var(--muted); margin-left: 8px; }
+.lab-sec .pick { font: 700 12px/16px Gabarito; padding: 3px 10px; border-radius: 999px; background: var(--indigo-face); color: var(--indigo-on); }
+.lab-sec .lead { max-width: 920px; font: 400 15px/22px Gabarito; margin-bottom: 18px; }
+.lab-notes { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); margin-top: 22px; }
+.lab-notes .panel { padding: 16px 18px; font: 400 14px/20px Gabarito; display: flex; flex-direction: column; gap: 8px; }
+.lab-notes h4 { font: 700 14px/20px Gabarito; }
+.lab-notes ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.lab-notes code, .lab-cols code, .lab-sec .lead code { font: 12px/16px ui-monospace, Menlo, monospace; background: var(--canvas-subtle); padding: 1px 5px; border-radius: 6px; }
+@media (max-width: 1000px) { .lab-notes { grid-template-columns: 1fr; } }
+.labbtn { font: 600 13px/18px Gabarito; padding: 5px 14px; border-radius: 999px; border: 2px solid var(--indigo-ledge); background: var(--indigo-face); color: var(--indigo-on); cursor: pointer; margin-left: 6px; }
+.lab-t { border-collapse: collapse; font: 400 13px/18px Gabarito; width: 100%; }
+.lab-t th, .lab-t td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--border-strong); }
+.lab-t th { font: 700 11px/14px Gabarito; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+.lab-t td:first-child { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.lab-block { display: flex; flex-direction: column; gap: 10px; }
+.lab-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lab-seg .option > .face { justify-content: center; padding: 14px 6px; text-align: center; font: 600 15px/20px Gabarito; }
+
 
 /* ── what a shot is: new or changed ── */
 .nf-tag { font: 700 11px/14px Gabarito; letter-spacing: .5px; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 1px; }

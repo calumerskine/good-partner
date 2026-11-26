@@ -48,7 +48,7 @@ export function WelcomeStepScreen({ step, onNext, onSkipToSignIn }: StepScreenPr
   // Every hook runs before the early return below.
   useStepHud({
     showBack: false,
-    showBar: false,
+    showTray: false,
     night: true,
     footer: s
       ? {

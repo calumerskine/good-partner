@@ -17,7 +17,7 @@ function PlaceholderStepScreen({ step, onNext, isFirst }: StepScreenProps) {
   const chrome = useChrome()
   useStepHud({
     showBack: !isFirst,
-    showBar: false,
+    showTray: false,
     footer: { label: chrome.continueCta, state: 'ready', onPress: onNext },
     night: false,
   })

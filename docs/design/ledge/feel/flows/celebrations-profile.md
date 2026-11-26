@@ -142,6 +142,24 @@ T0 is the insert resolving on day 20. No `celebrate-action` precedes it.
 
 No reflection pills and no ring on day 20: `triumph`, the emblem and confetti are already three.
 
+#### 3.2.1 The sealed note returns (only with a note, and only on the first completed program)
+
+The note the player sealed at the end of the quiz is a private sentence about their relationship, and this screen may be seen by whoever is beside them. So it **never plays on its own**: the envelope arrives with its seal intact, and the player opens it with a press. The CTA keeps its cue (`fin` + 440) and is never held for the note. A player who moves on leaves it sealed. Opening sets `profiles.onboarding_note_opened_at`; an unopened note stays in the data. With no note, an unread note (the query has not resolved when the cue fires) or a note on a later program, the finale is exactly as above, with no envelope and no reflow.
+
+Times on the finale clip, book style (the default), with `fin` = 2460:
+
+| t ms / f@60 | Target | Effect | Haptic |
+| --- | --- | --- | --- |
+| 3000 (`fin` + 540) / 180 | Envelope | Slides out from behind the book, 40 dp down and right into the caption slot, turning -6 to 0 degrees, 320 ms, `ease-out`. Seal disc up, label "Opens on your last day". The caption fades out over 150 if it shares the slot | none |
+| 3320 / 199 | Settled | The envelope is a button, "Open your note". It rests: nothing bobs or pulses to ask for the tap. A press during the slide only snaps it | |
+| `O` (the press) | Seal disc | Pressed: the face travels its slab (`ledge-press`, 4 dp) | `tap` |
+| `O` + 90 to 210 | Seal disc | **Breaks:** lifts 6 dp and fades. No pop | none |
+| `O` + 180 to 300 | Flap | Opens (scaleY 1 to -1) | none |
+| `O` + 260 to 660 | Note card | Slides 60 dp up out of the envelope over the heading, growing 0.9 to 1 and turning to 1.6 degrees, `ease-out`. Overline "You wrote this on {date}", then the note in quotes. The envelope fades and drops 8 dp under it (`O` + 260 to 500, `ease-in`) | none |
+| `O` + 660 / 40 | Rest | Focus moves to the note card | |
+
+Space for the card is reserved from mount when a note exists, so nothing reflows mid-clip or on open. The card is white stock with navy text in both themes, because the ground is the night. A touch skip, and `settle`, leave the envelope at rest and still sealed with the CTA live; a skip never opens it. Reduce Motion: the envelope fades in at its cue; opening is a press (the face still travels, which is touch feedback), then a 100 ms cross-fade to the card. The note is never in a notification, share image, analytics payload, log or error report, and its query is kept out of any persisted cache.
+
 ### 3.3 Triple-fire (defensive)
 
 Case: the queue holds `action_complete` (day 20), `week_complete` (week 4) and `program_complete`, from a stale queue or a changed trigger.

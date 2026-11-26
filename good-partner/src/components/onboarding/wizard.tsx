@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Alert, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
-import { withSpring } from 'react-native-reanimated'
 import { StateView } from '@/components/state-view'
 import { Spinner } from '@/components/ui/spinner'
 import { Motion } from '@/constants/motion'
@@ -9,24 +8,26 @@ import { useOnboardingFlow } from '@/hooks/use-onboarding-steps'
 import { useOnboardingState } from '@/hooks/use-onboarding-state'
 import { useAuth } from '@/hooks/use-auth'
 import { useColorScheme } from '@/hooks/use-color-scheme'
-import { useReduceMotion } from '@/hooks/use-reduce-motion'
 import { Colors } from '@/theme'
 import { StepScreen } from './step-registry'
 import { StepLayer, type StepMotion } from './step-motion'
 import {
   layerMoves,
+  takesPick,
   transitionFor,
   transitionMs,
   type Direction,
   type StepShape,
   type Transition,
 } from './step-transition'
-import { useCarryBetween } from '@/components/stage/carry'
+import { useCarryBetween, useCarryHold, useCarrySnap } from '@/components/stage/carry'
 import { useClip } from '@/components/stage/use-clip'
 import { dealContact } from '@/components/table/deal-pose'
 import { Deck, PROGRAM_SLOT } from '@/components/table/deck'
-import { useProgressWidth } from './quiz-progress-context'
-import { useRegisterBack } from './step-hud'
+import { TRAY_SCOPE } from '@/components/ui/tray'
+import { popKind } from '@/components/ui/tray-motion'
+import { doneBefore, roundEndAt, trayHeld } from './rounds'
+import { useRegisterBack, useTrayWriter } from './step-hud'
 import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps'
 import { backTrail, hydrateTrail, pushTrail, trailTop, type TrailStep } from './wizard-trail'
 import { track } from '@/utils/analytics'
@@ -36,6 +37,7 @@ import { weakestTwo } from '@/utils/scoring/weakest'
 import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
 import { latestProgramQueryKey, userProgressQueryKey } from '@/utils/supabase/api/user-progress'
 import { completedActionsQueryKey, fetchCompletedActions } from '@/utils/supabase/api/completions'
+import { noteExchanges } from '@/utils/onboarding/note'
 import { supabase } from '@/utils/supabase/client'
 import type { Session } from '@supabase/supabase-js'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
@@ -60,6 +62,9 @@ const MOVE_MS = {
   drawAt: TABLE.draw.at,
   drawTotal: dealContact(TABLE.draw.shape) + TABLE.draw.shape.settle,
   undrawMs: TABLE.draw.shape.wind + TABLE.draw.shape.flight,
+  // The turn is over when its later layer is (§6.2: card 2 settles at 240; §6.4 back).
+  turnMs: Math.max(TABLE.turn.outMs, TABLE.turn.inMs),
+  unturnMs: Math.max(TABLE.turn.backOutMs, TABLE.turn.backInMs),
   panMs: Motion.camera.pan.ms,
   nightMs: Motion.duration.slow,
 }
@@ -67,9 +72,36 @@ const MOVE_MS = {
 /** The scope a step's carried pieces are found under (`CarrySlot`). */
 const scopeOf = (id: string) => `step:${id}`
 
-/** The step on screen, and the one leaving it while a move plays. */
+/** The results' scores: where the tray's tokens go (§6.6). */
+const isScores = (s?: { _type: string; part?: string }) =>
+  s?._type === 'resultsStep' && s.part === 'scores'
+/** The open-text question's screen: the note (§6.5). */
+const isNote = (s?: { _type: string; part?: string; questions?: { isOpenText?: boolean }[] }) =>
+  s?._type === 'quizStep' && s.part !== 'preamble' && s.questions?.[0]?.isOpenText === true
+
+/** The step on screen, and the one leaving it while a move plays. `exchange`:
+ *  the sealed note's envelope trades into the deck in this move (§6.6). */
 type Shown = { id: string; arrival: StepMotion['arrival'] }
-type Leaving = { id: string; transition: Transition; dir: Direction }
+type Leaving = { id: string; transition: Transition; dir: Direction; exchange: boolean }
+
+const EXCHANGE = Motion.note.exchange
+/** A move's clip: the exchange runs on until the scores' deck has given and settled. */
+const moveMs = (l: Leaving) => {
+  const ms = transitionMs(l.transition, MOVE_MS)
+  return l.exchange ? Math.max(ms, EXCHANGE.giveAt + EXCHANGE.giveMs) : ms
+}
+/** A round's end (§6.3): the socket its token lands in, and the token's slot name. */
+type Landing = { index: number; name: string }
+
+/** Runs `fn` the first time it is called, and never again. */
+function once(fn: () => void): () => void {
+  let done = false
+  return () => {
+    if (done) return
+    done = true
+    fn()
+  }
+}
 
 type WizardProps = {
   dimensions: AppDimension[]
@@ -83,7 +115,6 @@ type WizardProps = {
 
 export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion = false }: WizardProps) {
   const chrome = useChrome()
-  const reduceMotion = useReduceMotion()
   const { data: flow, isLoading: flowLoading, isError, error, refetch } = useOnboardingFlow()
   const { state: savedState, isLoading: stateLoading, saveState, clearState, error: sqliteError } = useOnboardingState()
 
@@ -116,14 +147,53 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   const [leaving, setLeaving] = useState<Leaving | null>(null)
   const [jumping, setJumping] = useState(false)
   const [run, setRun] = useState(0)
+  // The socket a round's token is landing in (§6.3); set by the move that
+  // ends a round, null after any other.
+  const [landing, setLanding] = useState<Landing | null>(null)
   const carryBetween = useCarryBetween()
+  const carryHold = useCarryHold()
+  const snapCarries = useCarrySnap()
+  // The input rule (§6): a touch-down during a move snaps every running move,
+  // a token's flight included. A touch on the incoming card's option also
+  // picks it only once that card is past halfway in (`takesPick`); earlier,
+  // it only snaps. Decided per touch, at touch-down, before the snap; the
+  // step's pick asks once (`StepMotion.takesPick`). The refusal is that
+  // touch's alone: it is cleared when the touch is over and when a move's
+  // clip ends, so an activation with no touch-down of its own (TalkBack,
+  // Switch Control) is never refused by an earlier touch.
+  const pickAllowed = useRef(true)
   const clip = useClip({
-    duration: leaving ? transitionMs(leaving.transition, MOVE_MS) : 0,
-    onEnd: () => setLeaving(null),
+    duration: leaving ? moveMs(leaving) : 0,
+    onEnd: () => {
+      pickAllowed.current = true
+      setLeaving(null)
+    },
   })
   /** A press lands on the step it sees: any move still playing ends first. */
   const finishMove = () => {
     if (leaving) clip.skip()
+  }
+
+  const handleTouchStart = () => {
+    const allowed = leaving
+      ? takesPick(leaving.transition, clip.t.get(), TABLE.turn.live)
+      : true
+    snapCarries()
+    finishMove()
+    // Set after the snap: the skip ends the move's clip at once, and its
+    // `onEnd` clears the flag.
+    pickAllowed.current = allowed
+  }
+  // After the touch's own press, which the same touch-end event runs first.
+  const handleTouchEnd = () => {
+    queueMicrotask(() => {
+      pickAllowed.current = true
+    })
+  }
+  const takePick = () => {
+    const ok = pickAllowed.current
+    pickAllowed.current = true
+    return ok
   }
 
   const top = trailTop(trail, trailSteps)
@@ -134,29 +204,29 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
       steps.flatMap((s, i) => (s._type === 'quizStep' && s.part !== 'preamble' ? [i] : [])),
     [steps],
   )
-  // A preamble is a screen of the quiz, not a question of it: counting it would run the bar a
-  // step ahead of the answers.
+  // A preamble is a screen of the quiz, not a question of it: counting it would run the count of
+  // questions left a step ahead of the answers.
   const quizCount = quizIndices.filter((i) => i <= currentStep).length
   const questionsLeft = quizIndices.length - quizCount + (quizIndices.includes(currentStep) ? 1 : 0)
 
-  // `progress-spring`: the bar springs to the share of questions reached, clamped on the way
-  // back; the first hydrated value is set without springing (a relaunch lands at rest).
-  const progress = useProgressWidth()
-  const lastProgress = useRef<number | null>(null)
-  useEffect(() => {
+  // The tray (§5): the wizard is its only writer. Each step on screen writes where the rounds
+  // stand, before its first frame is painted. Off the quiz (`trayFor` is null) it holds the
+  // rounds behind the step (`trayHeld`): the scores' leaving pill still holds its tokens, as the
+  // last quiz screen left it. A relaunch writes its first tray with no landing, so it lands at
+  // rest: filled up to the current round, the ring on it, no pops.
+  const writeTray = useTrayWriter()
+  const held = trayHeld(steps, currentStep)
+  const trayFilled = held.filled
+  const trayNow = held.now
+  // A round's end writes its socket as landing, in the same commit as the
+  // filled count that mounts the socket: the tray poses the token there for
+  // its pop (`Tray`). It stays set until the next move: cleared before the
+  // token has shown, it would put the token back at rest with no pop.
+  const landingAt = landing?.index ?? null
+  useLayoutEffect(() => {
     if (!hydrated) return
-    const target = allQuestions.length > 0 ? quizCount / allQuestions.length : 0
-    const previous = lastProgress.current
-    lastProgress.current = target
-    if (previous === null || reduceMotion) {
-      progress.set(target)
-      return
-    }
-    if (previous === target) return
-    progress.set(
-      withSpring(target, { ...Motion.spring.settle, overshootClamping: target < previous }),
-    )
-  }, [hydrated, quizCount, allQuestions.length, progress, reduceMotion])
+    writeTray({ filled: trayFilled, now: trayNow, landing: landingAt })
+  }, [hydrated, trayFilled, trayNow, landingAt, writeTray])
 
   // Plain functions: the React Compiler memoizes them.
   const goTo = (index: number) => {
@@ -291,6 +361,9 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
 
   function handleBack() {
     if (!previous) return
+    // The back icon and Android's back are presses: a token in the air lands
+    // first, then the tray gives it up (§6.4).
+    snapCarries()
     finishMove()
     setTrail(previous)
     const at = trailTop(previous, trailSteps)
@@ -330,10 +403,24 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     const dir: Direction =
       shown === null || jumping || was < 0 ? 'jump' : currentStep > was ? 'forward' : 'back'
     const transition = was < 0 ? 'cut' : transitionFor(shapeOf(steps[was]), shapeOf(here), dir)
+    // Forward from the sealed note to the scores, the envelope goes into the
+    // deck — read off the answers this move starts with (leaving the last
+    // question has merged `openText` into them).
+    const exchange = noteExchanges(
+      { forward: dir === 'forward', fromNote: isNote(steps[was]), toScores: isScores(here) },
+      answers,
+    )
     setShown({ id: hereId, arrival: dir === 'forward' ? 'advance' : dir === 'back' ? 'back' : 'jump' })
-    setLeaving(shown && transition !== 'cut' ? { id: shown.id, transition, dir } : null)
+    setLeaving(shown && transition !== 'cut' ? { id: shown.id, transition, dir, exchange } : null)
     setJumping(false)
     if (shown && transition !== 'cut') setRun((n) => n + 1)
+    // Forward off a round's last card ends the round: its token lands in the
+    // tray. Forward only — `roundEndAt` also answers for a back off that card.
+    // Never into the scores: there the tray's tokens leave it (§6.6), so none
+    // is posed to land in a socket.
+    const ended = dir === 'forward' && !isScores(here) ? roundEndAt(steps[was], here) : null
+    const dimension = ended !== null ? steps[was].round?.dimension : undefined
+    setLanding(ended !== null && dimension ? { index: ended, name: `tok:${dimension}` } : null)
   }
 
   // Each move: the clock back to 0 before the first frame is painted (so an
@@ -341,6 +428,89 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   // passive effect, after the clip's own clock has registered for this move.
   useLayoutEffect(() => {
     if (run > 0) clip.t.set(0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
+  }, [run])
+
+  // Every dimension's token, in config order: socket *i*, score row *i*.
+  const tokens = useMemo(() => dimensions.map((d) => `tok:${d.id}`), [dimensions])
+
+  // A round's end (§6.3): the plate's token flies to its socket in the tray.
+  // The socket is held hidden from this commit — the one that mounts it — so
+  // it never shows before the token arrives; a frame later, with the socket
+  // laid out, the token is carried over the HUD on an ease-out, the full
+  // flight for the first and last rounds and the short one between. The hold
+  // is always released here (a missing slot never settles it), Reduce Motion
+  // included: there nothing flies, and the release is what shows the token,
+  // which the tray fades in. A back or an unmount releases it too; by then a
+  // touch has landed the flight (`snapCarries`).
+  useLayoutEffect(() => {
+    if (run === 0 || !landing || !leaving) return
+    const release = once(carryHold([{ scope: TRAY_SCOPE, name: landing.name }]))
+    const R = TABLE.round
+    const kind = popKind(landing.index, dimensions.length)
+    const from = scopeOf(leaving.id)
+    const frame = requestAnimationFrame(() => {
+      void carryBetween({
+        from,
+        to: TRAY_SCOPE,
+        names: [landing.name],
+        ms: R.flight[kind],
+        lift: R.lift[kind],
+        layer: 'hud',
+        easing: 'out',
+      }).then(release)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      release()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
+  }, [run])
+  // To the scores (§6.6): the tray's six tokens leave their sockets for the
+  // score rows, `trayToRows.apart` apart from `trayToRows.at` into the move,
+  // over the HUD on an ease-out; row *i*'s bar starts as token *i* lands
+  // (`ScoreRows`: `reveal.barsAt` + `rowApart`·*i*). No pop: the row is a slot
+  // and the bar is the beat. The rows are held hidden from this commit, the
+  // one that mounts them, and each shows as its own token lands (the landing
+  // clears the hold). A socket a token has left stays empty after the landing
+  // (held from its departure, younger than its flight) while the empty pill
+  // leaves (`trayLeaves`); once all are done every socket is held, so a token
+  // a snap kept from flying is not left in the tray. A touch lands them all
+  // (`snapCarries`; one before `at` sends none, and they show in their rows).
+  // Reduce Motion: nothing flies or waits — they are in their rows at once.
+  // The holds are always released here: the rows on landing and in cleanup,
+  // the tray's on the next move (back to the note, it refills with no flight).
+  useLayoutEffect(() => {
+    if (run === 0 || !leaving || leaving.dir !== 'forward' || !shown) return
+    if (!isScores(steps.find((s) => getStepId(s) === shown.id))) return
+    const rows = scopeOf(shown.id)
+    const releaseRows = once(carryHold(tokens.map((name) => ({ scope: rows, name }))))
+    const emptied: (() => void)[] = []
+    let live = true
+    const empty = (names: readonly string[]) => {
+      if (live) emptied.push(carryHold(names.map((name) => ({ scope: TRAY_SCOPE, name }))))
+    }
+    const R = TABLE.trayToRows
+    void carryBetween({
+      from: TRAY_SCOPE,
+      to: rows,
+      names: tokens,
+      at: R.at,
+      apart: R.apart,
+      ms: R.ms,
+      lift: R.lift,
+      layer: 'hud',
+      easing: 'out',
+      onLeave: (name) => empty([name]),
+    }).then(() => {
+      empty(tokens)
+      releaseRows()
+    })
+    return () => {
+      live = false
+      releaseRows()
+      for (const release of emptied) release()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
   }, [run])
   useEffect(() => {
@@ -354,7 +524,6 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   // navy card (and back again). Usually the two lowest; every dimension is
   // offered so a match built on another one still has both of its tokens
   // carried — only names with a slot at both ends fly.
-  const tokens = useMemo(() => dimensions.map((d) => `tok:${d.id}`), [dimensions])
   useEffect(() => {
     if (run === 0 || !leaving || leaving.transition !== 'pan' || !shown) return
     const from = steps.find((s) => getStepId(s) === leaving.id)
@@ -490,12 +659,59 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
     !!answers.selectedProgram &&
     (s?._type === 'accountCreationStep' || s?._type === 'paywallStep' || s?._type === 'bridgeStep')
   const deckHeld = !!moves && leaving?.transition === 'pan' && holdsDeck(out) && holdsDeck(step)
+  // The round just finished, when this step is the first after it: its plate
+  // or its heading says so (§5).
+  const doneAt = doneBefore(steps, currentStep)
+  const doneId = doneAt !== null ? steps[currentStep - 1]?.round?.dimension : undefined
+  const doneName = doneId ? dimensions.find((d) => d.id === doneId)?.name : undefined
 
   // The step leaving stays on the table, under the same key so it is the same
   // instance, until its move ends: inert (no HUD, no touches, no handlers) and
-  // drawn above the one arriving — a thrown card goes over the next.
+  // drawn above the one arriving — a thrown card goes over the next. Except
+  // in an unturn: card 2 goes back under card 1, to its peek (§6.4).
+  const under = leaving?.transition === 'unturn'
+  const outgoing =
+    leaving && out && moves ? (
+      <StepLayer
+        key={leaving.id}
+        scope={scopeOf(leaving.id)}
+        motion={{
+          role: 'out',
+          move: moves.out,
+          dir,
+          t: clip.t,
+          reduced,
+          arrival: 'jump',
+          deckHeld,
+          takesPick: refusePick,
+          exchange: leaving.exchange,
+        }}
+      >
+        <StepScreen
+          step={out}
+          part={out.part}
+          dimensions={dimensions}
+          allQuestions={allQuestions}
+          answers={answers}
+          onAnswer={noop}
+          onNext={noop}
+          onComplete={noopAsync}
+          onSkipToSignIn={noop}
+          onGoToStart={noop}
+          isFirst
+          isLast={false}
+          questionsLeft={questionsLeft + (dir === 1 ? 1 : -1)}
+        />
+      </StepLayer>
+    ) : null
   return (
-    <View className="flex-1" onTouchStart={finishMove}>
+    <View
+      className="flex-1"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+    >
+      {under ? outgoing : null}
       <StepLayer
         key={id}
         scope={scopeOf(id)}
@@ -507,6 +723,8 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
           reduced,
           arrival: shown?.arrival ?? 'jump',
           deckHeld,
+          takesPick: takePick,
+          exchange: moves ? leaving?.exchange : false,
         }}
       >
         <StepScreen
@@ -525,40 +743,30 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
           isFirst={!previous}
           isLast={currentStep === steps.length - 1}
           questionsLeft={questionsLeft}
+          doneName={doneName}
         />
       </StepLayer>
-      {leaving && out && moves ? (
-        <StepLayer
-          key={leaving.id}
-          scope={scopeOf(leaving.id)}
-          motion={{ role: 'out', move: moves.out, dir, t: clip.t, reduced, arrival: 'jump', deckHeld }}
-        >
-          <StepScreen
-            step={out}
-            part={out.part}
-            dimensions={dimensions}
-            allQuestions={allQuestions}
-            answers={answers}
-            onAnswer={noop}
-            onNext={noop}
-            onComplete={noopAsync}
-            onSkipToSignIn={noop}
-            onGoToStart={noop}
-            isFirst
-            isLast={false}
-            questionsLeft={questionsLeft + (dir === 1 ? 1 : -1)}
-          />
-        </StepLayer>
-      ) : null}
+      {under ? null : outgoing}
       {deckHeld ? <Deck count={4} /> : null}
     </View>
   )
 }
 
 const noop = () => {}
+/** The outgoing step takes no touches; nothing it holds is picked. */
+const refusePick = () => false
 const noopAsync = async () => {}
 
 /** What the transition table needs of a step. */
-function shapeOf(step: { _type: string; part?: string }): StepShape {
-  return { type: step._type, part: step.part }
+function shapeOf(step: {
+  _type: string;
+  part?: string;
+  round?: { index: number; card: number };
+}): StepShape {
+  const { round } = step
+  return {
+    type: step._type,
+    part: step.part,
+    round: round && { index: round.index, card: round.card },
+  }
 }

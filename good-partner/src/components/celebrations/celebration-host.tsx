@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -27,15 +28,18 @@ import { useAccess } from "@/hooks/use-access";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useAuth } from "@/hooks/use-auth";
 import { useAcknowledgeEvents, useEventQueue } from "@/hooks/use-event-queue";
+import { useOnboardingNote } from "@/hooks/use-onboarding-note";
 import { useTodayPage } from "@/hooks/use-pages";
 import { usePrograms } from "@/hooks/use-programs";
 import { track } from "@/utils/analytics";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
+import { noteForFinale, type OnboardingNote } from "@/utils/onboarding/note";
 import { eventsForCompletion, planFromQueue, type QueueRow } from "@/utils/program/celebration-plan";
 import { DAYS_PER_WEEK } from "@/utils/program/compute-day";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
 import type { TodayPage } from "@/utils/sanity/types/pages";
+import { markNoteOpened, onboardingNoteQueryKey } from "@/utils/supabase/api/onboarding-note";
 
 /** The UI capture gallery only: a celebration already on the table, or the launch recovery run against a seeded queue. */
 export type CelebrationCapture = {
@@ -47,6 +51,14 @@ export type CelebrationCapture = {
   recover?: boolean;
   /** Play the moments as the app does (the week's drop and pop-up); otherwise each tier is drawn at rest. */
   live?: boolean;
+  /**
+   * A sealed note for the finale. The gallery seeds it into the sandbox's
+   * cache under `onboardingNoteQueryKey`, so the host reads it through
+   * `useOnboardingNote` as the app does (never fetched here, never written:
+   * opening it in the gallery stamps nothing). `delayMs`: it resolves that
+   * long after the scenario starts, to show a late note is ignored (Decision 6).
+   */
+  note?: { note: OnboardingNote; delayMs?: number };
 };
 
 /** What the celebration was built from at T0 (flows/celebrations-profile.md §2.4). */
@@ -112,6 +124,8 @@ function celebrationCopy(c: TodayPage | undefined) {
     weekBoardOverline: c?.weekBoardOverline || f.weekBoardOverline,
     finaleBoardLabel: c?.finaleBoardLabel || f.finaleBoardLabel,
     finaleBookCaption: c?.finaleBookCaption || f.finaleBookCaption,
+    finaleNoteOpen: c?.finaleNoteOpen || f.finaleNoteOpen,
+    finaleNoteOverline: c?.finaleNoteOverline || f.finaleNoteOverline,
   };
 }
 
@@ -207,6 +221,7 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
   // the user, so an anonymous empty read can never count as "nothing to recover".
   const queue = useEventQueue();
   const acknowledge = useAcknowledgeEvents();
+  const queryClient = useQueryClient();
 
   const [show, setShow] = useState<Show>(() =>
     capture?.events
@@ -235,6 +250,16 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
   const copy = celebrationCopy(page.data ?? undefined);
   const { director, snapshot } = show;
   const tier = currentTier(director);
+
+  // The sealed note (§6.7), fetched from the moment a plan holds the finale
+  // (a completion's tiers, or a launch queue holding `program_complete`), so
+  // it has usually resolved long before the finale mounts. Never on the
+  // finale's critical path: unresolved or failed, the finale plays without it.
+  // The gallery never fetches it; it reads what the scenario seeded.
+  const finaleAhead =
+    director.tiers.includes("program") ||
+    (queue.data ?? []).some((r) => r.event_type === "program_complete");
+  const noteQ = useOnboardingNote(finaleAhead && !capture);
   const playing = director.phase === "playing" && tier !== null;
   const entryKey = playing ? `${show.seq}:${director.index}` : null;
 
@@ -467,6 +492,17 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
         .sort((a, b) => a.weekNumber - b.weekNumber)
         .map((w) => w.focusDimension ?? program.primaryDimension)
     : [];
+  // Only an unopened note, on the first completed program. `ProgramEnd` keeps
+  // the one it mounted with, so a later resolve (or this refetch) changes nothing.
+  const finaleNote = noteForFinale(noteQ.data);
+  const openNote = () => {
+    if (capture || userId === null) return;
+    // Never throws; refetched once the stamp is written, so the note is not
+    // offered again.
+    void markNoteOpened(userId).then(() =>
+      queryClient.invalidateQueries({ queryKey: onboardingNoteQueryKey(userId) }),
+    );
+  };
   const programBoard = (settle: boolean) => (
     <CelebrationBoundary key={show.seq} onError={fail}>
       <ProgramEnd
@@ -482,6 +518,14 @@ export function useCelebrationHost({ controller, today, locked, capture }: HostO
         guardMs={Motion.program.guard}
         onCta={() => setCtaFor(show.seq)}
         skip={skipAsk}
+        note={
+          finaleNote && { text: finaleNote.text, sealedAt: finaleNote.sealedAt, onOpen: openNote }
+        }
+        noteCopy={{
+          envelope: Copy.quiz.noteEnvelope,
+          open: copy.finaleNoteOpen,
+          overline: (date) => fill(copy.finaleNoteOverline, { date }),
+        }}
       />
     </CelebrationBoundary>
   );

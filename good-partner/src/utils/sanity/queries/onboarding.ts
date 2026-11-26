@@ -14,6 +14,8 @@ export const onboardingFlowQuery = /* groq */ `
       preamble { title, subtitle, estimatedTime, ctaText },
       showPreamble,
       showProgressBar,
+      layout,
+      dimension,
       questions[] {
         _key, key, title, type, dimension, isBlindSpot, isOpenText,
         subtext, placeholder,
@@ -83,7 +85,9 @@ export const onboardingFlowQuery = /* groq */ `
     },
     quizMessages {
       selectOneError, selectManyError, numberError, textError, numberPlaceholder,
-      preambleTimeLabel, preambleNote
+      preambleTimeLabel, preambleNote,
+      noteSkip, noteSeal, noteCounter, noteSealedTitle, noteEnvelope, noteNext,
+      trayA11y, trayDone
     }
   }
 `

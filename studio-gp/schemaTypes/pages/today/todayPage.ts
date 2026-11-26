@@ -411,6 +411,22 @@ export const todayPage = defineType({
       group: 'celebration',
     }),
     defineField({
+      name: 'finaleNoteOpen',
+      title: 'Program Complete: Open the Note',
+      description: 'The button that opens the note they sealed during onboarding.',
+      type: 'string',
+      initialValue: 'Open your note',
+      group: 'celebration',
+    }),
+    defineField({
+      name: 'finaleNoteOverline',
+      title: 'Program Complete: Note Overline',
+      description: 'Above the opened note. Variable: {date} — the day they wrote it.',
+      type: 'string',
+      initialValue: 'You wrote this on {date}',
+      group: 'celebration',
+    }),
+    defineField({
       name: 'celebrationContinueCta',
       title: 'Celebration "Continue"',
       description: 'Shown when another celebration (or the week-one paywall) follows.',

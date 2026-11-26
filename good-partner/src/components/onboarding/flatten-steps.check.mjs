@@ -14,6 +14,9 @@ const quiz = (key, questionKeys, extra = {}) => ({
   ...extra,
 })
 
+const round = (key, dimension, questionKeys, extra = {}) =>
+  quiz(key, questionKeys, { layout: 'round', dimension, preamble: undefined, ...extra })
+
 const welcome = { _type: 'welcomeStep', _key: 'w', title: 'Hi', ctaText: 'Go' }
 const results = { _type: 'resultsStep', _key: '59306c3aad74', title: 'Results', programCards: [] }
 const paywall = { _type: 'paywallStep', _key: 'pw', title: 'Pro', features: [], ctaLabel: 'Buy' }
@@ -159,3 +162,39 @@ test('an unknown saved id is -1', () => {
   assert.equal(resolveSavedStep('q1', flowSteps), -1, 'a bare quizStep key never resolved before and still does not')
 })
 
+
+// --- rounds ------------------------------------------------------------------
+
+test('a round step flattens to one step per question, each knowing its place', () => {
+  const flat = flattenSteps([round('r1', 'presence', ['p1', 'p2']), round('r2', 'expression', ['e1', 'e2'])], true)
+  assert.deepEqual(flat.map(getStepId), ['r1:p1', 'r1:p2', 'r2:e1', 'r2:e2'])
+  assert.deepEqual(flat.map((s) => s.round), [
+    { index: 0, card: 0, of: 2, dimension: 'presence' },
+    { index: 0, card: 1, of: 2, dimension: 'presence' },
+    { index: 1, card: 0, of: 2, dimension: 'expression' },
+    { index: 1, card: 1, of: 2, dimension: 'expression' },
+  ])
+})
+
+test('a round with a preamble keeps it, and the preamble is not a round card', () => {
+  const flat = flattenSteps(
+    [round('r1', 'presence', ['p1', 'p2'], { preamble: { title: 'Ready?', ctaText: 'Start' } })],
+    false,
+  )
+  assert.deepEqual(flat.map(getStepId), ['r1:preamble', 'r1:p1', 'r1:p2'])
+  assert.equal(flat[0].round, undefined)
+  assert.deepEqual(flat[1].round, { index: 0, card: 0, of: 2, dimension: 'presence' })
+})
+
+test('cards steps carry no round', () => {
+  const flat = flattenSteps([quiz('q1', ['a'])], true)
+  assert.equal(flat[0].round, undefined)
+})
+
+test('rounds are numbered in flow order, skipping cards steps between and before them', () => {
+  const flat = flattenSteps(
+    [quiz('rel', ['a']), round('r1', 'presence', ['p1', 'p2']), quiz('mid', ['m']), round('r2', 'expression', ['e1', 'e2'])],
+    true,
+  )
+  assert.deepEqual(flat.map((s) => s.round?.index), [undefined, 0, 0, undefined, 1, 1])
+})

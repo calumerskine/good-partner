@@ -56,6 +56,10 @@ export type QuizStep = {
   };
   showPreamble?: boolean;
   showProgressBar?: boolean;
+  /** `round` is one dimension's two cards, dealt together; `cards` (the default) is a plain run. */
+  layout?: "cards" | "round";
+  /** The dimension a `round` scores. Unused for `cards`. */
+  dimension?: string;
   questions: OnboardingQuestion[];
   controlsConfig?: ControlsConfig;
 };
@@ -208,5 +212,21 @@ export type OnboardingFlow = {
     preambleTimeLabel?: string;
     /** The preamble's second chip. */
     preambleNote?: string;
+    /** The note's skip button. */
+    noteSkip?: string;
+    /** The note's seal button. */
+    noteSeal?: string;
+    /** Characters left under the note. Variable: {n}. */
+    noteCounter?: string;
+    /** Title once the note is sealed. */
+    noteSealedTitle?: string;
+    /** Caption on the sealed envelope. */
+    noteEnvelope?: string;
+    /** The button after the note, into the results. */
+    noteNext?: string;
+    /** The token tray, read as one element. Variable: {done}. */
+    trayA11y?: string;
+    /** Announced when a round closes. Variable: {dimension}. */
+    trayDone?: string;
   };
 };

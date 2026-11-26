@@ -204,4 +204,50 @@ begin
   raise notice 'reflection assertions passed';
 end $$;
 
+-- 9. Onboarding note: private to its owner, capped at 160 characters
+do $$
+declare
+  u1 uuid := (select p.id from public.profiles p join auth.users a on a.id = p.id where a.email = 'smoke1@test.local');
+  u2 uuid := (select p.id from public.profiles p join auth.users a on a.id = p.id where a.email = 'smoke2@test.local');
+  n  int;
+  v  text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+
+  update public.profiles
+    set onboarding_note = 'we laugh less', onboarding_note_at = now()
+    where id = u1;
+  get diagnostics n = row_count;
+  assert n = 1, format('note: owner updated %s rows, expected 1', n);
+
+  select onboarding_note into v from public.profiles where id = u1;
+  assert v = 'we laugh less', 'note: owner could not read their own note back';
+
+  update public.profiles set onboarding_note_opened_at = now() where id = u1;
+  get diagnostics n = row_count;
+  assert n = 1, format('note: owner marked opened on %s rows, expected 1', n);
+
+  -- the length check holds at 160 and rejects 161
+  update public.profiles set onboarding_note = repeat('x', 160) where id = u1;
+  begin
+    update public.profiles set onboarding_note = repeat('x', 161) where id = u1;
+    assert false, 'note: check constraint accepted 161 characters';
+  exception when check_violation then null;
+  end;
+
+  -- u2 cannot see u1's note, and cannot write one onto u1's profile
+  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
+
+  select count(*) into n from public.profiles where id = u1 and onboarding_note is not null;
+  assert n = 0, format('note: u2 read u1''s note (%s rows)', n);
+
+  update public.profiles set onboarding_note = 'forged' where id = u1;
+  get diagnostics n = row_count;
+  assert n = 0, format('note: u2 wrote a note onto %s of u1''s profiles', n);
+
+  reset role;
+  raise notice 'onboarding note assertions passed';
+end $$;
+
 rollback;
