@@ -514,7 +514,6 @@ function TodayActive({
   return (
     <ScreenShell
       flying={deal.playing}
-      footer={today.footer ? <TodayCta today={today} /> : undefined}
       deck={
         // No count: the deck thins as the days go, and the board says how many.
         <Deck
@@ -583,6 +582,11 @@ function TodayActive({
       />
       </StampedCard>
       </CarrySlot>
+      {today.footer ? (
+        <View className="gap-[12px]">
+          <TodayCta today={today} />
+        </View>
+      ) : null}
       {today.shuffle ? <ShuffleButton shuffle={today.shuffle} /> : null}
     </ScreenShell>
   );
@@ -619,10 +623,11 @@ function ShuffleButton({ shuffle }: { shuffle: NonNullable<TodayController["shuf
 
 /**
  * Today's one button — "Mark day 1 done", "Mark as done", or a state's way on —
- * fixed under the region's content (`ScreenShell`'s `footer`), with the notice
- * of a failed write or retry above it. In the region rather than the HUD, so it
- * pans with the table and Today's scroll view keeps its size on a tab move. A
- * press ends any camera move first, as a HUD press does.
+ * with the notice of a failed write or retry above it. On the open day it sits
+ * in the content under the card and scrolls with it; the other states pin it
+ * under the scroll area (`ScreenShell`'s `footer`). In the region rather than
+ * the HUD, so it pans with the table and Today's scroll view keeps its size on
+ * a tab move. A press ends any camera move first, as a HUD press does.
  */
 function TodayCta({ today }: { today: TodayController }) {
   const stage = useOptionalStage();
