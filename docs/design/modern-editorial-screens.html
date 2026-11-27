@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Good Partner — Today · Celebration · Results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* ── palette.json ────────────────────────────── */
+  --canvas:#F9F7F2; --subtle:#F2EEE7; --card:#FFFFFF;
+  --ink:#1C1917; --slate:#57534E; --mute:#8C857B; --inverse:#F9F7F2;
+  --hair:#E7E2D9; --line:#D6CEC1; --strong:#1C1917;
+  --terra:#C85A32; --terra-hover:#B34E29; --terra-light:#FDF6F0;
+  --cypress:#2D4A3E; --cypress-light:#EBF2EE;
+  --d-presence:#C85A32; --d-expression:#D97706; --d-initiative:#2D4A3E;
+  --d-resilience:#4B5563; --d-curiosity:#7C3AED; --d-reliability:#1E40AF;
+
+  /* ── spatial.css ─────────────────────────────── */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s6:24px; --s8:32px; --s12:48px;
+  --r-sm:4px; --r-md:8px; --r-lg:12px; --r-full:9999px;
+  --fast:150ms cubic-bezier(.16,1,.3,1);
+
+  --serif:'Fraunces',Georgia,serif;
+  --sans:'Geist','Inter',system-ui,sans-serif;
+  --mono:'Geist Mono','JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#EDE9E1; color:var(--ink); font-family:var(--sans);
+  -webkit-font-smoothing:antialiased; padding:var(--s12) var(--s6);
+}
+
+/* ── document chrome ───────────────────────────── */
+.doc{max-width:1360px;margin:0 auto}
+.doc-head{max-width:640px;margin-bottom:var(--s12)}
+.doc-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--terra)}
+.doc-title{font-family:var(--serif);font-size:40px;font-weight:600;line-height:1;letter-spacing:-.015em;margin-top:var(--s3)}
+.doc-sub{font-size:15px;line-height:1.6;color:var(--slate);margin-top:var(--s4)}
+
+.rack{display:flex;flex-wrap:wrap;gap:var(--s12) var(--s8);align-items:flex-start}
+.slot{width:390px;flex:0 0 auto}
+.slot-label{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--slate);margin-bottom:var(--s3);display:flex;justify-content:space-between}
+.slot-label b{font-weight:500;color:var(--ink)}
+
+/* ── device frame ──────────────────────────────── */
+.frame{
+  width:390px;height:844px;background:var(--canvas);border-radius:var(--r-lg);
+  border:1px solid var(--line);overflow:hidden;position:relative;
+  display:flex;flex-direction:column;
+}
+/* Results is one continuous screen; shown at full length rather than clipped. */
+.frame-tall{height:1288px}
+.status{display:flex;justify-content:space-between;align-items:center;padding:14px var(--s6) 0;flex:0 0 auto}
+.status-time{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.status-glyphs{display:flex;align-items:flex-end;gap:5px;height:11px}
+.bar{width:3px;background:var(--ink);border-radius:1px}
+.batt{width:22px;height:11px;border:1px solid var(--ink);border-radius:3px;padding:1.5px}
+.batt i{display:block;height:100%;width:72%;background:var(--ink);border-radius:1px}
+.screen{flex:1;min-height:0;padding:var(--s6);display:flex;flex-direction:column}
+.screen-scroll{overflow-y:auto;scrollbar-width:none}
+.screen-scroll::-webkit-scrollbar{display:none}
+.home{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);width:134px;height:5px;border-radius:var(--r-full);background:rgba(28,25,23,.25)}
+
+/* ── shared type roles ─────────────────────────── */
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.eyebrow-ink{color:var(--slate)}
+.eyebrow-terra{color:var(--terra)}
+.serif-xl{font-family:var(--serif);font-weight:600;font-size:38px;line-height:1.02;letter-spacing:-.02em}
+.serif-lg{font-family:var(--serif);font-weight:600;font-size:30px;line-height:1.08;letter-spacing:-.015em}
+.serif-md{font-family:var(--serif);font-weight:600;font-size:25px;line-height:1.16;letter-spacing:-.01em}
+.body{font-size:14px;line-height:1.62;color:var(--slate)}
+.rule{height:1px;background:var(--hair);border:0}
+
+/* ── buttons ───────────────────────────────────── */
+.cta{
+  width:100%;height:48px;border:0;border-radius:var(--r-md);background:var(--terra);
+  color:var(--inverse);font-family:var(--sans);font-size:15px;font-weight:600;
+  cursor:pointer;transition:background var(--fast),transform var(--fast);
+}
+.cta:hover{background:var(--terra-hover)}
+.cta:active{transform:scale(.98)}
+:focus-visible{outline:2px solid var(--strong);outline-offset:2px}
+
+/* ═══════════════════════════════════════════════
+   THE MEASURE — vertical day rail
+   ═══════════════════════════════════════════════ */
+.day{display:flex;gap:20px;align-items:stretch}
+.rail{width:26px;flex:0 0 26px;position:relative;display:flex;flex-direction:column;justify-content:space-between}
+.rail::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--hair)}
+.tick{height:1px;background:var(--hair);width:7px;border-radius:.5px;transform-origin:left center}
+.tick.past{background:var(--ink);width:13px}
+.tick.mark{width:20px}
+.tick.now{height:3px;width:26px;background:var(--terra)}
+.rail-cap{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+
+/* ═══ 1 · TODAY ══════════════════════════════════ */
+.masthead{display:flex;justify-content:space-between;align-items:baseline}
+.greet{font-size:15px;color:var(--slate)}
+.streak{font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.1em;color:var(--ink);display:flex;align-items:center;gap:7px}
+.streak i{width:6px;height:6px;border-radius:var(--r-full);background:var(--terra)}
+.daymast{display:flex;align-items:baseline;gap:var(--s3);margin:var(--s6) 0 var(--s2)}
+.daynum{font-family:var(--serif);font-weight:600;font-size:58px;line-height:.82;letter-spacing:-.03em}
+.dayof{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--mute)}
+.action-meta{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--s3)}
+.why{border-left:2px solid var(--terra);padding:2px 0 2px var(--s3);margin-top:var(--s4)}
+.why p{font-size:13px;line-height:1.58;color:var(--slate);margin-top:var(--s1)}
+.log-row{display:grid;grid-template-columns:26px 1fr auto;gap:var(--s3);align-items:baseline;padding:9px 0;border-top:1px solid var(--hair)}
+.log-n{font-family:var(--mono);font-size:11px;color:var(--mute)}
+.log-t{font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log-b{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--cypress);background:var(--cypress-light);padding:2px 7px;border-radius:var(--r-full)}
+
+/* ═══ 2 · CELEBRATION ════════════════════════════ */
+.pill-row{display:flex;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s3)}
+.pill{
+  font-family:var(--sans);font-size:14px;font-weight:500;color:var(--slate);
+  background:transparent;border:1px solid var(--line);border-radius:var(--r-full);
+  padding:9px var(--s4);cursor:pointer;transition:border-color var(--fast),color var(--fast);
+}
+.pill:hover{border-color:var(--strong);color:var(--ink)}
+.pill[aria-pressed="true"]{border:1px solid var(--strong);border-width:1.5px;color:var(--ink);background:var(--subtle)}
+
+@keyframes draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}.rail-fresh .tick.now{animation:draw 620ms cubic-bezier(.16,1,.3,1)}
+
+/* ═══ 3 · RESULTS ════════════════════════════════ */
+.panel{position:relative;margin-top:var(--s4)}
+.grid-lines{position:absolute;top:22px;bottom:6px;left:92px;right:46px;pointer-events:none}
+.grid-lines span{position:absolute;top:0;bottom:0;width:1px;background:rgba(28,25,23,.055)}
+.scale{display:grid;grid-template-columns:92px 1fr 46px;align-items:end;height:22px}
+.scale-track{position:relative;height:100%}
+.scale-track span{position:absolute;bottom:5px;transform:translateX(-50%);font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--mute)}
+.row{display:grid;grid-template-columns:92px 1fr 46px;align-items:center;height:34px;position:relative}
+.row-name{font-size:14px;font-weight:500;color:var(--slate)}
+.row.low .row-name{color:var(--ink);font-weight:600}
+.plot{position:relative;height:100%}
+.plot::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--hair)}
+.plot i{position:absolute;top:50%;width:2px;height:15px;transform:translate(-50%,-50%);border-radius:1px}
+.row.low .plot i{height:24px;width:3px}
+.row-val{font-family:var(--mono);font-size:13px;text-align:right;color:var(--ink)}
+.row.low .row-val{color:var(--terra);font-weight:500}
+.row-val em{font-style:normal;color:var(--mute)}
+.start{border-left:2px solid var(--terra);padding:var(--s1) 0 var(--s1) var(--s4);margin-top:var(--s6)}
+.start p{font-size:14px;line-height:1.6;color:var(--ink);margin-top:var(--s2)}
+.start p b{font-weight:600}
+.start .foot{font-size:13px;color:var(--slate);margin-top:var(--s2)}
+.match{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s6);margin-top:var(--s4)}
+.match-meta{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:var(--s3) 0 var(--s6)}
+.alt{border-top:1px solid var(--hair);margin-top:var(--s6);padding-top:var(--s4);display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s4)}
+.link{font-size:13px;font-weight:500;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:2px;white-space:nowrap;transition:border-color var(--fast)}
+.link:hover{border-color:var(--strong)}
+.hint{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);text-align:center;padding-top:var(--s6)}
+
+.mt2{margin-top:var(--s2)} .mt3{margin-top:var(--s3)} .mt4{margin-top:var(--s4)}
+.mt6{margin-top:var(--s6)} .mt8{margin-top:var(--s8)} .push{margin-top:auto}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:0ms!important;animation-delay:0ms!important;transition-duration:0ms!important}
+}
+@media (max-width:900px){
+  body{padding:var(--s8) var(--s4)}
+  .doc-title{font-size:32px}
+  .rack{gap:var(--s8) var(--s4)}
+  .slot{width:100%;max-width:390px;margin:0 auto}
+  .frame{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="doc">
+
+  <header class="doc-head">
+    <p class="doc-kicker">Good Partner · Modern Editorial</p>
+    <h1 class="doc-title">Three screens, one instrument</h1>
+    <p class="doc-sub">The ruler isn’t a widget here — it’s the page’s binding edge. One tick per day
+      runs down the left margin and the day hangs off it. On Results the same instrument turns
+      horizontal: six readings plotted against one printed scale. Nothing in this system is a
+      percentage bar, because the subject is which days you kept, not how much is left.</p>
+  </header>
+
+  <div class="rack">
+
+    <!-- ══════════════════ 1 · TODAY ══════════════════ -->
+    <section class="slot">
+      <p class="slot-label"><b>Today</b><span>Day 8 · action available</span></p>
+      <div class="frame">
+        <div class="status">
+          <span class="status-time">9:41</span>
+          <span class="status-glyphs">
+            <span class="bar" style="height:5px"></span><span class="bar" style="height:7px"></span>
+            <span class="bar" style="height:9px"></span><span class="bar" style="height:11px"></span>
+            <span class="batt" style="margin-left:3px"><i></i></span>
+          </span>
+        </div>
+
+        <div class="screen">
+          <div class="masthead">
+            <span class="greet">Good morning</span>
+            <span class="streak"><i></i>7 DAYS KEPT</span>
+          </div>
+
+          <p class="eyebrow eyebrow-ink" style="margin-top:var(--s6)">Showing up fully · Week 2</p>
+          <div class="daymast">
+            <span class="daynum">08</span>
+            <span class="dayof">OF 20</span>
+          </div>
+
+          <div class="day mt4">
+            <div class="rail" data-rail data-total="20" data-current="8"></div>
+            <div style="flex:1;min-width:0">
+              <div class="action-meta">
+                <span class="eyebrow eyebrow-terra">Presence</span>
+                <span class="eyebrow">10 min</span>
+              </div>
+              <h2 class="serif-md">Leave your phone in the hall when you come home.</h2>
+              <p class="body mt3">Walk in, put it down, and greet them before you do anything
+                else. Pick it back up whenever you like.</p>
+              <div class="why">
+                <p class="eyebrow">Why this matters</p>
+                <p>The first two minutes home set the tone for the evening. A phone still in your
+                  hand says the evening is already spoken for.</p>
+              </div>
+            </div>
+          </div>
+
+          <button class="cta mt6">Mark as done</button>
+
+          <div style="margin-top:var(--s12)">
+            <p class="eyebrow" style="margin-bottom:var(--s3)">Kept</p>
+            <div class="log-row">
+              <span class="log-n">07</span>
+              <span class="log-t">Ask one question you can’t predict</span>
+              <span class="log-b">Insightful</span>
+            </div>
+            <div class="log-row">
+              <span class="log-n">06</span>
+              <span class="log-t">Six-second kiss</span>
+              <span class="log-b">Easy</span>
+            </div>
+            <div class="log-row">
+              <span class="log-n">05</span>
+              <span class="log-t">Say the thing you’d normally skip</span>
+              <span class="log-b">Challenging</span>
+            </div>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div>
+    </section>
+
+    <!-- ═════════════ 2 · CELEBRATION (action) ═════════ -->
+    <section class="slot">
+      <p class="slot-label"><b>Celebration</b><span>action_complete</span></p>
+      <div class="frame">
+        <div class="status">
+          <span class="status-time">9:41</span>
+          <span class="status-glyphs">
+            <span class="bar" style="height:5px"></span><span class="bar" style="height:7px"></span>
+            <span class="bar" style="height:9px"></span><span class="bar" style="height:11px"></span>
+            <span class="batt" style="margin-left:3px"><i></i></span>
+          </span>
+        </div>
+
+        <div class="screen">
+          <p class="eyebrow eyebrow-terra" style="margin-top:var(--s4)">Day 8 of 20</p>
+
+          <div class="day mt6" style="height:430px">
+            <div class="rail rail-fresh" data-rail data-total="20" data-current="8"></div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center">
+              <h2 class="serif-xl">Day&nbsp;8,<br>kept</h2>
+              <p class="body mt4">That’s eight evenings you walked in and started them
+                differently.</p>
+              <p class="rail-cap mt6">8 kept · 12 to go</p>
+            </div>
+          </div>
+
+          <hr class="rule mt8">
+
+          <div class="mt6">
+            <p class="eyebrow">How did that feel?</p>
+            <div class="pill-row">
+              <button class="pill" aria-pressed="false">Easy</button>
+              <button class="pill" aria-pressed="true">Insightful</button>
+              <button class="pill" aria-pressed="false">Challenging</button>
+            </div>
+          </div>
+
+          <div class="push" style="padding-top:var(--s8)">
+            <button class="cta">Done</button>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div>
+    </section>
+
+    <!-- ══════════════════ 3 · RESULTS ═════════════════ -->
+    <section class="slot">
+      <p class="slot-label"><b>Results</b><span>full length · scrolls in app</span></p>
+      <div class="frame frame-tall">
+        <div class="status">
+          <span class="status-time">9:41</span>
+          <span class="status-glyphs">
+            <span class="bar" style="height:5px"></span><span class="bar" style="height:7px"></span>
+            <span class="bar" style="height:9px"></span><span class="bar" style="height:11px"></span>
+            <span class="batt" style="margin-left:3px"><i></i></span>
+          </span>
+        </div>
+
+        <div class="screen screen-scroll">
+          <p class="eyebrow eyebrow-terra" style="margin-top:var(--s2)">Your reading</p>
+          <h2 class="serif-xl mt3">Here’s what<br>we found</h2>
+          <p class="body mt4">Six dimensions, scored from your answers. The two lowest are where
+            your program starts.</p>
+
+          <hr class="rule mt6">
+
+          <div class="mt6">
+            <p class="eyebrow">Six dimensions</p>
+            <div class="panel">
+              <div class="grid-lines">
+                <span style="left:25%"></span><span style="left:50%"></span><span style="left:75%"></span>
+              </div>
+              <div class="scale">
+                <span></span>
+                <span class="scale-track">
+                  <span style="left:0;transform:none">0</span>
+                  <span style="left:25%">25</span>
+                  <span style="left:50%">50</span>
+                  <span style="left:75%">75</span>
+                  <span style="left:100%;transform:translateX(-100%)">100</span>
+                </span>
+                <span></span>
+              </div>
+
+              <div class="row low">
+                <span class="row-name">Curiosity</span>
+                <span class="plot"><i style="left:38%;background:var(--d-curiosity)"></i></span>
+                <span class="row-val">38</span>
+              </div>
+              <div class="row low">
+                <span class="row-name">Presence</span>
+                <span class="plot"><i style="left:42%;background:var(--d-presence)"></i></span>
+                <span class="row-val">42</span>
+              </div>
+              <div class="row">
+                <span class="row-name">Initiative</span>
+                <span class="plot"><i style="left:55%;background:var(--d-initiative)"></i></span>
+                <span class="row-val">55</span>
+              </div>
+              <div class="row">
+                <span class="row-name">Reliability</span>
+                <span class="plot"><i style="left:60%;background:var(--d-reliability)"></i></span>
+                <span class="row-val">60</span>
+              </div>
+              <div class="row">
+                <span class="row-name">Expression</span>
+                <span class="plot"><i style="left:68%;background:var(--d-expression)"></i></span>
+                <span class="row-val">68</span>
+              </div>
+              <div class="row">
+                <span class="row-name">Resilience</span>
+                <span class="plot"><i style="left:71%;background:var(--d-resilience)"></i></span>
+                <span class="row-val">71</span>
+              </div>
+            </div>
+
+            <div class="start">
+              <p class="eyebrow">Where to start</p>
+              <p>Curiosity and Presence are your two lowest.
+                <b>Showing up fully</b> is built around both.</p>
+              <p class="foot">Your answers suggest you’ve settled into assumptions about who your
+                partner is now, rather than who they’ve become.</p>
+            </div>
+          </div>
+
+          <hr class="rule mt8">
+
+          <div class="mt6">
+            <p class="eyebrow">Your program</p>
+
+            <div class="match">
+              <p class="eyebrow eyebrow-terra">Best match</p>
+              <h3 class="serif-lg mt3">Showing up fully</h3>
+              <p class="body mt3">Works Presence, your lowest score, alongside Initiative — the
+                habit that makes presence stick.</p>
+              <p class="match-meta">4 weeks · 20 daily actions · 5–15 min</p>
+              <button class="cta">Start this program</button>
+            </div>
+
+            <div class="alt">
+              <div>
+                <p class="eyebrow">Alternative</p>
+                <h4 class="serif-md mt2" style="font-size:20px">Getting through this</h4>
+                <p class="body mt2">Built for strain. Leads with Resilience.</p>
+              </div>
+              <a class="link" href="#">See this one</a>
+            </div>
+          </div>
+
+          <p class="hint">You can change program later</p>
+        </div>
+        <div class="home"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+// The measure: one tick per day. Past in ink, today in terracotta, week ends longer.
+document.querySelectorAll('[data-rail]').forEach(rail => {
+  const total = +rail.dataset.total, current = +rail.dataset.current;
+  for (let day = 1; day <= total; day++) {
+    const tick = document.createElement('span');
+    tick.className = 'tick'
+      + (day < current ? ' past' : '')
+      + (day === current ? ' now' : '')
+      + (day % 5 === 0 && day !== current ? ' mark' : '');
+    tick.setAttribute('aria-hidden', 'true');
+    rail.append(tick);
+  }
+  rail.setAttribute('role', 'img');
+  rail.setAttribute('aria-label', `Day ${current} of ${total}. ${current - 1} days kept.`);
+});
+</script>
+</body>
+</html>

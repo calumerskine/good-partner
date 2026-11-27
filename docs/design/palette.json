@@ -1,0 +1,39 @@
+{
+  "surface": {
+    "canvas": "#F9F7F2",    /* Warm Parchment */
+    "subtle": "#F2EEE7",    /* Secondary Grouped Background */
+    "card": "#FFFFFF",      /* Clean Surface */
+    "overlay": "rgba(28, 25, 23, 0.4)"
+  },
+  "text": {
+    "primary": "#1C1917",   /* Deep Ink / Espresso */
+    "secondary": "#57534E", /* Muted Slate */
+    "tertiary": "#8C857B",  /* Disabled / Placeholder */
+    "inverse": "#F9F7F2"
+  },
+  "border": {
+    "subtle": "#E7E2D9",   /* Hairline Divider */
+    "medium": "#D6CEC1",   /* Interactive Default */
+    "strong": "#1C1917"    /* Focus / Active Accent */
+  },
+  "accent": {
+    "terracotta": {
+      "base": "#C85A32",   /* Primary Action / Streak Tick */
+      "hover": "#B34E29",
+      "light": "#FDF6F0"
+    },
+    "cypress": {
+      "base": "#2D4A3E",   /* Secondary / Progress Badge */
+      "hover": "#22382F",
+      "light": "#EBF2EE"
+    }
+  },
+  "dimension": {
+    "presence": "#C85A32",
+    "expression": "#D97706",
+    "initiative": "#2D4A3E",
+    "resilience": "#4B5563",
+    "curiosity": "#7C3AED",
+    "reliability": "#1E40AF"
+  }
+}

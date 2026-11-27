@@ -1,0 +1,3 @@
+--gp-font-serif	'Fraunces', 'Instrument Serif', Georgia, serif	Section Headings, Milestones, Headers
+--gp-font-sans	'Geist', 'Inter', system-ui, sans-serif	Body Text, Action Cards, UI Control Labels
+--gp-font-mono	'Geist Mono', 'JetBrains Mono', monospace	Timers, Streaks, Numerical Data, Dimensions
