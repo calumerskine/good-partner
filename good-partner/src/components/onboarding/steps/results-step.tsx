@@ -92,8 +92,9 @@ function ScoresSkeleton() {
  * Results, in two screens from one CMS step (`flattenSteps` splits it):
  *
  * - `scores` — the six scores in one card, the two lowest starred, the
- *   lowest one's reading under them; "See your program" in the footer. No
- *   back icon: the quiz is finished.
+ *   lowest one's reading under them; "See your program" in the footer, or
+ *   "Continue" when the scores end the flow. No back icon: the quiz is
+ *   finished.
  * - `program` — the recommended program as the navy anchor, and one other
  *   under "Or start with". The choice is made in the card or the row, which
  *   is the only way forward, so the step cannot advance without one: there is
@@ -109,6 +110,7 @@ export function ResultsStepScreen({
   onNext,
   onCommit,
   isFirst,
+  isLast,
 }: StepScreenProps) {
   const chrome = useChrome();
   // The program's deck is first seen here (`onboarding-arrivals-lab.html`):
@@ -200,7 +202,8 @@ export function ResultsStepScreen({
     footer:
       results && !isProgramPart && dimensionScores
         ? {
-            label: results.seeProgramCta || r.seeProgramCta,
+            // Last only in a retake with a program, which ends here.
+            label: isLast ? chrome.continueCta : (results.seeProgramCta || r.seeProgramCta),
             state: "ready",
             onPress: onNext,
           }

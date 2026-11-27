@@ -3,7 +3,7 @@
 // the list the cursor is looked up in. Drift between them silently restarts the quiz.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps.ts'
+import { flattenSteps, getStepId, resolveSavedStep, retakeSteps } from './flatten-steps.ts'
 
 const quiz = (key, questionKeys, extra = {}) => ({
   _type: 'quizStep',
@@ -197,4 +197,31 @@ test('rounds are numbered in flow order, skipping cards steps between and before
     true,
   )
   assert.deepEqual(flat.map((s) => s.round?.index), [undefined, 0, 0, undefined, 1, 1])
+})
+
+// --- retake ------------------------------------------------------------------
+
+const retakeFlow = [
+  { _type: 'welcomeStep', _key: 'w', title: 'Hi', ctaText: 'Go' },
+  { _type: 'quizStep', _key: 'q1', title: 'q1', questions: [{ key: 'a' }, { key: 'b' }] },
+  { _type: 'resultsStep', _key: 'r', title: 'Results', programCards: [] },
+  { _type: 'programOverviewStep', _key: 'o', title: 'Overview' },
+  { _type: 'accountCreationStep', _key: 'acc', title: 'Account' },
+  { _type: 'paywallStep', _key: 'trial', title: 'Trial' },
+  { _type: 'bridgeStep', _key: 'bridge', title: 'Bridge' },
+]
+const retakeIds = (hasProgram) =>
+  retakeSteps(flattenSteps(retakeFlow, true), hasProgram).map(getStepId)
+
+test('a retake with no program keeps the flow but drops the trial promise', () => {
+  assert.deepEqual(retakeIds(false), ['w', 'q1:a', 'q1:b', 'r:scores', 'r:program', 'o', 'acc', 'bridge'])
+})
+
+test('a retake with a program ends on the scores: no second pick, no second commit', () => {
+  assert.deepEqual(retakeIds(true), ['w', 'q1:a', 'q1:b', 'r:scores'])
+})
+
+test('a retake with a program and no results step only drops the trial', () => {
+  const flat = flattenSteps(retakeFlow.filter((s) => s._type !== 'resultsStep'), true)
+  assert.deepEqual(retakeSteps(flat, true).map(getStepId), ['w', 'q1:a', 'q1:b', 'o', 'acc', 'bridge'])
 })

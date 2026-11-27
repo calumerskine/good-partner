@@ -15,6 +15,7 @@ import { useAccess } from '@/hooks/use-access'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useAuth } from '@/hooks/use-auth'
 import { useReminder } from '@/hooks/use-reminder'
+import { useLatestProgram } from '@/hooks/use-user-progress'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
 
 function DevCaptureButton({ onPress }: { onPress: () => void }) {
@@ -48,6 +49,8 @@ type AppStageProps = {
   onBypassPaywall: () => void
   /** Puts the app back in the onboarding scene, for a quiz retaken from home. */
   onRetakeQuiz: () => void
+  /** Returns the app to the home scene, for a retake left before its end. */
+  onExitQuiz: () => void
 }
 
 /**
@@ -66,32 +69,58 @@ function AppStage({
   onOnboardingComplete,
   onBypassPaywall,
   onRetakeQuiz,
+  onExitQuiz,
 }: AppStageProps) {
   const controller = useStageController(scene === 'home' ? 'today' : 'wizard')
   // Each "Finish the quiz" is a fresh wizard, on its first question.
   const [quizRun, setQuizRun] = useState(0)
+  // The retake under way, if any: whether the player already has a program
+  // (then it ends on the scores) and the region it was started from (where
+  // leaving it, or finishing it on the scores, goes back to). Cleared when it
+  // ends: left set, the next onboarding on the device would mount as a retake.
+  const [retake, setRetake] = useState<{ hasProgram: boolean; from: 'today' | 'profile' } | null>(null)
+  const latest = useLatestProgram()
   const onboarding = useOnboardingScene({
     controller,
     dimensions,
     session,
-    restart: quizRun,
+    retake: retake ? { run: quizRun, hasProgram: retake.hasProgram } : null,
+    // One handler, so the scene and the region change in one render.
+    onExit: retake
+      ? () => {
+          controller.go(retake.from)
+          setRetake(null)
+          onExitQuiz()
+        }
+      : undefined,
     onComplete: () => {
       onOnboardingComplete()
-      // Usually already on its way: the profile refresh flipped the scene and
-      // the hand-off pan started below. A second `go` would cut it short.
-      if (controller.destination.get() !== 'today') controller.go('today', HANDOFF)
+      if (retake?.hasProgram) {
+        // The retake ended on the scores: back where it was started, a cut.
+        controller.go(retake.from)
+      } else if (controller.destination.get() !== 'today') {
+        // Usually already on its way: the profile refresh flipped the scene and
+        // the hand-off pan started below. A second `go` would cut it short.
+        controller.go('today', HANDOFF)
+      }
+      setRetake(null)
     },
   })
   const home = useHomeScene({
     controller,
     locked,
     onBypassPaywall,
-    // Today's no-program state (and Profile's "Take the quiz", Task 17): back
-    // to the wizard's first question, one screen left of Today (spec open
-    // question 5). A cut, like every move in this build.
+    // Today's no-program state and Profile's "Take the quiz": back to the
+    // wizard's first question, one screen left of Today (spec open question
+    // 5). A cut, like every move in this build. Still loading or failed, the
+    // latest program counts as none: the retake then runs the whole flow.
     onFinishQuiz: () => {
-      onRetakeQuiz()
+      setRetake({
+        hasProgram: latest.data != null,
+        from: controller.region === 'profile' ? 'profile' : 'today',
+      })
       setQuizRun((n) => n + 1)
+      onRetakeQuiz()
       controller.go('wizard')
     },
   })
@@ -132,8 +161,8 @@ function AppShell() {
   const { session, profile, isLoading: authLoading } = useAuth()
   const { data: config, isLoading: configLoading, isError: configError } = useAppConfig()
   const [onboardingDone, setOnboardingDone] = useState(false)
-  // An onboarded user with no program retaking the quiz from Today: the
-  // onboarding scene again until the wizard completes.
+  // An onboarded user retaking the quiz from Today or Profile: the onboarding
+  // scene again until the wizard completes or the retake is left.
   const [retakingQuiz, setRetakingQuiz] = useState(false)
   const [uiCapture, setUiCapture] = useState(false)
   const access = useAccess()
@@ -183,6 +212,7 @@ function AppShell() {
         }}
         onBypassPaywall={() => setBypassedPaywall(true)}
         onRetakeQuiz={() => setRetakingQuiz(true)}
+        onExitQuiz={() => setRetakingQuiz(false)}
       />
       {__DEV__ ? <DevCaptureButton onPress={() => setUiCapture(true)} /> : null}
       {__DEV__ ? <DevTimeScaleButton /> : null}

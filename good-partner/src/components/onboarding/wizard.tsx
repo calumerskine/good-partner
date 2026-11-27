@@ -29,7 +29,7 @@ import { TRAY_SCOPE } from '@/components/ui/tray'
 import { popKind } from '@/components/ui/tray-motion'
 import { doneBefore, roundEndAt, trayHeld } from './rounds'
 import { useRegisterBack, useTrayWriter } from './step-hud'
-import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps'
+import { flattenSteps, getStepId, resolveSavedStep, retakeSteps } from './flatten-steps'
 import { backTrail, hydrateTrail, nextLanding, pushTrail, trailTop, type TrailStep } from './wizard-trail'
 import { track } from '@/utils/analytics'
 import { setLastDealt } from '@/utils/local/last-dealt'
@@ -98,18 +98,25 @@ type WizardProps = {
   dimensions: AppDimension[]
   onComplete: () => void
   session: Session | null
-  /** Start on the first quiz question with no answers, ignoring a saved step:
-   *  Today's "Finish the quiz" for an onboarded user with no program (spec
-   *  open question 5). Read once, at hydration. */
-  startAtFirstQuestion?: boolean
+  /** An onboarded player taking the quiz again, from Today's "Finish the quiz"
+   *  or Profile's "Take the quiz". It starts on the first quiz question with
+   *  no answers, ignoring a saved step (read once, at hydration), and walks
+   *  `retakeSteps`: no trial, and for a player with a program, nothing past
+   *  the scores. */
+  retake?: { hasProgram: boolean }
 }
 
-export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion = false }: WizardProps) {
+export function Wizard({ dimensions, onComplete, session, retake }: WizardProps) {
   const chrome = useChrome()
   const { data: flow, isLoading: flowLoading, isError, error, refetch } = useOnboardingFlow()
   const { state: savedState, isLoading: stateLoading, saveState, clearState, error: sqliteError } = useOnboardingState()
 
-  const steps = useMemo(() => flattenSteps(flow?.steps ?? [], !!session), [flow, session])
+  const retaking = retake !== undefined
+  const retakeHasProgram = retake?.hasProgram ?? false
+  const steps = useMemo(() => {
+    const flat = flattenSteps(flow?.steps ?? [], !!session)
+    return retaking ? retakeSteps(flat, retakeHasProgram) : flat
+  }, [flow, session, retaking, retakeHasProgram])
   const trailSteps = useMemo<TrailStep[]>(
     () => steps.map((s) => ({ id: getStepId(s), type: s._type })),
     [steps],
@@ -377,7 +384,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   if (!hydrated && !flowLoading && !stateLoading) {
     let start = minStep
     const firstQuestion = steps.findIndex((s) => s._type === 'quizStep' && s.part !== 'preamble')
-    if (startAtFirstQuestion && firstQuestion >= 0) {
+    if (retaking && firstQuestion >= 0) {
       start = Math.max(minStep, firstQuestion)
     } else if (savedState && steps.length > 0) {
       const idx = resolveSavedStep(savedState.currentStep, steps)

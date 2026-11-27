@@ -30,6 +30,17 @@ covers the dimension it names (shared with `rankPrograms`); `check:content` cove
 content can strand a user there — a `bridgeStep` authored mid-flow completes onboarding early,
 and `showControls: false` on the last step removes the only CTA out of it. The screen itself is
 manual.
+**Retake** — an onboarded player takes the quiz again from Today's "Finish the quiz" (no program)
+or Profile's "Take the quiz" (no scores). It opens on the first question and walks a shortened
+list (`retakeSteps`): the trial screen is dropped, since the free week was promised the first time,
+and a player who already has a program ends on the scores — "Continue" there saves them and goes
+back to where the retake started, with no second pick and no second commit. A player with no
+program runs on to the pick, the commit and the bridge, then Today. The × at the end of the top
+row, and Android's back where there is no back icon, leave the retake for where it started and
+clear its saved answers. A skipped note writes nothing, so a retake never clears the note sealed
+the first time.
+*Guarded by:* `flatten-steps.check.mjs` (the retake's list) and `note.check.mjs` (`noteWrite`).
+The exit and the return are manual (`docs/release-smoke-checklist.md` §3a).
 
 **3. Program match** — weakest two dimensions + relationship state → `rankPrograms`.
 *Guarded by:* `match-program.check.mjs`. The one to understand: an ineligible program takes −10,

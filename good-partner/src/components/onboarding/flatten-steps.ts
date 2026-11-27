@@ -59,6 +59,18 @@ export function flattenSteps(steps: OnboardingStep[], skipPreamble: boolean): Fl
   })
 }
 
+/**
+ * The list a retake walks. A retaker has already been offered the trial, so the paywall never
+ * shows twice. A retaker with a program keeps it: the retake ends on the scores, with no second
+ * pick and no second commit. Welcome stays; the wizard's `minStep` steps over it for a session.
+ */
+export function retakeSteps(steps: FlatStep[], hasProgram: boolean): FlatStep[] {
+  const kept = steps.filter((s) => s._type !== 'paywallStep')
+  if (!hasProgram) return kept
+  const scores = kept.findIndex((s) => s._type === 'resultsStep' && s.part === 'scores')
+  return scores >= 0 ? kept.slice(0, scores + 1) : kept
+}
+
 /** Stable identity for a flattened step. `_key` alone would collide across a split step. */
 export function getStepId(step: FlatStep): string {
   if (step.part) return `${step._key}:${step.part}`

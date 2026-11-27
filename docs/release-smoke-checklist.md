@@ -66,6 +66,21 @@ Every item is confirmed by observation, not assumed.
       A jump back to question 1 means the SQLite cursor no longer matches a flattened step id
       (`flatten-steps.check.mjs` covers the pure logic; this covers the round trip through SQLite).
 
+## 3a. Quiz retake
+
+- [ ] Onboarded, with a program, scores nulled (`update profiles set dimension_scores = null where
+      id = '<id>'` on the local stack, then relaunch): Profile → "Take the quiz" opens the first
+      question with a × at the top right. × returns to **Profile**. Android: hardware back on the
+      first question does the same.
+- [ ] Same account, take the quiz to the scores: the button reads "Continue"; it returns to
+      Profile, which now shows the scores. The active program and its day are unchanged. No "first
+      week free" screen, no program pick, no commit.
+- [ ] Onboarded with no program (`delete from user_programs where user_id = '<id>'`, relaunch):
+      Today → "Finish the quiz" → × returns to **Today**. Taken to the end: program pick, then the
+      commit screen with no "first week free" screen between, then Today with day 1.
+- [ ] Start a retake, answer two questions, ×, sign out: the next onboarding opens on welcome with
+      no answers filled in.
+
 ## 4. The daily loop
 
 - [ ] Today shows the day's action with a title, description and duration.

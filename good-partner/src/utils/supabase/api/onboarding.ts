@@ -1,7 +1,7 @@
 import { supabase } from "@/utils/supabase/client";
 import type { Database, DimensionScores } from "@/utils/supabase/types/database";
 import type { Program } from "@/utils/sanity/types/program";
-import { noteFields } from "@/utils/onboarding/note";
+import { noteFields, noteWrite } from "@/utils/onboarding/note";
 import { toMonths } from "@/utils/supabase/api/to-months";
 import { libraryQueryOptions } from "@/utils/sanity/api/library";
 import { queryClient } from "@/utils/query-client";
@@ -47,7 +47,7 @@ export async function saveOnboardingResults(
     blindspot_dimension: results.blindspotDimension,
     living_situation: toLivingSituation(results.livingSituation),
     relationship_state: toRelationshipState(results.relationshipState),
-    ...results.note,
+    ...noteWrite(results.note),
   };
   // Only written when the quiz gave a usable answer, so a retry or a skipped
   // question never clears an earlier value.
