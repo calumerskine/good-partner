@@ -37,6 +37,7 @@ import { calculateScores } from '@/utils/scoring/calculate-scores'
 import { weakestTwo } from '@/utils/scoring/weakest'
 import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
 import { latestProgramQueryKey, userProgressQueryKey } from '@/utils/supabase/api/user-progress'
+import { profileRowQueryKey } from '@/utils/supabase/api/profile'
 import { completedActionsQueryKey, fetchCompletedActions } from '@/utils/supabase/api/completions'
 import { noteExchanges, noteFields } from '@/utils/onboarding/note'
 import { SHELVED } from './shelved'
@@ -269,12 +270,19 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
         // camera starts toward it, so the card and the track have a slot to
         // be carried to.
         //
+        // The profile row too: Today's controller reads it as soon as a
+        // session exists, on the account step, before the answers are saved,
+        // so it was cached with null scores. Left alone, Profile shows "Take
+        // the quiz" instead of the scores, and Today's day-1 card misses the
+        // living-situation swap note.
+        //
         // The program's completions too: Today waits for them once it has a
         // program, and with none cached for the new enrolment it met the
         // hand-off pan as its skeleton and faded in after the camera landed.
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: userProgressQueryKey }),
           queryClient.invalidateQueries({ queryKey: latestProgramQueryKey }),
+          queryClient.invalidateQueries({ queryKey: profileRowQueryKey(userId) }),
           program
             ? queryClient.prefetchQuery({
                 queryKey: completedActionsQueryKey(program.programId),

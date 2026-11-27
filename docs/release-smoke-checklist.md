@@ -44,6 +44,7 @@ Every item is confirmed by observation, not assumed.
       the onboarding step is still rendering the old paywall. It shows the timeline (Today →
       billing day) and a single CTA that just advances.
 - [ ] Tabs appear immediately after onboarding, without a manual refresh or relaunch.
+- [ ] After the commit, open Profile: the scores are there, not "Take the quiz".
 
 ## 2. Auth
 
