@@ -31,9 +31,10 @@ export type StepMotion = {
   /**
    * Which move this step belongs to (`run`), and the move the clock `t` was last
    * reset for (`armed`). While they differ, `t` still holds the previous move's
-   * end, so an incoming step drawn against it would show one frame at rest: it
-   * stays unseen until they match. Absent where no move owns the clock (the
-   * check-in, the gallery): no gate.
+   * end, so a pose drawn from it would show one frame at rest: whatever starts
+   * away from rest on `t` stays unseen until they match (`StepLayer` for a pan
+   * and the night's return; a question card for its own pose). Absent where no
+   * move owns the clock (the check-in, the gallery): no gate.
    */
   clock?: { run: number; armed: SharedValue<number> };
   /** Reduce Motion: every move is the cut, the incoming step fades in. */
@@ -122,13 +123,6 @@ export function StepLayer({
 
   const style = useAnimatedStyle(() => {
     const now = t.get();
-    // An incoming step is unseen until the clock is reset for its own move: the
-    // style computed in render, and the UI thread's frames before the reset
-    // arrives, would otherwise draw it against the last move's end. Only the
-    // incoming layer waits; the one at rest and the one leaving never do.
-    if (role === "in" && armed !== undefined && armed.get() !== run) {
-      return { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
-    }
     if (role === "rest") return { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
     if (reduced) {
       // The cut: the outgoing step is gone, the incoming one fades in.
@@ -137,6 +131,14 @@ export function StepLayer({
         transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }],
       };
     }
+    // The incoming step's clock is stale until it is reset for its own move: it
+    // still holds the last move's end, which the render's first style and the UI
+    // thread's frames before the reset arrives would draw. Only the moves that
+    // start the layer away from rest read `t` for it (`pan`, `night-in`), so only
+    // they hide the layer until the clock is its own. Every other incoming move
+    // leaves the layer at rest whatever `t` holds, and a card's own pose is its
+    // own to gate; hiding those would blank a step that should already be seen.
+    const stale = role === "in" && armed !== undefined && armed.get() !== run;
     let opacity = 1;
     let x = 0;
     let y = 0;
@@ -154,6 +156,7 @@ export function StepLayer({
         // The view pulls out a little at the middle of the move, as the camera does.
         scale = 1 - Motion.camera.pan.pull * 4 * q * (1 - q);
         x = panOffset(role, dir, u, width) * scale;
+        if (stale) opacity = 0;
         break;
       }
       case "night-out": {
@@ -172,6 +175,7 @@ export function StepLayer({
         const q = bezierAt(B.out, Math.min(1, Math.max(0, (now - N.returnAt) / Motion.duration.base)));
         opacity = q;
         x = -Motion.distance.slide * (1 - q);
+        if (stale) opacity = 0;
         break;
       }
       default:

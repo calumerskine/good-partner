@@ -438,8 +438,9 @@ export function Wizard({ dimensions, onComplete, session, retake }: WizardProps)
   // Each move: the clock back to 0 before the first frame is painted (so an
   // incoming card is not seen at rest for a frame), then the clip plays — in a
   // passive effect, after the clip's own clock has registered for this move.
-  // `armed` says which move the clock was reset for: the incoming step stays
-  // unseen until it matches (`StepMotion.clock`), however late the reset lands.
+  // `armed` says which move the clock was reset for: an incoming pose that starts
+  // away from rest stays unseen until it matches (`StepMotion.clock`), however
+  // late the reset lands.
   useLayoutEffect(() => {
     if (run > 0) {
       clip.t.set(0)
