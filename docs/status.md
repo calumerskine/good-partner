@@ -45,7 +45,7 @@ Plan: `docs/superpowers/plans/2026-11-27-onboarding-today-board-fixes.md`. Ten t
 - [x] **Scores after onboarding.** The profile row is refetched when onboarding completes, so Profile shows the scores rather than "Take the quiz".
 - [x] **Quiz retake.** Reachable from Today's no-program "Finish the quiz" and Profile's no-scores "Take the quiz"; drops the trial screen; ends on the scores for a player with a program ("Continue" saves them and goes back to where it started, no second pick or commit). The × and Android's back leave it and clear its saved answers (`flows.md` flow 2).
 - [x] **Today's button.** On the open day it sits in the content under the card and scrolls with it. The error, no-program and program-complete buttons stay pinned under the scroll area.
-- [x] **Bridge to Today is a cut.** No pan, nothing carried. Today arrives fresh: masthead, week track, card, button and Shuffle rise in order and the tab bar rises with them (`Motion.table.tabRiseAt`). The first open day that mounts with the arrival spends it, so a later day roll-over is in place.
+- [x] **Bridge to Today is a cut.** No pan, nothing carried. Today arrives fresh: masthead, week track, card, button and Shuffle rise in order and the tab bar rises last, from the fifth block's start (`Motion.table.tabArriveAt`). The first open day that mounts with the arrival spends it, so a later day roll-over is in place.
 - [x] **Preview is a plain pan.** The results' program card does not travel or morph into the overview's header.
 - [x] **No flash of an incoming step.** The step layer gates an incoming `pan` / `night-in` until the move's clock is reset, and the question card gates its own incoming pose. A pan keeps its scroll views clipped, so a scrolled bridge is cut off at the top row as it pans away.
 - [x] **A round's cards slide.** Card 1 slides off to the left and card 2 comes forward from its peek; back, card 1 comes in from the left (`TURN`, 240 ms each way). The tuck is gone.
@@ -289,7 +289,7 @@ and partly B2 and B4 (`docs/product-gaps.md`).
 - Deferred minors per task, and every ruling made during the build, are in `docs/superpowers/handovers/2026-11-26-inner-app-build-ledger.md`.
 
 **Unverified on a device (all of it; nothing here has run on hardware)**
-- Today's arrival from onboarding (a cut; the blocks rising in order, the tab bar with them) with the Board piece in the track, and the Board piece staying visible but inert for about 1.6 s during the cascade.
+- Today's arrival from onboarding (a cut; the blocks rising in order, the tab bar last) with the Board piece in the track, and the Board piece staying visible but inert for about 1.6 s during the cascade.
 - The done arrival: blocks at 600 + 80·i, the kept card at rest on days 5, 10 and 15 while the camera is away, the paywall-dismissed T0; the board's masthead growth on S5 (36 dp), content scrolling behind the status bar and back icon on the board.
 - The line sheet: keyboard avoidance on Android and the iOS safe-area gap; VoiceOver and TalkBack reading the line inside the masked view.
 - The side deck's draw, put back and not today (the draw flight, the ~96 dp block), and the extra's save.

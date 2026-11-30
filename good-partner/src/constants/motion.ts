@@ -169,8 +169,11 @@ export const Motion = {
    *   arrives `returnAt` ms in over `duration.base` from `-distance.slide`.
    * - `carry`: `ms` and `lift` for what travels — the two lowest-score tokens
    *   to the program card (with a white `rim` px ring). `tabRiseAt`: the tab bar
-   *   rises from this far into Today's arrival from onboarding, over
-   *   `duration.slow`.
+   *   rises from this far into a move that brings it, over `duration.slow`.
+   *   `tabArriveAt`: the same rise on Today's fresh arrival from onboarding
+   *   (a cut), starting as the fifth and last block does (`Rise` index 4: its
+   *   100 ms lead plus four `stagger.base`), so the bar, the largest motion on
+   *   screen, comes last.
    */
   table: {
     throw: { ms: 380, x: -80, y: 600, rx: 26, rz: -20, sx: 0.1, perspective: 1000 },
@@ -204,6 +207,7 @@ export const Motion = {
       tokens: { ms: 500, lift: 24, rim: 2 },
     },
     tabRiseAt: 120,
+    tabArriveAt: 420,
     /** The slide between a round's two cards (`TURN`, `motion-rounds.ts`). */
     turn: TURN,
     /** How a quiz card arrives and leaves with no deck before the program (`RISE`). */

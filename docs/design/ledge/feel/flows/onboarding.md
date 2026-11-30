@@ -78,7 +78,7 @@ Reference order; the Sanity order may differ (Q1). Transitions depend on step ty
 | 10 | account choices to email form | Sign up with email | `inline-reveal` |
 | 11 | account to **trial** | Account created | `step-advance` (reading) |
 | 12 | trial to **bridge** | Start my free week | `step-advance` (reading). **No purchase, no `success`, no `inline-notice`.** |
-| 13 | bridge to **Today** (first run) | Commit to day 1 | `mark-done-commit` (`press`), then a **cut** (the bridge is gone at once, no pan, nothing carried), then Today **arrives fresh**: its blocks `content-rise` in reading order and the tab bar rises with them (4.11), **no `deal-in`** (dealt on the bridge) |
+| 13 | bridge to **Today** (first run) | Commit to day 1 | `mark-done-commit` (`press`), then a **cut** (the bridge is gone at once, no pan, nothing carried), then Today **arrives fresh**: its blocks `content-rise` in reading order and the tab bar rises last, from the fifth block's start (4.11), **no `deal-in`** (dealt on the bridge) |
 | 14 | account sign-in (returning user) to Today | Sign-in succeeds | `overlay-fade` root swap, then Today's normal `day-arrival` or repeat-open fade |
 | 15 | Relaunch into a saved step | App open | One 150 ms fade of the whole step. The tray sets without pops. |
 | 16 | preamble to welcome | Back icon | `step-back` plus `night-return` |
@@ -587,8 +587,8 @@ Onboarding ends and the daily loop begins.
 | release + 150 / 9 | Commit button | `button-loading` (`delay-spinner`): label fades, spinner fades in, face rests. Skipped if `W` comes sooner. | | none | |
 | W + 0 / 0 | The cut | The profile refresh flips the app to home and the camera cuts to Today in the same render: the bridge is gone at once, with no pan, no fade and nothing carried over | Today is already its first-run self on its first frame (data-ready, below) | none | |
 | W + 100 + 80·i / 6 + 5·i, i = 0 to 4 | Today's blocks | `content-rise` in reading order, 12 dp over `dur-base` 250: the numeral and streak (0), the week track (1), the card already in place (2; **no `deal-in`**: dealt on the bridge), the day's first-run button (`firstRunCta`) in the content under the card (3), "Shuffle" when there is one (4). `today-ring-pulse` on today's tile follows the tile's own appearance | | none | Card pressable and button live as each lands |
-| W + 120 / 7 | Tab bar | Rises from below over `dur-slow` 400, `ease-out` (`Motion.table.tabRiseAt`): with the blocks, not after them | | none | |
-| W + 670 / 40 | Settled | The last block has landed | | none | |
+| W + 420 / 25 | Tab bar | Rises from below over `dur-slow` 400, `ease-out` (`Motion.table.tabArriveAt`): last, starting with the fifth block, so the largest motion on screen does not lead the week track | | none | |
+| W + 820 / 49 | Settled | The tab bar has landed (the last block landed at W + 670) | | none | |
 | W + 350 / 21 | VoiceOver | Focus moves to Today's "Day 1" numeral | | | |
 
 **Nothing is carried.** The bridge's card and track stay on the bridge; Today draws its own, the card on its face and the track with its caption ("Week 1 · {theme}") and Board piece. The arrival is the open day's, not the app's: the first open day Today draws with it spends it, so a later mount of that day (a day roll-over, a tab return, a relaunch) is in place and does not rise again. If what Today drew was not an open day (an error, no program), the arrival is cleared once the camera has left Today.

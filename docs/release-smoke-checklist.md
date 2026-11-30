@@ -125,7 +125,7 @@ actually shows.)*
       the fallback): a haptic buzz fires and the button shows a spin while it enrolls.
 - [ ] The commit cuts to Today (no pan, nothing flies from the bridge). Today rises once, in
       order: numeral and streak, the week track with day one lit in the accent, the card, the
-      day's button under it, Shuffle; the tab bar rises with them, not after. The card was not dealt
+      day's button under it, Shuffle; the tab bar rises last, never ahead of the week track. The card was not dealt
       again.
 - [ ] Today's button reads the `firstRunCta` copy ("Begin day 1" in Studio; "Mark day 1 done" is
       the fallback when Studio has none), not the day's usual "Mark as done".

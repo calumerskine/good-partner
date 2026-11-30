@@ -71,7 +71,7 @@ function AppStage({
   // Each "Finish the quiz" is a fresh wizard, on its first question.
   const [quizRun, setQuizRun] = useState(0)
   // Today is arriving from onboarding: its blocks rise in order and the tab bar
-  // rises with them. Set on the commit that starts the hand-off, so Today
+  // rises last. Set on the commit that starts the hand-off, so Today
   // mounts already knowing it. Spent by the first open day Today draws with it
   // (`onArrived`), so any later mount of that (a new day, a tab return) is in
   // place; or cleared once the camera has left Today, if what Today drew was

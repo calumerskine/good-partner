@@ -80,7 +80,7 @@ broke once.
 **First-run Today** is the other half of the bridge: with no action completed Today's kind is
 first-run, the button takes the `firstRunCta` copy ("Begin day 1" in Studio, "Mark day 1 done" as
 the fallback) and the card is already in place, since the bridge dealt it (`lastDealtDay`). The commit cuts to Today, which arrives fresh: the masthead,
-week track, card, button and Shuffle rise in reading order and the tab bar rises with them. `fresh`
+week track, card, button and Shuffle rise in reading order and the tab bar rises last, from the fifth block's start. `fresh`
 (`app/index.tsx`) is set in the commit that starts the hand-off and spent by the first open day that
 mounts with it, so a day roll-over afterwards is in place and does not rise again; it is cleared
 once the camera leaves Today if Today drew something other than an open day. The kind is re-derived

@@ -38,7 +38,7 @@ type HomeSceneProps = {
   /** Only from inside the gate, when the store has nothing to sell. */
   onBypassPaywall: () => void;
   /** Today is arriving from onboarding: its blocks rise in order and the tab
-   *  bar rises as it appears, though the camera cut. */
+   *  bar rises last as it appears, though the camera cut. */
   fresh?: boolean;
   /** The open day's Today has mounted with `fresh`: the arrival is spent. */
   onArrived?: () => void;
