@@ -82,11 +82,11 @@ Open:
 Branch `feat/onboarding-arrivals`. Lab (the design, playable): `docs/design/ledge/onboarding-arrivals-lab.html`. Flow sheet: `docs/design/ledge/feel/flows/onboarding.md` §3, 4.4.9, 4.5, 4.6, 4.7.
 
 - [x] **Rise.** No deck on the preamble, the quiz, the note or the scores. A card rises into place from below as the one before lifts away (`Motion.table.rise`, `risePose`); back, the live card sinks and the one before comes back down. A round's end settles in about 380 ms (was 610). The check-in keeps its own deck and the old moves.
-- [x] **The tuck.** Inside a round, card 1 dips, its words fading, and is tucked behind card 2 as its peek (`turnPose`, `peekPose`); back, the untuck (250).
+- [x] **The slide.** Inside a round, card 1 slides off to the left, turning a little, while card 2 comes forward from its peek (`turnPose`, 240); back, card 1 comes in from the left over card 2 (240). Card 2 has no card behind it.
 - [x] **The park.** The sealed envelope flies up to the top-right corner at full size, on its side, and waits there (`CornerEnvelope`) until the program's deck lands on it.
 - [x] **The deck's debut.** On results.program the card backs slide out from under the navy card (`Motion.table.debut`). Preview glides the card and deck up into the overview's new header (a `morph` carry); the overview's footer shelves the card into the corner like "Choose this program" (`useShelve`).
 - [x] Offline checks green: `npm run typecheck`, `npm run lint`, `npm run check`; `npx expo export --platform ios` bundles.
-- [ ] **Device pass.** Rise and the tuck at speed; the envelope fully hidden by the landed deck (on its side, nudged 5 up the deck's axis); the morph from results.program to the overview; VoiceOver on the overview header; Reduce Motion.
+- [ ] **Device pass.** Rise and the slide at speed; the envelope fully hidden by the landed deck (on its side, nudged 5 up the deck's axis); the morph from results.program to the overview; VoiceOver on the overview header; Reduce Motion.
 - [ ] **Overlaps `feat/program-pick-nav`** (uncommitted in its worktree): both touch `results-step.tsx`, `wizard.tsx` and the shelve. Merge one, then rebase the other.
 
 ## Onboarding rounds and the sealed note (2026-11-26): built, not yet seen on a device

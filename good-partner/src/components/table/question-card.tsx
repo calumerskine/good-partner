@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useDerivedValue,
@@ -8,7 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { FieldFocusRing } from "@/components/onboarding/inputs/field";
 import { useStepMotion } from "@/components/onboarding/step-motion";
-import { peekPose, risePose, throwPose, turnPose } from "@/components/onboarding/step-transition";
+import { risePose, throwPose, turnPose } from "@/components/onboarding/step-transition";
 import { GroundShadow } from "@/components/stage/ground-shadow";
 import { OnNavyReset } from "@/components/ui/navy";
 import { Motion } from "@/constants/motion";
@@ -112,11 +112,10 @@ function isTurn(m: string): m is "turn-out" | "turn-in" | "unturn-out" | "unturn
  *
  * In a round (§4) it is one card of a hand: `peek` draws the other card
  * behind it, blank, at `table.turn.peek` inside the card's own transform (so
- * the hand rises as one object) — on card 1 the card to come, on card 2 card
- * 1 tucked away — and `pips` marks which card of the hand this is. Card 1 to
- * card 2 is the tuck (`turnPose`): card 1 dips, its face fading, and goes
- * behind card 2, which comes forward from the peek; the card behind settles
- * into the peek (`peekPose`). Back, the untuck.
+ * the hand rises as one object) — on card 1 only, the card to come — and `pips`
+ * marks which card of the hand this is. Card 1 to card 2 is the slide
+ * (`turnPose`): card 1 slides off to the left, turning a little, while card 2
+ * comes forward from its peek. Back, card 1 comes in from the left over card 2.
  *
  * `stock="note"` is the open-text question's paper (§4, §6.5): white, lined,
  * its top-left corner squared, leaning `Motion.note.tilt`. It still draws,
@@ -155,13 +154,22 @@ export function QuestionCard({
   const restFold = useSharedValue(NOTE_REST);
   const paper = fold ?? restFold;
   const motion = useStepMotion();
+  const { width } = useWindowDimensions();
   const zero = useSharedValue(0);
   const t: SharedValue<number> = motion?.t ?? zero;
   const move = motion && !still && !motion.reduced && motion.role !== "rest" ? motion.move : "rest";
   const fromDeck = move === "draw" || move === "undraw";
-  // Card 1 turning, its peek is card 2 itself (coming forward from it, or
-  // going back to it): its own is not drawn until the move ends.
+  // Card 1 sliding, its peek is card 2 itself (coming forward from it): its own
+  // is not drawn until the move ends.
   const peekShown = peek && move !== "turn-out" && move !== "unturn-in";
+  // An incoming card's clock is stale until the wizard has reset it for this move:
+  // `t` still holds the last move's end, so a pose that starts away from rest
+  // (every incoming move the card draws does) would show one frame at rest. The
+  // card hides its own pose until `armed` is this move's `run`; the layer and the
+  // deck stay put. Plain captures for the worklet below, as in `StepLayer`.
+  const gate = motion?.role === "in" ? motion.clock : undefined;
+  const run = gate?.run;
+  const armed = gate?.armed;
   const cardRef = useRef<View>(null);
   // Where the deck's top card sits relative to this card, once measured.
   const from = useSharedValue<DealFrom | null>(null);
@@ -188,25 +196,31 @@ export function QuestionCard({
 
   const pose = useDerivedValue<Pose>(() => {
     const now = t.get();
+    // Only an incoming card has a gate, and each incoming move the card draws
+    // (`unthrow`, `draw`, `turn-in`, `unturn-in`, `rise`, `unlift`) starts away from rest.
+    const stale = armed !== undefined && armed.get() !== run;
     if (move === "throw" || move === "unthrow") {
       // Back plays the throw in reverse: the card comes up from where it went.
       const p = throwPose(move === "throw" ? now : T.throw.ms - now, T.throw, Motion.bezier.in);
-      return { ...REST, x: p.x, y: p.y, rx: p.rx, rz: p.rz, sx: p.sx, opacity: p.opacity, persp: T.throw.perspective };
+      return {
+        ...REST, x: p.x, y: p.y, rx: p.rx, rz: p.rz, sx: p.sx,
+        opacity: stale ? 0 : p.opacity, persp: T.throw.perspective,
+      };
     }
     if (isTurn(move)) {
-      const p = turnPose(move, now, T.turn, TURN_EASE);
-      return { ...REST, x: p.x, y: p.y, rz: p.rz, sx: p.scale, sy: p.scale, opacity: p.opacity };
+      const p = turnPose(move, now, T.turn, TURN_EASE, width);
+      return { ...REST, x: p.x, y: p.y, rz: p.rz, opacity: stale ? 0 : 1 };
     }
     if (isRise(move)) {
       const p = risePose(move, now, RISE_SHAPE, TURN_EASE);
-      return { ...REST, y: p.y, rz: p.rz, sx: p.scale, sy: p.scale, opacity: p.opacity };
+      return { ...REST, y: p.y, rz: p.rz, sx: p.scale, sy: p.scale, opacity: stale ? 0 : p.opacity };
     }
     if (fromDeck) {
       const f = from.get();
       // Not measured yet: a drawn card waits hidden, a card going back stays put.
       if (f === null) return { ...REST, opacity: move === "draw" ? 0 : 1 };
       const at = move === "draw" ? now - T.draw.at : TO_DECK - now;
-      if (at <= 0) return { ...REST, opacity: 0 };
+      if (at <= 0 || stale) return { ...REST, opacity: 0 };
       const p = dealPose(at, SHAPE, SPRINGS, CURVES, f);
       return { ...p, opacity: 1, persp: Motion.deal.perspective };
     }
@@ -263,25 +277,14 @@ export function QuestionCard({
     opacity: pose.get().ry > 90 ? 1 : 0,
     transform: [{ perspective: Motion.deal.perspective }, { rotateY: "180deg" }],
   }));
-  // The other card, blank, where it lies under this one (§4): offset and
-  // turned; card 1 tucking in behind, or dipping out again (`peekPose`).
-  const peekStyle = useAnimatedStyle(() => {
-    const k = peekPose(move, t.get(), T.turn, TURN_EASE);
-    const p = k ?? { x: PEEK.x, y: PEEK.y, rz: PEEK.rz, scale: 1, opacity: 1 };
-    return {
-      opacity: pose.get().ry > 90 ? 0 : p.opacity,
-      transform: [
-        { translateX: p.x },
-        { translateY: p.y },
-        { rotateZ: `${p.rz}deg` },
-        { scale: p.scale },
-      ],
-    };
-  });
-  // Card 1's words fade as it is tucked away, and come back as it is untucked:
-  // the card goes behind as a blank back, like the one it hid.
-  const contentStyle = useAnimatedStyle(() => ({
-    opacity: isTurn(move) ? turnPose(move, t.get(), T.turn, TURN_EASE).face : 1,
+  // The other card, blank, where it lies under this one (§4): offset and turned.
+  const peekStyle = useAnimatedStyle(() => ({
+    opacity: pose.get().ry > 90 ? 0 : 1,
+    transform: [
+      { translateX: PEEK.x },
+      { translateY: PEEK.y },
+      { rotateZ: `${PEEK.rz}deg` },
+    ],
   }));
 
   // The note's own pose, around everything the card moves (its shadow too):
@@ -367,12 +370,11 @@ export function QuestionCard({
         ) : null}
         {showPips ? (
           // Which card of the hand: no "1 of 2" text, the peek and the pips say it.
-          <Animated.View
+          <View
             pointerEvents="none"
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             className="absolute inset-x-0 top-[7px] flex-row justify-center gap-[4px]"
-            style={contentStyle}
           >
             {Array.from({ length: pips.of }, (_, i) => (
               <View
@@ -385,17 +387,17 @@ export function QuestionCard({
                 )}
               />
             ))}
-          </Animated.View>
+          </View>
         ) : null}
         {note ? (
           <Animated.View style={wordsStyle}>
             <OnNavyReset>{children}</OnNavyReset>
           </Animated.View>
         ) : (
-          // The face's gap, kept on the wrapper the words fade in.
-          <Animated.View className="gap-[20px]" style={contentStyle}>
+          // The face's gap, kept on the wrapper around the children.
+          <View className="gap-[20px]">
             <OnNavyReset>{children}</OnNavyReset>
-          </Animated.View>
+          </View>
         )}
       </Animated.View>
       {note ? <FieldFocusRing focused={focused} error={false} className={NOTE_CORNERS} /> : null}

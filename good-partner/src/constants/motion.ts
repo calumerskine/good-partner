@@ -204,7 +204,7 @@ export const Motion = {
       tokens: { ms: 500, lift: 24, rim: 2 },
     },
     tabRiseAt: 120,
-    /** The tuck between a round's two cards (`TURN`, `motion-rounds.ts`). */
+    /** The slide between a round's two cards (`TURN`, `motion-rounds.ts`). */
     turn: TURN,
     /** How a quiz card arrives and leaves with no deck before the program (`RISE`). */
     rise: RISE,

@@ -7,7 +7,6 @@ import test from 'node:test'
 import {
   layerMoves,
   panOffset,
-  peekPose,
   risePose,
   takesPick,
   throwPose,
@@ -125,46 +124,36 @@ test('layer moves for the turn', () => {
 const E = { in: [0.42, 0, 1, 1], out: [0, 0, 0.58, 1], inOut: [0.42, 0, 0.58, 1] }
 const R = { ...RISE, rise: { ...RISE.rise } }
 
-test('the tuck: card 1 dips to the tuck pose, its face gone by 120, itself gone by 170', () => {
-  assert.deepEqual(turnPose('turn-out', 0, TURN, E), { x: 0, y: 0, rz: 0, scale: 1, opacity: 1, face: 1 })
-  const down = turnPose('turn-out', 120, TURN, E)
-  assert.deepEqual([down.x, down.y, down.rz, down.scale, down.face, down.opacity], [12, 40, 2.8, 0.97, 0, 1])
-  assert.equal(turnPose('turn-out', 170, TURN, E).opacity, 0)
-  // Its face fades between 30 and 120, not before.
-  assert.equal(turnPose('turn-out', 30, TURN, E).face, 1)
+const W = 390
+
+test('the slide: card 1 leaves one screen to the left in 220, turned -4 by the end', () => {
+  assert.deepEqual(turnPose('turn-out', 0, TURN, E, W), { x: 0, y: 0, rz: 0 })
+  assert.deepEqual(turnPose('turn-out', 220, TURN, E, W), { x: -390, y: 0, rz: -4 })
+  const mid = turnPose('turn-out', 110, TURN, E, W)
+  assert.ok(mid.x < 0 && mid.x > -390, 'on its way, never past either end')
 })
 
 test('card 2 comes forward from the peek in 240 and goes back to it in 200', () => {
-  assert.deepEqual(turnPose('turn-in', 0, TURN, E), { x: 7, y: 10, rz: 2.2, scale: 1, opacity: 1, face: 1 })
-  assert.deepEqual(turnPose('turn-in', 240, TURN, E), { x: 0, y: 0, rz: 0, scale: 1, opacity: 1, face: 1 })
-  assert.deepEqual(turnPose('unturn-out', 200, TURN, E), { x: 7, y: 10, rz: 2.2, scale: 1, opacity: 1, face: 1 })
+  assert.deepEqual(turnPose('turn-in', 0, TURN, E, W), { x: 7, y: 10, rz: 2.2 })
+  assert.deepEqual(turnPose('turn-in', 240, TURN, E, W), { x: 0, y: 0, rz: 0 })
+  assert.deepEqual(turnPose('unturn-out', 0, TURN, E, W), { x: 0, y: 0, rz: 0 })
+  assert.deepEqual(turnPose('unturn-out', 200, TURN, E, W), { x: 7, y: 10, rz: 2.2 })
 })
 
-test('the untuck: card 1 hidden while the peek dips, blank at the tuck by 140, flat with its face by 250', () => {
-  assert.equal(turnPose('unturn-in', 0, TURN, E).opacity, 0)
-  assert.equal(turnPose('unturn-in', 100, TURN, E).opacity, 0)
-  const swapped = turnPose('unturn-in', 140, TURN, E)
-  assert.deepEqual([swapped.x, swapped.y, swapped.opacity, swapped.face], [12, 40, 1, 0])
-  assert.deepEqual(turnPose('unturn-in', 250, TURN, E), { x: 0, y: 0, rz: 0, scale: 1, opacity: 1, face: 1 })
+test('back: card 1 comes in from one screen to the left in 240', () => {
+  assert.deepEqual(turnPose('unturn-in', 0, TURN, E, W), { x: -390, y: 0, rz: -4 })
+  assert.deepEqual(turnPose('unturn-in', 240, TURN, E, W), { x: 0, y: 0, rz: 0 })
 })
 
-test('the card behind card 2: hidden until the swap, then from the tuck pose to the peek', () => {
-  assert.equal(peekPose('rest', 0, TURN, E), null)
-  assert.equal(peekPose('turn-in', 100, TURN, E).opacity, 0)
-  assert.equal(peekPose('turn-in', 170, TURN, E).opacity, 1)
-  // On the table (its frame plus card 2's): at the tuck pose at the swap, at the peek by 300.
-  const at = (t) => {
-    const p = peekPose('turn-in', t, TURN, E)
-    const c = turnPose('turn-in', t, TURN, E)
-    return { x: p.x + c.x, y: p.y + c.y, scale: p.scale }
+test('the slide moves one way only: no card reverses mid-move', () => {
+  for (const move of ['turn-out', 'unturn-in']) {
+    let last = turnPose(move, 0, TURN, E, W).x
+    for (let t = 10; t <= 240; t += 10) {
+      const x = turnPose(move, t, TURN, E, W).x
+      assert.ok(move === 'turn-out' ? x <= last : x >= last, `${move} at ${t}`)
+      last = x
+    }
   }
-  const s = at(120)
-  assert.ok(Math.abs(s.x - 12) < 1e-9 && Math.abs(s.y - 40) < 1e-9 && s.scale === 0.97)
-  const e = at(300)
-  assert.ok(Math.abs(e.x - 7) < 1e-9 && Math.abs(e.y - 10) < 1e-9 && e.scale === 1)
-  // Back: from the peek to the tuck, gone by 140.
-  assert.equal(peekPose('unturn-out', 0, TURN, E).opacity, 1)
-  assert.equal(peekPose('unturn-out', 140, TURN, E).opacity, 0)
 })
 
 test('rise: from 56 low, opaque by 35% of the way, flat and in place by 340', () => {
@@ -206,20 +195,20 @@ test('a pick lands only past halfway', () => {
   assert.equal(takesPick('throw', 0, L), true)
 })
 
-test('clip lengths: the tuck 300, the untuck 250, Rise 340 forward and 240 back', () => {
+test('clip lengths: the slide 240, the slide back 240, Rise 340 forward and 240 back', () => {
   const MS = {
     throwMs: 380, drawAt: 160, drawTotal: 450, undrawMs: 350, panMs: 400, nightMs: 600,
-    turnMs: 300, unturnMs: 250, riseMs: 340, liftMs: 160, sinkMs: 200, unliftMs: 240,
+    turnMs: 240, unturnMs: 240, riseMs: 340, liftMs: 160, sinkMs: 200, unliftMs: 240,
   }
-  assert.equal(transitionMs('turn', MS), 300)
-  assert.equal(transitionMs('unturn', MS), 250)
+  assert.equal(transitionMs('turn', MS), 240)
+  assert.equal(transitionMs('unturn', MS), 240)
   assert.equal(transitionMs('rise', MS), 340)
   assert.equal(transitionMs('sink', MS), 240)
   assert.equal(transitionMs('rise-in', MS), 340)
   assert.equal(transitionMs('sink-out', MS), 200)
   assert.equal(transitionMs('lift-out', MS), 160)
   assert.equal(transitionMs('unlift-in', MS), 240)
-  // The tuck's budget is its own shape's.
-  assert.equal(TURN.down + TURN.settle, 300)
-  assert.equal(TURN.back.down + TURN.back.swap + TURN.back.up, 250)
+  // The slide's budget is its own shape's: the longer of card 1's and card 2's.
+  assert.equal(Math.max(TURN.out.ms, TURN.inMs), 240)
+  assert.equal(Math.max(TURN.backOutMs, TURN.back.ms), 240)
 })

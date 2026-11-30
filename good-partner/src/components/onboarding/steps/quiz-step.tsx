@@ -147,7 +147,8 @@ function OptionsError({ message }: { message: string }) {
  * then Continue is the only way on.
  *
  * A round's card (§4) sits under its plate, in a hand: card 1 with card 2
- * peeking behind it, then card 2 with card 1 tucked behind it, and the pips.
+ * peeking behind it, then card 2 alone (card 1 slid off to the left; back, it
+ * comes in from the left), and the pips.
  * At the round's end the hand lifts away, the plate's token flying to the
  * tray as it goes (the wizard's carry).
  *
@@ -366,9 +367,10 @@ function QuizCardScreen({
         />
       ) : null}
       <QuestionCard
-        // A hand of one (a content error, §6.9) has no peek and no pips. Card 1's
-        // peek is card 2 to come; card 2's is card 1, tucked behind it.
-        peek={round !== undefined && round.of > 1}
+        // Only a card with one still to come shows the card behind it: card 1's
+        // peek is card 2. Card 2 has nothing behind it, card 1 having slid away.
+        // A hand of one (a content error, §6.9) has no peek and no pips.
+        peek={round !== undefined && round.card < round.of - 1}
         pips={round ? { n: round.card + 1, of: round.of } : undefined}
       >
         <View className="gap-[4px]">

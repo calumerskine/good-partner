@@ -9,7 +9,8 @@
  * There is no deck before program selection (`onboarding-arrivals-lab.html`):
  * a question card rises into place from below as the one before lifts away
  * (Rise), and back, the live card sinks as the one before comes back down.
- * Inside a round, card 1 is tucked behind card 2. Reading steps sit side by
+ * Inside a round, card 1 slides off to the left and card 2 comes forward;
+ * back, card 1 comes in from the left. Reading steps sit side by
  * side on the table and the view pans between them; welcome is the night, and
  * leaving it turns the lights up. A jump (resume, sign-in, "Finish the quiz")
  * is a cut. The deck's moves (`deck`, `draw`, `throw` and their backs) stay
@@ -81,7 +82,7 @@ export function transitionFor(from: StepShape, to: StepShape, dir: Direction): T
   if (to.type === "welcomeStep") return "night-return";
   const a = isCard(from);
   const b = isCard(to);
-  // Card 1 to card 2 of one round (and back) is the tuck: nothing arrives, the hand turns.
+  // Card 1 to card 2 of one round (and back) is the slide: nothing rises, card 1 leaves to the left.
   if (isCard(from) && isCard(to) && from.round && to.round && from.round.index === to.round.index) {
     return dir === "back" ? "unturn" : "turn";
   }
@@ -213,117 +214,47 @@ export type TurnShape = {
   inMs: number;
   /** Card 2 going back to its peek (`unturn-out`). */
   backOutMs: number;
-  /** Where card 1 is tucked to: down, right, turned and a touch smaller. */
-  tuck: { x: number; y: number; rz: number; scale: number };
-  /** Card 1 dips to the tuck (`down`), cross-fades behind (`swap`); the
-   *  blank card behind settles into the peek (`settle`). */
-  down: number;
-  swap: number;
-  settle: number;
-  /** Card 1's face fades out between these two times. */
-  face: readonly [number, number];
-  /** The untuck: the peek dips back to the tuck, cross-fades on top, rises. */
-  back: { down: number; swap: number; up: number };
+  /** Card 1 leaving off the left edge: `ms` long, turned `rz`° by the end. */
+  out: { ms: number; rz: number };
+  /** Card 1 coming back in from the left. */
+  back: { ms: number };
   /** The card behind's pose, in the front card's frame. */
   peek: { x: number; y: number; rz: number };
 };
 
-export type TurnPose = { x: number; y: number; rz: number; scale: number; opacity: number; face: number };
-
-type Ease3 = { in: Bezier; out: Bezier; inOut: Bezier };
-
-const mix = (a: number, b: number, u: number) => {
-  "worklet";
-  return a + (b - a) * u + 0;
-};
+export type TurnPose = { x: number; y: number; rz: number };
 
 /**
- * One card's pose at `t` ms of the tuck between a round's two cards (the
- * arrivals lab, §The tuck). `turn-out`: card 1 dips to the tuck pose on an
- * ease-in, its face fading, then fades whole as the blank card behind card 2
- * takes over (`peekPose`). `turn-in`: card 2 comes forward from its peek on
- * an ease-out. Back: `unturn-out` sends card 2 back to its peek on an
- * ease-in-out; `unturn-in` is card 1 coming out from behind — hidden while
- * the peek dips, fading in blank at the tuck pose, then rising to flat on an
- * ease-out with its face returning.
+ * One card's pose at `t` ms of the move between a round's two cards. `turn-out`:
+ * card 1 slides off to the left, a screen's width (`w`) on an ease-in, turning
+ * to `out.rz` as it goes. `turn-in`: card 2 comes forward from its peek on an
+ * ease-out. Back: `unturn-out` sends card 2 back to its peek on an
+ * ease-in-out; `unturn-in` is card 1 coming in from the left, `turn-out` played
+ * in reverse on an ease-out. Nothing fades: card 1 is a whole card the whole way.
  */
 export function turnPose(
   move: "turn-out" | "turn-in" | "unturn-out" | "unturn-in",
   t: number,
   s: TurnShape,
-  ease: Ease3,
+  ease: { in: Bezier; out: Bezier; inOut: Bezier },
+  /** The screen's width: how far card 1 travels to be off it. */
+  w: number,
 ): TurnPose {
   "worklet";
-  const T = s.tuck;
   if (move === "turn-out") {
-    const u = bezierAt(ease.in, seg(t, 0, s.down));
-    return {
-      x: mix(0, T.x, u),
-      y: mix(0, T.y, u),
-      rz: mix(0, T.rz, u),
-      scale: mix(1, T.scale, u),
-      opacity: 1 - seg(t, s.down, s.swap) + 0,
-      face: 1 - seg(t, s.face[0], s.face[1] - s.face[0]) + 0,
-    };
+    const u = bezierAt(ease.in, seg(t, 0, s.out.ms));
+    return { x: -w * u + 0, y: 0, rz: s.out.rz * u + 0 };
   }
-  if (move === "turn-in" || move === "unturn-out") {
-    const forward = move === "turn-in";
-    const u = forward
-      ? bezierAt(ease.out, seg(t, 0, s.inMs))
-      : bezierAt(ease.inOut, seg(t, 0, s.backOutMs));
-    const k = forward ? 1 - u : u;
-    return { x: s.peek.x * k + 0, y: s.peek.y * k + 0, rz: s.peek.rz * k + 0, scale: 1, opacity: 1, face: 1 };
+  if (move === "unturn-in") {
+    const u = 1 - bezierAt(ease.out, seg(t, 0, s.back.ms));
+    return { x: -w * u + 0, y: 0, rz: s.out.rz * u + 0 };
   }
-  const B = s.back;
-  const up = bezierAt(ease.out, seg(t, B.down + B.swap, B.up));
-  return {
-    x: mix(T.x, 0, up),
-    y: mix(T.y, 0, up),
-    rz: mix(T.rz, 0, up),
-    scale: mix(T.scale, 1, up),
-    opacity: seg(t, B.down, B.swap) + 0,
-    face: seg(t, B.down + B.swap, B.up) + 0,
-  };
-}
-
-/**
- * The blank card behind card 2 (card 1, tucked), in card 2's own frame, while
- * card 2 moves; null when it simply sits at the peek. Forward (`turn-in`): it
- * is hidden until card 1 reaches the tuck pose, fades in over the swap and
- * settles from the tuck pose into the peek. Back (`unturn-out`): it dips from
- * the peek to the tuck pose and fades as card 1 takes over on top. Its place
- * on the table less card 2's own, which is what a child of card 2 is drawn
- * at (the turn is a couple of degrees, so the rotation is not undone).
- */
-export function peekPose(
-  move: string,
-  t: number,
-  s: TurnShape,
-  ease: Ease3,
-): { x: number; y: number; rz: number; scale: number; opacity: number } | null {
-  "worklet";
-  if (move !== "turn-in" && move !== "unturn-out") return null;
-  const card = turnPose(move, t, s, ease);
-  const T = s.tuck;
-  const P = s.peek;
-  let u: number;
-  let opacity: number;
-  if (move === "turn-in") {
-    // tuck → peek
-    u = 1 - bezierAt(ease.out, seg(t, s.down, s.settle));
-    opacity = seg(t, s.down, s.swap);
-  } else {
-    // peek → tuck
-    u = bezierAt(ease.in, seg(t, 0, s.back.down));
-    opacity = 1 - seg(t, s.back.down, s.back.swap);
-  }
-  return {
-    x: mix(P.x, T.x, u) - card.x + 0,
-    y: mix(P.y, T.y, u) - card.y + 0,
-    rz: mix(P.rz, T.rz, u) - card.rz + 0,
-    scale: mix(1, T.scale, u),
-    opacity: opacity + 0,
-  };
+  const forward = move === "turn-in";
+  const u = forward
+    ? bezierAt(ease.out, seg(t, 0, s.inMs))
+    : bezierAt(ease.inOut, seg(t, 0, s.backOutMs));
+  const k = forward ? 1 - u : u;
+  return { x: s.peek.x * k + 0, y: s.peek.y * k + 0, rz: s.peek.rz * k + 0 };
 }
 
 /**
