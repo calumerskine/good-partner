@@ -265,17 +265,16 @@ export function Wizard({ dimensions, onComplete, session, retake }: WizardProps)
         // Day 1 was dealt on the bridge, so Today must not deal it again (spec
         // §8 #12). Written once the record writes have landed (nothing here is
         // optimistic) and before `refreshProfile`, which flips the app to home
-        // and cuts the camera to Today.
+        // and cuts the camera to Today (the wizard unmounts with the cut).
         if (onBridge && program) setLastDealt(userId, program.programId, 1)
         // `useReminder()` in AppShell reads user-progress from the first render,
         // and Today's controller (in the home scene, mounted with the app)
         // reads the latest program, so both caches already hold the
         // pre-enrolment `null` under the client's 5-minute staleTime. Without
         // this, Today shows "no program" until the app is restarted. Awaited,
-        // and before `refreshProfile` (which flips the app to home and starts
-        // the hand-off pan): Today is already its first-run self when the
-        // camera starts toward it, so the card and the track have a slot to
-        // be carried to.
+        // and before `refreshProfile` (which flips the app to home and cuts to
+        // Today, which arrives fresh): Today is already its first-run self on
+        // its first frame, not a skeleton or a "no program" that then changes.
         //
         // The profile row too: Today's controller reads it as soon as a
         // session exists, on the account step, before the answers are saved,
@@ -284,8 +283,8 @@ export function Wizard({ dimensions, onComplete, session, retake }: WizardProps)
         // living-situation swap note.
         //
         // The program's completions too: Today waits for them once it has a
-        // program, and with none cached for the new enrolment it met the
-        // hand-off pan as its skeleton and faded in after the camera landed.
+        // program, and with none cached for the new enrolment it met the cut
+        // as its skeleton and faded in a beat later.
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: userProgressQueryKey }),
           queryClient.invalidateQueries({ queryKey: latestProgramQueryKey }),

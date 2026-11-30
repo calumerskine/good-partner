@@ -5,7 +5,6 @@ import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
 import { useStepMotion, useStepSettled } from "@/components/onboarding/step-motion";
 import { todayCopy } from "@/components/scenes/home/today-controller";
-import { CarrySlot } from "@/components/stage/carry";
 import { Deck, PROGRAM_SLOT } from "@/components/table/deck";
 import { useDeal } from "@/components/table/use-deal";
 import { ThemedText } from "@/components/themed-text";
@@ -149,8 +148,7 @@ export function BridgeStepScreen({
   const cardDimension = action?.primaryDimensionTag ?? weakest?.id ?? null;
   const cardDimensionName =
     dimensions.find((d) => d.id === cardDimension)?.name ?? "";
-  // The same tag line Today's card prints, so the card that flies there is the
-  // card that lands.
+  // The same tag line Today's card prints, so the card on Today is this card.
   const tags = action
     ? actionTags(action, {
         minutesUnit: b.minutesUnit ?? Copy.bridge.minutesUnit,
@@ -158,21 +156,6 @@ export function BridgeStepScreen({
         effort: chrome.effort,
       })
     : undefined;
-  // The card on its own, as it flies to Today.
-  const card = action ? (
-    <DealtCard
-      dimensionId={cardDimension}
-      dimensionName={cardDimensionName}
-      title={action.title}
-      body={action.description}
-      why={action.rationale}
-      tags={tags}
-      flipped={flipped}
-      onFlip={() => {}}
-      hintFront={b.cardFlipHint ?? Copy.bridge.cardFlipHint}
-      hintBack={b.cardBackHint ?? Copy.bridge.cardBackHint}
-    />
-  ) : null;
   const left = Math.max(0, days - 1);
   // The deck counts the card still in it until the deal takes it.
   const count = left + (motion?.arrival === "advance" && !deal.ticked ? 1 : 0);
@@ -216,26 +199,13 @@ export function BridgeStepScreen({
       {selectedProgram && days > 0 ? (
         <Rise index={1}>
           {/* Day 1 lit, nothing kept: the first thing Today does is put a mark
-              on a track the user has already held. The tiles alone are carried
-              to Today's with the card on the hand-off (`table-flow`): Today
-              draws its own caption row under them. */}
+              on a track the user has already held. */}
           <WeekTrack
             day={1}
             keptToday={false}
             totalDays={days}
             tileLabel={trackLabel}
             hop={{ t: deal.t, at: deal.contact }}
-            tilesSlot={(tiles) => (
-              <CarrySlot
-                scope="bridge"
-                name="track"
-                render={() => (
-                  <WeekTrack day={1} keptToday={false} totalDays={days} tileLabel={trackLabel} />
-                )}
-              >
-                {tiles}
-              </CarrySlot>
-            )}
           />
         </Rise>
       ) : null}
@@ -244,7 +214,6 @@ export function BridgeStepScreen({
           commit button would flicker a loading state at the worst moment. */}
       {action ? (
         <Rise index={3}>
-          <CarrySlot scope="bridge" name="card" render={() => card}>
           <DealtCard
             deal={deal}
             dimensionId={cardDimension}
@@ -258,7 +227,6 @@ export function BridgeStepScreen({
             hintFront={b.cardFlipHint ?? Copy.bridge.cardFlipHint}
             hintBack={b.cardBackHint ?? Copy.bridge.cardBackHint}
           />
-          </CarrySlot>
         </Rise>
       ) : null}
 

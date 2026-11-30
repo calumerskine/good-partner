@@ -343,9 +343,9 @@ export function useOnboardingScene({
       }
     : undefined;
   const { host, hud } = useOnboardingHud(controller, dimensions, exit);
-  // The wizard's key is the last retake's run, kept once the retake ends: a
-  // retake that ends on the bridge hands off to Today with a pan that carries
-  // the bridge's card out of this wizard, so it must not remount under it.
+  // The wizard's key is the last retake's run, kept once the retake ends: the
+  // retake clears in the same commit that cuts to Today, and a key that fell
+  // back to 0 there would remount the wizard for that commit.
   const [run, setRun] = useState(retake?.run ?? 0);
   if (retake && retake.run !== run) setRun(retake.run);
   return {

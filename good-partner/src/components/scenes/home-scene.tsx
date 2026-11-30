@@ -37,6 +37,9 @@ type HomeSceneProps = {
   locked: boolean;
   /** Only from inside the gate, when the store has nothing to sell. */
   onBypassPaywall: () => void;
+  /** Today is arriving from onboarding: its blocks rise in order and the tab
+   *  bar rises as it appears, though the camera cut. */
+  fresh?: boolean;
   /** Today's "Finish the quiz": back to the wizard's first question. */
   onFinishQuiz: () => void;
   /** The UI capture gallery only: Today with its sheet open or a failed write,
@@ -64,6 +67,7 @@ export function useHomeScene({
   controller,
   locked,
   onBypassPaywall,
+  fresh,
   onFinishQuiz,
   capture,
 }: HomeSceneProps): { hud: StageHud; regions: ReactNode; today: TodayController } {
@@ -150,6 +154,7 @@ export function useHomeScene({
             today={today}
             celebration={celebration.today}
             onCheckIn={(offer) => checkIn.start("today", offer)}
+            fresh={fresh}
           />
         </CheckInCover>
       </Region>
@@ -274,6 +279,7 @@ export function useHomeScene({
       ) : undefined,
       topFloats: true,
       tabsAway,
+      tabsArrive: fresh,
       tabs: tabsHidden ? undefined : (
         <TabBar
           active={tab}

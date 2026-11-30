@@ -431,6 +431,11 @@ export type StageHud = {
    * scene keeps passing `tabs` until the camera lands, then stops.
    */
   tabsAway?: boolean;
+  /**
+   * The tab bar rises as it appears even though the camera cut (Today arriving
+   * from onboarding): a move in flight is otherwise what makes it rise.
+   */
+  tabsArrive?: boolean;
   overlay?: ReactNode;
 };
 
@@ -447,6 +452,7 @@ export function Stage({
   footerRegion,
   tabs,
   tabsAway = false,
+  tabsArrive = false,
   overlay,
   children,
 }: StageProps) {
@@ -548,9 +554,10 @@ export function Stage({
     camera.k.set(c.k);
   };
 
-  // The tab bar rises when it arrives with a move (the hand-off to Today,
-  // `table-flow`): `table.tabRiseAt` in, over `duration.slow`. Anywhere else —
-  // a launch onto Today, a celebration ending — it is simply there.
+  // The tab bar rises when it arrives with a move, or when the scene says it
+  // arrives (`tabsArrive`: Today fresh from onboarding, which cuts): `table.tabRiseAt`
+  // in, over `duration.slow`. Anywhere else — a launch onto Today, a
+  // celebration ending — it is simply there.
   //
   // It drops when a move takes it away (`tabsAway`, the pan up to the next
   // program): from the move's start, down past the screen's edge over
@@ -569,7 +576,7 @@ export function Stage({
       if (tabsAway) {
         // Handed over already on its way out: it never shows.
         tabsRise.set(0);
-      } else if (moving && !reduceMotion) {
+      } else if ((moving || tabsArrive) && !reduceMotion) {
         tabsRise.set(0);
         tabsRise.set(
           withDelay(
@@ -597,7 +604,7 @@ export function Stage({
     }
     hadTabs.current = hasTabs;
     wasAway.current = tabsAway;
-  }, [hasTabs, tabsAway, moving, reduceMotion, tabsRise]);
+  }, [hasTabs, tabsAway, tabsArrive, moving, reduceMotion, tabsRise]);
   const tabsStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: (1 - tabsRise.get()) * TAB_RISE }],
   }));

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
-import { RiseOnCue, useOnArrivalTouch } from "@/components/animation";
+import { Rise, RiseOnCue, RiseSettled, useOnArrivalTouch } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { StateView } from "@/components/state-view";
 import { Deck } from "@/components/table/deck";
@@ -11,7 +11,6 @@ import { StampedCard } from "@/components/table/stamp";
 import { useDeal } from "@/components/table/use-deal";
 import { Board } from "@/components/ui/board";
 import { CheckInOffer } from "@/components/ui/check-in-offer";
-import { CarrySlot } from "@/components/stage/carry";
 import { useOptionalStage } from "@/components/stage/stage";
 import { Button } from "@/components/ui/button";
 import { DealtCard } from "@/components/ui/dealt-card";
@@ -45,6 +44,9 @@ type TodayRegionProps = {
   celebration?: { day: number; slot: ReactNode; cascade: boolean } | null;
   /** A check-in offer's button: the check-in plays here, on Today. */
   onCheckIn: (offer: Offer) => void;
+  /** Today is arriving from onboarding: the open day's blocks rise in order.
+   *  Anywhere else it is in place. */
+  fresh?: boolean;
 };
 
 /**
@@ -53,10 +55,10 @@ type TodayRegionProps = {
  * scene's, outside the camera. While the day's celebration plays, the card's
  * slot holds it instead.
  */
-export function TodayRegion({ today, celebration, onCheckIn }: TodayRegionProps) {
+export function TodayRegion({ today, celebration, onCheckIn, fresh = false }: TodayRegionProps) {
   const loading = today.kind === "loading";
   const handoff = useLoadHandoff(loading);
-  if (loading && !celebration) return <TodayBody today={today} onCheckIn={onCheckIn} />;
+  if (loading && !celebration) return <TodayBody today={today} onCheckIn={onCheckIn} fresh={fresh} />;
   // The skeleton cross-fades to Today over `dur-fast` (`skeleton-pulse`). One
   // `AfterSkeleton` holds both trees, so a celebration coming and going never
   // fades Today in again.
@@ -71,7 +73,7 @@ export function TodayRegion({ today, celebration, onCheckIn }: TodayRegionProps)
         />
       ) : (
         <Rollover done={today.kind === "done"}>
-          <TodayBody today={today} onCheckIn={onCheckIn} />
+          <TodayBody today={today} onCheckIn={onCheckIn} fresh={fresh} />
         </Rollover>
       )}
     </AfterSkeleton>
@@ -187,9 +189,11 @@ function boardLabelFor(today: TodayController) {
 function TodayBody({
   today,
   onCheckIn,
+  fresh,
 }: {
   today: TodayController;
   onCheckIn: (offer: Offer) => void;
+  fresh: boolean;
 }) {
   const { copy } = today;
 
@@ -321,6 +325,7 @@ function TodayBody({
       today={today}
       programName={program.name}
       weekCaption={weekCaption}
+      fresh={fresh}
     />
   );
 }
@@ -477,15 +482,23 @@ function SettleOnTouch({ onTouch }: { onTouch: () => void }) {
  * dealt (`deal-in`): drawn from the deck at the top right, which gives and
  * counts down one, landing on its slot as the week track's tiles hop. On a
  * cold start the same day it fades in; on a resume it is simply there.
+ *
+ * Arriving from onboarding (`fresh`) there is no deal — day 1 was dealt on the
+ * bridge — and the camera cut, so the blocks rise in reading order instead: the
+ * masthead's numeral and streak, the week track, the card, the day's button,
+ * Shuffle. A `Rise` reads its place once, at mount, so any other mount of this
+ * (a new day, a tab return, a relaunch) is in place.
  */
 function TodayActive({
   today,
   programName,
   weekCaption,
+  fresh,
 }: {
   today: TodayController;
   programName: string;
   weekCaption: string;
+  fresh: boolean;
 }) {
   const { copy } = today;
   const deal = useDeal(today.arrival);
@@ -523,71 +536,73 @@ function TodayActive({
         />
       }
     >
-      <TodayMasthead
-        day={today.day}
-        programName={programName}
-        dayWord={copy.dayWord}
-        streak={today.streak}
-        streakUnit={copy.streakUnit}
-      >
-        {/* The bridge's tiles and card land here on the hand-off (`table-flow`):
-            the tiles alone, so the caption row under them is simply there. */}
-        <WeekTrack
+      <RiseSettled settled={!fresh}>
+        <TodayMasthead
           day={today.day}
-          keptToday={false}
-          totalDays={today.totalDays}
-          caption={weekCaption}
-          tileLabel={tileLabelFor(copy)}
-          onPressKept={today.openKept}
-          // Only a new day-number rings today's tile (inside `day-arrival`).
-          pulseToday={today.arrival === "deal" || today.arrival === "first-run"}
-          hop={{ t: deal.t, at: deal.contact }}
-          focusRef={today.stamp.tile}
-          board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
-          tilesSlot={(tiles) => (
-            <CarrySlot scope="today" name="track" render={() => null}>
-              {tiles}
-            </CarrySlot>
-          )}
-        />
-      </TodayMasthead>
-      <CarrySlot scope="today" name="card" render={() => null}>
-      <StampedCard
-        t={today.stamp.t}
-        geom={today.stamp.geom}
-        on={today.stamp.phase !== "idle" && !today.stamp.reduced}
-        cardRef={today.stamp.card}
-      >
-      <DealtCard
-        dimensionId={today.dimension.id}
-        dimensionName={today.dimension.name}
-        title={today.action.title}
-        body={today.action.description}
-        why={today.action.rationale}
-        sources={sourcesLine(today.action.sources, {
-          line: copy.sourcesLine,
-          more: copy.sourcesMore,
-        })}
-        swapNote={today.swapNote ?? undefined}
-        tags={actionTags(today.action, {
-          minutesUnit: copy.minutesUnit,
-          moments: copy.momentLabels,
-          effort: chrome.effort,
-        })}
-        flipped={today.flipped}
-        onFlip={today.flip}
-        hintFront={copy.cardFlipHint}
-        hintBack={copy.cardBackHint}
-        deal={deal}
-      />
-      </StampedCard>
-      </CarrySlot>
-      {today.footer ? (
-        <View className="gap-[12px]">
-          <TodayCta today={today} />
-        </View>
-      ) : null}
-      {today.shuffle ? <ShuffleButton shuffle={today.shuffle} /> : null}
+          programName={programName}
+          dayWord={copy.dayWord}
+          streak={today.streak}
+          streakUnit={copy.streakUnit}
+          arrive
+        >
+          <WeekTrack
+            day={today.day}
+            keptToday={false}
+            totalDays={today.totalDays}
+            caption={weekCaption}
+            tileLabel={tileLabelFor(copy)}
+            onPressKept={today.openKept}
+            // Only a new day-number rings today's tile (inside `day-arrival`).
+            pulseToday={today.arrival === "deal" || today.arrival === "first-run"}
+            hop={{ t: deal.t, at: deal.contact }}
+            focusRef={today.stamp.tile}
+            board={{ onPress: today.openBoard, disabled: today.busy, label: boardLabelFor(today) }}
+          />
+        </TodayMasthead>
+        <Rise index={2}>
+          <StampedCard
+            t={today.stamp.t}
+            geom={today.stamp.geom}
+            on={today.stamp.phase !== "idle" && !today.stamp.reduced}
+            cardRef={today.stamp.card}
+          >
+            <DealtCard
+              dimensionId={today.dimension.id}
+              dimensionName={today.dimension.name}
+              title={today.action.title}
+              body={today.action.description}
+              why={today.action.rationale}
+              sources={sourcesLine(today.action.sources, {
+                line: copy.sourcesLine,
+                more: copy.sourcesMore,
+              })}
+              swapNote={today.swapNote ?? undefined}
+              tags={actionTags(today.action, {
+                minutesUnit: copy.minutesUnit,
+                moments: copy.momentLabels,
+                effort: chrome.effort,
+              })}
+              flipped={today.flipped}
+              onFlip={today.flip}
+              hintFront={copy.cardFlipHint}
+              hintBack={copy.cardBackHint}
+              deal={deal}
+            />
+          </StampedCard>
+        </Rise>
+        {today.footer ? (
+          <Rise index={3}>
+            <View className="gap-[12px]">
+              <TodayCta today={today} />
+            </View>
+          </Rise>
+        ) : null}
+        {today.shuffle ? (
+          <Rise index={4}>
+            <ShuffleButton shuffle={today.shuffle} />
+          </Rise>
+        ) : null}
+      </RiseSettled>
     </ScreenShell>
   );
 }
