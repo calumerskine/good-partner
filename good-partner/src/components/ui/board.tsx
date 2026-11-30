@@ -91,10 +91,13 @@ export function Board({
 }: BoardProps) {
   const onNavy = useOnNavy();
   const weeks = Math.max(1, Math.ceil(totalDays / 5));
+  // With theme lines each week is a group of its own, so the groups sit apart
+  // and a line sits clear of its row. Without them the board stays compact.
+  const roomy = lines !== undefined && weekLines !== undefined;
   return (
-    <View className="gap-[8px]">
+    <View className={roomy ? "gap-[24px]" : "gap-[8px]"}>
       {Array.from({ length: weeks }, (_, w) => (
-        <View key={w} className="gap-[8px]">
+        <View key={w} className={roomy ? "gap-[12px]" : "gap-[8px]"}>
           {lines?.[w] && weekLines ? (
             <WeekLine week={lines[w]} lines={weekLines} />
           ) : null}
@@ -221,7 +224,7 @@ function WeekLine({ week, lines }: { week: BoardWeek; lines: WeekLines }) {
   }
   const now = week.state === "now";
   return (
-    <View className="gap-[2px] pl-[32px]">
+    <View className="gap-[6px] pl-[32px]">
       <View className="flex-row items-center justify-between gap-[12px]">
         {now ? (
           <Ledge
