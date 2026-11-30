@@ -54,7 +54,6 @@ export const Motion = {
   camera: {
     lean: 1.045,
     pan: { ms: 560, pull: 0.06 },
-    handoff: { ms: 600, pull: 0.06 },
     tabPan: { ms: 460, pull: 0.04 },
     drop: { ms: 560, pull: 0.08 },
     /** `celebrate-program`: out `out` ms to zoom `k` between Today and the board, in `in` ms. */
@@ -169,9 +168,12 @@ export const Motion = {
    *   px; the step coming back to welcome leaves by `exitX` and welcome
    *   arrives `returnAt` ms in over `duration.base` from `-distance.slide`.
    * - `carry`: `ms` and `lift` for what travels — the two lowest-score tokens
-   *   to the program card (with a white `rim` px ring), and the day's card and
-   *   week track from the bridge to Today. `tabRiseAt`: the tab bar rises from
-   *   this far into the hand-off, over `duration.slow`.
+   *   to the program card (with a white `rim` px ring). `tabRiseAt`: the tab bar
+   *   rises from this far into a move that brings it, over `duration.slow`.
+   *   `tabArriveAt`: the same rise on Today's fresh arrival from onboarding
+   *   (a cut), starting as the fifth and last block does (`Rise` index 4: its
+   *   100 ms lead plus four `stagger.base`), so the bar, the largest motion on
+   *   screen, comes last.
    */
   table: {
     throw: { ms: 380, x: -80, y: 600, rx: 26, rz: -20, sx: 0.1, perspective: 1000 },
@@ -203,11 +205,10 @@ export const Motion = {
     },
     carry: {
       tokens: { ms: 500, lift: 24, rim: 2 },
-      card: { ms: 580, lift: 30 },
-      track: { ms: 560, lift: 6 },
     },
     tabRiseAt: 120,
-    /** The tuck between a round's two cards (`TURN`, `motion-rounds.ts`). */
+    tabArriveAt: 420,
+    /** The slide between a round's two cards (`TURN`, `motion-rounds.ts`). */
     turn: TURN,
     /** How a quiz card arrives and leaves with no deck before the program (`RISE`). */
     rise: RISE,

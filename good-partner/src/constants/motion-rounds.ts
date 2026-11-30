@@ -14,27 +14,19 @@ const TILT = -1.2;
 const SEALED_RZ = -6;
 
 /**
- * Card 1 to card 2 of a round, the tuck (`docs/design/ledge/onboarding-arrivals-lab.html`
- * §The tuck), `TurnShape` in `step-transition.ts`. Forward: card 1 dips to the
- * `tuck` pose over `down` ms, its face fading over `face` (from, to), then
- * cross-fades over `swap` ms to the blank card behind card 2 (card 2's peek),
- * which settles from the tuck pose into the `peek` pose over `settle`. Card 2
- * comes forward from the peek over `inMs`. Back (the untuck, capped at 250):
- * card 2 returns to its peek over `backOutMs` while its peek, card 1, dips back
- * to the tuck pose over `back.down`, cross-fades on top over `back.swap` and
- * rises to flat over `back.up`, its face returning. `live`: how far into a move
- * a touch on an incoming card's option also selects it (the plan's input
- * rule), for a turn, a deck draw (the check-in) and a rise.
+ * Card 1 to card 2 of a round, `TurnShape` in `step-transition.ts`. Forward:
+ * card 1 slides off the left edge over `out.ms` on an ease-in, turned `out.rz`°
+ * by the time it is gone, while card 2 comes forward from the `peek` pose over
+ * `inMs`. Back: card 2 returns to its peek over `backOutMs` while card 1 comes
+ * in from the left over `back.ms`. `live`: how far into a move a touch on an
+ * incoming card's option also selects it (the plan's input rule), for a turn,
+ * a deck draw (the check-in) and a rise.
  */
 export const TURN = {
   inMs: 240,
   backOutMs: 200,
-  tuck: { x: 12, y: 40, rz: 2.8, scale: 0.97 },
-  down: 120,
-  swap: 50,
-  settle: 180,
-  face: [30, 120],
-  back: { down: 100, swap: 40, up: 110 },
+  out: { ms: 220, rz: -4 },
+  back: { ms: 240 },
   peek: { x: 7, y: 10, rz: 2.2 },
   live: { turn: 120, draw: 385, rise: 200 },
 } as const;

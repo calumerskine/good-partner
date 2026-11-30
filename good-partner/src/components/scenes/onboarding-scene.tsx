@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from "react-native";
 import type { Session } from "@supabase/supabase-js";
+import { useSQLiteContext } from "expo-sqlite";
 import { keyboardLift, keyboardPlan } from "@/components/onboarding/keyboard-lift";
 import {
   StepHudProvider,
@@ -33,6 +34,7 @@ import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { Spacing } from "@/theme";
 import { fill } from "@/utils/fill";
+import { clearOnboardingState } from "@/utils/sqlite/onboarding";
 import type { AppDimension } from "@/utils/sanity/types/app-config";
 
 /**
@@ -40,11 +42,14 @@ import type { AppDimension } from "@/utils/sanity/types/app-config";
  * camera so they stay still while the step under them changes, and the night
  * ground the step asks for. Shared by the scene and the capture gallery, so
  * both draw a step the same way. `dimensions` are the tray's sockets, in
- * config order.
+ * config order. `onExit` leaves the wizard (a retake): with it, every paper
+ * step's row ends in a close icon, except while a write is on its way. Without
+ * it (first-run onboarding, the gallery) there is no way out, and no icon.
  */
 export function useOnboardingHud(
   controller: StageController,
   dimensions: AppDimension[],
+  onExit?: () => void,
 ): {
   host: StepHudHost;
   hud: Pick<StageHud, "top" | "footer">;
@@ -84,27 +89,39 @@ export function useOnboardingHud(
   }, [owner]);
   const live = () => acceptsPress(Date.now(), armedAt.current, Motion.delay.stepGuard);
 
+  // A step whose footer is loading has a write on its way (the bridge's
+  // commit, a retake's last "Continue"): there is no leaving until it lands,
+  // or the write lands anyway and its completion moves a player who has gone.
+  const busy = step?.footer?.state === "loading";
+
   // Android's hardware back runs the same handler as the icon, and only when
   // the icon is showing (not during a commit, not on the first step) and the
   // camera is on the wizard: its region can stay mounted under Today for a
-  // render. Otherwise it falls through to the home scene. A step that
-  // publishes its own `onBack` (going back inside the step) is asked first.
+  // render. With no back icon, a retake's back leaves it, as the close icon
+  // does, except while busy, when the press is swallowed so Android does not
+  // leave the app either. Otherwise it falls through to the home scene. A
+  // step that publishes its own `onBack` (going back inside the step) is
+  // asked first.
   const back = step?.onBack ?? host.back;
   const onWizard = controller.region === "wizard";
   useEffect(() => {
-    if (!showBack || !onWizard) return;
+    if (!onWizard || !(showBack || onExit)) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (acceptsPress(Date.now(), armedAt.current, Motion.delay.stepGuard)) back();
+      if (acceptsPress(Date.now(), armedAt.current, Motion.delay.stepGuard)) {
+        if (showBack) back();
+        else if (!busy) onExit?.();
+      }
       return true;
     });
     return () => sub.remove();
-  }, [showBack, onWizard, back]);
+  }, [showBack, onWizard, back, onExit, busy]);
 
   // Every step on the paper table keeps the row's room, back icon or not: a
   // step that hides its icon while busy (the bridge committing, sign-up
   // pending) or never shows one (the scores) would otherwise shrink the HUD,
-  // and every step's content would jump up under it. Welcome, the night, has
-  // no row. 64 = the padding and the 44px icon.
+  // and every step's content would jump up under it. The close icon goes while
+  // busy too, in the same room. Welcome, the night, has no row. 64 = the
+  // padding and the 44px icon.
   const top =
     step && !step.night ? (
       <SnapsCarries className="min-h-[64px] flex-row items-center gap-[14px] px-[20px] pb-[4px] pt-[16px]">
@@ -127,6 +144,21 @@ export function useOnboardingHud(
             leaving={step.trayLeaves === true}
             a11yTemplate={quizCopy?.trayA11y ?? Copy.quiz.trayA11y}
           />
+        ) : null}
+        {onExit && !busy ? (
+          <>
+            <View className="flex-1" />
+            <IconButton
+              name="x"
+              onPress={() => {
+                if (!live()) return;
+                controller.snap();
+                onExit();
+              }}
+              accessibilityLabel={chrome.closeCta}
+              onNavy={night}
+            />
+          </>
         ) : null}
       </SnapsCarries>
     ) : undefined;
@@ -286,13 +318,16 @@ type OnboardingSceneProps = {
   dimensions: AppDimension[];
   session: Session | null;
   onComplete: () => void;
-  /** Bumped by Today's "Finish the quiz": a fresh wizard on the first question. */
-  restart?: number;
+  /** A quiz retaken from home. `run` is bumped by each one, so each is a
+   *  fresh wizard on the first question. */
+  retake?: { run: number; hasProgram: boolean } | null;
+  /** Leaves a retake, back to where it was started from. */
+  onExit?: () => void;
 };
 
 /**
  * The onboarding table: the wizard's region, one screen left of Today on the
- * app's one stage, so the bridge → Today hand-off is a camera move (spec §9).
+ * app's one stage. The bridge → Today hand-off is a cut, not a camera move.
  * The step under the camera reports its HUD (`useStepHud`); this scene draws
  * it in the stage's top row and footer.
  */
@@ -301,21 +336,38 @@ export function useOnboardingScene({
   dimensions,
   session,
   onComplete,
-  restart = 0,
+  retake = null,
+  onExit,
 }: OnboardingSceneProps): { hud: StageHud; regions: ReactNode } {
-  const { host, hud } = useOnboardingHud(controller, dimensions);
+  const db = useSQLiteContext();
+  // Leaving drops the answers given so far, so none outlive the retake on this
+  // device. A failed clear is logged, never in the way of leaving.
+  const exit = onExit
+    ? () => {
+        clearOnboardingState(db).catch((e: unknown) => {
+          console.error("[sqlite] Failed to clear onboarding state", e);
+        });
+        onExit();
+      }
+    : undefined;
+  const { host, hud } = useOnboardingHud(controller, dimensions, exit);
+  // The wizard's key is the last retake's run, kept once the retake ends: the
+  // retake clears in the same commit that cuts to Today, and a key that fell
+  // back to 0 there would remount the wizard for that commit.
+  const [run, setRun] = useState(retake?.run ?? 0);
+  if (retake && retake.run !== run) setRun(retake.run);
   return {
     hud,
     regions: (
       <StepHudProvider host={host}>
         <Region id="wizard">
           <Wizard
-            // A restart is a new wizard: its trail and answers start over.
-            key={restart}
+            // A retake is a new wizard: its trail and answers start over.
+            key={run}
             dimensions={dimensions}
             session={session}
             onComplete={onComplete}
-            startAtFirstQuestion={restart > 0}
+            retake={retake ? { hasProgram: retake.hasProgram } : undefined}
           />
         </Region>
       </StepHudProvider>

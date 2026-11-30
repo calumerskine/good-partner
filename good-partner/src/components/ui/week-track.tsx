@@ -47,12 +47,6 @@ type WeekTrackProps = {
    * drawn bare (the gallery).
    */
   board?: BoardSlot;
-  /**
-   * Wraps the row of tiles alone (not the caption row): a `CarrySlot`, so the
-   * bridge's tiles and Today's are the two ends of the hand-off whatever
-   * either draws under them.
-   */
-  tilesSlot?: (tiles: ReactNode) => ReactNode;
 };
 
 /**
@@ -86,7 +80,6 @@ export function WeekTrack({
   focusRef,
   landing,
   board,
-  tilesSlot,
 }: WeekTrackProps) {
   const onNavy = useOnNavy();
   const [rowWidth, setRowWidth] = useState(0);
@@ -144,11 +137,10 @@ export function WeekTrack({
       })}
     </View>
   );
-  const row = tilesSlot ? tilesSlot(tiles) : tiles;
-  if (caption === undefined && !board) return <>{row}</>;
+  if (caption === undefined && !board) return <>{tiles}</>;
   return (
     <View className="gap-[12px]">
-      {row}
+      {tiles}
       <View className="flex-row items-center justify-between gap-[12px]">
         <ThemedText
           type="caption"

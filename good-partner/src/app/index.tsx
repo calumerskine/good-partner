@@ -5,16 +5,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { DevTimeScaleButton } from '@/components/dev/time-scale'
 import { UiCapture } from '@/components/dev/ui-capture'
-import { HandOff } from '@/components/scenes/hand-off'
 import { useHomeScene } from '@/components/scenes/home-scene'
 import { useOnboardingScene } from '@/components/scenes/onboarding-scene'
 import { Stage, useStageController } from '@/components/stage/stage'
 import { ThemedText } from '@/components/themed-text'
-import { Motion } from '@/constants/motion'
 import { useAccess } from '@/hooks/use-access'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useAuth } from '@/hooks/use-auth'
 import { useReminder } from '@/hooks/use-reminder'
+import { useLatestProgram } from '@/hooks/use-user-progress'
 import type { AppDimension } from '@/utils/sanity/types/app-config'
 
 function DevCaptureButton({ onPress }: { onPress: () => void }) {
@@ -36,9 +35,6 @@ function DevCaptureButton({ onPress }: { onPress: () => void }) {
 
 type Scene = 'onboarding' | 'home'
 
-/** Bridge → Today: the hand-off pan (`table-flow`, `camera.handoff`). */
-const HANDOFF = { kind: 'pan', ...Motion.camera.handoff } as const
-
 type AppStageProps = {
   scene: Scene
   dimensions: AppDimension[]
@@ -48,6 +44,8 @@ type AppStageProps = {
   onBypassPaywall: () => void
   /** Puts the app back in the onboarding scene, for a quiz retaken from home. */
   onRetakeQuiz: () => void
+  /** Returns the app to the home scene, for a retake left before its end. */
+  onExitQuiz: () => void
 }
 
 /**
@@ -56,7 +54,8 @@ type AppStageProps = {
  * right region (`today` for a returning user, `wizard` for a new one) and never
  * shows a frame of the other. It stays mounted for the app's life: onboarding
  * and home are two scenes on the same table, and the hand-off between them is
- * `go("today")` — a cut today, the bridge → Today carry in Phase 4.
+ * `go("today")`, a cut: the bridge is gone at once and Today arrives fresh, its
+ * blocks rising in order (`fresh`).
  */
 function AppStage({
   scene,
@@ -66,32 +65,68 @@ function AppStage({
   onOnboardingComplete,
   onBypassPaywall,
   onRetakeQuiz,
+  onExitQuiz,
 }: AppStageProps) {
   const controller = useStageController(scene === 'home' ? 'today' : 'wizard')
   // Each "Finish the quiz" is a fresh wizard, on its first question.
   const [quizRun, setQuizRun] = useState(0)
+  // Today is arriving from onboarding: its blocks rise in order and the tab bar
+  // rises last. Set on the commit that starts the hand-off, so Today
+  // mounts already knowing it. Spent by the first open day Today draws with it
+  // (`onArrived`), so any later mount of that (a new day, a tab return) is in
+  // place; or cleared once the camera has left Today, if what Today drew was
+  // not an open day (an error, no program, a finished program).
+  const [fresh, setFresh] = useState(false)
+  // The retake under way, if any: whether the player already has a program
+  // (then it ends on the scores) and the region it was started from (where
+  // leaving it, or finishing it on the scores, goes back to). Cleared when it
+  // ends: left set, the next onboarding on the device would mount as a retake.
+  const [retake, setRetake] = useState<{ hasProgram: boolean; from: 'today' | 'profile' } | null>(null)
+  const latest = useLatestProgram()
   const onboarding = useOnboardingScene({
     controller,
     dimensions,
     session,
-    restart: quizRun,
+    retake: retake ? { run: quizRun, hasProgram: retake.hasProgram } : null,
+    // One handler, so the scene and the region change in one render.
+    onExit: retake
+      ? () => {
+          controller.go(retake.from)
+          setRetake(null)
+          onExitQuiz()
+        }
+      : undefined,
     onComplete: () => {
       onOnboardingComplete()
-      // Usually already on its way: the profile refresh flipped the scene and
-      // the hand-off pan started below. A second `go` would cut it short.
-      if (controller.destination.get() !== 'today') controller.go('today', HANDOFF)
+      if (retake?.hasProgram) {
+        // The retake ended on the scores: back where it was started, a cut.
+        controller.go(retake.from)
+      } else if (controller.destination.get() !== 'today') {
+        // Usually already there: the profile refresh flipped the scene and the
+        // cut below came first, and the wizard is gone by the time this runs.
+        setFresh(true)
+        controller.go('today')
+      }
+      setRetake(null)
     },
   })
   const home = useHomeScene({
     controller,
     locked,
     onBypassPaywall,
-    // Today's no-program state (and Profile's "Take the quiz", Task 17): back
-    // to the wizard's first question, one screen left of Today (spec open
-    // question 5). A cut, like every move in this build.
+    fresh,
+    onArrived: () => setFresh(false),
+    // Today's no-program state and Profile's "Take the quiz": back to the
+    // wizard's first question, one screen left of Today (spec open question
+    // 5). A cut, like every move in this build. Still loading or failed, the
+    // latest program counts as none: the retake then runs the whole flow.
     onFinishQuiz: () => {
-      onRetakeQuiz()
+      setRetake({
+        hasProgram: latest.data != null,
+        from: controller.region === 'profile' ? 'profile' : 'today',
+      })
       setQuizRun((n) => n + 1)
+      onRetakeQuiz()
       controller.go('wizard')
     },
   })
@@ -101,12 +136,15 @@ function AppStage({
   // sign-in to an account that finished onboarding elsewhere does the same. The
   // wizard region is still mounted and on camera on that commit, so the move
   // starts here — before paint — and shows neither a blank nor a wrong-region
-  // frame. Onboarding → home is the hand-off pan (the wizard stays mounted as
-  // the region being left, and the bridge's card and track are carried — see
-  // `HandOff`); back to the wizard ("Finish the quiz") is a cut.
+  // frame. Both ways are a cut: onboarding → home drops the wizard at once and
+  // Today arrives fresh (latched below, in the same render that flips the
+  // scene); back to the wizard ("Finish the quiz") is the same cut the other way.
   const onWizard = controller.region === 'wizard'
+  const handingOff = scene === 'home' && onWizard
+  if (handingOff && !fresh) setFresh(true)
+  else if (fresh && !handingOff && controller.region !== 'today') setFresh(false)
   useLayoutEffect(() => {
-    if (scene === 'home' && onWizard) controller.go('today', HANDOFF)
+    if (scene === 'home' && onWizard) controller.go('today')
     else if (scene === 'onboarding' && !onWizard) controller.go('wizard')
   }, [scene, onWizard, controller])
 
@@ -118,7 +156,6 @@ function AppStage({
     <Stage controller={controller} {...hud}>
       {onboarding.regions}
       {scene === 'home' || !onWizard ? home.regions : null}
-      <HandOff />
     </Stage>
   )
 }
@@ -132,8 +169,8 @@ function AppShell() {
   const { session, profile, isLoading: authLoading } = useAuth()
   const { data: config, isLoading: configLoading, isError: configError } = useAppConfig()
   const [onboardingDone, setOnboardingDone] = useState(false)
-  // An onboarded user with no program retaking the quiz from Today: the
-  // onboarding scene again until the wizard completes.
+  // An onboarded user retaking the quiz from Today or Profile: the onboarding
+  // scene again until the wizard completes or the retake is left.
   const [retakingQuiz, setRetakingQuiz] = useState(false)
   const [uiCapture, setUiCapture] = useState(false)
   const access = useAccess()
@@ -183,6 +220,7 @@ function AppShell() {
         }}
         onBypassPaywall={() => setBypassedPaywall(true)}
         onRetakeQuiz={() => setRetakingQuiz(true)}
+        onExitQuiz={() => setRetakingQuiz(false)}
       />
       {__DEV__ ? <DevCaptureButton onPress={() => setUiCapture(true)} /> : null}
       {__DEV__ ? <DevTimeScaleButton /> : null}

@@ -39,7 +39,7 @@ type ScreenShellProps = {
    */
   topInset?: number;
   /**
-   * Fixed under the scroll view, inside the region: Today's one button. It
+   * Fixed under the scroll view, inside the region: a Today state's one button. It
    * does not scroll with the content, and it pans with the table — so the
    * region's room never changes on a tab move (a HUD footer that left with
    * Today grew the scroll view, and a short scroll clamped back to the top).
@@ -104,7 +104,10 @@ export function ScreenShell({
   const panning = motion?.move === "pan";
   const held = motion?.deckHeld === true && motion.role !== "rest";
   const settled = useStepSettled();
-  const moving = flying || !settled;
+  // A pan moves whole steps and nothing leaves a scroll view in one, so it stays
+  // clipped; every other move (a card's own, a fade, the night's) and a deal
+  // opens it.
+  const moving = flying || (!settled && !panning);
   const content = (
     <ArrivalScope>
       {backdrop}

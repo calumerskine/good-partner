@@ -109,30 +109,32 @@ export function BoardRegion({
             {fill(copy.boardMeta, { weeks: board.weeks.length, days: today.totalDays })}
           </ThemedText>
         </View>
-        <Board
-          day={today.kind === "program-complete" ? today.totalDays + 1 : today.day}
-          keptToday={today.keptToday}
-          totalDays={today.totalDays}
-          tileLabel={label}
-          weekLabel={(week) => fill(copy.boardWeekLabel, { week })}
-          weeks={board.weeks}
-          weekLines={{
-            nowLabel: copy.nowLabel,
-            checkInLabel: copy.checkInRow,
-            futureLabel: (w) => futureLabel(w.week, w.theme, w.firstDay),
-            onPressFuture: (week) => {
-              if (today.busy) return;
-              setSheet({ week, open: true });
-            },
-            onPressCheckIn: (week) => {
-              if (today.busy) return;
-              const offer = today.checkIn.board(week);
-              if (offer) onCheckIn(offer);
-            },
-            disabled: today.busy,
-          }}
-          onPressKept={today.openKept}
-        />
+        <View className="py-[8px]">
+          <Board
+            day={today.kind === "program-complete" ? today.totalDays + 1 : today.day}
+            keptToday={today.keptToday}
+            totalDays={today.totalDays}
+            tileLabel={label}
+            weekLabel={(week) => fill(copy.boardWeekLabel, { week })}
+            weeks={board.weeks}
+            weekLines={{
+              nowLabel: copy.nowLabel,
+              checkInLabel: copy.checkInRow,
+              futureLabel: (w) => futureLabel(w.week, w.theme, w.firstDay),
+              onPressFuture: (week) => {
+                if (today.busy) return;
+                setSheet({ week, open: true });
+              },
+              onPressCheckIn: (week) => {
+                if (today.busy) return;
+                const offer = today.checkIn.board(week);
+                if (offer) onCheckIn(offer);
+              },
+              disabled: today.busy,
+            }}
+            onPressKept={today.openKept}
+          />
+        </View>
         <DiaryList
           label={copy.diaryLabel}
           rows={diary}

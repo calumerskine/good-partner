@@ -34,16 +34,25 @@ Every item is confirmed by observation, not assumed.
 
 - [ ] Delete the app. Fresh install → the welcome step appears (not a blank screen, not Today).
 - [ ] Walk the quiz. One question per screen; the preamble appears once, on the first question.
+- [ ] In a round, pick on card 1: it slides off to the left, turning a little, while card 2
+      comes forward; no card is on screen at rest for a frame before the slide starts. Back from
+      card 2: card 1 comes in from the left over card 2. Do it in all six rounds.
 - [ ] Progress bar advances and does not exceed 100% on the last question.
 - [ ] Results step: the spider graph draws six axes with visibly different values — not a dot,
       not a regular hexagon (a hexagon means every dimension scored the same, usually a content
       problem `check:content` would have caught).
 - [ ] The program offered matches the weakest dimension shown on the graph.
+- [ ] Results → Preview: a plain pan to the overview; the program's card does not travel or
+      change size on the way, and the header looks like the card that was there. Back pans back.
 - [ ] Program overview → free week CTA → account creation.
 - [ ] Trial step: it **asks for nothing**. A price, a plan list or a purchase sheet here means
       the onboarding step is still rendering the old paywall. It shows the timeline (Today →
       billing day) and a single CTA that just advances.
+- [ ] Trial ↔ bridge, forward and back three times: no flash of either step as it comes in, and
+      a bridge scrolled down before going back is cut off at the top row's edge as it pans away,
+      not drawn over the top of the screen.
 - [ ] Tabs appear immediately after onboarding, without a manual refresh or relaunch.
+- [ ] After the commit, open Profile: the scores are there, not "Take the quiz".
 
 ## 2. Auth
 
@@ -65,9 +74,27 @@ Every item is confirmed by observation, not assumed.
       A jump back to question 1 means the SQLite cursor no longer matches a flattened step id
       (`flatten-steps.check.mjs` covers the pure logic; this covers the round trip through SQLite).
 
+## 3a. Quiz retake
+
+- [ ] Onboarded, with a program, scores nulled (`update profiles set dimension_scores = null where
+      id = '<id>'` on the local stack, then relaunch): Profile → "Take the quiz" opens the first
+      question with a × at the top right. × returns to **Profile**. Android: hardware back on the
+      first question does the same.
+- [ ] Same account, take the quiz to the scores: the button reads "Continue"; it returns to
+      Profile, which now shows the scores. The active program and its day are unchanged. No "first
+      week free" screen, no program pick, no commit.
+- [ ] Onboarded with no program (`delete from user_programs where user_id = '<id>'`, relaunch):
+      Today → "Finish the quiz" → × returns to **Today**. Taken to the end: program pick, then the
+      commit screen with no "first week free" screen between, then Today with day 1.
+- [ ] Start a retake, answer two questions, ×, sign out: the next onboarding opens on welcome with
+      no answers filled in.
+
 ## 4. The daily loop
 
 - [ ] Today shows the day's action with a title, description and duration.
+- [ ] The day's button sits under the card and scrolls with it (at a large text size, scroll
+      Today: the button moves with the card). In the error, no-program and program-complete
+      states the button stays pinned under the scroll area.
 - [ ] The day counter reads correctly on day 6+ (`Day 6 of 20`, not `Day 1 of 20`).
 - [ ] Complete the action → celebration overlay → dismiss → Today shows the done-today state.
 - [ ] The completion survives a relaunch (it is not just optimistic local state).
@@ -88,31 +115,28 @@ actually shows.)*
 
 - [ ] Fresh account, walk the quiz through to the end → the bridge is the last screen before the
       tabs appear (not mid-quiz, not skipped).
-- [ ] The ruler on the bridge shows dots, not ticks (see accepted-behaviour note below —
-      this is the decided default, not a regression to "fix" to a blank ruler).
-- [ ] The day numeral is grey, not the accent.
+- [ ] The bridge draws the program's deck (no count), the dimension chip, "Your first action",
+      the week track with day one lit and nothing kept, the dealt card, "Why this one" and the
+      board. No ruler and no day numeral.
 - [ ] The insight names the right dimension and score (matches the weakest axis on the results
       spider graph).
 - [ ] The day-one action card is shown with no button on it.
-- [ ] Tap the CTA ("Begin day 1"): a haptic buzz fires and the button shows a spin while it
-      enrolls.
-- [ ] Today draws its ticks, with day one lit in the accent.
-- [ ] The CTA copy reads "Begin day 1", not generic onboarding copy.
+- [ ] Tap the bridge's CTA (the step's `ctaLabel`: "Commit to day 1" in Studio, "Start day 1" as
+      the fallback): a haptic buzz fires and the button shows a spin while it enrolls.
+- [ ] The commit cuts to Today (no pan, nothing flies from the bridge). Today rises once, in
+      order: numeral and streak, the week track with day one lit in the accent, the card, the
+      day's button under it, Shuffle; the tab bar rises last, never ahead of the week track. The card was not dealt
+      again.
+- [ ] Today's button reads the `firstRunCta` copy ("Begin day 1" in Studio; "Mark day 1 done" is
+      the fallback when Studio has none), not the day's usual "Mark as done".
 - [ ] Complete day one → Today returns to its normal (non-first-run) copy.
 - [ ] Complete day one, then leave the app **open past midnight** and return to Today: the CTA
-      must not still read "Begin day 1", and the caption must be gone. Today is mounted once
-      per launch, so the first-run *animation* latch survives the day rollover on purpose — the
-      copy is gated separately on `completedActions === 0` precisely to catch this.
+      must not still read the first-run copy, and Today does not rise again (the new day's card is
+      dealt as on any new day). The arrival from onboarding is spent by the first open day that
+      mounts with it; the copy is gated separately on `completedActions === 0`.
 - [ ] Repeat the whole pass with **Reduce Motion on** — same end states.
 
 **Accepted, not a bug — do not re-report:**
-- `RulerProgress`'s default `variant` stays `"dots"` (decided in `dec0544`). The bridge screen
-  passes no `variant`, so it hands over dots, not a blank ruler — this is intentional.
-- The three celebration events (`action`/`week`/`program`-complete) pass `reveal` but no
-  `variant`, so no ticks render on those reveals — **currently invisible by design**, not a
-  regression.
-- Today passes `variant={progressStyle}`, which resolves to `"ruler"`, so first-run Today does
-  still draw its ticks — only the three celebration reveals above are affected.
 - **Relaunching before completing day one replays the first-run entrance.** First-run is
   derived from `completedActions === 0`, and `current_day` only advances on completion, so this
   can happen at most once per launch until the first action is done — expected, not a bug.
@@ -130,8 +154,8 @@ a device.
       leads "Or start with", and "Going further together" is a locked row reading "Unlocks after 1
       more program".
 - [ ] Back returns to Today, and nothing was written (`user_programs` and `profiles` unchanged).
-- [ ] Go up again and start P5: Today shows **first-run** for the new program (the ruler draws,
-      "Begin day 1"), not the old board.
+- [ ] Go up again and start P5: Today shows **first-run** for the new program (the first-run
+      button, the `firstRunCta` copy), not the old board.
 - [ ] Mark P5 complete in SQL and go up again as thriving: "Going further together" is the best
       match (5 → 8, two done).
 - [ ] As strained with 2 and 7 done: the empty state shows under the state control, and its button
@@ -140,6 +164,17 @@ a device.
 - [ ] A failed start (network off) keeps the choice and shows the error under the card; a second
       press retries.
 - [ ] Repeat with **Reduce Motion on** and with the Android back button.
+
+## 4c. The board and the week sheet
+
+- [ ] Today → the Board piece: each week's theme line has room above its row of five and the
+      weeks sit clear of each other; there is room above the first week and below the last,
+      before the diary. Not cramped at the largest text size.
+- [ ] The bridge's board (onboarding, under "Why this one") has the same room between weeks.
+- [ ] A week-end celebration's board is unchanged: the rows sit as tightly as before.
+- [ ] A future week's sheet (tap a week ahead): a kept day is a card with a mint check in the
+      middle and no title; today's card shows its token and title with a lavender edge; days
+      ahead are face down. VoiceOver reads "Day 3, kept" for a kept day.
 
 ## 5. Celebration motion
 

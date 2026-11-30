@@ -30,6 +30,17 @@ covers the dimension it names (shared with `rankPrograms`); `check:content` cove
 content can strand a user there — a `bridgeStep` authored mid-flow completes onboarding early,
 and `showControls: false` on the last step removes the only CTA out of it. The screen itself is
 manual.
+**Retake** — an onboarded player takes the quiz again from Today's "Finish the quiz" (no program)
+or Profile's "Take the quiz" (no scores). It opens on the first question and walks a shortened
+list (`retakeSteps`): the trial screen is dropped, since the free week was promised the first time,
+and a player who already has a program ends on the scores — "Continue" there saves them and goes
+back to where the retake started, with no second pick and no second commit. A player with no
+program runs on to the pick, the commit and the bridge, then Today. The × at the end of the top
+row, and Android's back where there is no back icon, leave the retake for where it started and
+clear its saved answers. A skipped note writes nothing, so a retake never clears the note sealed
+the first time.
+*Guarded by:* `flatten-steps.check.mjs` (the retake's list) and `note.check.mjs` (`noteWrite`).
+The exit and the return are manual (`docs/release-smoke-checklist.md` §3a).
 
 **3. Program match** — weakest two dimensions + relationship state → `rankPrograms`.
 *Guarded by:* `match-program.check.mjs`. The one to understand: an ineligible program takes −10,
@@ -44,8 +55,9 @@ A program is locked until the user has finished `minCompletedPrograms` programs;
 never offered again. `match-program.check.mjs` covers the locks, the completed filter and the
 transition order.
 **Next program** — on day 20 Today's footer reads "Choose your next program" and pans up to the
-`next` region. One screen: a relationship-state control (preselected from the profile; the one fresh
-answer, since there is no quiz retake), and under it the offer re-dealt for that state. Order is the
+`next` region. One screen: a relationship-state control (preselected from the profile; the one
+fresh answer, since choosing the next program runs no quiz: flow 2's Retake is only for a player
+with no program or no scores), and under it the offer re-dealt for that state. Order is the
 finished program's `nextPrograms` first (the owner's recommended transitions), then score, and score
 alone when no transition is available. Choosing writes the state to the profile and enrols
 (`startNextProgram`); back writes nothing. A user with nothing left to start sees an empty state.
@@ -65,11 +77,15 @@ re-enrolling in a program they have already completed. The screen and its motion
 hardcodes 5 days/week, so a short week strands a day with no action). The overlay and the
 celebration motion are both manual, and the **day-5 double event** is the case that already
 broke once.
-**First-run Today** is the other half of the bridge: on the very first visit the ruler draws
-itself once (`reveal={{ kind: "all" }}`, the existing celebration path) and the eyebrow, CTA and
-caption speak to day one. Two separate concepts in `today.tsx` — `firstRun` is latched at mount
-so the animation cannot be cut off mid-sequence, `firstRunCopy` re-derives every render so a
-session left open overnight does not tell you to "Begin day 1" on day two. Manual.
+**First-run Today** is the other half of the bridge: with no action completed Today's kind is
+first-run, the button takes the `firstRunCta` copy ("Begin day 1" in Studio, "Mark day 1 done" as
+the fallback) and the card is already in place, since the bridge dealt it (`lastDealtDay`). The commit cuts to Today, which arrives fresh: the masthead,
+week track, card, button and Shuffle rise in reading order and the tab bar rises last, from the fifth block's start. `fresh`
+(`app/index.tsx`) is set in the commit that starts the hand-off and spent by the first open day that
+mounts with it, so a day roll-over afterwards is in place and does not rise again; it is cleared
+once the camera leaves Today if Today drew something other than an open day. The kind is re-derived
+from `completedActions` every render, so a session left open overnight does not offer `firstRunCta`
+on day two. Manual.
 
 **5. Reminders** — opt-in, local-only, a rolling 14-day window of one-shot triggers re-armed on
 every app open.

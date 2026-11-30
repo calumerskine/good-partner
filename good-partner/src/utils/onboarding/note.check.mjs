@@ -2,7 +2,7 @@
 // The note's pure rules: what the footer offers, when the counter shows, and what is stored.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { noteCounter, noteExchanges, noteFields, noteFooter, noteForFinale } from './note.ts'
+import { noteCounter, noteExchanges, noteFields, noteFooter, noteForFinale, noteWrite } from './note.ts'
 
 test('the footer follows the field', () => {
   assert.equal(noteFooter('', false), 'skip')
@@ -65,4 +65,13 @@ test('the envelope trades into the deck only forward from a sealed note to the s
   assert.equal(noteExchanges({ ...move, forward: false }, sealed), false)
   assert.equal(noteExchanges({ ...move, fromNote: false }, sealed), false)
   assert.equal(noteExchanges({ ...move, toScores: false }, sealed), false)
+})
+
+test('a skipped note writes nothing, so a retake never clears the note already sealed', () => {
+  assert.deepEqual(noteWrite({ onboarding_note: null, onboarding_note_at: null }), {})
+})
+
+test('a written note writes both fields', () => {
+  const fields = { onboarding_note: 'Be here.', onboarding_note_at: '2026-11-27T10:00:00.000Z' }
+  assert.deepEqual(noteWrite(fields), fields)
 })

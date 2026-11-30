@@ -856,7 +856,7 @@ Wizard steps are state-driven (keyed `StepScreen`), celebrations and the paywall
 | trial → bridge, card | Bridge arrival | the dealt card arrives with `deal-in` (day 1's deal) |
 | account (already signed in) | Pass-through | Account never paints; `step-advance` lands on the next step. Back skips it |
 | trial → bridge | Start my free week | `step-advance` (reading), `tap`. No purchase, no `success` (onboarding sells nothing) |
-| bridge → Today (first run) | Commit to day 1 | `mark-done-commit` (`press`), then `overlay-fade` root swap (Wizard → tabs), then `day-arrival` first-run form, **no `deal-in`** (dealt on the bridge; the commit set `lastDealtDay = 1`) |
+| bridge → Today (first run) | Commit to day 1 | `mark-done-commit` (`press`), then a cut to Today, which arrives fresh (its blocks `content-rise` in reading order, the tab bar rising with them), **no `deal-in`** (dealt on the bridge; the commit set `lastDealtDay = 1`) |
 | account sign-in (returning user) → Today | Sign-in succeeds | `overlay-fade` root swap, then `day-arrival` or the re-open fade |
 | Relaunch into a saved onboarding step | App open | One `dur-fast` fade of the whole step; the bar sets without springing |
 | Today, first visible of a new day | App open | `day-arrival` |

@@ -28,6 +28,16 @@ export type StepMotion = {
   /** 1 forward, -1 back. */
   dir: 1 | -1;
   t: SharedValue<number>;
+  /**
+   * Which move this step belongs to (`run`), and the move the clock `t` was last
+   * reset for (`armed`). While they differ, `t` still holds the previous move's
+   * end, so a pose drawn from it would show one frame at rest: an incoming step
+   * reads its clock as 0 until they match, the move's own first frame
+   * (`StepLayer` for a pan and the night's return; a question card for its own
+   * pose). Absent where no move owns the clock (the check-in, the gallery): no
+   * gate.
+   */
+  clock?: { run: number; armed: SharedValue<number> };
   /** Reduce Motion: every move is the cut, the incoming step fades in. */
   reduced: boolean;
   arrival: "advance" | "back" | "jump";
@@ -93,7 +103,10 @@ export function StepLayer({
   children: ReactNode;
 }) {
   const { width } = useWindowDimensions();
-  const { t, move, role, dir, reduced } = motion;
+  const { t, move, role, dir, reduced, clock } = motion;
+  // Plain captures for the worklet below: the move's number and the clock's tag.
+  const run = clock?.run;
+  const armed = clock?.armed;
   // Reduce Motion's Fade: the incoming step fades in over `reduce.fade`.
   const fadeIn = useSharedValue(reduced && role === "in" ? 0 : 1);
   useEffect(() => {
@@ -110,7 +123,6 @@ export function StepLayer({
   }, [fadesOut, fadeOut]);
 
   const style = useAnimatedStyle(() => {
-    const now = t.get();
     if (role === "rest") return { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
     if (reduced) {
       // The cut: the outgoing step is gone, the incoming one fades in.
@@ -119,6 +131,15 @@ export function StepLayer({
         transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }],
       };
     }
+    // The incoming step's clock is stale until it is reset for its own move: it
+    // still holds the last move's end, which the render's first style and the UI
+    // thread's frames before the reset arrives would draw. Until then the layer
+    // reads its clock as 0, the move's first frame: a pan's incoming step a
+    // screen away, the night's return unseen and `slide` to the left. Every
+    // other incoming move leaves the layer at rest whatever `t` holds, and a
+    // card's own pose is its own to read the same way.
+    const stale = role === "in" && armed !== undefined && armed.get() !== run;
+    const now = stale ? 0 : t.get();
     let opacity = 1;
     let x = 0;
     let y = 0;

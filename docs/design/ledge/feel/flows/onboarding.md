@@ -64,21 +64,21 @@ Reference order; the Sanity order may differ (Q1). Transitions depend on step ty
 | 1 | welcome to **quiz preamble** | Get started | `night-exit`, then `content-rise` (reading) |
 | 1b | welcome to **account** (sign-in mode) | "Already have an account? Sign in" | `night-exit`, then `content-rise` |
 | 2 | preamble to **round 1, card 1** | Continue | the hand **rises** in (4.4.9; no deck before the program); plate rises; socket 1 takes the ring |
-| 3 | question to question, single pick | Pick | `select-mark`, `delay-advance` 350, then `quiz-auto-advance`: a round's card 1 to card 2 is the **tuck**, a round's card 2 to the next round is a **round end** (the hand lifts away, the token flies, the next hand rises), anything else is `step-advance` |
+| 3 | question to question, single pick | Pick | `select-mark`, `delay-advance` 350, then `quiz-auto-advance`: a round's card 1 to card 2 is the **slide**, a round's card 2 to the next round is a **round end** (the hand lifts away, the token flies, the next hand rises), anything else is `step-advance` |
 | 4 | question to question, many / number / text | Continue | `button-enable` earlier; `step-advance` |
-| 5 | question to previous | Back icon | `step-back`; inside a round the **untuck**; across a round's end the live card **sinks**, the one before comes back down, and the token comes home (4.4.9) |
+| 5 | question to previous | Back icon | `step-back`; inside a round the **slide back**; across a round's end the live card **sinks**, the one before comes back down, and the token comes home (4.4.9) |
 | 5b | blind spot to **note** | Pick | the note rises in as lined card stock (4.4.10) |
 | 6 | note to **results.scores** | "Skip", or "See what we found" after sealing | the park: the envelope flies up to the top-right corner and waits there; the scores card rises; the tray's tokens fly to the score rows (4.5), then the bars |
 | 7 | results.scores to **results.program** | See your program | `step-advance` (reading), then **the deck's debut**: the program's card backs slide out from under its card (4.6) |
 | 7b | results.program to results.scores | Back icon | `step-back` |
-| 8 | results.program to **program overview** | Preview | `step-advance` (reading); the program's card and deck **glide** up to become the overview's header (one object, its buttons fading), then `mini-track-pop`. Choose this program and an alt row go past the overview |
+| 8 | results.program to **program overview** | Preview | `step-advance` (reading), a plain pan: the overview's header is the program's card on its deck drawn as it was on the results, and it does not travel; then `mini-track-pop`. Choose this program and an alt row go past the overview |
 | 8b | overview to results.program | Back icon | `step-back` |
 | 9 | overview to **account** | Create account & start week 1 | the **shelve**, as Choose this program: the card and deck fly to the corner deck and land on the sealed envelope, hiding it; `step-advance` 60 ms in |
 | 9b | account (already signed in) | Pass-through | Account never paints. `step-advance` from the previous step lands straight on the next. |
 | 10 | account choices to email form | Sign up with email | `inline-reveal` |
 | 11 | account to **trial** | Account created | `step-advance` (reading) |
 | 12 | trial to **bridge** | Start my free week | `step-advance` (reading). **No purchase, no `success`, no `inline-notice`.** |
-| 13 | bridge to **Today** (first run) | Commit to day 1 | `mark-done-commit` (`press`), then `overlay-fade` root swap (wizard to tabs), then `day-arrival` first-run form, **no `deal-in`** (dealt on the bridge) |
+| 13 | bridge to **Today** (first run) | Commit to day 1 | `mark-done-commit` (`press`), then a **cut** (the bridge is gone at once, no pan, nothing carried), then Today **arrives fresh**: its blocks `content-rise` in reading order and the tab bar rises last, from the fifth block's start (4.11), **no `deal-in`** (dealt on the bridge) |
 | 14 | account sign-in (returning user) to Today | Sign-in succeeds | `overlay-fade` root swap, then Today's normal `day-arrival` or repeat-open fade |
 | 15 | Relaunch into a saved step | App open | One 150 ms fade of the whole step. The tray sets without pops. |
 | 16 | preamble to welcome | Back icon | `step-back` plus `night-return` |
@@ -261,7 +261,7 @@ Forward: 2.1 exit leg. Back: 2.2. After the note, the results step has no top ro
 
 #### 4.4.9 Rounds
 
-Six rounds in `config.dimensions` order (so socket *i*, score row *i* and the preamble's token *i* are the same place). There is no deck before the program (`../../onboarding-arrivals-lab.html`): cards **rise** into place. A round is a **plate** (the dimension's 56 dp token, its name as `heading` and a one-line summary as `caption`) over a **hand** of two cards that rises as one object: card 2 peeks out behind card 1 (and, once card 1 is answered, card 1 is tucked behind card 2), offset (7, 10) dp and turned 2.2 degrees, and two 14 x 6 pips at the top of each card say which is in front (no "1 of 2" text). Single picks auto-advance after `delay-advance` 350, as 4.4.2; the footer's Continue stays on every card. The plate's accessibility label carries the round just done: "Presence done. Expression: Saying what you feel and need." (round 1 has no prefix). The peeking card is hidden from assistive tech until it comes forward. At 360 x 780 dp with font scale 1.15 the full plate fits; on a short screen or at larger type it collapses to one line (32 dp token and the name).
+Six rounds in `config.dimensions` order (so socket *i*, score row *i* and the preamble's token *i* are the same place). There is no deck before the program (`../../onboarding-arrivals-lab.html`): cards **rise** into place. A round is a **plate** (the dimension's 56 dp token, its name as `heading` and a one-line summary as `caption`) over a **hand** of two cards that rises as one object: card 2 peeks out behind card 1, offset (7, 10) dp and turned 2.2 degrees (card 2, once in front, has no card behind it), and two 14 x 6 pips at the top of each card say which is in front (no "1 of 2" text). Single picks auto-advance after `delay-advance` 350, as 4.4.2; the footer's Continue stays on every card. The plate's accessibility label carries the round just done: "Presence done. Expression: Saying what you feel and need." (round 1 has no prefix). The peeking card is hidden from assistive tech until it comes forward. At 360 x 780 dp with font scale 1.15 the full plate fits; on a short screen or at larger type it collapses to one line (32 dp token and the name).
 
 `A` is the 350 ms mark of the auto-advance, or Continue's finger-up. Times in ms from `A`.
 
@@ -274,18 +274,18 @@ Six rounds in `config.dimensions` order (so socket *i*, score row *i* and the pr
 | 240 to 390 / 14 to 23 | Next socket | Dashed ring fades in (round 1's at once) | none |
 | 340 / 20 | Settled | Card 1's options are live (a touch on one picks it from 200 in); focus goes to the plate, then the question | |
 
-**Inside a round: card 1 to card 2** (the tuck; seen six times, so at most 300 ms, no flight, no landing; `Motion.table.turn`)
+**Inside a round: card 1 to card 2** (the slide; seen six times, so at most 240 ms, no flight, no landing; `Motion.table.turn`)
 
 | t ms / f@60 | Target | Effect | Haptic |
 | --- | --- | --- | --- |
-| 0 to 120 / 0 to 7 | Card 1 (on top) | Dips to the tuck pose: 12 dp right, 40 down, 2.8 degrees, scale 0.97, `ease-in`; its words and pips fade 30 to 120, so it is a blank card back | none (the pick's `select` fired) |
-| 0 to 240 / 0 to 14 | Card 2 | Comes forward from its peek pose to flat, `ease-out`. Already on the table, so it does not fly | none |
-| 120 to 170 / 7 to 10 | The swap | Card 1 on top fades as the same blank card behind card 2 fades in: the z swap never pops | none |
-| 120 to 300 / 7 to 18 | Card 1 (behind) | Settles from the tuck pose into the peek pose, `ease-out`. It stays there, card 2's peek, until the round ends | none |
-| 0 | Pip 2 | Fills (`dur-instant`) | |
-| 240 / 14 | Settled | Card 2's options are live (from 120); focus moves to its question | |
+| 0 to 220 / 0 to 13 | Card 1 (on top) | Slides off the left edge, a screen's width, turning to -4 degrees as it goes, `ease-in`. Nothing fades: it is a whole card, words and pips, the whole way | none (the pick's `select` fired) |
+| 0 to 240 / 0 to 14 | Card 2 | Comes forward from its peek pose (7, 10 dp, 2.2 degrees) to flat, `ease-out`. Already on the table, so it does not fly | none |
+| 0 | Pips | Card 2 carries its own, the second filled | |
+| 240 / 14 | Settled | Card 2's options are live (from 120); focus moves to its question. Nothing is behind card 2 | |
 
-Back (the untuck, 250): card 2 returns to its peek (200, `ease-in-out`) while the card behind it dips to the tuck pose (100), cross-fades on top as card 1 (40) and rises to flat with its words returning (110).
+Back (the slide back, 240): card 2 returns to its peek (200, `ease-in-out`) while card 1 comes in from the left over it (240, `ease-out`, the slide played in reverse), a whole card the whole way.
+
+An incoming card is not drawn at rest for a frame before its move: it holds its own pose back until the wizard has reset the move's clock.
 
 **Round end: card 2 answered.** The round's one landing. `F` is the flight: 380 for rounds 1 and 6, 280 for rounds 2 to 5 (the ladder is in `../feel-profile.md` section 4).
 
@@ -430,7 +430,7 @@ Back to this screen (from the overview or the account), the deck is at rest. Red
 | Control | Effect | Haptic | Second tap |
 | --- | --- | --- | --- |
 | Choose this program | `ledge-press` button; writes `selectedProgram` (and the recovered scores if needed); the **shelve**: the card and its deck fly into the corner deck, face down, landing on the sealed envelope if one waits there; `step-advance` past the overview 60 ms in | `tap` | Ignored |
-| Preview | Text button, then `step-advance` with that programme; the card and its deck glide up to become the overview's header (`morph`: one object at its own size, the buttons fading over the first 35%) | none | Ignored |
+| Preview | Text button, then `step-advance` with that programme: a plain pan, the header's card and deck drawn as on the results (no `morph`, nothing carried) | none | Ignored |
 | Alt row | `ledge-press` option geometry, then `step-advance` with that programme | `tap` | Ignored |
 | Back icon | `step-back` to `results.scores` (bars and numbers render final, no replay) | `tap` | |
 
@@ -452,7 +452,7 @@ Contents: back icon; **the program's card on its deck** as the header (the resul
 
 | t ms / f@60 | Target | Effect + token | Neighbours | Haptic | Input live? |
 | --- | --- | --- | --- | --- | --- |
-| 0 to 560 | The card and its deck | Carried from the results' program (Preview), not risen: they glide to the header as the rest pans in | | none | |
+| 0 to 560 | The card and its deck | On the pan with the rest of the screen, not risen: drawn as they were on the results, nothing carried | | none | |
 | 180 / 11 | Mini-track frame and connectors | `content-rise` block 1; connectors are static | | none | |
 | 180 + 90·k / 11 + 5·k, k = 0 to 3 | Disc k | `mini-track-pop`: scale `scale-pop-from` 0.4 to 1 on `spring-pop` (peak about 1.13), `stagger-tile` left to right | Path below rises normally | none | |
 | 260 / 16 | Path rows | `content-rise` block 2; the four rows add `stagger-item` 30 (first viewport only) | The path discs do not pop (avoids doubling the mini-track) | none | |
@@ -585,24 +585,24 @@ Onboarding ends and the daily loop begins.
 | P + 0 / 0 | Commit button | `ledge-press` button, `press-control` 6 | Back icon and card go inert (`committing`) | **`press`** (medium impact) on the press frame (`onPressIn`) | Button live |
 | P + release | Write starts | `saveOnboardingAnswers`, `completeOnboarding`, `refreshProfile`, `invalidateQueries` | Bridge content does not move | none | Repeat presses ignored |
 | release + 150 / 9 | Commit button | `button-loading` (`delay-spinner`): label fades, spinner fades in, face rests. Skipped if `W` comes sooner. | | none | |
-| W + 0 / 0 | Wizard layer | `overlay-fade` exit: opacity 1 to 0 over `dur-fast` 150, `ease-in`; inert from frame 0 | Tabs layer mounts beneath, fully data-ready | none | |
-| W + 0 / 0 | Tabs layer | `overlay-fade` enter: opacity 0 to 1 over `dur-base` 250, `ease-out`, on an opaque canvas so the window never shows | | none | |
-| W + 100 / 6 | Today | First-run form: numeral `content-rise` at T0; the week track at T0 + 80; the card already in place, `content-rise` at T0 + 160 (**no `deal-in`**: dealt on the bridge); footer "Begin day 1" at T0 + 320; `today-ring-pulse` at T0 + 420. No streak piece (streak 0). | Native tab bar already in place | none | Card pressable from T0 + 160; footer live from T0 |
-| W + 100 + 820 / 55 | Settled | | | none | |
+| W + 0 / 0 | The cut | The profile refresh flips the app to home and the camera cuts to Today in the same render: the bridge is gone at once, with no pan, no fade and nothing carried over | Today is already its first-run self on its first frame (data-ready, below) | none | |
+| W + 100 + 80·i / 6 + 5·i, i = 0 to 4 | Today's blocks | `content-rise` in reading order, 12 dp over `dur-base` 250: the numeral and streak (0), the week track (1), the card already in place (2; **no `deal-in`**: dealt on the bridge), the day's first-run button (`firstRunCta`) in the content under the card (3), "Shuffle" when there is one (4). `today-ring-pulse` on today's tile follows the tile's own appearance | | none | Card pressable and button live as each lands |
+| W + 420 / 25 | Tab bar | Rises from below over `dur-slow` 400, `ease-out` (`Motion.table.tabArriveAt`): last, starting with the fifth block, so the largest motion on screen does not lead the week track | | none | |
+| W + 820 / 49 | Settled | The tab bar has landed (the last block landed at W + 670) | | none | |
 | W + 350 / 21 | VoiceOver | Focus moves to Today's "Day 1" numeral | | | |
 
-**The carried track** (`table-flow`, `scenes/hand-off.tsx`): the track's carry slot is the row of five tiles alone, on the bridge and on Today (`WeekTrack`'s `tilesSlot`). The bridge draws no caption row; Today's caption ("Week 1 · {theme}") and Board piece are its own, and are simply there under the flight.
+**Nothing is carried.** The bridge's card and track stay on the bridge; Today draws its own, the card on its face and the track with its caption ("Week 1 · {theme}") and Board piece. The arrival is the open day's, not the app's: the first open day Today draws with it spends it, so a later mount of that day (a day roll-over, a tab return, a relaunch) is in place and does not rise again. If what Today drew was not an open day (an error, no program), the arrival is cleared once the camera has left Today.
 
-The press is `press` on frame 0 and the arrival is silent: **haptics answer a touch or a record change, never an arrival.** The commit is the record change, so the haptic is already spent. The root swap starts when `onComplete` sets `onboardingDone`.
+The press is `press` on frame 0 and the arrival is silent: **haptics answer a touch or a record change, never an arrival.** The commit is the record change, so the haptic is already spent. The cut comes when the profile refresh flips the app to home.
 
 **What Today must receive**
 
 | # | Today receives | Why |
 | --- | --- | --- |
-| 1 | `userProgress` fresh (`completedActions` 0, `currentDay` 1, the programme with its weeks), `useAction` for day 1, the Today page copy, all in the query cache before the tabs mount. `handleCommit` awaits `invalidateQueries` and `ensureQueryData` for the Today page copy. | No skeleton, no "no active program" flash over the deal. If any is still missing at mount, Today holds `T0` on the plain canvas for up to `delay-spinner` before it shows a skeleton. |
+| 1 | `userProgress` fresh (`completedActions` 0, `currentDay` 1, the programme with its weeks), the latest program, the profile row (scores, living situation) and the program's completions, all in the query cache before the cut. `handleComplete` awaits `invalidateQueries` on the first three and a `prefetchQuery` of the completions, then `refreshProfile`, which flips the app to home. Day 1's action was fetched for the bridge; the Today page copy is read by Today itself. | No skeleton, no "no active program" flash over the deal. If any is still missing at mount, Today holds `T0` on the plain canvas for up to `delay-spinner` before it shows a skeleton. |
 | 2 | `lastDealtDay = 1` **already set**: "Commit to day 1" writes it (same key as `today.md`, `lastDealt:<user>:<program>`) when the commit succeeds, so "deal on a new day-number" skips day 1 with no special case. | The card was dealt on the bridge; dealing it again would repeat. |
 | 3 | No `success` on arrival. | Haptics never answer an arrival. |
-| 4 | `firstRunCopy` strings ("Begin day 1" and its caption). | |
+| 4 | The `firstRunCta` copy for the day's button ("Begin day 1" in Studio, "Mark day 1 done" as the fallback). | |
 | 5 | `useReduceMotion` seeded synchronously. | An async seed can play one frame of motion. |
 | 6 | The status bar already dark (set when welcome's night ended). | |
 | 7 | Today tab selected (the index redirect to `/today`). | |
@@ -616,7 +616,7 @@ The press is `press` on frame 0 and the arrival is silent: **haptics answer a to
 | same frame | Notice | `inline-notice` directly above the button ("Couldn't save. Try again."): rise `dist-nudge`, `dur-base`; `accessibilityRole="alert"` | Siblings push on `LinearTransition` | `warn` |
 | | State | The user stays on the bridge, back icon and card live again. Nothing is optimistic: no enrolment shown, no wizard fade started. The next press removes the notice (`dur-fast`). | | |
 
-**Reduce Motion:** The wizard and tabs layers cross-fade over 100 ms; Today shows its end state (card dealt, ring absent); `press` and `warn` unchanged.
+**Reduce Motion:** The cut is the same. Today's blocks fade in together over 100 ms with no stagger and no travel, the tab bar is simply there, and the ring is absent; `press` and `warn` unchanged.
 
 ---
 
@@ -715,7 +715,7 @@ Reanimated 4, expo-router. The wizard is state-driven (not routes); `AppShell` i
 10. **Results** owns one clock shared value per row (`useResultsClock`): bars are translated fills inside rounded `overflow: hidden` tracks, numbers use `Animated.createAnimatedComponent(TextInput)` with `useAnimatedProps({ text })` and `editable={false}`, the star uses `spring-pop`. The `skip` signal calls `cancelAnimation` and sets final values.
 11. **Night ground.** `wizard.tsx` holds `night` as a shared value (1 when the current step is welcome). Ground uses `interpolateColor(night, [0, 1], [canvas, navy])` from `Colors`, so dark mode is right. `night-exit` is `night.set(withTiming(0, { duration: Motion.duration.slow, easing: Motion.easing.out }))`; the status-bar switch at 200 ms is driven from `useAnimatedReaction` with `scheduleOnRN`, not a `setTimeout`.
 12. **Welcome field and glow.** Per catalogue `welcome-ambient`: a seeded layout of 34 `Animated.View`s, each on one Reanimated loop offset by its own phase; the glow in one Skia canvas (or a pre-rendered blurred image); the quiet zone from the copy block's `onLayout`. Pause on blur and on backgrounding; Static under Reduce Motion.
-13. **Root swap and handoff** in `AppShell`: `Wizard` and the tabs layer sit in `Animated.View`s with `exiting` (150, `ease-in`) and `entering` (250, `ease-out`), both over an opaque canvas. **Verify on device** that `NativeTabs` follows the opacity of a JS wrapper; if not, hold the native tab bar hidden until the wizard layer has gone. Bridge `handleCommit` calls `haptics.press()` from `onPressIn`.
+13. **Cut and fresh arrival** in `AppStage` (`app/index.tsx`): the wizard and Today are two regions of one stage, and the hand-off is `go("today")`, a cut. `fresh` is set in the commit that starts it, so Today mounts already knowing it; the first open day to mount with it reports it spent (`onArrived`). The stage rises the tab bar (`tabsArrive`) as it appears. Bridge `handleCommit` calls `haptics.press()` from `onPressIn`.
 14. **Today first run** persists `lastDealtDay`; no ruler reveal and no arrival `success`; `useDayArrival()` handles the first-run form.
 
 React Compiler rules for every item: shared values are written in handlers and effects with `.set()` and read with `.get()` outside worklets; hooks run before any early return; `StepScreen` stays the single resolver, so nothing resolves a step component into a render-scoped variable; `StepTransition` and `Rise` take `children` and do not return a chosen component. No timer is created during render.

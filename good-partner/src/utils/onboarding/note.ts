@@ -25,8 +25,8 @@ export function noteCounter(text: string, max: number, from: number): number | n
 
 /**
  * The two profile columns for the answers blob. A note is stored only when it
- * has words and a seal time; a skipped or blank note, or one never sealed,
- * writes nulls (which also clears a note left by an earlier attempt).
+ * has words and a seal time; a skipped or blank note, or one never sealed, is
+ * nulls (and `noteWrite` turns those into no write at all).
  */
 export function noteFields(answers: Record<string, unknown>): {
   onboarding_note: string | null;
@@ -45,6 +45,16 @@ export function noteFields(answers: Record<string, unknown>): {
     return { onboarding_note: null, onboarding_note_at: null };
   }
   return { onboarding_note: text, onboarding_note_at: at };
+}
+
+/**
+ * What the profile update writes for the note. A skipped note writes nothing,
+ * so a retake that skips it never clears the note sealed the first time.
+ */
+export function noteWrite(
+  fields: ReturnType<typeof noteFields>,
+): Partial<ReturnType<typeof noteFields>> {
+  return fields.onboarding_note === null ? {} : fields;
 }
 
 /**

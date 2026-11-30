@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Alert, View } from 'react-native'
+import { useSharedValue } from 'react-native-reanimated'
 import { useQueryClient } from '@tanstack/react-query'
 import { StateView } from '@/components/state-view'
 import { Spinner } from '@/components/ui/spinner'
@@ -29,7 +30,7 @@ import { TRAY_SCOPE } from '@/components/ui/tray'
 import { popKind } from '@/components/ui/tray-motion'
 import { doneBefore, roundEndAt, trayHeld } from './rounds'
 import { useRegisterBack, useTrayWriter } from './step-hud'
-import { flattenSteps, getStepId, resolveSavedStep } from './flatten-steps'
+import { flattenSteps, getStepId, resolveSavedStep, retakeSteps } from './flatten-steps'
 import { backTrail, hydrateTrail, nextLanding, pushTrail, trailTop, type TrailStep } from './wizard-trail'
 import { track } from '@/utils/analytics'
 import { setLastDealt } from '@/utils/local/last-dealt'
@@ -37,6 +38,7 @@ import { calculateScores } from '@/utils/scoring/calculate-scores'
 import { weakestTwo } from '@/utils/scoring/weakest'
 import { completeOnboarding, saveOnboardingAnswers } from '@/utils/supabase/api/onboarding'
 import { latestProgramQueryKey, userProgressQueryKey } from '@/utils/supabase/api/user-progress'
+import { profileRowQueryKey } from '@/utils/supabase/api/profile'
 import { completedActionsQueryKey, fetchCompletedActions } from '@/utils/supabase/api/completions'
 import { noteExchanges, noteFields } from '@/utils/onboarding/note'
 import { SHELVED } from './shelved'
@@ -97,18 +99,25 @@ type WizardProps = {
   dimensions: AppDimension[]
   onComplete: () => void
   session: Session | null
-  /** Start on the first quiz question with no answers, ignoring a saved step:
-   *  Today's "Finish the quiz" for an onboarded user with no program (spec
-   *  open question 5). Read once, at hydration. */
-  startAtFirstQuestion?: boolean
+  /** An onboarded player taking the quiz again, from Today's "Finish the quiz"
+   *  or Profile's "Take the quiz". It starts on the first quiz question with
+   *  no answers, ignoring a saved step (read once, at hydration), and walks
+   *  `retakeSteps`: no trial, and for a player with a program, nothing past
+   *  the scores. */
+  retake?: { hasProgram: boolean }
 }
 
-export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion = false }: WizardProps) {
+export function Wizard({ dimensions, onComplete, session, retake }: WizardProps) {
   const chrome = useChrome()
   const { data: flow, isLoading: flowLoading, isError, error, refetch } = useOnboardingFlow()
   const { state: savedState, isLoading: stateLoading, saveState, clearState, error: sqliteError } = useOnboardingState()
 
-  const steps = useMemo(() => flattenSteps(flow?.steps ?? [], !!session), [flow, session])
+  const retaking = retake !== undefined
+  const retakeHasProgram = retake?.hasProgram ?? false
+  const steps = useMemo(() => {
+    const flat = flattenSteps(flow?.steps ?? [], !!session)
+    return retaking ? retakeSteps(flat, retakeHasProgram) : flat
+  }, [flow, session, retaking, retakeHasProgram])
   const trailSteps = useMemo<TrailStep[]>(
     () => steps.map((s) => ({ id: getStepId(s), type: s._type })),
     [steps],
@@ -137,6 +146,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   const [leaving, setLeaving] = useState<Leaving | null>(null)
   const [jumping, setJumping] = useState(false)
   const [run, setRun] = useState(0)
+  const armed = useSharedValue(0)
   // The socket a round's token is landing in (§6.3); set by the move that
   // ends a round, null after any other.
   const [landing, setLanding] = useState<Landing | null>(null)
@@ -257,24 +267,30 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
         // Day 1 was dealt on the bridge, so Today must not deal it again (spec
         // §8 #12). Written once the record writes have landed (nothing here is
         // optimistic) and before `refreshProfile`, which flips the app to home
-        // and cuts the camera to Today.
+        // and cuts the camera to Today (the wizard unmounts with the cut).
         if (onBridge && program) setLastDealt(userId, program.programId, 1)
         // `useReminder()` in AppShell reads user-progress from the first render,
         // and Today's controller (in the home scene, mounted with the app)
         // reads the latest program, so both caches already hold the
         // pre-enrolment `null` under the client's 5-minute staleTime. Without
         // this, Today shows "no program" until the app is restarted. Awaited,
-        // and before `refreshProfile` (which flips the app to home and starts
-        // the hand-off pan): Today is already its first-run self when the
-        // camera starts toward it, so the card and the track have a slot to
-        // be carried to.
+        // and before `refreshProfile` (which flips the app to home and cuts to
+        // Today, which arrives fresh): Today is already its first-run self on
+        // its first frame, not a skeleton or a "no program" that then changes.
+        //
+        // The profile row too: Today's controller reads it as soon as a
+        // session exists, on the account step, before the answers are saved,
+        // so it was cached with null scores. Left alone, Profile shows "Take
+        // the quiz" instead of the scores, and Today's day-1 card misses the
+        // living-situation swap note.
         //
         // The program's completions too: Today waits for them once it has a
-        // program, and with none cached for the new enrolment it met the
-        // hand-off pan as its skeleton and faded in after the camera landed.
+        // program, and with none cached for the new enrolment it met the cut
+        // as its skeleton and faded in a beat later.
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: userProgressQueryKey }),
           queryClient.invalidateQueries({ queryKey: latestProgramQueryKey }),
+          queryClient.invalidateQueries({ queryKey: profileRowQueryKey(userId) }),
           program
             ? queryClient.prefetchQuery({
                 queryKey: completedActionsQueryKey(program.programId),
@@ -369,7 +385,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   if (!hydrated && !flowLoading && !stateLoading) {
     let start = minStep
     const firstQuestion = steps.findIndex((s) => s._type === 'quizStep' && s.part !== 'preamble')
-    if (startAtFirstQuestion && firstQuestion >= 0) {
+    if (retaking && firstQuestion >= 0) {
       start = Math.max(minStep, firstQuestion)
     } else if (savedState && steps.length > 0) {
       const idx = resolveSavedStep(savedState.currentStep, steps)
@@ -422,8 +438,14 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
   // Each move: the clock back to 0 before the first frame is painted (so an
   // incoming card is not seen at rest for a frame), then the clip plays — in a
   // passive effect, after the clip's own clock has registered for this move.
+  // `armed` says which move the clock was reset for: an incoming pose that starts
+  // away from rest stays unseen until it matches (`StepMotion.clock`), however
+  // late the reset lands.
   useLayoutEffect(() => {
-    if (run > 0) clip.t.set(0)
+    if (run > 0) {
+      clip.t.set(0)
+      armed.set(run)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
   }, [run])
 
@@ -540,31 +562,6 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
         ms: C.ms,
         lift: C.lift,
         rim: dir === 1 ? C.rim : 0,
-      })
-    })
-    return () => cancelAnimationFrame(frame)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
-  }, [run])
-
-  // Preview (results.program → the overview): the program's card and its deck
-  // glide straight to the overview's header while the rest of the screen pans
-  // (`onboarding-arrivals-lab.html`). One object: it keeps its size and
-  // becomes the header — the buttons fade as it closes up (`morph`). Back
-  // from the overview, the screen just pans.
-  useEffect(() => {
-    if (run === 0 || !leaving || leaving.transition !== 'pan' || !shown) return
-    if (leaving.dir === 'back') return
-    const from = steps.find((s) => getStepId(s) === leaving.id)
-    const to = steps.find((s) => getStepId(s) === shown.id)
-    if (from?.part !== 'program' || to?._type !== 'programOverviewStep') return
-    const frame = requestAnimationFrame(() => {
-      void carryBetween({
-        from: scopeOf(leaving.id),
-        to: scopeOf(shown.id),
-        names: [PROGRAM_SLOT],
-        ms: Motion.camera.pan.ms,
-        lift: 0,
-        morph: true,
       })
     })
     return () => cancelAnimationFrame(frame)
@@ -717,6 +714,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
           move: moves.out,
           dir,
           t: clip.t,
+          clock: { run, armed },
           reduced,
           arrival: 'jump',
           deckHeld,
@@ -759,6 +757,7 @@ export function Wizard({ dimensions, onComplete, session, startAtFirstQuestion =
           move: moves?.in ?? 'rest',
           dir,
           t: clip.t,
+          clock: { run, armed },
           reduced,
           arrival: shown?.arrival ?? 'jump',
           deckHeld,
