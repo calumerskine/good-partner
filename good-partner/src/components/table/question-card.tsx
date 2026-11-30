@@ -164,9 +164,11 @@ export function QuestionCard({
   const peekShown = peek && move !== "turn-out" && move !== "unturn-in";
   // An incoming card's clock is stale until the wizard has reset it for this move:
   // `t` still holds the last move's end, so a pose that starts away from rest
-  // (every incoming move the card draws does) would show one frame at rest. The
-  // card hides its own pose until `armed` is this move's `run`; the layer and the
-  // deck stay put. Plain captures for the worklet below, as in `StepLayer`.
+  // (every incoming move the card draws does) would show one frame at rest. Until
+  // `armed` is this move's `run` the card reads its clock as 0, the move's own
+  // first frame: unseen for most moves, but card 2 at its peek for `turn-in`,
+  // which hiding would blink out from under card 1's edge. The layer and the
+  // deck stay put. Plain captures for the worklets below, as in `StepLayer`.
   const gate = motion?.role === "in" ? motion.clock : undefined;
   const run = gate?.run;
   const armed = gate?.armed;
@@ -195,32 +197,33 @@ export function QuestionCard({
   }, [fromDeck]);
 
   const pose = useDerivedValue<Pose>(() => {
-    const now = t.get();
-    // Only an incoming card has a gate, and each incoming move the card draws
-    // (`unthrow`, `draw`, `turn-in`, `unturn-in`, `rise`, `unlift`) starts away from rest.
+    // Only an incoming card has a gate. At 0 each incoming move the card draws
+    // is at its own start: `unthrow`, `draw`, `rise` and `unlift` unseen,
+    // `unturn-in` off the left edge, `turn-in` at its peek.
     const stale = armed !== undefined && armed.get() !== run;
+    const now = stale ? 0 : t.get();
     if (move === "throw" || move === "unthrow") {
       // Back plays the throw in reverse: the card comes up from where it went.
       const p = throwPose(move === "throw" ? now : T.throw.ms - now, T.throw, Motion.bezier.in);
       return {
         ...REST, x: p.x, y: p.y, rx: p.rx, rz: p.rz, sx: p.sx,
-        opacity: stale ? 0 : p.opacity, persp: T.throw.perspective,
+        opacity: p.opacity, persp: T.throw.perspective,
       };
     }
     if (isTurn(move)) {
       const p = turnPose(move, now, T.turn, TURN_EASE, width);
-      return { ...REST, x: p.x, y: p.y, rz: p.rz, opacity: stale ? 0 : 1 };
+      return { ...REST, x: p.x, y: p.y, rz: p.rz, opacity: 1 };
     }
     if (isRise(move)) {
       const p = risePose(move, now, RISE_SHAPE, TURN_EASE);
-      return { ...REST, y: p.y, rz: p.rz, sx: p.scale, sy: p.scale, opacity: stale ? 0 : p.opacity };
+      return { ...REST, y: p.y, rz: p.rz, sx: p.scale, sy: p.scale, opacity: p.opacity };
     }
     if (fromDeck) {
       const f = from.get();
       // Not measured yet: a drawn card waits hidden, a card going back stays put.
       if (f === null) return { ...REST, opacity: move === "draw" ? 0 : 1 };
       const at = move === "draw" ? now - T.draw.at : TO_DECK - now;
-      if (at <= 0 || stale) return { ...REST, opacity: 0 };
+      if (at <= 0) return { ...REST, opacity: 0 };
       const p = dealPose(at, SHAPE, SPRINGS, CURVES, f);
       return { ...p, opacity: 1, persp: Motion.deal.perspective };
     }
@@ -250,7 +253,8 @@ export function QuestionCard({
   // Follows the card across the table, not its turns.
   const shadowStyle = useAnimatedStyle(() => {
     const p = pose.get();
-    const now = t.get();
+    // On the card's clock, stale read as 0 as the pose reads it.
+    const now = armed !== undefined && armed.get() !== run ? 0 : t.get();
     let opacity = SHADOW.rest / SHADOW.dealRest;
     if (move === "throw" || move === "unthrow") {
       const k = move === "throw" ? now : T.throw.ms - now;

@@ -43,8 +43,8 @@ import type { AppDimension } from "@/utils/sanity/types/app-config";
  * ground the step asks for. Shared by the scene and the capture gallery, so
  * both draw a step the same way. `dimensions` are the tray's sockets, in
  * config order. `onExit` leaves the wizard (a retake): with it, every paper
- * step's row ends in a close icon. Without it (first-run onboarding, the
- * gallery) there is no way out, and no icon.
+ * step's row ends in a close icon, except while a write is on its way. Without
+ * it (first-run onboarding, the gallery) there is no way out, and no icon.
  */
 export function useOnboardingHud(
   controller: StageController,
@@ -89,12 +89,19 @@ export function useOnboardingHud(
   }, [owner]);
   const live = () => acceptsPress(Date.now(), armedAt.current, Motion.delay.stepGuard);
 
+  // A step whose footer is loading has a write on its way (the bridge's
+  // commit, a retake's last "Continue"): there is no leaving until it lands,
+  // or the write lands anyway and its completion moves a player who has gone.
+  const busy = step?.footer?.state === "loading";
+
   // Android's hardware back runs the same handler as the icon, and only when
   // the icon is showing (not during a commit, not on the first step) and the
   // camera is on the wizard: its region can stay mounted under Today for a
   // render. With no back icon, a retake's back leaves it, as the close icon
-  // does. Otherwise it falls through to the home scene. A step that publishes
-  // its own `onBack` (going back inside the step) is asked first.
+  // does, except while busy, when the press is swallowed so Android does not
+  // leave the app either. Otherwise it falls through to the home scene. A
+  // step that publishes its own `onBack` (going back inside the step) is
+  // asked first.
   const back = step?.onBack ?? host.back;
   const onWizard = controller.region === "wizard";
   useEffect(() => {
@@ -102,18 +109,19 @@ export function useOnboardingHud(
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       if (acceptsPress(Date.now(), armedAt.current, Motion.delay.stepGuard)) {
         if (showBack) back();
-        else onExit?.();
+        else if (!busy) onExit?.();
       }
       return true;
     });
     return () => sub.remove();
-  }, [showBack, onWizard, back, onExit]);
+  }, [showBack, onWizard, back, onExit, busy]);
 
   // Every step on the paper table keeps the row's room, back icon or not: a
   // step that hides its icon while busy (the bridge committing, sign-up
   // pending) or never shows one (the scores) would otherwise shrink the HUD,
-  // and every step's content would jump up under it. Welcome, the night, has
-  // no row. 64 = the padding and the 44px icon.
+  // and every step's content would jump up under it. The close icon goes while
+  // busy too, in the same room. Welcome, the night, has no row. 64 = the
+  // padding and the 44px icon.
   const top =
     step && !step.night ? (
       <SnapsCarries className="min-h-[64px] flex-row items-center gap-[14px] px-[20px] pb-[4px] pt-[16px]">
@@ -137,7 +145,7 @@ export function useOnboardingHud(
             a11yTemplate={quizCopy?.trayA11y ?? Copy.quiz.trayA11y}
           />
         ) : null}
-        {onExit ? (
+        {onExit && !busy ? (
           <>
             <View className="flex-1" />
             <IconButton
@@ -319,7 +327,7 @@ type OnboardingSceneProps = {
 
 /**
  * The onboarding table: the wizard's region, one screen left of Today on the
- * app's one stage, so the bridge → Today hand-off is a camera move (spec §9).
+ * app's one stage. The bridge → Today hand-off is a cut, not a camera move.
  * The step under the camera reports its HUD (`useStepHud`); this scene draws
  * it in the stage's top row and footer.
  */

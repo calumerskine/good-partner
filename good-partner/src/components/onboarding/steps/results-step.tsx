@@ -1,5 +1,5 @@
-import { useMemo, useRef } from "react";
-import { View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, View } from "react-native";
 import { Rise } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useStepHud } from "@/components/onboarding/step-hud";
@@ -11,6 +11,7 @@ import { QuestionCard } from "@/components/table/question-card";
 import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
+import { InlineNotice } from "@/components/ui/inline-notice";
 import { ScoreRows } from "@/components/ui/score-rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Copy } from "@/constants/copy";
@@ -19,6 +20,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { usePrograms } from "@/hooks/use-programs";
 import { Colors } from "@/theme";
 import { fill } from "@/utils/fill";
+import { haptics } from "@/utils/haptics";
 import type { ScoreBand } from "@/utils/sanity/types/app-config";
 import type { ResultsStep } from "@/utils/sanity/types/onboarding";
 import type { Program } from "@/utils/sanity/types/program";
@@ -109,10 +111,16 @@ export function ResultsStepScreen({
   onAnswer,
   onNext,
   onCommit,
+  onComplete,
   isFirst,
   isLast,
 }: StepScreenProps) {
   const chrome = useChrome();
+  // Last (a retake with a program), "Continue" saves the retake, as the
+  // bridge's commit does: loading while it lands, and a failed save leaves the
+  // player here with a notice and the button to try again.
+  const [completing, setCompleting] = useState(false);
+  const [failed, setFailed] = useState(false);
   // The program's deck is first seen here (`onboarding-arrivals-lab.html`):
   // landing on the program by advancing, its card backs slide out from under
   // the card once the pan has settled. Back to it, it is already there.
@@ -190,6 +198,24 @@ export function ResultsStepScreen({
     shelveCard(onCommit);
   };
 
+  // The heading may already end in punctuation; never print "..".
+  const failure = `${chrome.genericError.heading.replace(/[.!?…]+$/, "")}. ${chrome.genericError.body}`;
+
+  const handleComplete = async () => {
+    if (completing) return;
+    setCompleting(true);
+    setFailed(false);
+    try {
+      await onComplete();
+      // Not cleared on success: the wizard leaves this step.
+    } catch {
+      setCompleting(false);
+      setFailed(true);
+      haptics.warn();
+      AccessibilityInfo.announceForAccessibility(failure);
+    }
+  };
+
   const r = Copy.results;
   useStepHud({
     // The scores close the quiz, so there is nothing to go back to from them.
@@ -204,8 +230,8 @@ export function ResultsStepScreen({
         ? {
             // Last only in a retake with a program, which ends here.
             label: isLast ? chrome.continueCta : (results.seeProgramCta || r.seeProgramCta),
-            state: "ready",
-            onPress: onNext,
+            state: completing ? "loading" : "ready",
+            onPress: isLast ? () => void handleComplete() : onNext,
           }
         : null,
   });
@@ -385,6 +411,7 @@ export function ResultsStepScreen({
         </View>
       )}
       </QuestionCard>
+      {failed ? <InlineNotice message={failure} /> : null}
     </ScreenShell>
   );
 }
