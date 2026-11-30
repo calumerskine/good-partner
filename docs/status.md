@@ -38,6 +38,23 @@ description: What's implemented, what's not, and the phased finish-line plan to 
 - [x] ~~**Dead code:** `matchProgram`~~ — deleted (2026-07-30). `rankPrograms` is the only export and is now covered by `match-program.check.mjs`.
 - [~] EAS Build / release config — project linked (`@thoughts-words-actions/good-partner`), `expo-dev-client` installed; first build needs the interactive Apple login below
 
+## Onboarding, Today and board fixes (2026-11-30, `feat/ledge-fixes`): built, not yet seen on a device
+
+Plan: `docs/superpowers/plans/2026-11-27-onboarding-today-board-fixes.md`. Ten tasks; nine fixes, then the docs.
+
+- [x] **Scores after onboarding.** The profile row is refetched when onboarding completes, so Profile shows the scores rather than "Take the quiz".
+- [x] **Quiz retake.** Reachable by a player who already has scores; drops the trial screen; ends on the scores for a player with a program ("Continue" saves them and goes back to where it started, no second pick or commit). The × and Android's back leave it and clear its saved answers (`flows.md` flow 2).
+- [x] **Today's button.** On the open day it sits in the content under the card and scrolls with it. The error, no-program and program-complete buttons stay pinned under the scroll area.
+- [x] **Bridge to Today is a cut.** No pan, nothing carried. Today arrives fresh: masthead, week track, card, button and Shuffle rise in order and the tab bar rises with them (`Motion.table.tabRiseAt`). The first open day that mounts with the arrival spends it, so a later day roll-over is in place.
+- [x] **Preview is a plain pan.** The results' program card does not travel or morph into the overview's header.
+- [x] **No flash of an incoming step.** The step layer gates an incoming `pan` / `night-in` until the move's clock is reset, and the question card gates its own incoming pose. A pan keeps its scroll views clipped, so a scrolled bridge is cut off at the top row as it pans away.
+- [x] **A round's cards slide.** Card 1 slides off to the left and card 2 comes forward from its peek; back, card 1 comes in from the left (`TURN`, 240 ms each way). The tuck is gone.
+- [x] **The board's weeks have room.** With theme lines (the board region, the bridge) the weeks sit 24 apart and a line 12 above its row; the celebrations' boards are unchanged.
+- [x] **Week sheet.** A kept day is a check alone; only today's card shows its title.
+- [x] Offline checks green: `npm run typecheck`, `npm run lint`, `npm run check`.
+- [ ] **Device pass.** Not run. The new cases are in `docs/release-smoke-checklist.md` §1, §3a, §4, §4a and §4c; the end-to-end pass and `npm run capture:ui` are also open. The two flash causes (the stale clock, the pan's unclipped scroll) are fixed by construction and were not confirmed on a device.
+- Not split here: `onboarding_started` / `onboarding_completed` still fire for a retake. The week sheet's card for today keeps its title at 11 pt in a narrow card.
+
 ## Next program and locks (2026-11-26): built, not yet seen on a device
 
 Branch `feat/next-program`, from the plan `docs/superpowers/plans/2026-11-25-next-program-and-locks.md`
@@ -84,9 +101,9 @@ Branch `feat/onboarding-arrivals`. Lab (the design, playable): `docs/design/ledg
 - [x] **Rise.** No deck on the preamble, the quiz, the note or the scores. A card rises into place from below as the one before lifts away (`Motion.table.rise`, `risePose`); back, the live card sinks and the one before comes back down. A round's end settles in about 380 ms (was 610). The check-in keeps its own deck and the old moves.
 - [x] **The slide.** Inside a round, card 1 slides off to the left, turning a little, while card 2 comes forward from its peek (`turnPose`, 240); back, card 1 comes in from the left over card 2 (240). Card 2 has no card behind it.
 - [x] **The park.** The sealed envelope flies up to the top-right corner at full size, on its side, and waits there (`CornerEnvelope`) until the program's deck lands on it.
-- [x] **The deck's debut.** On results.program the card backs slide out from under the navy card (`Motion.table.debut`). Preview glides the card and deck up into the overview's new header (a `morph` carry); the overview's footer shelves the card into the corner like "Choose this program" (`useShelve`).
+- [x] **The deck's debut.** On results.program the card backs slide out from under the navy card (`Motion.table.debut`). Preview pans to the overview, whose header is the same card on its deck; the overview's footer shelves the card into the corner like "Choose this program" (`useShelve`).
 - [x] Offline checks green: `npm run typecheck`, `npm run lint`, `npm run check`; `npx expo export --platform ios` bundles.
-- [ ] **Device pass.** Rise and the slide at speed; the envelope fully hidden by the landed deck (on its side, nudged 5 up the deck's axis); the morph from results.program to the overview; VoiceOver on the overview header; Reduce Motion.
+- [ ] **Device pass.** Rise and the slide at speed; the envelope fully hidden by the landed deck (on its side, nudged 5 up the deck's axis); the pan from results.program to the overview; VoiceOver on the overview header; Reduce Motion.
 - [ ] **Overlaps `feat/program-pick-nav`** (uncommitted in its worktree): both touch `results-step.tsx`, `wizard.tsx` and the shelve. Merge one, then rebase the other.
 
 ## Onboarding rounds and the sealed note (2026-11-26): built, not yet seen on a device
@@ -132,7 +149,7 @@ Run at quarter speed with the `t` readout where a time is named. Times are ms fr
 - [ ] Round 4 card 1, then Back: token 3 fades back to the plate and the ring moves to socket 3 by 250, nothing flies; the hand's undraw and the unthrow (380) follow the shipped deck back. Back from round *n* card 1 brings round *n* - 1 card 2 up on the shipped 380 ms unthrow.
 - [ ] Forward off a round's last card: the card throws in 200.
 - [ ] A touch during a round-end flight: the token is in its socket at once with no second pop. Back during the flight: the socket is empty and the plate's token is visible. Going forward again fills that socket normally.
-- [ ] An unturn (card 2, then Back): card 2 goes under card 1 to the peek, with no visible pop between card 2's face and the blank peek. After a round end the old plate's token does not reappear after landing.
+- [ ] A slide back (card 2, then Back): card 1 comes in from the left over card 2, which goes back to its peek, with no visible pop between card 2's face and the blank peek. After a round end the old plate's token does not reappear after landing.
 - [ ] A relaunch on round 4 card 2 (kill the app there): three filled sockets, the ring on socket 4, no pop, card 2 in front, focus on card 2.
 - [ ] 360 x 780 at font scale 1.15: every round's card 1 shows the full plate with no scroll. At 375 x 667 (`adb shell wm size 750x1334; wm density 320`): a one-line plate from the first frame.
 - [ ] TalkBack: no auto-advance; the tray is silent until round 1, then reads "{done} of 6 rounds done"; the plate is announced with "{previous} done"; the peek is never focusable.
@@ -179,8 +196,8 @@ Run at quarter speed with the `t` readout where a time is named. Times are ms fr
 Plan: `docs/superpowers/plans/2026-11-26-bridge-board.md`. The commit screen ("Your first action")
 drops the deck's count, the "Week 1 of 4" caption and the inert Board chip, and draws the board
 (each week's theme over its five tiles, weeks ahead plain) under the "Why this one" card. Today's
-deck loses its count too; its week caption and Board piece stay. Only the row of tiles is carried
-from the bridge to Today now (`WeekTrack`'s `tilesSlot`), at both ends.
+deck loses its count too; its week caption and Board piece stay. Nothing is carried from the bridge to
+Today: the hand-off is a cut and Today arrives fresh.
 
 Five CMS fields are deleted from schema and code: `bridgeStep.weekCaption`, `bridgeStep.deckLabel`,
 `bridgeStep.deckA11yLabel`, `todayPage.deckLabel`, `todayPage.deckA11yLabel`.
@@ -193,8 +210,8 @@ Five CMS fields are deleted from schema and code: `bridgeStep.weekCaption`, `bri
    `bridgeStep` member unset `weekCaption`, `deckLabel`, `deckA11yLabel`.
 
 **Device checklist:** onboarding → bridge: the card deals from the deck (no count under it), the
-board rises last and scrolls into view, the card flips. Start day 1 → the tiles fly to Today and
-land without a squash or a jump, with "Week 1 · {theme}" and the Board piece already under them.
+board rises last and scrolls into view, the card flips. Start day 1 → a cut to Today, whose masthead,
+track, card and button rise in order, with "Week 1 · {theme}" and the Board piece under the track.
 Today: no count under the deck, the deal still draws from it, VoiceOver skips the deck. Light and
 dark, Reduce Motion on.
 
@@ -272,7 +289,7 @@ and partly B2 and B4 (`docs/product-gaps.md`).
 - Deferred minors per task, and every ruling made during the build, are in `docs/superpowers/handovers/2026-11-26-inner-app-build-ledger.md`.
 
 **Unverified on a device (all of it; nothing here has run on hardware)**
-- The bridge-to-Today hand-off flight with the Board piece in the track (`[cascade-geom]`) and the Board piece staying visible but inert for about 1.6 s during the cascade.
+- Today's arrival from onboarding (a cut; the blocks rising in order, the tab bar with them) with the Board piece in the track, and the Board piece staying visible but inert for about 1.6 s during the cascade.
 - The done arrival: blocks at 600 + 80·i, the kept card at rest on days 5, 10 and 15 while the camera is away, the paywall-dismissed T0; the board's masthead growth on S5 (36 dp), content scrolling behind the status bar and back icon on the board.
 - The line sheet: keyboard avoidance on Android and the iOS safe-area gap; VoiceOver and TalkBack reading the line inside the masked view.
 - The side deck's draw, put back and not today (the draw flight, the ~96 dp block), and the extra's save.

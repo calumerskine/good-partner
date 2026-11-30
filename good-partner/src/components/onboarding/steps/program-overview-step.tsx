@@ -129,7 +129,8 @@ function WeekPath({ program, dimensions }: { program: Program; dimensions: AppDi
  * The chosen program before the account ("Preview"). Its top is the program's
  * card on its deck, the same shape as on the results (`ProgramHero` without
  * its buttons), so it arrives with the pan from the results looking like the
- * card that was there, and the deck is on screen to be shelved from here too (`onboarding-arrivals-lab.html`).
+ * card that was there, and the deck is on screen to be shelved from here too
+ * (`onboarding-arrivals-lab.html`).
  * Under it, the four weeks as a track, then the path. Nothing on it presses
  * but the footer, which shelves the card into the corner deck as it goes on.
  */

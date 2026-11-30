@@ -666,7 +666,8 @@ function ShuffleButton({ shuffle }: { shuffle: NonNullable<TodayController["shuf
  * in the content under the card and scrolls with it; the other states pin it
  * under the scroll area (`ScreenShell`'s `footer`). In the region rather than
  * the HUD, so it pans with the table and Today's scroll view keeps its size on
- * a tab move. A press ends any camera move first, as a HUD press does.
+ * a tab move, whether the button is in its content (the open day) or pinned
+ * under it. A press ends any camera move first, as a HUD press does.
  */
 function TodayCta({ today }: { today: TodayController }) {
   const stage = useOptionalStage();
