@@ -586,7 +586,7 @@ Onboarding ends and the daily loop begins.
 | P + release | Write starts | `saveOnboardingAnswers`, `completeOnboarding`, `refreshProfile`, `invalidateQueries` | Bridge content does not move | none | Repeat presses ignored |
 | release + 150 / 9 | Commit button | `button-loading` (`delay-spinner`): label fades, spinner fades in, face rests. Skipped if `W` comes sooner. | | none | |
 | W + 0 / 0 | The cut | The profile refresh flips the app to home and the camera cuts to Today in the same render: the bridge is gone at once, with no pan, no fade and nothing carried over | Today is already its first-run self on its first frame (data-ready, below) | none | |
-| W + 100 + 80·i / 6 + 5·i, i = 0 to 4 | Today's blocks | `content-rise` in reading order, 12 dp over `dur-base` 250: the numeral and streak (0), the week track (1), the card already in place (2; **no `deal-in`**: dealt on the bridge), the day's button "Begin day 1" in the content under the card (3), "Shuffle" when there is one (4). `today-ring-pulse` on today's tile follows the tile's own appearance | | none | Card pressable and button live as each lands |
+| W + 100 + 80·i / 6 + 5·i, i = 0 to 4 | Today's blocks | `content-rise` in reading order, 12 dp over `dur-base` 250: the numeral and streak (0), the week track (1), the card already in place (2; **no `deal-in`**: dealt on the bridge), the day's first-run button (`firstRunCta`) in the content under the card (3), "Shuffle" when there is one (4). `today-ring-pulse` on today's tile follows the tile's own appearance | | none | Card pressable and button live as each lands |
 | W + 120 / 7 | Tab bar | Rises from below over `dur-slow` 400, `ease-out` (`Motion.table.tabRiseAt`): with the blocks, not after them | | none | |
 | W + 670 / 40 | Settled | The last block has landed | | none | |
 | W + 350 / 21 | VoiceOver | Focus moves to Today's "Day 1" numeral | | | |
@@ -599,10 +599,10 @@ The press is `press` on frame 0 and the arrival is silent: **haptics answer a to
 
 | # | Today receives | Why |
 | --- | --- | --- |
-| 1 | `userProgress` fresh (`completedActions` 0, `currentDay` 1, the programme with its weeks), `useAction` for day 1, the Today page copy, all in the query cache before the tabs mount. `handleCommit` awaits `invalidateQueries` and `ensureQueryData` for the Today page copy. | No skeleton, no "no active program" flash over the deal. If any is still missing at mount, Today holds `T0` on the plain canvas for up to `delay-spinner` before it shows a skeleton. |
+| 1 | `userProgress` fresh (`completedActions` 0, `currentDay` 1, the programme with its weeks), the latest program, the profile row (scores, living situation) and the program's completions, all in the query cache before the cut. `handleComplete` awaits `invalidateQueries` on the first three and a `prefetchQuery` of the completions, then `refreshProfile`, which flips the app to home. Day 1's action was fetched for the bridge; the Today page copy is read by Today itself. | No skeleton, no "no active program" flash over the deal. If any is still missing at mount, Today holds `T0` on the plain canvas for up to `delay-spinner` before it shows a skeleton. |
 | 2 | `lastDealtDay = 1` **already set**: "Commit to day 1" writes it (same key as `today.md`, `lastDealt:<user>:<program>`) when the commit succeeds, so "deal on a new day-number" skips day 1 with no special case. | The card was dealt on the bridge; dealing it again would repeat. |
 | 3 | No `success` on arrival. | Haptics never answer an arrival. |
-| 4 | `firstRunCopy` strings ("Begin day 1" and its caption). | |
+| 4 | The `firstRunCta` copy for the day's button ("Begin day 1" in Studio, "Mark day 1 done" as the fallback). | |
 | 5 | `useReduceMotion` seeded synchronously. | An async seed can play one frame of motion. |
 | 6 | The status bar already dark (set when welcome's night ended). | |
 | 7 | Today tab selected (the index redirect to `/today`). | |

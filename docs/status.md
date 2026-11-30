@@ -43,7 +43,7 @@ description: What's implemented, what's not, and the phased finish-line plan to 
 Plan: `docs/superpowers/plans/2026-11-27-onboarding-today-board-fixes.md`. Ten tasks; nine fixes, then the docs.
 
 - [x] **Scores after onboarding.** The profile row is refetched when onboarding completes, so Profile shows the scores rather than "Take the quiz".
-- [x] **Quiz retake.** Reachable by a player who already has scores; drops the trial screen; ends on the scores for a player with a program ("Continue" saves them and goes back to where it started, no second pick or commit). The × and Android's back leave it and clear its saved answers (`flows.md` flow 2).
+- [x] **Quiz retake.** Reachable from Today's no-program "Finish the quiz" and Profile's no-scores "Take the quiz"; drops the trial screen; ends on the scores for a player with a program ("Continue" saves them and goes back to where it started, no second pick or commit). The × and Android's back leave it and clear its saved answers (`flows.md` flow 2).
 - [x] **Today's button.** On the open day it sits in the content under the card and scrolls with it. The error, no-program and program-complete buttons stay pinned under the scroll area.
 - [x] **Bridge to Today is a cut.** No pan, nothing carried. Today arrives fresh: masthead, week track, card, button and Shuffle rise in order and the tab bar rises with them (`Motion.table.tabRiseAt`). The first open day that mounts with the arrival spends it, so a later day roll-over is in place.
 - [x] **Preview is a plain pan.** The results' program card does not travel or morph into the overview's header.

@@ -78,14 +78,14 @@ hardcodes 5 days/week, so a short week strands a day with no action). The overla
 celebration motion are both manual, and the **day-5 double event** is the case that already
 broke once.
 **First-run Today** is the other half of the bridge: with no action completed Today's kind is
-first-run, the button reads "Begin day 1" (`firstRunCta`) and the card is already in place, since
-the bridge dealt it (`lastDealtDay`). The commit cuts to Today, which arrives fresh: the masthead,
+first-run, the button takes the `firstRunCta` copy ("Begin day 1" in Studio, "Mark day 1 done" as
+the fallback) and the card is already in place, since the bridge dealt it (`lastDealtDay`). The commit cuts to Today, which arrives fresh: the masthead,
 week track, card, button and Shuffle rise in reading order and the tab bar rises with them. `fresh`
 (`app/index.tsx`) is set in the commit that starts the hand-off and spent by the first open day that
 mounts with it, so a day roll-over afterwards is in place and does not rise again; it is cleared
 once the camera leaves Today if Today drew something other than an open day. The kind is re-derived
-from `completedActions` every render, so a session left open overnight does not tell you to "Begin
-day 1" on day two. Manual.
+from `completedActions` every render, so a session left open overnight does not offer `firstRunCta`
+on day two. Manual.
 
 **5. Reminders** — opt-in, local-only, a rolling 14-day window of one-shot triggers re-armed on
 every app open.

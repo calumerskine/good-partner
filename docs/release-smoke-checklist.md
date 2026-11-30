@@ -115,34 +115,28 @@ actually shows.)*
 
 - [ ] Fresh account, walk the quiz through to the end → the bridge is the last screen before the
       tabs appear (not mid-quiz, not skipped).
-- [ ] The ruler on the bridge shows dots, not ticks (see accepted-behaviour note below —
-      this is the decided default, not a regression to "fix" to a blank ruler).
-- [ ] The day numeral is grey, not the accent.
+- [ ] The bridge draws the program's deck (no count), the dimension chip, "Your first action",
+      the week track with day one lit and nothing kept, the dealt card, "Why this one" and the
+      board. No ruler and no day numeral.
 - [ ] The insight names the right dimension and score (matches the weakest axis on the results
       spider graph).
 - [ ] The day-one action card is shown with no button on it.
-- [ ] Tap the CTA ("Begin day 1"): a haptic buzz fires and the button shows a spin while it
-      enrolls.
+- [ ] Tap the bridge's CTA (the step's `ctaLabel`: "Commit to day 1" in Studio, "Start day 1" as
+      the fallback): a haptic buzz fires and the button shows a spin while it enrolls.
 - [ ] The commit cuts to Today (no pan, nothing flies from the bridge). Today rises once, in
-      order: numeral and streak, the week track with day one lit in the accent, the card, "Begin
-      day 1" under it, Shuffle; the tab bar rises with them, not after. The card was not dealt
+      order: numeral and streak, the week track with day one lit in the accent, the card, the
+      day's button under it, Shuffle; the tab bar rises with them, not after. The card was not dealt
       again.
-- [ ] The CTA copy reads "Begin day 1", not generic onboarding copy.
+- [ ] Today's button reads the `firstRunCta` copy ("Begin day 1" in Studio; "Mark day 1 done" is
+      the fallback when Studio has none), not the day's usual "Mark as done".
 - [ ] Complete day one → Today returns to its normal (non-first-run) copy.
 - [ ] Complete day one, then leave the app **open past midnight** and return to Today: the CTA
-      must not still read "Begin day 1", and Today does not rise again (the new day's card is
+      must not still read the first-run copy, and Today does not rise again (the new day's card is
       dealt as on any new day). The arrival from onboarding is spent by the first open day that
       mounts with it; the copy is gated separately on `completedActions === 0`.
 - [ ] Repeat the whole pass with **Reduce Motion on** — same end states.
 
 **Accepted, not a bug — do not re-report:**
-- `RulerProgress`'s default `variant` stays `"dots"` (decided in `dec0544`). The bridge screen
-  passes no `variant`, so it hands over dots, not a blank ruler — this is intentional.
-- The three celebration events (`action`/`week`/`program`-complete) pass `reveal` but no
-  `variant`, so no ticks render on those reveals — **currently invisible by design**, not a
-  regression.
-- Today passes `variant={progressStyle}`, which resolves to `"ruler"`, so first-run Today does
-  still draw its ticks — only the three celebration reveals above are affected.
 - **Relaunching before completing day one replays the first-run entrance.** First-run is
   derived from `completedActions === 0`, and `current_day` only advances on completion, so this
   can happen at most once per launch until the first action is done — expected, not a bug.
@@ -160,8 +154,8 @@ a device.
       leads "Or start with", and "Going further together" is a locked row reading "Unlocks after 1
       more program".
 - [ ] Back returns to Today, and nothing was written (`user_programs` and `profiles` unchanged).
-- [ ] Go up again and start P5: Today shows **first-run** for the new program (the ruler draws,
-      "Begin day 1"), not the old board.
+- [ ] Go up again and start P5: Today shows **first-run** for the new program (the first-run
+      button, the `firstRunCta` copy), not the old board.
 - [ ] Mark P5 complete in SQL and go up again as thriving: "Going further together" is the best
       match (5 → 8, two done).
 - [ ] As strained with 2 and 7 done: the empty state shows under the state control, and its button
