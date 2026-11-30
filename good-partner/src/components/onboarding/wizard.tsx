@@ -560,31 +560,6 @@ export function Wizard({ dimensions, onComplete, session, retake }: WizardProps)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
   }, [run])
 
-  // Preview (results.program → the overview): the program's card and its deck
-  // glide straight to the overview's header while the rest of the screen pans
-  // (`onboarding-arrivals-lab.html`). One object: it keeps its size and
-  // becomes the header — the buttons fade as it closes up (`morph`). Back
-  // from the overview, the screen just pans.
-  useEffect(() => {
-    if (run === 0 || !leaving || leaving.transition !== 'pan' || !shown) return
-    if (leaving.dir === 'back') return
-    const from = steps.find((s) => getStepId(s) === leaving.id)
-    const to = steps.find((s) => getStepId(s) === shown.id)
-    if (from?.part !== 'program' || to?._type !== 'programOverviewStep') return
-    const frame = requestAnimationFrame(() => {
-      void carryBetween({
-        from: scopeOf(leaving.id),
-        to: scopeOf(shown.id),
-        names: [PROGRAM_SLOT],
-        ms: Motion.camera.pan.ms,
-        lift: 0,
-        morph: true,
-      })
-    })
-    return () => cancelAnimationFrame(frame)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
-  }, [run])
-
   // Back to the program or the overview (`toBridge` reversed): its card comes
   // out of the deck and turns face up. (Forward, the card leaves on the press
   // — `useShelve`.) Only a step with the program's deck has the slot, so a pan

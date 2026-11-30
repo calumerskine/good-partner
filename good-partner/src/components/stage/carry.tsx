@@ -78,15 +78,7 @@ export type CarrySpec = {
   /** The card back's opacity over the copy at the start and the end: [0, 1]
    *  turns a card face down as it goes, crossfading between 35% and 75%. */
   back?: readonly [number, number];
-  /** The destination's own copy: the flight keeps its size (no scaling, so no
-   *  text is stretched) and cross-fades from `render` to this over the first
-   *  `MORPH_BY` of the travel. For a piece that changes shape on the way (the
-   *  program card closing up into the overview's header). */
-  morph?: () => ReactNode;
 };
-
-/** A morphing flight has become its destination this far through the travel. */
-const MORPH_BY = 0.35;
 
 type Flight = {
   key: number;
@@ -100,7 +92,6 @@ type Flight = {
   turn?: readonly [number, number];
   back?: readonly [number, number];
   render: () => ReactNode;
-  morph?: () => ReactNode;
   /** Ends the flight: runs once, however many times it is called. */
   land: () => void;
 };
@@ -289,7 +280,6 @@ export function CarryProvider({
           turn: spec.turn,
           back: spec.back,
           render: spec.render,
-          morph: spec.morph,
           land,
         },
       ]);
@@ -503,9 +493,6 @@ export type CarryBetween = {
   toAdjust?: (r: Rect) => Rect;
   turn?: readonly [number, number];
   back?: readonly [number, number];
-  /** Cross-fade to the destination slot's own copy at its own size, rather
-   *  than scaling the source's (`CarrySpec.morph`). */
-  morph?: boolean;
   /** Where the copies are drawn (default `table`). */
   layer?: CarryLayer;
   /** The travel's curve (default `inOut`). */
@@ -567,7 +554,6 @@ export function useCarryBetween(): (c: CarryBetween) => Promise<void> {
             toAdjust: c.toAdjust,
             turn: c.turn,
             back: c.back,
-            morph: c.morph ? b.render : undefined,
             layer: c.layer,
             easing: c.easing,
             render: a.render,
@@ -652,9 +638,7 @@ export function CarryFlights({ layer }: { layer: CarryLayer }) {
 }
 
 function FlightView({ flight }: { flight: Flight }) {
-  const { key, from, to, ms, lift, rim, land, turn, back, easing, morph } = flight;
-  // A plain flag for the worklets below (they must not capture the function).
-  const morphs = morph !== undefined;
+  const { key, from, to, ms, lift, rim, land, turn, back, easing } = flight;
   const snaps = use(CarryCtx)?.snaps;
   // Raw time for the height, eased time for the travel: two timings of one length.
   const q = useSharedValue(0);
@@ -699,8 +683,8 @@ function FlightView({ flight }: { flight: Flight }) {
       transform: [
         { translateX: (to.x - from.x) * e },
         { translateY: (to.y - from.y) * e - lift * air.get() },
-        { scaleX: morphs ? 1 : 1 + (to.w / from.w - 1) * e },
-        { scaleY: morphs ? 1 : 1 + (to.h / from.h - 1) * e },
+        { scaleX: 1 + (to.w / from.w - 1) * e },
+        { scaleY: 1 + (to.h / from.h - 1) * e },
         // About the copy's centre, not the corner the travel is measured from.
         { translateX: from.w / 2 },
         { translateY: from.h / 2 },
@@ -716,10 +700,7 @@ function FlightView({ flight }: { flight: Flight }) {
     const k = Math.min(1, Math.max(0, (q.get() - 0.35) / 0.4));
     return { opacity: back[0] + (back[1] - back[0]) * k };
   });
-  // A morph: the source's copy gives way to the destination's.
-  const morphStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, q.get() / MORPH_BY) }));
   const faceStyle = useAnimatedStyle(() => {
-    if (morphs) return { opacity: 1 - Math.min(1, q.get() / MORPH_BY) };
     if (!back) return { opacity: 1 };
     const k = Math.min(1, Math.max(0, (q.get() - 0.35) / 0.4));
     return { opacity: 1 - (back[0] + (back[1] - back[0]) * k) };
@@ -741,9 +722,6 @@ function FlightView({ flight }: { flight: Flight }) {
     >
       <GroundShadow lift={air} width={from.w} height={from.h} rest={0} peak={0.28} />
       <Animated.View style={[StyleSheet.absoluteFill, faceStyle]}>{flight.render()}</Animated.View>
-      {morph ? (
-        <Animated.View style={[StyleSheet.absoluteFill, morphStyle]}>{morph()}</Animated.View>
-      ) : null}
       {back ? (
         <Animated.View style={[StyleSheet.absoluteFill, backStyle]}>
           <CardBack />
