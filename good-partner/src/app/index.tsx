@@ -72,8 +72,10 @@ function AppStage({
   const [quizRun, setQuizRun] = useState(0)
   // Today is arriving from onboarding: its blocks rise in order and the tab bar
   // rises after them. Set on the commit that starts the hand-off, so Today
-  // mounts already knowing it; cleared once the camera has left Today, so a
-  // later mount of it (a tab return) is simply in place.
+  // mounts already knowing it. Spent by the first open day Today draws with it
+  // (`onArrived`), so any later mount of that (a new day, a tab return) is in
+  // place; or cleared once the camera has left Today, if what Today drew was
+  // not an open day (an error, no program, a finished program).
   const [fresh, setFresh] = useState(false)
   // The retake under way, if any: whether the player already has a program
   // (then it ends on the scores) and the region it was started from (where
@@ -113,6 +115,7 @@ function AppStage({
     locked,
     onBypassPaywall,
     fresh,
+    onArrived: () => setFresh(false),
     // Today's no-program state and Profile's "Take the quiz": back to the
     // wizard's first question, one screen left of Today (spec open question
     // 5). A cut, like every move in this build. Still loading or failed, the

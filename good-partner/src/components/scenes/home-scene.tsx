@@ -40,6 +40,8 @@ type HomeSceneProps = {
   /** Today is arriving from onboarding: its blocks rise in order and the tab
    *  bar rises as it appears, though the camera cut. */
   fresh?: boolean;
+  /** The open day's Today has mounted with `fresh`: the arrival is spent. */
+  onArrived?: () => void;
   /** Today's "Finish the quiz": back to the wizard's first question. */
   onFinishQuiz: () => void;
   /** The UI capture gallery only: Today with its sheet open or a failed write,
@@ -68,6 +70,7 @@ export function useHomeScene({
   locked,
   onBypassPaywall,
   fresh,
+  onArrived,
   onFinishQuiz,
   capture,
 }: HomeSceneProps): { hud: StageHud; regions: ReactNode; today: TodayController } {
@@ -155,6 +158,7 @@ export function useHomeScene({
             celebration={celebration.today}
             onCheckIn={(offer) => checkIn.start("today", offer)}
             fresh={fresh}
+            onArrived={onArrived}
           />
         </CheckInCover>
       </Region>

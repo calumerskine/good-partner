@@ -47,6 +47,9 @@ type TodayRegionProps = {
   /** Today is arriving from onboarding: the open day's blocks rise in order.
    *  Anywhere else it is in place. */
   fresh?: boolean;
+  /** Called once by the open day's Today that mounted `fresh`: the arrival is
+   *  spent, so nothing mounted afterwards rises. */
+  onArrived?: () => void;
 };
 
 /**
@@ -55,10 +58,18 @@ type TodayRegionProps = {
  * scene's, outside the camera. While the day's celebration plays, the card's
  * slot holds it instead.
  */
-export function TodayRegion({ today, celebration, onCheckIn, fresh = false }: TodayRegionProps) {
+export function TodayRegion({
+  today,
+  celebration,
+  onCheckIn,
+  fresh = false,
+  onArrived,
+}: TodayRegionProps) {
   const loading = today.kind === "loading";
   const handoff = useLoadHandoff(loading);
-  if (loading && !celebration) return <TodayBody today={today} onCheckIn={onCheckIn} fresh={fresh} />;
+  if (loading && !celebration) {
+    return <TodayBody today={today} onCheckIn={onCheckIn} fresh={fresh} onArrived={onArrived} />;
+  }
   // The skeleton cross-fades to Today over `dur-fast` (`skeleton-pulse`). One
   // `AfterSkeleton` holds both trees, so a celebration coming and going never
   // fades Today in again.
@@ -73,7 +84,7 @@ export function TodayRegion({ today, celebration, onCheckIn, fresh = false }: To
         />
       ) : (
         <Rollover done={today.kind === "done"}>
-          <TodayBody today={today} onCheckIn={onCheckIn} fresh={fresh} />
+          <TodayBody today={today} onCheckIn={onCheckIn} fresh={fresh} onArrived={onArrived} />
         </Rollover>
       )}
     </AfterSkeleton>
@@ -190,10 +201,12 @@ function TodayBody({
   today,
   onCheckIn,
   fresh,
+  onArrived,
 }: {
   today: TodayController;
   onCheckIn: (offer: Offer) => void;
   fresh: boolean;
+  onArrived?: () => void;
 }) {
   const { copy } = today;
 
@@ -326,6 +339,7 @@ function TodayBody({
       programName={program.name}
       weekCaption={weekCaption}
       fresh={fresh}
+      onArrived={onArrived}
     />
   );
 }
@@ -486,22 +500,32 @@ function SettleOnTouch({ onTouch }: { onTouch: () => void }) {
  * Arriving from onboarding (`fresh`) there is no deal — day 1 was dealt on the
  * bridge — and the camera cut, so the blocks rise in reading order instead: the
  * masthead's numeral and streak, the week track, the card, the day's button,
- * Shuffle. A `Rise` reads its place once, at mount, so any other mount of this
- * (a new day, a tab return, a relaunch) is in place.
+ * Shuffle. A `Rise` reads its place once, at mount, and the first Today to
+ * mount `fresh` reports it spent (`onArrived`), so any other mount of this (a
+ * new day, a tab return, a relaunch) is in place.
  */
 function TodayActive({
   today,
   programName,
   weekCaption,
   fresh,
+  onArrived,
 }: {
   today: TodayController;
   programName: string;
   weekCaption: string;
   fresh: boolean;
+  onArrived?: () => void;
 }) {
   const { copy } = today;
   const deal = useDeal(today.arrival);
+  // The arrival is this mount's: the blocks below read `fresh` once, as they
+  // mount, so clearing it for the app does not cut theirs short.
+  const [arrivedFresh] = useState(fresh);
+  const arrived = useEffectEvent(() => onArrived?.());
+  useEffect(() => {
+    if (arrivedFresh) arrived();
+  }, [arrivedFresh]);
   // Mark as done finishes the deal first: the stamp starts from the card at rest.
   // Only a press on this card: the count outlives it (it is the controller's),
   // and a new day's card must still be dealt.
