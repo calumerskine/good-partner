@@ -28,6 +28,14 @@ export type StepMotion = {
   /** 1 forward, -1 back. */
   dir: 1 | -1;
   t: SharedValue<number>;
+  /**
+   * Which move this step belongs to (`run`), and the move the clock `t` was last
+   * reset for (`armed`). While they differ, `t` still holds the previous move's
+   * end, so an incoming step drawn against it would show one frame at rest: it
+   * stays unseen until they match. Absent where no move owns the clock (the
+   * check-in, the gallery): no gate.
+   */
+  clock?: { run: number; armed: SharedValue<number> };
   /** Reduce Motion: every move is the cut, the incoming step fades in. */
   reduced: boolean;
   arrival: "advance" | "back" | "jump";
@@ -93,7 +101,10 @@ export function StepLayer({
   children: ReactNode;
 }) {
   const { width } = useWindowDimensions();
-  const { t, move, role, dir, reduced } = motion;
+  const { t, move, role, dir, reduced, clock } = motion;
+  // Plain captures for the worklet below: the move's number and the clock's tag.
+  const run = clock?.run;
+  const armed = clock?.armed;
   // Reduce Motion's Fade: the incoming step fades in over `reduce.fade`.
   const fadeIn = useSharedValue(reduced && role === "in" ? 0 : 1);
   useEffect(() => {
@@ -111,6 +122,13 @@ export function StepLayer({
 
   const style = useAnimatedStyle(() => {
     const now = t.get();
+    // An incoming step is unseen until the clock is reset for its own move: the
+    // style computed in render, and the UI thread's frames before the reset
+    // arrives, would otherwise draw it against the last move's end. Only the
+    // incoming layer waits; the one at rest and the one leaving never do.
+    if (role === "in" && armed !== undefined && armed.get() !== run) {
+      return { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
+    }
     if (role === "rest") return { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
     if (reduced) {
       // The cut: the outgoing step is gone, the incoming one fades in.

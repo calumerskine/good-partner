@@ -104,7 +104,9 @@ export function ScreenShell({
   const panning = motion?.move === "pan";
   const held = motion?.deckHeld === true && motion.role !== "rest";
   const settled = useStepSettled();
-  const moving = flying || !settled;
+  // A pan moves whole steps and nothing leaves a scroll view in one, so it stays
+  // clipped; the clip opens only for a card's own move and a deal.
+  const moving = flying || (!settled && !panning);
   const content = (
     <ArrivalScope>
       {backdrop}

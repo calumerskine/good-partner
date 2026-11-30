@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Alert, View } from 'react-native'
+import { useSharedValue } from 'react-native-reanimated'
 import { useQueryClient } from '@tanstack/react-query'
 import { StateView } from '@/components/state-view'
 import { Spinner } from '@/components/ui/spinner'
@@ -145,6 +146,7 @@ export function Wizard({ dimensions, onComplete, session, retake }: WizardProps)
   const [leaving, setLeaving] = useState<Leaving | null>(null)
   const [jumping, setJumping] = useState(false)
   const [run, setRun] = useState(0)
+  const armed = useSharedValue(0)
   // The socket a round's token is landing in (§6.3); set by the move that
   // ends a round, null after any other.
   const [landing, setLanding] = useState<Landing | null>(null)
@@ -436,8 +438,13 @@ export function Wizard({ dimensions, onComplete, session, retake }: WizardProps)
   // Each move: the clock back to 0 before the first frame is painted (so an
   // incoming card is not seen at rest for a frame), then the clip plays — in a
   // passive effect, after the clip's own clock has registered for this move.
+  // `armed` says which move the clock was reset for: the incoming step stays
+  // unseen until it matches (`StepMotion.clock`), however late the reset lands.
   useLayoutEffect(() => {
-    if (run > 0) clip.t.set(0)
+    if (run > 0) {
+      clip.t.set(0)
+      armed.set(run)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move
   }, [run])
 
@@ -706,6 +713,7 @@ export function Wizard({ dimensions, onComplete, session, retake }: WizardProps)
           move: moves.out,
           dir,
           t: clip.t,
+          clock: { run, armed },
           reduced,
           arrival: 'jump',
           deckHeld,
@@ -748,6 +756,7 @@ export function Wizard({ dimensions, onComplete, session, retake }: WizardProps)
           move: moves?.in ?? 'rest',
           dir,
           t: clip.t,
+          clock: { run, armed },
           reduced,
           arrival: shown?.arrival ?? 'jump',
           deckHeld,
