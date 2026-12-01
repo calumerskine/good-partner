@@ -1,4 +1,5 @@
-// The v1 revision's daily loop as pure functions: docs/superpowers/specs/2026-12-01-v1-revision-data-model.md §4,
+// The v1 revision's rules as pure functions: the daily loop (docs/superpowers/specs/2026-12-01-v1-revision-data-model.md §4)
+// and onboarding's count, scoring, ranking and analysis rules (design §7),
 // written once so the lab plays the real rules and not a drawing of them. No DOM and no clock in here: every
 // function takes what it needs. `v1-revision-loop.check.mjs` runs it under Node; the lab loads it as a script.
 // Times are epoch milliseconds read as the device's local wall clock (the lab keeps them in UTC, so a key is a
@@ -168,10 +169,106 @@ function notificationPlan({ now, key, view, row, settings, enrolledOn, allowed, 
 /** Whether a pulled card may offer "Later today": only while fewer than two are set for the day. */
 const canRemindLater = ({ sentToday, scheduledToday }) => sentToday + scheduledToday < 2;
 
+// ── Onboarding (design §7) ───────────────────────────────────────────────
+/** The flow as one flat list, a step per screen: Welcome, Setup, Intro, the question cards, the free text, Results,
+ *  the program, the account. Everything that counts or routes reads this list, so none of it can disagree with it. */
+function onboardingSteps(questions) {
+  return [{ kind: "welcome" }, { kind: "setup" }, { kind: "intro" }, ...questions.map((q, i) => ({ kind: "question", index: i, key: q.key })),
+    { kind: "text" }, { kind: "results" }, { kind: "program" }, { kind: "account" }];
+}
+/** "N left": the screens still to come, up to and including the free text. 15 on Setup, 1 on the last question,
+ *  and 0 (the count is hidden) on the free text, after it, and on Welcome. */
+function leftCount(steps, index) {
+  const first = steps.findIndex((s) => s.kind === "setup"), last = steps.findIndex((s) => s.kind === "text");
+  return index < first || index >= last ? 0 : last - index;
+}
+
+/** Time together is stored as months. Years run 0 to maxYears and months 0 to 11: a stepper cannot leave its bounds. */
+function stepTogether({ years, months }, field, delta, maxYears = 70) {
+  const clamp = (n, hi) => Math.min(hi, Math.max(0, n));
+  return field === "years" ? { years: clamp(years + delta, maxYears), months } : { years, months: clamp(months + delta, 11) };
+}
+const togetherMonths = ({ years, months }) => years * 12 + months;
+/** Continue is live once all three are set. Time together counts as set once it is above zero. */
+const setupComplete = ({ living, state, years = 0, months = 0 }) => !!living && !!state && togetherMonths({ years, months }) > 0;
+
+// Scoring: good-partner/src/utils/scoring/calculate-scores.ts as it is, not a new formula. Questions carry the
+// app's field names (key, dimension, isBlindSpot, isOpenText, options[{ value, score, mapsToDimension }]).
+/** One dimension's score: the rounded average of its scored answers, then the blind-spot penalty (15, floor 10). */
+function scoreDimension({ questions, answers, dimension, blindspotDimension }) {
+  const scores = [];
+  for (const question of questions.filter((q) => q.dimension === dimension && !q.isBlindSpot && !q.isOpenText)) {
+    if (!question.options) continue;
+    const answerValue = answers[question.key];
+    if (answerValue == null) continue;
+    const matched = question.options.find((opt) => opt.value === answerValue);
+    if (!matched || matched.score == null) continue;
+    scores.push(matched.score);
+  }
+  if (scores.length === 0) return null;
+  const rounded = Math.round(scores.reduce((sum, x) => sum + x, 0) / scores.length);
+  return dimension === blindspotDimension ? Math.max(10, rounded - 15) : rounded;
+}
+function quizScores({ questions, answers }) {
+  const blind = questions.find((q) => q.isBlindSpot === true);
+  const picked = blind && answers[blind.key] != null && blind.options ? blind.options.find((opt) => opt.value === answers[blind.key]) : null;
+  const blindspotDimension = picked?.mapsToDimension || null;
+  const dimensionScores = {};
+  const dimensions = new Set();
+  for (const q of questions) if (!q.isBlindSpot && !q.isOpenText && q.dimension) dimensions.add(q.dimension);
+  for (const dimension of dimensions) {
+    const score = scoreDimension({ questions, answers, dimension, blindspotDimension });
+    if (score != null) dimensionScores[dimension] = score;
+  }
+  return { dimensionScores, blindspotDimension };
+}
+
+// ── §4.6 Program ranking ─────────────────────────────────────────────────
+/** programs: [{ id, primary, supporting, eligibility, minCompleted }]. Lowest score on the primary dimension first,
+ *  ties by the supporting dimension, then by program number. A strained user's candidates are only 2 and 7. */
+function rankPrograms({ programs, state, scores, completedIds = [] }) {
+  return programs
+    .filter((p) => p.eligibility.includes(state) && (p.minCompleted ?? 0) <= completedIds.length && !completedIds.includes(p.id))
+    .sort((a, b) => scores[a.primary] - scores[b.primary] || scores[a.supporting] - scores[b.supporting] || a.id - b.id);
+}
+/** The one reason (FB 2). Strained: the program's own, since the state picked it. Otherwise the score line, which
+ *  only ever names the program's primary dimension. "The most room to grow" is said only where it is true: on the
+ *  recommended program and any other built on an equally low score. */
+function programReason({ program, state, ranked, scores, copy, nameOf }) {
+  if (state === "strained" && program.reason) return program.reason;
+  const lowest = scores[program.primary] === scores[ranked[0].primary];
+  return (lowest ? copy.scoreReason : copy.otherReason).replace("{dimension}", nameOf(program.primary));
+}
+/** Results' one Start here marker: always the recommended program's primary dimension (FB 3). */
+const startHere = (ranked) => (ranked.length ? ranked[0].primary : null);
+/** The strength the analysis names first: the highest score that is not the dimension the program works on. */
+function strongest(scores, order, except = null) {
+  return order.filter((d) => d !== except && d in scores).sort((a, b) => scores[b] - scores[a] || order.indexOf(a) - order.indexOf(b))[0] ?? null;
+}
+
+// ── The results analysis (data-model §3.9) ───────────────────────────────
+/** What is accepted from the model: two or three sentences, under 60 words, no em dash, no digit. Anything else is
+ *  replaced by the fallback, so the rules of the spec hold whatever the model writes. */
+function analysisAccepts(text) {
+  const t = String(text ?? "").trim();
+  const words = t.split(/\s+/).filter(Boolean).length, sentences = (t.match(/[.!?]+(?=\s|$)/g) ?? []).length;
+  return !!t && words < 60 && sentences >= 2 && sentences <= 3 && !/[—\d]/.test(t);
+}
+/** The fixed text when generation fails or is slow. A strained user's leads with the state reason (FB 3). */
+function analysisFallback({ state, program, copy, top, dimension }) {
+  const tpl = state === "strained" && program.reason ? copy.analysisFallbackInDifficulty : copy.analysisFallback;
+  const vars = { reason: program.reason, top, program: program.name, dimension };
+  return tpl.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+}
+/** Enough of an address to send a link to. The server is the real check. */
+const emailOk = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s ?? "").trim());
+
 const LOOP = {
   DAY, MIN, minutesOf, keyOf, msOfKey, addDays, mondayOf, clock, clockOf,
   dayKey, nextMorning, morningInForce, profileKey, resolveAccess, openedOn, today, position, daysTaken, scores,
   celebrationLine, swapTarget, laterOptions, notificationPlan, canRemindLater,
+  onboardingSteps, leftCount, stepTogether, togetherMonths, setupComplete, scoreDimension, quizScores,
+  rankPrograms, programReason, startHere, strongest, analysisAccepts, analysisFallback, emailOk,
 };
 if (typeof module !== "undefined" && module.exports) module.exports = LOOP;
 else root.LOOP = LOOP;

@@ -183,28 +183,6 @@ function programsV2() {
   ].join("");
 }
 
-/** A seeded field of drifting things for the welcome background. kind: shape | icon | token | tile | tonal.
- *  Positions are seeded, so each variation is stable between renders. */
-const wrng = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-function wfield(kind, n, { seed = 7, min = 14, max = 60, cls = "", life = 0 } = {}) {
-  const r = wrng(seed); let out = "";
-  for (let i = 0; i < n; i++) {
-    // Keep a quiet zone around the copy (48–70% down an 800px frame, plus drift room): nothing sits behind the type.
-    const d = DIMS[i % 6], sz = Math.round(min + r() * (max - min)), x = (r() * 108 - 6).toFixed(1);
-    let y; const h = (sz / 800) * 100 + 3; do { y = r() * 104 - 4; } while (y + h > 47 && y < 71);
-    y = y.toFixed(1);
-    const lf = life ? life * (0.7 + r() * 0.6) : 0;
-    const st = `left:${x}%;top:${y}%;--w:${sz}px;--rot:${Math.round(r() * 60 - 30)}deg;--dur:${(16 + r() * 18).toFixed(1)}s;--delay:${(-r() * 20).toFixed(1)}s;--dx:${Math.round(r() * 28 - 14)}px;--dy:${Math.round(r() * 32 - 16)}px;${lf ? `--life:${lf.toFixed(1)}s;--ldelay:${(-r() * lf).toFixed(1)}s;` : ""}`;
-    const sh = ["c", "sq", "pill"][Math.floor(r() * 3)];
-    if (kind === "shape") out += `<i class="wf wf-${sh}" style="${st}background:var(--${d.hue}-face)"></i>`;
-    else if (kind === "icon") out += `<span class="wf wf-icon" style="${st}color:var(--${d.hue}-face)">${icon(d.icon)}</span>`;
-    else if (kind === "token") out += `<span class="wf" style="${st}">${tokenX(d, sz)}</span>`;
-    else if (kind === "tile") out += `<span class="wf" style="${st}">${dimTile(d, sz)}</span>`;
-    else out += `<i class="wf wf-${["c", "sq", "ring"][Math.floor(r() * 3)]} wf-tonal ${life ? "wf-life" : ""}" style="${st}"></i>`;
-  }
-  return `<div class="wfield ${cls}" aria-hidden="true">${out}</div>`;
-}
-
 /** The welcome background (chosen 2026-11-23): D6 without its colour accents. Faint periwinkle circles, squares
  *  and rings that fade in, drift and fade out on staggered cycles, so the field keeps refreshing with no dead space. */
 const welcomeField = (life = 8) => wfield("tonal", 34, { seed: 9, min: 18, max: 92, life });

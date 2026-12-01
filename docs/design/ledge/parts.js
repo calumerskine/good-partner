@@ -194,6 +194,31 @@ const statTiles = (v) => `<div class="stats">${v.map(([val, l, tok]) => `<div cl
 const keptCard = (title, body) => `<div class="card-flat hrow" style="gap:16px"><span class="token-lg hue-green" aria-hidden="true">${icon("check")}</span><div class="stack g4"><div class="t-heading">${title}</div><div class="t-body muted">${body}</div></div></div>`;
 
 
+/** A seeded field of drifting things for the welcome background. kind: shape | icon | glyph | token | tile | tonal.
+ *  Positions are seeded, so each variation is stable between renders. */
+const wrng = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function wfield(kind, n, { seed = 7, min = 14, max = 60, cls = "", life = 0, clear = null } = {}) {
+  const r = wrng(seed); let out = "";
+  for (let i = 0; i < n; i++) {
+    // Keep a quiet zone around the copy (48–70% down an 800px frame, plus drift room): nothing sits behind the type.
+    const d = DIMS[i % 6], sz = Math.round(min + r() * (max - min)), x = (r() * 108 - 6).toFixed(1);
+    // clear: [left, top, right, bottom] in %, a second box to keep empty (the logo, on the glyph field).
+    let y; const h = (sz / 800) * 100 + 3, w = (sz / 390) * 100; do { y = r() * 104 - 4; } while ((y + h > 47 && y < 71) || (clear && +x + w > clear[0] && +x < clear[2] && y + h > clear[1] && y < clear[3]));
+    y = y.toFixed(1);
+    const lf = life ? life * (0.7 + r() * 0.6) : 0;
+    const st = `left:${x}%;top:${y}%;--w:${sz}px;--rot:${Math.round(r() * 60 - 30)}deg;--dur:${(16 + r() * 18).toFixed(1)}s;--delay:${(-r() * 20).toFixed(1)}s;--dx:${Math.round(r() * 28 - 14)}px;--dy:${Math.round(r() * 32 - 16)}px;${lf ? `--life:${lf.toFixed(1)}s;--ldelay:${(-r() * lf).toFixed(1)}s;` : ""}`;
+    const sh = ["c", "sq", "pill"][Math.floor(r() * 3)];
+    if (kind === "shape") out += `<i class="wf wf-${sh}" style="${st}background:var(--${d.hue}-face)"></i>`;
+    else if (kind === "icon") out += `<span class="wf wf-icon" style="${st}color:var(--${d.hue}-face)">${icon(d.icon)}</span>`;
+    else if (kind === "glyph") out += `<span class="wf wf-icon wf-glyph ${life ? "wf-life" : ""}" style="${st}color:var(--${d.hue}-face);--o:${(0.3 + (1 - (sz - min) / Math.max(1, max - min)) * 0.5).toFixed(2)}">${icon(d.icon)}</span>`;
+    else if (kind === "token") out += `<span class="wf" style="${st}">${tokenX(d, sz)}</span>`;
+    else if (kind === "tile") out += `<span class="wf" style="${st}">${dimTile(d, sz)}</span>`;
+    else out += `<i class="wf wf-${["c", "sq", "ring"][Math.floor(r() * 3)]} wf-tonal ${life ? "wf-life" : ""}" style="${st}"></i>`;
+  }
+  return `<div class="wfield ${cls}" aria-hidden="true">${out}</div>`;
+}
+
+
 // ── v2: states, the kept-day sheet, celebrations ─────────────────────────────
 /** The two-shapes mark, large: the illustration for every empty, error and offline state. */
 const markArt = (kind = "") => `<div class="markart ${kind}" aria-hidden="true"><i></i><i></i>${kind ? `<span class="markbadge">${icon(kind === "offline" ? "offline" : kind === "error" ? "warn" : "sparkle")}</span>` : ""}</div>`;
@@ -300,9 +325,10 @@ const timeStepR1 = (label, { minus = "", plus = "" } = {}) => `<div class="tstep
 /**
  * The spider graph, v1 revision: one chart on Results, the Me tab and Today (FB 7, 19, 25).
  * opts: size; labels (names around it); scores (print each score at its point); ghost ({id: score}, the starting
- * point as a dashed outline); step ({ id, from, to }: that point steps outward with a green pulse); draw (animate in).
+ * point as a dashed outline); step ({ id, from, to }: that point steps outward with a green pulse); draw (animate in);
+ * mark ({ id, label }: the one Start here marker, a ring on that point and a flag by its name, FB 3).
  */
-function spiderR1(dimsList, { size = 300, labels = true, scores = false, ghost = null, step = null, draw = false } = {}) {
+function spiderR1(dimsList, { size = 300, labels = true, scores = false, ghost = null, step = null, draw = false, mark = null } = {}) {
   const c = size / 2, R = size * (labels ? 0.3 : 0.42), pt = (i, r) => { const a = -Math.PI / 2 + (i * Math.PI) / 3; return [c + r * Math.cos(a), c + r * Math.sin(a)]; };
   const poly = (val) => dimsList.map((d, i) => pt(i, (R * val(d)) / 100).map((n) => n.toFixed(1)).join(",")).join(" ");
   const ring = (f) => dimsList.map((_, i) => pt(i, R * f).join(",")).join(" ");
@@ -313,19 +339,61 @@ function spiderR1(dimsList, { size = 300, labels = true, scores = false, ghost =
     return `${moved ? `<circle class="sp-ring" cx="${x}" cy="${y}" r="${dot}" fill="none" stroke="var(--green-ledge)" stroke-width="3"/>` : ""}<circle class="${moved ? "sp-moved" : ""}" cx="${x}" cy="${y}" r="${dot}" fill="${moved ? "var(--green-face)" : `var(--${d.hue}-face)`}" stroke="var(--spider-bg, var(--card))" stroke-width="2" style="transform-origin:${x}px ${y}px"/>`; }).join("");
   const text = !labels ? "" : dimsList.map((d, i) => { const [x, y] = pt(i, R + (scores ? 34 : 26));
     return `<text x="${x}" y="${y - (scores ? 8 : 0)}" text-anchor="middle" dominant-baseline="middle" style="font:500 12px Gabarito;fill:var(--spider-label, var(--muted))">${d.name}</text>${scores ? `<text x="${x}" y="${y + 9}" text-anchor="middle" dominant-baseline="middle" style="font:800 15px Gabarito;fill:var(--content)">${d.score}</text>` : ""}`; }).join("");
+  const flag = !mark ? "" : dimsList.map((d, i) => { if (d.id !== mark.id) return "";
+    // The flag sits outside the name: above it on the upper three points, under the score on the lower three.
+    const [x, y] = pt(i, R + 34), [vx, vy] = pt(i, (R * d.score) / 100), up = i === 0 || i === 1 || i === 5, w = 30 + mark.label.length * 6.6;
+    return `<circle class="sp-markring" cx="${vx}" cy="${vy}" r="${dot + 5}" fill="none" stroke="var(--indigo-face)" stroke-width="3"/>
+      <g class="sp-mark" transform="translate(${x.toFixed(1)},${(y + (up ? -31 : 33)).toFixed(1)})"><rect x="${-w / 2}" y="-11" width="${w}" height="22" rx="11" fill="var(--indigo-ledge)"/>
+        <polygon transform="translate(${-w / 2 + 8},-7) scale(.58)" points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="#fff"/>
+        <text x="${-w / 2 + 25}" y="1" dominant-baseline="middle" style="font:700 12px Gabarito;fill:#fff">${mark.label}</text></g>`; }).join("");
   const from = step ? poly((d) => (d.id === step.id ? step.from : d.score)) : "";
   return `<svg class="spider-r1 ${draw ? "sp-draw" : ""}" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="max-width:100%;height:auto;align-self:center;overflow:visible" role="img" aria-label="Your six dimensions: ${dimsList.map((d) => `${d.name} ${d.score}`).join(", ")}">
     <polygon points="${ring(1)}" fill="none" ${line}/><polygon points="${ring(0.5)}" fill="none" ${line}/>${spokes}
     ${ghost ? `<polygon points="${poly((d) => ghost[d.id])}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 5" stroke-linejoin="round"/>` : ""}
     ${step ? `<polygon class="sp-from" points="${from}" fill="var(--indigo-face)" fill-opacity=".3" stroke="var(--spider-stroke, var(--indigo-ledge))" stroke-width="${labels ? 3 : 2}" stroke-linejoin="round"/>` : ""}
     <polygon class="sp-shape" points="${poly((d) => d.score)}" fill="var(--indigo-face)" fill-opacity=".3" stroke="var(--spider-stroke, var(--indigo-ledge))" stroke-width="${labels ? 3 : 2}" stroke-linejoin="round" style="transform-origin:${c}px ${c}px"/>
-    ${verts}${text}</svg>`;
+    ${verts}${text}${flag}</svg>`;
 }
 
-/** One stage of the program screen: the same row everywhere (FB 7, 8). tiles: [{ n, state: done|current|later, act }]. */
-const stageRowR1 = ({ label, intent, intensity, word = "", tiles, locked = false }) => `
-  <section class="stagerow ${locked ? "locked" : ""}"><div class="between"><span class="t-subhead">${locked ? `<span class="rowlock">${icon("lock")}</span>` : ""}${label}</span>${effortBars(intensity, word)}</div>
+/** One stage of the program screen: the same row everywhere (FB 7, 8). tiles: [{ n, state: done|current|later, act }].
+ *  cls "preview" is the onboarding form: a locked stage stays fully readable, only its tiles step back. */
+const stageRowR1 = ({ label, intent, intensity, word = "", tiles, locked = false, cls = "" }) => `
+  <section class="stagerow ${locked ? "locked" : ""} ${cls}"><div class="between"><span class="t-subhead">${locked ? `<span class="rowlock">${icon("lock")}</span>` : ""}${label}</span>${effortBars(intensity, word)}</div>
     <p class="t-body muted">${intent}</p>
     <div class="wt">${tiles.map((t) => t.state === "done" ? `<button class="ledge solid d-sm hue-green tile-piece" ${t.act ?? ""} aria-label="Action ${t.n}, done"><span class="face">${icon("check")}</span></button>`
       : t.state === "current" ? `<span class="ledge solid d-sm hue-indigo tile-piece today static" aria-label="Action ${t.n}, open" aria-current="step"><span class="face">${t.n}</span></span>`
       : `<span class="tile-flat" aria-label="Action ${t.n}">${t.n}</span>`).join("")}</div></section>`;
+
+// ── v1 revision parts: onboarding (2026-12-01) ───────────────────────────────
+// Design §7: eleven steps, one main button each. These are the pieces the steps share. Copy is an argument.
+
+/** The welcome background (FB 27): the six dimension glyphs in their own colours, coming and going on the night
+ *  ground where the abstract shapes were. Smaller ones are brighter, so the field has depth. */
+const welcomeGlyphsR1 = (life = 9) => wfield("glyph", 30, { seed: 12, min: 20, max: 62, life, clear: [20, 14, 80, 41] });
+/** The top row of a step: Back on the left, "N left" on the right. Either may be absent. */
+const stepTopR1 = ({ back = "", left = "" } = {}) => `<div class="steptop">${back ? `<button class="iconbtn" aria-label="Back" ${back}>${icon("back")}</button>` : "<span></span>"}${left ? `<span class="leftcount t-meta">${left}</span>` : ""}</div>`;
+/** A step's title and the line under it. One title per screen. */
+const stepHeadR1 = (title, sub = "") => `<div class="stack"><h3 class="t-display">${title}</h3>${sub ? `<p class="t-body muted">${sub}</p>` : ""}</div>`;
+/** Three choices side by side, one picked: the setup screen's two questions fit one screen this way.
+ *  options: [{ label, selected, act }]. The tick says "picked" without relying on colour. */
+const segR1 = (label, options) => `<div class="stack g8"><span class="t-overline">${label}</span><div class="seg3" role="radiogroup" aria-label="${label}">${options.map((o) =>
+  `<button class="ledge soft option hue-gray segopt ${o.selected ? "selected" : ""}" role="radio" aria-checked="${!!o.selected}" ${o.act ?? ""}><span class="face"><span class="segtick">${icon("check")}</span><span class="t-label">${o.label}</span></span></button>`).join("")}</div></div>`;
+/** A number the user steps to: years, months. It greys out at a bound and cannot leave it. */
+const numStepR1 = ({ value, unit, minus = "", plus = "", atMin = false, atMax = false }) => `<div class="numstep"><button class="iconbtn" aria-label="Fewer ${unit}" ${minus} ${atMin ? "disabled" : ""}>${icon("minus")}</button>
+  <span class="numval"><b class="t-display">${value}</b><span class="t-meta">${unit}</span></span><button class="iconbtn" aria-label="More ${unit}" ${plus} ${atMax ? "disabled" : ""}>${icon("plus")}</button></div>`;
+/** One question, one plain card. No plate, no hand of two, no tray (design §7). fx: "next" | "back" | "". */
+const questionCardR1 = (title, options, fx = "") => `<div class="qcard r1q ${fx ? `fx-${fx}` : ""}"><h3 class="t-subhead">${title}</h3><div class="stack" role="radiogroup">${options}</div></div>`;
+/** The free text: a lined field, no envelope. */
+const linedFieldR1 = ({ id, placeholder, value = "", limit = 500 }) => `<textarea class="field linedfield" id="${id}" maxlength="${limit}" placeholder="${placeholder}">${value}</textarea>`;
+/** The analysis on Results: a skeleton while it is written, then two or three sentences. */
+const analysisR1 = (text, { fx = "" } = {}) => text
+  ? `<div class="analysis ${fx}"><p class="t-body">${text}</p></div>`
+  : `<div class="analysis pulse" aria-busy="true" aria-label="Writing your analysis">${skel("100%", 14, 7)}${skel("94%", 14, 7)}${skel("62%", 14, 7)}</div>`;
+/** The free stage 1 block of the program screen's onboarding form. */
+const freeBlockR1 = (text) => `<p class="freeblock">${text}</p>`;
+/** A program in the "See other programs" list: its name and its one reason. */
+const programRowR1 = ({ name, reason, act = "" }) => `<button class="ledge soft option hue-gray progrow" ${act}><span class="face"><span class="grow stack g4"><span class="t-label">${name}</span><span class="t-meta">${reason}</span></span>${icon("chev")}</span></button>`;
+/** Sign-in buttons with their label from the CMS. */
+const appleBtnR1 = (label, act = "") => `<button class="btn-apple" ${act}><span style="font-size:20px;line-height:1;margin-top:-3px">&#xF8FF;</span>${label}</button>`;
+const googleBtnR1 = (label, act = "") => `<button class="btn-outline t-button" ${act}>${googleG}${label}</button>`;
+const orLineR1 = (label) => `<div class="orline t-meta"><i></i>${label}<i></i></div>`;

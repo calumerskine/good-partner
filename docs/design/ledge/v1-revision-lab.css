@@ -82,3 +82,7 @@
 .sysprompt div { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #C6C6C8; } .sysprompt button { padding: 11px 0; border: 0; background: none; color: #007AFF; font: 400 17px/22px -apple-system, system-ui, sans-serif; cursor: pointer; }
 .sysprompt button + button { border-left: 1px solid #C6C6C8; font-weight: 600; }
 .typet td { vertical-align: middle; } .typet td:nth-child(4) { white-space: nowrap; }
+/* onboarding in this lab: no tab bar under the foot, and the Skip link keeps its room when it hides */
+.r1phone.onb .foot { padding-bottom: 22px; }
+.r1phone .r1links.gone { visibility: hidden; }
+.r1phone.onb.still .wfield .wf { animation: none; opacity: 1; }

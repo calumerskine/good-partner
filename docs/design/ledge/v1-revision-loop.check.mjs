@@ -189,3 +189,134 @@ test("notifications: what the day's state schedules", () => {
   assert.deepEqual(plan({ kind: "done", slot: 20, final: true }, {}), []);
   assert.deepEqual(L.notificationPlan({ now, key, view: card("active"), row: { state: "active" }, settings: S, allowed: false }), []);
 });
+
+// ── Onboarding (design §7) ───────────────────────────────────────────────
+const Q = (key, dimension, scores = [10, 35, 62, 90]) => ({ key, dimension, options: scores.map((score, i) => ({ value: `${key}-${i}`, score })) });
+const DIMS6 = ["presence", "expression", "initiative", "resilience", "curiosity", "reliability"];
+const BLIND = { key: "blind_spot", isBlindSpot: true, options: DIMS6.map((d) => ({ value: d, mapsToDimension: d })) };
+const QUIZ = [...DIMS6.flatMap((d) => [Q(`${d}_1`, d), Q(`${d}_2`, d)]), BLIND];
+
+test("the count: 15 on Setup, 1 on the last question, hidden on the free text", () => {
+  const steps = L.onboardingSteps(QUIZ);
+  const left = (kind, n = 0) => L.leftCount(steps, steps.findIndex((s) => s.kind === kind && (s.index ?? 0) === n));
+  assert.equal(steps.filter((s) => s.kind === "question").length, 13);
+  assert.equal(left("welcome"), 0);
+  assert.equal(left("setup"), 15); // the intro, 13 questions and the free text
+  assert.equal(left("intro"), 14);
+  assert.equal(left("question", 0), 13);
+  assert.equal(left("question", 12), 1);
+  assert.equal(left("text"), 0);
+  assert.equal(left("results"), 0);
+  // It follows the list: a flow with one question fewer counts one fewer everywhere.
+  const shorter = L.onboardingSteps(QUIZ.slice(1));
+  assert.equal(L.leftCount(shorter, 1), 14);
+});
+
+test("setup: the steppers stop at their bounds, and Continue waits for all three", () => {
+  const step = (t, f, d) => L.stepTogether(t, f, d, 70);
+  assert.deepEqual(step({ years: 0, months: 0 }, "years", -1), { years: 0, months: 0 });
+  assert.deepEqual(step({ years: 70, months: 3 }, "years", 1), { years: 70, months: 3 }); // never "120 years"
+  assert.deepEqual(step({ years: 2, months: 11 }, "months", 1), { years: 2, months: 11 }); // months do not roll into years
+  assert.deepEqual(step({ years: 2, months: 0 }, "months", -1), { years: 2, months: 0 });
+  assert.equal(L.togetherMonths({ years: 6, months: 4 }), 76); // stored as months
+  assert.equal(L.setupComplete({ living: "ldr", state: "drifting", years: 0, months: 0 }), false);
+  assert.equal(L.setupComplete({ living: "ldr", state: null, years: 2, months: 0 }), false);
+  assert.equal(L.setupComplete({ living: "ldr", state: "drifting", years: 0, months: 3 }), true);
+});
+
+test("scoring: the app's calculate-scores, unchanged", () => {
+  const all = (i) => Object.fromEntries(QUIZ.filter((q) => !q.isBlindSpot).map((q) => [q.key, `${q.key}-${i}`]));
+  // Two answers average, and the average is rounded: (35 + 62) / 2 = 48.5 → 49.
+  const mixed = L.quizScores({ questions: QUIZ, answers: { ...all(1), presence_2: "presence_2-2" } });
+  assert.equal(mixed.dimensionScores.presence, 49);
+  assert.equal(mixed.dimensionScores.curiosity, 35);
+  assert.equal(mixed.blindspotDimension, null);
+  // The blind spot takes 15 off its dimension, with a floor of 10.
+  assert.equal(L.quizScores({ questions: QUIZ, answers: { ...all(2), blind_spot: "curiosity" } }).dimensionScores.curiosity, 47);
+  assert.equal(L.quizScores({ questions: QUIZ, answers: { ...all(0), blind_spot: "curiosity" } }).dimensionScores.curiosity, 10);
+  // An unanswered question is skipped, not scored as 0; an answer matching no option is skipped too.
+  assert.deepEqual(L.quizScores({ questions: [Q("a", "presence"), Q("b", "presence")], answers: { a: "a-3" } }).dimensionScores, { presence: 90 });
+  assert.deepEqual(L.quizScores({ questions: [Q("a", "presence")], answers: { a: "stale" } }).dimensionScores, {});
+  // The free text and the blind spot never score.
+  assert.deepEqual(L.quizScores({ questions: [{ ...Q("t", "presence"), isOpenText: true }], answers: { t: "t-3" } }).dimensionScores, {});
+});
+
+// The eight programs' routing fields, as imported (data-model §2.2).
+const P = (id, primary, supporting, eligibility, minCompleted = 0, reason = null) => ({ id, name: `Program ${"ABCDEFGH"[id - 1]}`, primary, supporting, eligibility, minCompleted, reason });
+const BOTH = ["thriving", "drifting"], HARD = ["strained", "drifting"], STEADY = "Things are hard right now, so we start by steadying you.";
+const PROGRAMS = [P(1, "presence", "initiative", BOTH), P(2, "resilience", "presence", HARD, 0, STEADY), P(3, "expression", "presence", BOTH), P(4, "initiative", "reliability", BOTH),
+  P(5, "curiosity", "expression", BOTH), P(6, "reliability", "initiative", BOTH), P(7, "resilience", "expression", HARD, 0, STEADY), P(8, "curiosity", "reliability", ["thriving"], 2)];
+const SC = { presence: 60, expression: 41, initiative: 55, resilience: 30, curiosity: 41, reliability: 70 };
+const COPY = { scoreReason: "Built around {dimension}, where you have the most room to grow.", otherReason: "Built around {dimension}.",
+  analysisFallback: "Your strongest area is {top}. {program} starts with {dimension}, where you have the most room to grow.", analysisFallbackInDifficulty: "{reason} Your strongest area is {top}." };
+const nameOf = (d) => d[0].toUpperCase() + d.slice(1);
+const rank = (state, scores = SC, completedIds = []) => L.rankPrograms({ programs: PROGRAMS, state, scores, completedIds });
+
+test("ranking: who is offered what, lowest primary score first", () => {
+  // Strained: only 2 and 7. Both are built on Resilience, so the supporting dimension decides: Expression 41 < Presence 60.
+  assert.deepEqual(rank("strained").map((p) => p.id), [7, 2]);
+  // Thriving: 1, 3, 4, 5, 6. Never 2 or 7, and 8 only after two completed programs.
+  // Expression and Curiosity tie at 41: program 3's supporting (Presence 60) loses to program 5's (Expression 41).
+  assert.deepEqual(rank("thriving").map((p) => p.id), [5, 3, 4, 1, 6]);
+  // A thriving user's lowest score is Resilience here, and no program open to them is built on it.
+  assert.equal(rank("thriving")[0].primary, "curiosity");
+  // Drifting: all seven, so the low Resilience does lead.
+  assert.deepEqual(rank("drifting").map((p) => p.id), [7, 2, 5, 3, 4, 1, 6]);
+  // A full tie falls to the program number.
+  const flat = Object.fromEntries(DIMS6.map((d) => [d, 50]));
+  assert.deepEqual(rank("thriving", flat).map((p) => p.id), [1, 3, 4, 5, 6]);
+  // The next program: completed ones leave, and 8 opens after two.
+  assert.deepEqual(rank("thriving", SC, [5, 3]).map((p) => p.id), [8, 4, 1, 6]);
+});
+
+test("the one reason never cites a dimension the program does not work on", () => {
+  const reason = (state, program, ranked = rank(state)) => L.programReason({ program, state, ranked, scores: SC, copy: COPY, nameOf });
+  // Strained: the state picked it, so the reason is the program's own and names no score.
+  for (const p of rank("strained")) assert.equal(reason("strained", p), STEADY);
+  // Otherwise: the program's own primary dimension, whatever the user's lowest score is.
+  const thriving = rank("thriving");
+  assert.equal(reason("thriving", thriving[0]), "Built around Curiosity, where you have the most room to grow.");
+  assert.ok(!reason("thriving", thriving[0]).includes("Resilience"));
+  // Program 3 is built on an equally low score, so the same claim is true of it. Program 6 is not, so it makes none.
+  assert.equal(reason("thriving", PROGRAMS[2], thriving), "Built around Expression, where you have the most room to grow.");
+  assert.equal(reason("thriving", PROGRAMS[5], thriving), "Built around Reliability.");
+  for (const p of thriving) assert.ok(reason("thriving", p, thriving).includes(nameOf(p.primary)));
+  // A drifting user can land on 2 or 7 through a score: then the reason is the score, not the state.
+  assert.equal(reason("drifting", rank("drifting")[0]), "Built around Resilience, where you have the most room to grow.");
+});
+
+test("Start here sits on the recommended program's primary dimension, always", () => {
+  for (const state of ["thriving", "drifting", "strained"]) assert.equal(L.startHere(rank(state)), rank(state)[0].primary);
+  assert.equal(L.startHere(rank("strained")), "resilience");
+  assert.equal(L.startHere([]), null);
+});
+
+test("the strength named first is never the dimension the program works on", () => {
+  assert.equal(L.strongest(SC, DIMS6), "reliability");
+  assert.equal(L.strongest(SC, DIMS6, "reliability"), "presence");
+  // A flat profile: the first dimension in order, skipping the program's own.
+  const flat = Object.fromEntries(DIMS6.map((d) => [d, 50]));
+  assert.equal(L.strongest(flat, DIMS6, "presence"), "expression");
+});
+
+test("the analysis: what is accepted from the model, and the fallback", () => {
+  const ok = "Your program starts with Curiosity, where you have the most room to grow. Reliability is already a strength. Small questions, asked daily, will close the gap.";
+  assert.equal(L.analysisAccepts(ok), true);
+  assert.equal(L.analysisAccepts("One sentence is not enough."), false);
+  assert.equal(L.analysisAccepts("One. Two. Three. Four."), false);
+  assert.equal(L.analysisAccepts("Your Curiosity score is 41. That is the place to start."), false); // the graph carries the numbers
+  assert.equal(L.analysisAccepts("Curiosity is low — start there. Reliability is a strength."), false);
+  assert.equal(L.analysisAccepts(`${"word ".repeat(59)}end. Two.`), false); // 61 words
+  assert.equal(L.analysisAccepts(""), false);
+  const fb = (state, program) => L.analysisFallback({ state, program, copy: COPY, top: "Reliability", dimension: nameOf(program.primary) });
+  assert.equal(fb("thriving", PROGRAMS[4]), "Your strongest area is Reliability. Program E starts with Curiosity, where you have the most room to grow.");
+  // Strained: it leads with the state reason and claims nothing about a score (FB 3).
+  assert.equal(fb("strained", PROGRAMS[1]), `${STEADY} Your strongest area is Reliability.`);
+  // Both fallbacks pass the rules they stand in for.
+  assert.ok(L.analysisAccepts(fb("thriving", PROGRAMS[4])) && L.analysisAccepts(fb("strained", PROGRAMS[1])));
+});
+
+test("email: enough of an address to send a link to", () => {
+  assert.equal(L.emailOk(" sam@example.com "), true);
+  for (const bad of ["", "sam", "sam@", "sam@example", "sam @example.com"]) assert.equal(L.emailOk(bad), false, bad);
+});
