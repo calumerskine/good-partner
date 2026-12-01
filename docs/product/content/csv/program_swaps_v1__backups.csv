@@ -1,0 +1,901 @@
+Program,Profile,Slot,Stage,Action,Backup,Backup dimension,Alternate,Alternate dimension,Borrowed
+1. Showing up fully,Canonical,1,1,Handle One Invisible Task,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,2,1,Morning Moment,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,3,1,Phone-Free First 10 Minutes,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,4,1,The Goodbye Ritual,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,5,1,Device-Free Meal,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,6,2,Touch Every Time You Pass,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,7,2,Eye Contact Check-In,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,8,2,The Six-Second Kiss,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,9,2,Evening Wind-Down,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,10,2,Book the Date Night,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,11,3,Work Boundary for One Evening,Take Over One Thing They Keep Track Of,Initiative,Own One Shared Project End to End,Initiative,no
+1. Showing up fully,Canonical,12,3,The 20-Second Hug,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,13,3,Plan a Mini-Surprise,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,14,3,Non-Sexual Physical Touch,Take Over One Thing They Keep Track Of,Initiative,Own One Shared Project End to End,Initiative,no
+1. Showing up fully,Canonical,15,3,Plan Something Big,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,Canonical,16,4,Be Fully There for One Hard Conversation,Take One Thing Off Their Plate,Initiative,Take Over One Thing They Keep Track Of,Initiative,no
+1. Showing up fully,Canonical,17,4,Protect One Weekend Morning,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+1. Showing up fully,Canonical,18,4,Tell Them What You Are Committed To,Take One Thing Off Their Plate,Initiative,Take Over One Thing They Keep Track Of,Initiative,no
+1. Showing up fully,Canonical,19,4,Specific Compliment,Leave a Hidden Note,Expression,Send a Midday Text,Expression,no
+1. Showing up fully,Canonical,20,4,Create a New Ritual,Take One Thing Off Their Plate,Initiative,Take Over One Thing They Keep Track Of,Initiative,no
+1. Showing up fully,LDR,1,1,Plan the Next Visit Now,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,LDR,2,1,Share Your Day in Photos,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,LDR,3,1,Watch Something Together,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,LDR,4,1,Send a Good Morning Message With Something Real,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,LDR,5,1,Create a Shared Playlist,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,LDR,6,2,Send a Voice Note Instead of a Text,Send Something Physical,Expression,Compliment Them to Others,Expression,no
+1. Showing up fully,LDR,7,2,Ask About Their Day Differently,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+1. Showing up fully,LDR,8,2,Send a Midday Text,Send Something Physical,Expression,Compliment Them to Others,Expression,no
+1. Showing up fully,LDR,9,2,Respond to Their Good News Like It Matters,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+1. Showing up fully,LDR,10,2,Book the Date Night,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,LDR,11,3,Tell Them What You Miss Specifically,Handle Something for Them From a Distance,Initiative,Say Why You Love Them,Expression,no
+1. Showing up fully,LDR,12,3,Try Something Neither of You Has Done,Handle Something for Them From a Distance,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,LDR,13,3,Plan a Mini-Surprise,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,LDR,14,3,Own One Shared Project End to End,Handle Something for Them From a Distance,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,LDR,15,3,Plan Something Big,Anticipate Tomorrow's Pinch Point,Initiative,Make the Call on a Small Decision,Initiative,no
+1. Showing up fully,LDR,16,4,Be Fully There for One Hard Conversation,Handle Something for Them From a Distance,Initiative,Say Why You Love Them,Expression,no
+1. Showing up fully,LDR,17,4,Schedule Your Next Call Like a Date,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+1. Showing up fully,LDR,18,4,Tell Them What You Are Committed To,Handle Something for Them From a Distance,Initiative,Say Why You Love Them,Expression,no
+1. Showing up fully,LDR,19,4,Specific Compliment,Send Something Physical,Expression,Compliment Them to Others,Expression,no
+1. Showing up fully,LDR,20,4,Create a New Ritual,Handle Something for Them From a Distance,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,Drifting,1,1,Handle One Invisible Task,Plan Something to Look Forward To,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,Drifting,2,1,Morning Moment,Bring Back One Small Ritual,Presence,Plan Something to Look Forward To,Initiative,no
+1. Showing up fully,Drifting,3,1,Phone-Free First 10 Minutes,Bring Back One Small Ritual,Presence,Plan Something to Look Forward To,Initiative,no
+1. Showing up fully,Drifting,4,1,The Goodbye Ritual,Bring Back One Small Ritual,Presence,Plan Something to Look Forward To,Initiative,no
+1. Showing up fully,Drifting,5,1,Device-Free Meal,Bring Back One Small Ritual,Presence,Plan Something to Look Forward To,Initiative,no
+1. Showing up fully,Drifting,6,2,Touch Every Time You Pass,Bring Back One Small Ritual,Presence,Plan Something to Look Forward To,Initiative,no
+1. Showing up fully,Drifting,7,2,Eye Contact Check-In,Bring Back One Small Ritual,Presence,Plan Something to Look Forward To,Initiative,no
+1. Showing up fully,Drifting,8,2,The Six-Second Kiss,Bring Back One Small Ritual,Presence,Plan Something to Look Forward To,Initiative,no
+1. Showing up fully,Drifting,9,2,Evening Wind-Down,Bring Back One Small Ritual,Presence,Plan Something to Look Forward To,Initiative,no
+1. Showing up fully,Drifting,10,2,Book the Date Night,Plan Something to Look Forward To,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,Drifting,11,3,Work Boundary for One Evening,Bring Back One Small Ritual,Presence,Take Over One Thing They Keep Track Of,Initiative,no
+1. Showing up fully,Drifting,12,3,The 20-Second Hug,Bring Back One Small Ritual,Presence,Plan Something to Look Forward To,Initiative,no
+1. Showing up fully,Drifting,13,3,Plan a Mini-Surprise,Plan Something to Look Forward To,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,Drifting,14,3,Non-Sexual Physical Touch,Bring Back One Small Ritual,Presence,Take Over One Thing They Keep Track Of,Initiative,no
+1. Showing up fully,Drifting,15,3,Plan Something Big,Plan Something to Look Forward To,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,Drifting,16,4,Be Fully There for One Hard Conversation,Take One Thing Off Their Plate,Initiative,Ask What They Actually Need This Week,Initiative,no
+1. Showing up fully,Drifting,17,4,Protect One Weekend Morning,Plan the Weekend Early,Reliability,Protect One Evening This Week,Reliability,no
+1. Showing up fully,Drifting,18,4,Tell Them What You Are Committed To,Take One Thing Off Their Plate,Initiative,Ask What They Actually Need This Week,Initiative,no
+1. Showing up fully,Drifting,19,4,Specific Compliment,Leave a Hidden Note,Expression,Do One Small Thing That Says You're Still Here,Expression,no
+1. Showing up fully,Drifting,20,4,Create a New Ritual,Take One Thing Off Their Plate,Initiative,Ask What They Actually Need This Week,Initiative,no
+1. Showing up fully,LDR + Drifting,1,1,Plan the Next Visit Now,Plan Something to Look Forward To,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,LDR + Drifting,2,1,Share Your Day in Photos,Plan Something to Look Forward To,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,LDR + Drifting,3,1,Watch Something Together,Plan Something to Look Forward To,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,LDR + Drifting,4,1,Send a Good Morning Message With Something Real,Plan Something to Look Forward To,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,LDR + Drifting,5,1,Create a Shared Playlist,Plan Something to Look Forward To,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,LDR + Drifting,6,2,Send a Voice Note Instead of a Text,Send Something Physical,Expression,Reach Out First,Expression,no
+1. Showing up fully,LDR + Drifting,7,2,Ask About Their Day Differently,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+1. Showing up fully,LDR + Drifting,8,2,Send a Midday Text,Send Something Physical,Expression,Reach Out First,Expression,no
+1. Showing up fully,LDR + Drifting,9,2,Respond to Their Good News Like It Matters,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+1. Showing up fully,LDR + Drifting,10,2,Book the Date Night,Plan Something to Look Forward To,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,LDR + Drifting,11,3,Tell Them What You Miss Specifically,Own One Shared Project End to End,Initiative,Say Why You Love Them,Expression,no
+1. Showing up fully,LDR + Drifting,12,3,Handle Something for Them From a Distance,Own One Shared Project End to End,Initiative,Plan Something to Look Forward To,Initiative,no
+1. Showing up fully,LDR + Drifting,13,3,Plan a Mini-Surprise,Plan Something to Look Forward To,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,LDR + Drifting,14,3,Try Something Neither of You Has Done,Own One Shared Project End to End,Initiative,Plan Something to Look Forward To,Initiative,no
+1. Showing up fully,LDR + Drifting,15,3,Plan Something Big,Plan Something to Look Forward To,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+1. Showing up fully,LDR + Drifting,16,4,Be Fully There for One Hard Conversation,Own One Shared Project End to End,Initiative,Say Why You Love Them,Expression,no
+1. Showing up fully,LDR + Drifting,17,4,Schedule Your Next Call Like a Date,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+1. Showing up fully,LDR + Drifting,18,4,Tell Them What You Are Committed To,Own One Shared Project End to End,Initiative,Say Why You Love Them,Expression,no
+1. Showing up fully,LDR + Drifting,19,4,Specific Compliment,Send Something Physical,Expression,Reach Out First,Expression,no
+1. Showing up fully,LDR + Drifting,20,4,Create a New Ritual,Own One Shared Project End to End,Initiative,Plan Something to Look Forward To,Initiative,no
+1. Showing up fully,Separated,1,1,Anticipate Tomorrow's Pinch Point,Plan the Weekend Early,Reliability,Send a Midday Text,Expression,yes
+1. Showing up fully,Separated,2,1,Make the Call on a Small Decision,Plan the Weekend Early,Reliability,Send a Midday Text,Expression,yes
+1. Showing up fully,Separated,3,1,Start a List of Things You Want to Do Together,Plan the Weekend Early,Reliability,Send a Midday Text,Expression,yes
+1. Showing up fully,Separated,4,1,The Goodbye Ritual,Plan the Weekend Early,Reliability,Send a Midday Text,Expression,yes
+1. Showing up fully,Separated,5,1,Leave a Hidden Note,Send a Midday Text,Expression,Plan the Weekend Early,Reliability,no
+1. Showing up fully,Separated,6,2,Take Over One Thing They Keep Track Of,Compliment Them to Others,Expression,Revisit Something From Your Early Days,Curiosity,yes
+1. Showing up fully,Separated,7,2,Eye Contact Check-In,Calendar Check-In,Reliability,Ask One Follow-Up Question,Curiosity,yes
+1. Showing up fully,Separated,8,2,The Six-Second Kiss,Plan the Weekend Early,Reliability,Send a Midday Text,Expression,yes
+1. Showing up fully,Separated,9,2,Own One Shared Project End to End,Compliment Them to Others,Expression,Revisit Something From Your Early Days,Curiosity,yes
+1. Showing up fully,Separated,10,2,Book the Date Night,Plan the Weekend Early,Reliability,Send a Midday Text,Expression,yes
+1. Showing up fully,Separated,11,3,Try Something Neither of You Has Done,Notice What You Always Leave to Them,Initiative,Compliment Them to Others,Expression,no
+1. Showing up fully,Separated,12,3,The 20-Second Hug,Plan the Weekend Early,Reliability,Send a Midday Text,Expression,yes
+1. Showing up fully,Separated,13,3,Plan a Mini-Surprise,Plan the Weekend Early,Reliability,Send a Midday Text,Expression,yes
+1. Showing up fully,Separated,14,3,Non-Sexual Physical Touch,Notice What You Always Leave to Them,Initiative,Compliment Them to Others,Expression,no
+1. Showing up fully,Separated,15,3,Plan Something Big,Plan the Weekend Early,Reliability,Send a Midday Text,Expression,yes
+1. Showing up fully,Separated,16,4,Be Fully There for One Hard Conversation,Notice What You Always Leave to Them,Initiative,Say Why You Love Them,Expression,no
+1. Showing up fully,Separated,17,4,Protect One Weekend Morning,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+1. Showing up fully,Separated,18,4,Tell Them What You Are Committed To,Notice What You Always Leave to Them,Initiative,Say Why You Love Them,Expression,no
+1. Showing up fully,Separated,19,4,Specific Compliment,Send a Midday Text,Expression,Compliment Them to Others,Expression,no
+1. Showing up fully,Separated,20,4,Create a New Ritual,Notice What You Always Leave to Them,Initiative,Say Why You Love Them,Expression,no
+1. Showing up fully,Separated + Drifting,1,1,Plan Something to Look Forward To,Leave a Hidden Note,Expression,Plan the Weekend Early,Reliability,yes
+1. Showing up fully,Separated + Drifting,2,1,Anticipate Tomorrow's Pinch Point,Leave a Hidden Note,Expression,Plan the Weekend Early,Reliability,yes
+1. Showing up fully,Separated + Drifting,3,1,Make the Call on a Small Decision,Leave a Hidden Note,Expression,Plan the Weekend Early,Reliability,yes
+1. Showing up fully,Separated + Drifting,4,1,The Goodbye Ritual,Leave a Hidden Note,Expression,Plan the Weekend Early,Reliability,yes
+1. Showing up fully,Separated + Drifting,5,1,Start a List of Things You Want to Do Together,Leave a Hidden Note,Expression,Plan the Weekend Early,Reliability,yes
+1. Showing up fully,Separated + Drifting,6,2,Take Over One Thing They Keep Track Of,"Propose a Reset, Not a Resolution",Resilience,Compliment Them to Others,Expression,yes
+1. Showing up fully,Separated + Drifting,7,2,Eye Contact Check-In,Calendar Check-In,Reliability,Ask One Follow-Up Question,Curiosity,yes
+1. Showing up fully,Separated + Drifting,8,2,The Six-Second Kiss,Leave a Hidden Note,Expression,Plan the Weekend Early,Reliability,yes
+1. Showing up fully,Separated + Drifting,9,2,Own One Shared Project End to End,"Propose a Reset, Not a Resolution",Resilience,Compliment Them to Others,Expression,yes
+1. Showing up fully,Separated + Drifting,10,2,Book the Date Night,Leave a Hidden Note,Expression,Plan the Weekend Early,Reliability,yes
+1. Showing up fully,Separated + Drifting,11,3,Try Something Neither of You Has Done,Notice What You Always Leave to Them,Initiative,"Propose a Reset, Not a Resolution",Resilience,no
+1. Showing up fully,Separated + Drifting,12,3,The 20-Second Hug,Leave a Hidden Note,Expression,Plan the Weekend Early,Reliability,yes
+1. Showing up fully,Separated + Drifting,13,3,Plan a Mini-Surprise,Leave a Hidden Note,Expression,Plan the Weekend Early,Reliability,yes
+1. Showing up fully,Separated + Drifting,14,3,Non-Sexual Physical Touch,Notice What You Always Leave to Them,Initiative,"Propose a Reset, Not a Resolution",Resilience,no
+1. Showing up fully,Separated + Drifting,15,3,Plan Something Big,Leave a Hidden Note,Expression,Plan the Weekend Early,Reliability,yes
+1. Showing up fully,Separated + Drifting,16,4,Be Fully There for One Hard Conversation,Notice What You Always Leave to Them,Initiative,Say Why You Love Them,Expression,no
+1. Showing up fully,Separated + Drifting,17,4,Protect One Weekend Morning,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+1. Showing up fully,Separated + Drifting,18,4,Tell Them What You Are Committed To,Notice What You Always Leave to Them,Initiative,Say Why You Love Them,Expression,no
+1. Showing up fully,Separated + Drifting,19,4,Specific Compliment,Leave a Hidden Note,Expression,Send a Midday Text,Expression,no
+1. Showing up fully,Separated + Drifting,20,4,Create a New Ritual,Notice What You Always Leave to Them,Initiative,Say Why You Love Them,Expression,no
+2. Getting through this,Canonical,1,1,Write It Down Before You Say It,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+2. Getting through this,Canonical,2,1,Do One Thing That Is Not About the Problem,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+2. Getting through this,Canonical,3,1,Take a Real Time-Out,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+2. Getting through this,Canonical,4,1,Identify Your Part,"Propose a Reset, Not a Resolution",Resilience,Work Boundary for One Evening,Presence,no
+2. Getting through this,Canonical,5,1,Do One Small Thing That Says You're Still Here,Leave a Hidden Note,Expression,Send a Midday Text,Expression,no
+2. Getting through this,Canonical,6,2,Practice Naming Your Emotions,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Canonical,7,2,Do Something That Brings You Back to Yourself,"Propose a Reset, Not a Resolution",Resilience,Work Boundary for One Evening,Presence,no
+2. Getting through this,Canonical,8,2,Ask How Something Made Them Feel,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Canonical,9,2,Plan Something to Look Forward To,Handle One Invisible Task,Initiative,Book the Date Night,Initiative,no
+2. Getting through this,Canonical,10,2,Acknowledge Their Perspective,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Canonical,11,3,Make a Full Apology,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Canonical,12,3,Make a Repair Attempt,"Propose a Reset, Not a Resolution",Resilience,Work Boundary for One Evening,Presence,no
+2. Getting through this,Canonical,13,3,Notice When You're Getting Defensive,"Propose a Reset, Not a Resolution",Resilience,Work Boundary for One Evening,Presence,no
+2. Getting through this,Canonical,14,3,Offer Touch Without Agenda,Work Boundary for One Evening,Presence,Non-Sexual Physical Touch,Presence,no
+2. Getting through this,Canonical,15,3,Ask for a Do-Over,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Canonical,16,4,Take Full Responsibility,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Canonical,17,4,Follow Through on Your Promise,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+2. Getting through this,Canonical,18,4,Share a Vulnerability,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Canonical,19,4,Remember and Execute,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+2. Getting through this,Canonical,20,4,Be Fully There for One Hard Conversation,Work Boundary for One Evening,Presence,Non-Sexual Physical Touch,Presence,no
+2. Getting through this,LDR,1,1,Write It Down Before You Say It,Watch Something Together,Presence,Share Your Day in Photos,Presence,no
+2. Getting through this,LDR,2,1,Do One Thing That Is Not About the Problem,Watch Something Together,Presence,Share Your Day in Photos,Presence,no
+2. Getting through this,LDR,3,1,Take a Real Time-Out,Watch Something Together,Presence,Share Your Day in Photos,Presence,no
+2. Getting through this,LDR,4,1,Identify Your Part,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,yes
+2. Getting through this,LDR,5,1,Send a Midday Text,Send a Voice Note Instead of a Text,Expression,Specific Compliment,Expression,no
+2. Getting through this,LDR,6,2,Practice Naming Your Emotions,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,LDR,7,2,Do Something That Brings You Back to Yourself,Watch Something Together,Presence,Share Your Day in Photos,Presence,no
+2. Getting through this,LDR,8,2,Ask How Something Made Them Feel,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,LDR,9,2,Plan Something to Look Forward To,Plan the Next Visit Now,Initiative,Book the Date Night,Initiative,no
+2. Getting through this,LDR,10,2,Acknowledge Their Perspective,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,LDR,11,3,Make a Full Apology,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,LDR,12,3,Make a Repair Attempt,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,yes
+2. Getting through this,LDR,13,3,Notice When You're Getting Defensive,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,yes
+2. Getting through this,LDR,14,3,Send Something Physical,Send a Voice Note Instead of a Text,Expression,Specific Compliment,Expression,no
+2. Getting through this,LDR,15,3,Ask for a Do-Over,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,LDR,16,4,Take Full Responsibility,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,LDR,17,4,Follow Through on Your Promise,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+2. Getting through this,LDR,18,4,Share a Vulnerability,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,LDR,19,4,Remember and Execute,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+2. Getting through this,LDR,20,4,Be Fully There for One Hard Conversation,Tell Them What You Miss Specifically,Presence,Ask What They Need,Resilience,no
+2. Getting through this,Drifting,1,1,Write It Down Before You Say It,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+2. Getting through this,Drifting,2,1,Do One Thing That Is Not About the Problem,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+2. Getting through this,Drifting,3,1,Take a Real Time-Out,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+2. Getting through this,Drifting,4,1,Bring Back One Small Ritual,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+2. Getting through this,Drifting,5,1,Do One Small Thing That Says You're Still Here,Leave a Hidden Note,Expression,Send a Midday Text,Expression,no
+2. Getting through this,Drifting,6,2,Practice Naming Your Emotions,"Propose a Reset, Not a Resolution",Resilience,Work Boundary for One Evening,Presence,no
+2. Getting through this,Drifting,7,2,Do Something That Brings You Back to Yourself,"Propose a Reset, Not a Resolution",Resilience,Work Boundary for One Evening,Presence,no
+2. Getting through this,Drifting,8,2,Ask How Something Made Them Feel,"Propose a Reset, Not a Resolution",Resilience,Work Boundary for One Evening,Presence,no
+2. Getting through this,Drifting,9,2,Plan Something to Look Forward To,Handle One Invisible Task,Initiative,Book the Date Night,Initiative,no
+2. Getting through this,Drifting,10,2,Acknowledge Their Perspective,"Propose a Reset, Not a Resolution",Resilience,Work Boundary for One Evening,Presence,no
+2. Getting through this,Drifting,11,3,Circle Back After Cooling Off,"Propose a Reset, Not a Resolution",Resilience,Make a Full Apology,Resilience,no
+2. Getting through this,Drifting,12,3,Make a Repair Attempt,"Propose a Reset, Not a Resolution",Resilience,Identify Your Part,Resilience,no
+2. Getting through this,Drifting,13,3,Notice When You're Getting Defensive,"Propose a Reset, Not a Resolution",Resilience,Identify Your Part,Resilience,no
+2. Getting through this,Drifting,14,3,Non-Sexual Physical Touch,Work Boundary for One Evening,Presence,Phone-Free First 10 Minutes,Presence,no
+2. Getting through this,Drifting,15,3,Ask for a Do-Over,"Propose a Reset, Not a Resolution",Resilience,Make a Full Apology,Resilience,no
+2. Getting through this,Drifting,16,4,Ask What They Need,"Propose a Reset, Not a Resolution",Resilience,Make a Full Apology,Resilience,no
+2. Getting through this,Drifting,17,4,Follow Through on Your Promise,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+2. Getting through this,Drifting,18,4,Share a Vulnerability,"Propose a Reset, Not a Resolution",Resilience,Make a Full Apology,Resilience,no
+2. Getting through this,Drifting,19,4,Remember and Execute,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+2. Getting through this,Drifting,20,4,Be Fully There for One Hard Conversation,Work Boundary for One Evening,Presence,"Propose a Reset, Not a Resolution",Resilience,no
+2. Getting through this,LDR + Drifting,1,1,Write It Down Before You Say It,Watch Something Together,Presence,Share Your Day in Photos,Presence,no
+2. Getting through this,LDR + Drifting,2,1,Do One Thing That Is Not About the Problem,Watch Something Together,Presence,Share Your Day in Photos,Presence,no
+2. Getting through this,LDR + Drifting,3,1,Take a Real Time-Out,Watch Something Together,Presence,Share Your Day in Photos,Presence,no
+2. Getting through this,LDR + Drifting,4,1,Reach Out First,Send a Voice Note Instead of a Text,Expression,Specific Compliment,Expression,no
+2. Getting through this,LDR + Drifting,5,1,Send a Midday Text,Send a Voice Note Instead of a Text,Expression,Specific Compliment,Expression,no
+2. Getting through this,LDR + Drifting,6,2,Practice Naming Your Emotions,Watch Something Together,Presence,Share Your Day in Photos,Presence,no
+2. Getting through this,LDR + Drifting,7,2,Do Something That Brings You Back to Yourself,Watch Something Together,Presence,Share Your Day in Photos,Presence,no
+2. Getting through this,LDR + Drifting,8,2,Ask How Something Made Them Feel,Watch Something Together,Presence,Share Your Day in Photos,Presence,no
+2. Getting through this,LDR + Drifting,9,2,Plan Something to Look Forward To,Plan the Next Visit Now,Initiative,Book the Date Night,Initiative,no
+2. Getting through this,LDR + Drifting,10,2,Acknowledge Their Perspective,Watch Something Together,Presence,Share Your Day in Photos,Presence,no
+2. Getting through this,LDR + Drifting,11,3,Circle Back After Cooling Off,Make a Full Apology,Resilience,Take Full Responsibility,Resilience,no
+2. Getting through this,LDR + Drifting,12,3,Make a Repair Attempt,Identify Your Part,Resilience,Handle Something for Them From a Distance,Initiative,no
+2. Getting through this,LDR + Drifting,13,3,Notice When You're Getting Defensive,Identify Your Part,Resilience,Handle Something for Them From a Distance,Initiative,no
+2. Getting through this,LDR + Drifting,14,3,Send Something Physical,Send a Voice Note Instead of a Text,Expression,Specific Compliment,Expression,no
+2. Getting through this,LDR + Drifting,15,3,Ask for a Do-Over,Make a Full Apology,Resilience,Take Full Responsibility,Resilience,no
+2. Getting through this,LDR + Drifting,16,4,Ask What They Need,Make a Full Apology,Resilience,Take Full Responsibility,Resilience,no
+2. Getting through this,LDR + Drifting,17,4,Follow Through on Your Promise,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+2. Getting through this,LDR + Drifting,18,4,Share a Vulnerability,Make a Full Apology,Resilience,Take Full Responsibility,Resilience,no
+2. Getting through this,LDR + Drifting,19,4,Remember and Execute,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+2. Getting through this,LDR + Drifting,20,4,Be Fully There for One Hard Conversation,Tell Them What You Miss Specifically,Presence,Make a Full Apology,Resilience,no
+2. Getting through this,Separated,1,1,Write It Down Before You Say It,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+2. Getting through this,Separated,2,1,Do One Thing That Is Not About the Problem,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+2. Getting through this,Separated,3,1,Take a Real Time-Out,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+2. Getting through this,Separated,4,1,Identify Your Part,"Propose a Reset, Not a Resolution",Resilience,Non-Sexual Physical Touch,Presence,no
+2. Getting through this,Separated,5,1,Leave a Hidden Note,Send a Midday Text,Expression,Specific Compliment,Expression,no
+2. Getting through this,Separated,6,2,Practice Naming Your Emotions,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated,7,2,Do Something That Brings You Back to Yourself,"Propose a Reset, Not a Resolution",Resilience,Non-Sexual Physical Touch,Presence,no
+2. Getting through this,Separated,8,2,Ask How Something Made Them Feel,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated,9,2,Plan Something to Look Forward To,Book the Date Night,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+2. Getting through this,Separated,10,2,Acknowledge Their Perspective,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated,11,3,Make a Full Apology,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated,12,3,Make a Repair Attempt,"Propose a Reset, Not a Resolution",Resilience,Non-Sexual Physical Touch,Presence,no
+2. Getting through this,Separated,13,3,Notice When You're Getting Defensive,"Propose a Reset, Not a Resolution",Resilience,Non-Sexual Physical Touch,Presence,no
+2. Getting through this,Separated,14,3,Offer Touch Without Agenda,Non-Sexual Physical Touch,Presence,The Six-Second Kiss,Presence,no
+2. Getting through this,Separated,15,3,Ask for a Do-Over,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated,16,4,Take Full Responsibility,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated,17,4,Follow Through on Your Promise,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+2. Getting through this,Separated,18,4,Share a Vulnerability,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated,19,4,Remember and Execute,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+2. Getting through this,Separated,20,4,Be Fully There for One Hard Conversation,Non-Sexual Physical Touch,Presence,Ask What They Need,Resilience,no
+2. Getting through this,Separated + Drifting,1,1,Write It Down Before You Say It,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+2. Getting through this,Separated + Drifting,2,1,Do One Thing That Is Not About the Problem,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+2. Getting through this,Separated + Drifting,3,1,Take a Real Time-Out,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+2. Getting through this,Separated + Drifting,4,1,Identify Your Part,"Propose a Reset, Not a Resolution",Resilience,Take Over One Thing They Keep Track Of,Initiative,no
+2. Getting through this,Separated + Drifting,5,1,Leave a Hidden Note,Send a Midday Text,Expression,Specific Compliment,Expression,no
+2. Getting through this,Separated + Drifting,6,2,Practice Naming Your Emotions,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated + Drifting,7,2,Do Something That Brings You Back to Yourself,"Propose a Reset, Not a Resolution",Resilience,The Six-Second Kiss,Presence,no
+2. Getting through this,Separated + Drifting,8,2,Ask How Something Made Them Feel,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated + Drifting,9,2,Plan Something to Look Forward To,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+2. Getting through this,Separated + Drifting,10,2,Acknowledge Their Perspective,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated + Drifting,11,3,Make a Full Apology,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated + Drifting,12,3,Make a Repair Attempt,"Propose a Reset, Not a Resolution",Resilience,Take Over One Thing They Keep Track Of,Initiative,no
+2. Getting through this,Separated + Drifting,13,3,Notice When You're Getting Defensive,"Propose a Reset, Not a Resolution",Resilience,Take Over One Thing They Keep Track Of,Initiative,no
+2. Getting through this,Separated + Drifting,14,3,Non-Sexual Physical Touch,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+2. Getting through this,Separated + Drifting,15,3,Ask for a Do-Over,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated + Drifting,16,4,Take Full Responsibility,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated + Drifting,17,4,Follow Through on Your Promise,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+2. Getting through this,Separated + Drifting,18,4,Share a Vulnerability,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+2. Getting through this,Separated + Drifting,19,4,Remember and Execute,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+2. Getting through this,Separated + Drifting,20,4,Be Fully There for One Hard Conversation,Ask What They Need,Resilience,Circle Back After Cooling Off,Resilience,no
+3. Saying it out loud,Canonical,1,1,Send a Midday Text,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+3. Saying it out loud,Canonical,2,1,Gratitude Before Sleep,Evening Wind-Down,Presence,Phone-Free First 10 Minutes,Presence,no
+3. Saying it out loud,Canonical,3,1,The Goodbye Ritual,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+3. Saying it out loud,Canonical,4,1,Eye Contact Check-In,Evening Wind-Down,Presence,Phone-Free First 10 Minutes,Presence,no
+3. Saying it out loud,Canonical,5,1,Specific Compliment,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+3. Saying it out loud,Canonical,6,2,Acknowledge Their Effort,Work Boundary for One Evening,Presence,Evening Wind-Down,Presence,no
+3. Saying it out loud,Canonical,7,2,The 20-Second Hug,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+3. Saying it out loud,Canonical,8,2,Say Why You Love Them,Work Boundary for One Evening,Presence,Evening Wind-Down,Presence,no
+3. Saying it out loud,Canonical,9,2,Touch Every Time You Pass,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+3. Saying it out loud,Canonical,10,2,Thank Them for Emotional Work,Work Boundary for One Evening,Presence,Evening Wind-Down,Presence,no
+3. Saying it out loud,Canonical,11,3,Leave a Hidden Note,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+3. Saying it out loud,Canonical,12,3,Compliment Them to Others,Work Boundary for One Evening,Presence,Phone-Free First 10 Minutes,Presence,no
+3. Saying it out loud,Canonical,13,3,Plan a Mini-Surprise,Handle One Invisible Task,Initiative,Book the Date Night,Initiative,no
+3. Saying it out loud,Canonical,14,3,Remember One Thing They Told You,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+3. Saying it out loud,Canonical,15,3,The Six-Second Kiss,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+3. Saying it out loud,Canonical,16,4,"Say What You Admire, Not Just What You Appreciate",Work Boundary for One Evening,Presence,Evening Wind-Down,Presence,no
+3. Saying it out loud,Canonical,17,4,Non-Sexual Physical Touch,Work Boundary for One Evening,Presence,Phone-Free First 10 Minutes,Presence,no
+3. Saying it out loud,Canonical,18,4,Share Your Emotional State,Work Boundary for One Evening,Presence,Be Fully There for One Hard Conversation,Presence,no
+3. Saying it out loud,Canonical,19,4,Revisit Something From Your Early Days,Learn Something About Their World,Curiosity,Write the Story of How You Became Us,Curiosity,no
+3. Saying it out loud,Canonical,20,4,Ask a Question You Don't Know the Answer To,Active Listening Recap,Curiosity,Feelings Check-In,Curiosity,no
+3. Saying it out loud,LDR,1,1,Send a Midday Text,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR,2,1,Send a Voice Note Instead of a Text,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR,3,1,Share Your Day in Photos,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR,4,1,Watch Something Together,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR,5,1,Specific Compliment,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR,6,2,Acknowledge Their Effort,Create a New Ritual,Initiative,Active Listening Recap,Curiosity,yes
+3. Saying it out loud,LDR,7,2,Create a Shared Playlist,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR,8,2,Say Why You Love Them,Create a New Ritual,Initiative,Active Listening Recap,Curiosity,yes
+3. Saying it out loud,LDR,9,2,Send a Good Morning Message With Something Real,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR,10,2,Thank Them for Emotional Work,Create a New Ritual,Initiative,Active Listening Recap,Curiosity,yes
+3. Saying it out loud,LDR,11,3,Send Something Physical,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR,12,3,Compliment Them to Others,Own One Shared Project End to End,Initiative,Try Something Neither of You Has Done,Initiative,yes
+3. Saying it out loud,LDR,13,3,Plan a Mini-Surprise,Plan the Next Visit Now,Initiative,Book the Date Night,Initiative,no
+3. Saying it out loud,LDR,14,3,Remember One Thing They Told You,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+3. Saying it out loud,LDR,15,3,Schedule Your Next Call Like a Date,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+3. Saying it out loud,LDR,16,4,"Say What You Admire, Not Just What You Appreciate",Tell Them What You Miss Specifically,Presence,Be Fully There for One Hard Conversation,Presence,no
+3. Saying it out loud,LDR,17,4,Handle Something for Them From a Distance,Own One Shared Project End to End,Initiative,Try Something Neither of You Has Done,Initiative,no
+3. Saying it out loud,LDR,18,4,Share Your Emotional State,Tell Them What You Miss Specifically,Presence,Be Fully There for One Hard Conversation,Presence,no
+3. Saying it out loud,LDR,19,4,Revisit Something From Your Early Days,Learn Something About Their World,Curiosity,Write the Story of How You Became Us,Curiosity,no
+3. Saying it out loud,LDR,20,4,Ask a Question You Don't Know the Answer To,Active Listening Recap,Curiosity,Feelings Check-In,Curiosity,no
+3. Saying it out loud,Drifting,1,1,Send a Midday Text,Do One Small Thing That Says You're Still Here,Expression,Reach Out First,Expression,no
+3. Saying it out loud,Drifting,2,1,Gratitude Before Sleep,Do One Small Thing That Says You're Still Here,Expression,Reach Out First,Expression,no
+3. Saying it out loud,Drifting,3,1,The Goodbye Ritual,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+3. Saying it out loud,Drifting,4,1,Eye Contact Check-In,Evening Wind-Down,Presence,Phone-Free First 10 Minutes,Presence,no
+3. Saying it out loud,Drifting,5,1,Specific Compliment,Do One Small Thing That Says You're Still Here,Expression,Reach Out First,Expression,no
+3. Saying it out loud,Drifting,6,2,Acknowledge Their Effort,Do One Small Thing That Says You're Still Here,Expression,Reach Out First,Expression,no
+3. Saying it out loud,Drifting,7,2,The 20-Second Hug,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+3. Saying it out loud,Drifting,8,2,Say Why You Love Them,Do One Small Thing That Says You're Still Here,Expression,Reach Out First,Expression,no
+3. Saying it out loud,Drifting,9,2,Touch Every Time You Pass,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+3. Saying it out loud,Drifting,10,2,Thank Them for Emotional Work,Do One Small Thing That Says You're Still Here,Expression,Reach Out First,Expression,no
+3. Saying it out loud,Drifting,11,3,Leave a Hidden Note,Do One Small Thing That Says You're Still Here,Expression,Reach Out First,Expression,no
+3. Saying it out loud,Drifting,12,3,Compliment Them to Others,Do One Small Thing That Says You're Still Here,Expression,Reach Out First,Expression,no
+3. Saying it out loud,Drifting,13,3,Plan a Mini-Surprise,Handle One Invisible Task,Initiative,Book the Date Night,Initiative,no
+3. Saying it out loud,Drifting,14,3,Remember One Thing They Told You,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+3. Saying it out loud,Drifting,15,3,The Six-Second Kiss,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+3. Saying it out loud,Drifting,16,4,"Say What You Admire, Not Just What You Appreciate",Do One Small Thing That Says You're Still Here,Expression,Reach Out First,Expression,no
+3. Saying it out loud,Drifting,17,4,Non-Sexual Physical Touch,Work Boundary for One Evening,Presence,Phone-Free First 10 Minutes,Presence,no
+3. Saying it out loud,Drifting,18,4,Share Your Emotional State,Work Boundary for One Evening,Presence,Be Fully There for One Hard Conversation,Presence,no
+3. Saying it out loud,Drifting,19,4,Bring Back One Small Ritual,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+3. Saying it out loud,Drifting,20,4,Active Listening Recap,Feelings Check-In,Curiosity,Learn Something About Their World,Curiosity,no
+3. Saying it out loud,LDR + Drifting,1,1,Send a Midday Text,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR + Drifting,2,1,Send a Voice Note Instead of a Text,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR + Drifting,3,1,Share Your Day in Photos,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR + Drifting,4,1,Watch Something Together,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR + Drifting,5,1,Specific Compliment,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR + Drifting,6,2,Acknowledge Their Effort,Create a New Ritual,Initiative,Practice Naming Your Emotions,Resilience,yes
+3. Saying it out loud,LDR + Drifting,7,2,Create a Shared Playlist,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR + Drifting,8,2,Say Why You Love Them,Create a New Ritual,Initiative,Practice Naming Your Emotions,Resilience,yes
+3. Saying it out loud,LDR + Drifting,9,2,Send a Good Morning Message With Something Real,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR + Drifting,10,2,Thank Them for Emotional Work,Create a New Ritual,Initiative,Practice Naming Your Emotions,Resilience,yes
+3. Saying it out loud,LDR + Drifting,11,3,Send Something Physical,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR + Drifting,12,3,Compliment Them to Others,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,yes
+3. Saying it out loud,LDR + Drifting,13,3,Plan a Mini-Surprise,Plan the Next Visit Now,Initiative,Book the Date Night,Initiative,no
+3. Saying it out loud,LDR + Drifting,14,3,Remember One Thing They Told You,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+3. Saying it out loud,LDR + Drifting,15,3,Reach Out First,Plan the Next Visit Now,Initiative,Keep Your Reply Promise,Reliability,yes
+3. Saying it out loud,LDR + Drifting,16,4,"Say What You Admire, Not Just What You Appreciate",Tell Them What You Miss Specifically,Presence,Be Fully There for One Hard Conversation,Presence,no
+3. Saying it out loud,LDR + Drifting,17,4,Plan Something to Look Forward To,Plan the Next Visit Now,Initiative,Book the Date Night,Initiative,no
+3. Saying it out loud,LDR + Drifting,18,4,Share Your Emotional State,Tell Them What You Miss Specifically,Presence,Be Fully There for One Hard Conversation,Presence,no
+3. Saying it out loud,LDR + Drifting,19,4,Schedule Your Next Call Like a Date,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+3. Saying it out loud,LDR + Drifting,20,4,Active Listening Recap,Feelings Check-In,Curiosity,Learn Something About Their World,Curiosity,no
+3. Saying it out loud,Separated,1,1,Send a Midday Text,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated,2,1,Calendar Check-In,Protect One Weekend Morning,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+3. Saying it out loud,Separated,3,1,The Goodbye Ritual,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated,4,1,Eye Contact Check-In,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,yes
+3. Saying it out loud,Separated,5,1,Specific Compliment,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated,6,2,Acknowledge Their Effort,Create a New Ritual,Initiative,Active Listening Recap,Curiosity,yes
+3. Saying it out loud,Separated,7,2,The 20-Second Hug,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated,8,2,Say Why You Love Them,Create a New Ritual,Initiative,Active Listening Recap,Curiosity,yes
+3. Saying it out loud,Separated,9,2,Plan the Weekend Early,Protect One Weekend Morning,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+3. Saying it out loud,Separated,10,2,Thank Them for Emotional Work,Create a New Ritual,Initiative,Active Listening Recap,Curiosity,yes
+3. Saying it out loud,Separated,11,3,Leave a Hidden Note,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated,12,3,Compliment Them to Others,Take Over One Thing They Keep Track Of,Initiative,Own One Shared Project End to End,Initiative,yes
+3. Saying it out loud,Separated,13,3,Plan a Mini-Surprise,Book the Date Night,Initiative,Plan Something Big,Initiative,no
+3. Saying it out loud,Separated,14,3,Remember One Thing They Told You,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+3. Saying it out loud,Separated,15,3,The Six-Second Kiss,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated,16,4,"Say What You Admire, Not Just What You Appreciate",Be Fully There for One Hard Conversation,Presence,Create a New Ritual,Initiative,no
+3. Saying it out loud,Separated,17,4,Non-Sexual Physical Touch,Take Over One Thing They Keep Track Of,Initiative,Own One Shared Project End to End,Initiative,yes
+3. Saying it out loud,Separated,18,4,Share Your Emotional State,Be Fully There for One Hard Conversation,Presence,Create a New Ritual,Initiative,no
+3. Saying it out loud,Separated,19,4,Revisit Something From Your Early Days,Learn Something About Their World,Curiosity,Write the Story of How You Became Us,Curiosity,no
+3. Saying it out loud,Separated,20,4,Ask a Question You Don't Know the Answer To,Active Listening Recap,Curiosity,Feelings Check-In,Curiosity,no
+3. Saying it out loud,Separated + Drifting,1,1,Send a Midday Text,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated + Drifting,2,1,Reach Out First,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated + Drifting,3,1,The Goodbye Ritual,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated + Drifting,4,1,Eye Contact Check-In,Calendar Check-In,Reliability,Ask One Follow-Up Question,Curiosity,yes
+3. Saying it out loud,Separated + Drifting,5,1,Specific Compliment,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated + Drifting,6,2,Acknowledge Their Effort,Create a New Ritual,Initiative,Practice Naming Your Emotions,Resilience,yes
+3. Saying it out loud,Separated + Drifting,7,2,The 20-Second Hug,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated + Drifting,8,2,Say Why You Love Them,Create a New Ritual,Initiative,Practice Naming Your Emotions,Resilience,yes
+3. Saying it out loud,Separated + Drifting,9,2,Plan the Weekend Early,Protect One Weekend Morning,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+3. Saying it out loud,Separated + Drifting,10,2,Thank Them for Emotional Work,Create a New Ritual,Initiative,Practice Naming Your Emotions,Resilience,yes
+3. Saying it out loud,Separated + Drifting,11,3,Leave a Hidden Note,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated + Drifting,12,3,Compliment Them to Others,Take Over One Thing They Keep Track Of,Initiative,"Propose a Reset, Not a Resolution",Resilience,yes
+3. Saying it out loud,Separated + Drifting,13,3,Plan a Mini-Surprise,Book the Date Night,Initiative,Plan Something Big,Initiative,no
+3. Saying it out loud,Separated + Drifting,14,3,Remember One Thing They Told You,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+3. Saying it out loud,Separated + Drifting,15,3,The Six-Second Kiss,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,yes
+3. Saying it out loud,Separated + Drifting,16,4,"Say What You Admire, Not Just What You Appreciate",Be Fully There for One Hard Conversation,Presence,Create a New Ritual,Initiative,no
+3. Saying it out loud,Separated + Drifting,17,4,Non-Sexual Physical Touch,Take Over One Thing They Keep Track Of,Initiative,"Propose a Reset, Not a Resolution",Resilience,yes
+3. Saying it out loud,Separated + Drifting,18,4,Share Your Emotional State,Be Fully There for One Hard Conversation,Presence,Create a New Ritual,Initiative,no
+3. Saying it out loud,Separated + Drifting,19,4,Learn Something About Their World,Write Down Three Things You Don't Know About Them,Curiosity,Notice What Drained or Energized Them Today,Curiosity,no
+3. Saying it out loud,Separated + Drifting,20,4,Active Listening Recap,Feelings Check-In,Curiosity,Ask One Follow-Up Question,Curiosity,no
+4. Taking ownership,Canonical,1,1,Handle One Invisible Task,Start a List of Things You Want to Do Together,Initiative,Plan the Weekend Early,Reliability,no
+4. Taking ownership,Canonical,2,1,Remember One Thing They Told You,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+4. Taking ownership,Canonical,3,1,Anticipate Tomorrow's Pinch Point,Start a List of Things You Want to Do Together,Initiative,Plan the Weekend Early,Reliability,no
+4. Taking ownership,Canonical,4,1,Make the Call on a Small Decision,Start a List of Things You Want to Do Together,Initiative,Plan the Weekend Early,Reliability,no
+4. Taking ownership,Canonical,5,1,Book the Date Night,Start a List of Things You Want to Do Together,Initiative,Plan the Weekend Early,Reliability,no
+4. Taking ownership,Canonical,6,2,Take One Thing Off Their Plate,Start a List of Things You Want to Do Together,Initiative,Weekly Relationship Check-In,Reliability,no
+4. Taking ownership,Canonical,7,2,Take Over One Thing They Keep Track Of,Start a List of Things You Want to Do Together,Initiative,"Say You're Busy, Then Follow Up",Reliability,no
+4. Taking ownership,Canonical,8,2,Acknowledge Their Effort,Say Why You Love Them,Expression,Thank Them for Emotional Work,Expression,no
+4. Taking ownership,Canonical,9,2,Plan a Mini-Surprise,Start a List of Things You Want to Do Together,Initiative,Plan the Weekend Early,Reliability,no
+4. Taking ownership,Canonical,10,2,Own One Recurring Task,"Say You're Busy, Then Follow Up",Reliability,Remember and Execute,Reliability,no
+4. Taking ownership,Canonical,11,3,Own One Shared Project End to End,Start a List of Things You Want to Do Together,Initiative,"Say You're Busy, Then Follow Up",Reliability,no
+4. Taking ownership,Canonical,12,3,Notice What You Always Leave to Them,"Say You're Busy, Then Follow Up",Reliability,Remember and Execute,Reliability,no
+4. Taking ownership,Canonical,13,3,Plan Something Big,Start a List of Things You Want to Do Together,Initiative,Plan the Weekend Early,Reliability,no
+4. Taking ownership,Canonical,14,3,Work Boundary for One Evening,Non-Sexual Physical Touch,Presence,Phone-Free First 10 Minutes,Presence,no
+4. Taking ownership,Canonical,15,3,Try Something Neither of You Has Done,Start a List of Things You Want to Do Together,Initiative,"Say You're Busy, Then Follow Up",Reliability,no
+4. Taking ownership,Canonical,16,4,Create a New Ritual,Start a List of Things You Want to Do Together,Initiative,Weekly Relationship Check-In,Reliability,no
+4. Taking ownership,Canonical,17,4,Protect One Weekend Morning,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Canonical,18,4,Tell Them What You Are Committed To,Weekly Relationship Check-In,Reliability,"Say You're Busy, Then Follow Up",Reliability,no
+4. Taking ownership,Canonical,19,4,Specific Compliment,Leave a Hidden Note,Expression,Send a Midday Text,Expression,no
+4. Taking ownership,Canonical,20,4,Agree on One Thing You Both Want to Protect,Weekly Relationship Check-In,Reliability,"Say You're Busy, Then Follow Up",Reliability,no
+4. Taking ownership,LDR,1,1,Plan the Next Visit Now,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,LDR,2,1,Remember One Thing They Told You,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+4. Taking ownership,LDR,3,1,Anticipate Tomorrow's Pinch Point,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,LDR,4,1,Make the Call on a Small Decision,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,LDR,5,1,Book the Date Night,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,LDR,6,2,Handle Something for Them From a Distance,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,LDR,7,2,Start a List of Things You Want to Do Together,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,LDR,8,2,Acknowledge Their Effort,Say Why You Love Them,Expression,Thank Them for Emotional Work,Expression,no
+4. Taking ownership,LDR,9,2,Plan a Mini-Surprise,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,LDR,10,2,Remember and Execute,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,LDR,11,3,Own One Shared Project End to End,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,LDR,12,3,Make One Micro-Commitment and Keep It,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,LDR,13,3,Plan Something Big,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,LDR,14,3,Watch Something Together,Share Your Day in Photos,Presence,Create a Shared Playlist,Presence,no
+4. Taking ownership,LDR,15,3,Try Something Neither of You Has Done,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,LDR,16,4,Create a New Ritual,Weekly Relationship Check-In,Reliability,Decline One Thing for Relationship Time,Reliability,no
+4. Taking ownership,LDR,17,4,Schedule Your Next Call Like a Date,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,LDR,18,4,Tell Them What You Are Committed To,Weekly Relationship Check-In,Reliability,Decline One Thing for Relationship Time,Reliability,no
+4. Taking ownership,LDR,19,4,Specific Compliment,Send a Voice Note Instead of a Text,Expression,Send Something Physical,Expression,no
+4. Taking ownership,LDR,20,4,Agree on One Thing You Both Want to Protect,Weekly Relationship Check-In,Reliability,Decline One Thing for Relationship Time,Reliability,no
+4. Taking ownership,Drifting,1,1,Handle One Invisible Task,Plan Something to Look Forward To,Initiative,Start a List of Things You Want to Do Together,Initiative,no
+4. Taking ownership,Drifting,2,1,Remember One Thing They Told You,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+4. Taking ownership,Drifting,3,1,Anticipate Tomorrow's Pinch Point,Plan Something to Look Forward To,Initiative,Start a List of Things You Want to Do Together,Initiative,no
+4. Taking ownership,Drifting,4,1,Make the Call on a Small Decision,Plan Something to Look Forward To,Initiative,Start a List of Things You Want to Do Together,Initiative,no
+4. Taking ownership,Drifting,5,1,Book the Date Night,Plan Something to Look Forward To,Initiative,Start a List of Things You Want to Do Together,Initiative,no
+4. Taking ownership,Drifting,6,2,Take One Thing Off Their Plate,Ask What They Actually Need This Week,Initiative,Plan Something to Look Forward To,Initiative,no
+4. Taking ownership,Drifting,7,2,Take Over One Thing They Keep Track Of,Plan Something to Look Forward To,Initiative,Start a List of Things You Want to Do Together,Initiative,no
+4. Taking ownership,Drifting,8,2,Acknowledge Their Effort,Say Why You Love Them,Expression,Thank Them for Emotional Work,Expression,no
+4. Taking ownership,Drifting,9,2,Plan a Mini-Surprise,Plan Something to Look Forward To,Initiative,Start a List of Things You Want to Do Together,Initiative,no
+4. Taking ownership,Drifting,10,2,Own One Recurring Task,"Say You're Busy, Then Follow Up",Reliability,Remember and Execute,Reliability,no
+4. Taking ownership,Drifting,11,3,Own One Shared Project End to End,Plan Something to Look Forward To,Initiative,Start a List of Things You Want to Do Together,Initiative,no
+4. Taking ownership,Drifting,12,3,Notice What You Always Leave to Them,"Say You're Busy, Then Follow Up",Reliability,Remember and Execute,Reliability,no
+4. Taking ownership,Drifting,13,3,Plan Something Big,Plan Something to Look Forward To,Initiative,Start a List of Things You Want to Do Together,Initiative,no
+4. Taking ownership,Drifting,14,3,Work Boundary for One Evening,Non-Sexual Physical Touch,Presence,Phone-Free First 10 Minutes,Presence,no
+4. Taking ownership,Drifting,15,3,Try Something Neither of You Has Done,Plan Something to Look Forward To,Initiative,Start a List of Things You Want to Do Together,Initiative,no
+4. Taking ownership,Drifting,16,4,Create a New Ritual,Ask What They Actually Need This Week,Initiative,Plan Something to Look Forward To,Initiative,no
+4. Taking ownership,Drifting,17,4,Protect One Weekend Morning,Plan the Weekend Early,Reliability,Protect One Evening This Week,Reliability,no
+4. Taking ownership,Drifting,18,4,Tell Them What You Are Committed To,Ask What They Actually Need This Week,Initiative,Weekly Relationship Check-In,Reliability,no
+4. Taking ownership,Drifting,19,4,Specific Compliment,Leave a Hidden Note,Expression,Do One Small Thing That Says You're Still Here,Expression,no
+4. Taking ownership,Drifting,20,4,Agree on One Thing You Both Want to Protect,Weekly Relationship Check-In,Reliability,"Say You're Busy, Then Follow Up",Reliability,no
+4. Taking ownership,LDR + Drifting,1,1,Plan the Next Visit Now,Start a List of Things You Want to Do Together,Initiative,Keep Your Reply Promise,Reliability,no
+4. Taking ownership,LDR + Drifting,2,1,Remember One Thing They Told You,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+4. Taking ownership,LDR + Drifting,3,1,Anticipate Tomorrow's Pinch Point,Start a List of Things You Want to Do Together,Initiative,Keep Your Reply Promise,Reliability,no
+4. Taking ownership,LDR + Drifting,4,1,Make the Call on a Small Decision,Start a List of Things You Want to Do Together,Initiative,Keep Your Reply Promise,Reliability,no
+4. Taking ownership,LDR + Drifting,5,1,Book the Date Night,Start a List of Things You Want to Do Together,Initiative,Keep Your Reply Promise,Reliability,no
+4. Taking ownership,LDR + Drifting,6,2,Handle Something for Them From a Distance,Start a List of Things You Want to Do Together,Initiative,Remember and Execute,Reliability,no
+4. Taking ownership,LDR + Drifting,7,2,Plan Something to Look Forward To,Start a List of Things You Want to Do Together,Initiative,Keep Your Reply Promise,Reliability,no
+4. Taking ownership,LDR + Drifting,8,2,Acknowledge Their Effort,Say Why You Love Them,Expression,Thank Them for Emotional Work,Expression,no
+4. Taking ownership,LDR + Drifting,9,2,Plan a Mini-Surprise,Start a List of Things You Want to Do Together,Initiative,Keep Your Reply Promise,Reliability,no
+4. Taking ownership,LDR + Drifting,10,2,Follow Through on Your Promise,Remember and Execute,Reliability,Decline One Thing for Relationship Time,Reliability,no
+4. Taking ownership,LDR + Drifting,11,3,Own One Shared Project End to End,Start a List of Things You Want to Do Together,Initiative,Remember and Execute,Reliability,no
+4. Taking ownership,LDR + Drifting,12,3,Make One Micro-Commitment and Keep It,Remember and Execute,Reliability,Decline One Thing for Relationship Time,Reliability,no
+4. Taking ownership,LDR + Drifting,13,3,Plan Something Big,Start a List of Things You Want to Do Together,Initiative,Keep Your Reply Promise,Reliability,no
+4. Taking ownership,LDR + Drifting,14,3,Watch Something Together,Share Your Day in Photos,Presence,Create a Shared Playlist,Presence,no
+4. Taking ownership,LDR + Drifting,15,3,Try Something Neither of You Has Done,Start a List of Things You Want to Do Together,Initiative,Remember and Execute,Reliability,no
+4. Taking ownership,LDR + Drifting,16,4,Create a New Ritual,Start a List of Things You Want to Do Together,Initiative,Weekly Relationship Check-In,Reliability,no
+4. Taking ownership,LDR + Drifting,17,4,Schedule Your Next Call Like a Date,Keep Your Reply Promise,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,LDR + Drifting,18,4,Tell Them What You Are Committed To,Weekly Relationship Check-In,Reliability,Remember and Execute,Reliability,no
+4. Taking ownership,LDR + Drifting,19,4,Specific Compliment,Send a Voice Note Instead of a Text,Expression,Send Something Physical,Expression,no
+4. Taking ownership,LDR + Drifting,20,4,Agree on One Thing You Both Want to Protect,Weekly Relationship Check-In,Reliability,Remember and Execute,Reliability,no
+4. Taking ownership,Separated,1,1,Start a List of Things You Want to Do Together,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated,2,1,Remember One Thing They Told You,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+4. Taking ownership,Separated,3,1,Anticipate Tomorrow's Pinch Point,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated,4,1,Make the Call on a Small Decision,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated,5,1,Book the Date Night,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated,6,2,Weekly Relationship Check-In,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,Separated,7,2,Take Over One Thing They Keep Track Of,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,Separated,8,2,Acknowledge Their Effort,Say Why You Love Them,Expression,Thank Them for Emotional Work,Expression,no
+4. Taking ownership,Separated,9,2,Plan a Mini-Surprise,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated,10,2,Remember and Execute,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,Separated,11,3,Own One Shared Project End to End,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,Separated,12,3,Notice What You Always Leave to Them,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,Separated,13,3,Plan Something Big,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated,14,3,Non-Sexual Physical Touch,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+4. Taking ownership,Separated,15,3,Try Something Neither of You Has Done,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,Separated,16,4,Create a New Ritual,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,Separated,17,4,Protect One Weekend Morning,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated,18,4,Tell Them What You Are Committed To,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,Separated,19,4,Specific Compliment,Leave a Hidden Note,Expression,Send a Midday Text,Expression,no
+4. Taking ownership,Separated,20,4,Agree on One Thing You Both Want to Protect,Decline One Thing for Relationship Time,Reliability,Close the Loop on Something You Said,Reliability,no
+4. Taking ownership,Separated + Drifting,1,1,Plan Something to Look Forward To,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated + Drifting,2,1,Remember One Thing They Told You,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+4. Taking ownership,Separated + Drifting,3,1,Anticipate Tomorrow's Pinch Point,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated + Drifting,4,1,Make the Call on a Small Decision,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated + Drifting,5,1,Book the Date Night,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated + Drifting,6,2,Start a List of Things You Want to Do Together,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated + Drifting,7,2,Take Over One Thing They Keep Track Of,Decline One Thing for Relationship Time,Reliability,Follow Through on Your Promise,Reliability,no
+4. Taking ownership,Separated + Drifting,8,2,Acknowledge Their Effort,Say Why You Love Them,Expression,Thank Them for Emotional Work,Expression,no
+4. Taking ownership,Separated + Drifting,9,2,Plan a Mini-Surprise,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated + Drifting,10,2,Remember and Execute,Decline One Thing for Relationship Time,Reliability,Follow Through on Your Promise,Reliability,no
+4. Taking ownership,Separated + Drifting,11,3,Own One Shared Project End to End,Decline One Thing for Relationship Time,Reliability,Follow Through on Your Promise,Reliability,no
+4. Taking ownership,Separated + Drifting,12,3,Notice What You Always Leave to Them,Decline One Thing for Relationship Time,Reliability,Follow Through on Your Promise,Reliability,no
+4. Taking ownership,Separated + Drifting,13,3,Plan Something Big,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated + Drifting,14,3,Non-Sexual Physical Touch,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+4. Taking ownership,Separated + Drifting,15,3,Try Something Neither of You Has Done,Decline One Thing for Relationship Time,Reliability,Follow Through on Your Promise,Reliability,no
+4. Taking ownership,Separated + Drifting,16,4,Create a New Ritual,Weekly Relationship Check-In,Reliability,Decline One Thing for Relationship Time,Reliability,no
+4. Taking ownership,Separated + Drifting,17,4,Protect One Weekend Morning,Plan the Weekend Early,Reliability,Let Them Know Before They Have to Wonder,Reliability,no
+4. Taking ownership,Separated + Drifting,18,4,Tell Them What You Are Committed To,Weekly Relationship Check-In,Reliability,Decline One Thing for Relationship Time,Reliability,no
+4. Taking ownership,Separated + Drifting,19,4,Specific Compliment,Leave a Hidden Note,Expression,Send a Midday Text,Expression,no
+4. Taking ownership,Separated + Drifting,20,4,Agree on One Thing You Both Want to Protect,Weekly Relationship Check-In,Reliability,Decline One Thing for Relationship Time,Reliability,no
+5. Staying curious,Canonical,1,1,Ask One Follow-Up Question,Look Back Through Old Photos or Messages,Curiosity,Gratitude Before Sleep,Expression,no
+5. Staying curious,Canonical,2,1,Write Down Three Things You Don't Know About Them,Look Back Through Old Photos or Messages,Curiosity,Send a Midday Text,Expression,no
+5. Staying curious,Canonical,3,1,Curious Check-In,Look Back Through Old Photos or Messages,Curiosity,Gratitude Before Sleep,Expression,no
+5. Staying curious,Canonical,4,1,Notice What Drained or Energized Them Today,Look Back Through Old Photos or Messages,Curiosity,Send a Midday Text,Expression,no
+5. Staying curious,Canonical,5,1,Respond to Their Good News Like It Matters,Look Back Through Old Photos or Messages,Curiosity,Gratitude Before Sleep,Expression,no
+5. Staying curious,Canonical,6,2,Ask a Question You Don't Know the Answer To,Ask About a Dream They Have Put Aside,Curiosity,Ask What Home Means to Them,Curiosity,no
+5. Staying curious,Canonical,7,2,Learn Something About Their World,Revisit Something From Your Early Days,Curiosity,Write the Story of How You Became Us,Curiosity,no
+5. Staying curious,Canonical,8,2,Active Listening Recap,Ask About a Dream They Have Put Aside,Curiosity,Ask What Home Means to Them,Curiosity,no
+5. Staying curious,Canonical,9,2,Remember and Execute,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+5. Staying curious,Canonical,10,2,Feelings Check-In,Ask About a Dream They Have Put Aside,Curiosity,Ask What Home Means to Them,Curiosity,no
+5. Staying curious,Canonical,11,3,Share Your Emotional State,Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+5. Staying curious,Canonical,12,3,Leave a Hidden Note,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Canonical,13,3,Ask About Their Day Differently,Look Back Through Old Photos or Messages,Curiosity,Ask About a Dream They Have Put Aside,Curiosity,no
+5. Staying curious,Canonical,14,3,Close the Loop on Something You Said,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+5. Staying curious,Canonical,15,3,Remember One Thing They Told You,Look Back Through Old Photos or Messages,Curiosity,Ask About a Dream They Have Put Aside,Curiosity,no
+5. Staying curious,Canonical,16,4,Share Something You've Never Said Out Loud,Ask About a Dream They Have Put Aside,Curiosity,Ask What Home Means to Them,Curiosity,no
+5. Staying curious,Canonical,17,4,Non-Sexual Physical Touch,Work Boundary for One Evening,Presence,Phone-Free First 10 Minutes,Presence,no
+5. Staying curious,Canonical,18,4,"Say What You Admire, Not Just What You Appreciate",Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+5. Staying curious,Canonical,19,4,Compliment Them to Others,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Canonical,20,4,Be Fully There for One Hard Conversation,Work Boundary for One Evening,Presence,Say Why You Love Them,Expression,no
+5. Staying curious,LDR,1,1,Ask One Follow-Up Question,Look Back Through Old Photos or Messages,Curiosity,Send Something Physical,Expression,no
+5. Staying curious,LDR,2,1,Write Down Three Things You Don't Know About Them,Look Back Through Old Photos or Messages,Curiosity,Send Something Physical,Expression,no
+5. Staying curious,LDR,3,1,Curious Check-In,Look Back Through Old Photos or Messages,Curiosity,Send Something Physical,Expression,no
+5. Staying curious,LDR,4,1,Notice What Drained or Energized Them Today,Look Back Through Old Photos or Messages,Curiosity,Send Something Physical,Expression,no
+5. Staying curious,LDR,5,1,Respond to Their Good News Like It Matters,Look Back Through Old Photos or Messages,Curiosity,Send Something Physical,Expression,no
+5. Staying curious,LDR,6,2,Ask a Question You Don't Know the Answer To,Ask About a Dream They Have Put Aside,Curiosity,Ask What Home Means to Them,Curiosity,no
+5. Staying curious,LDR,7,2,Learn Something About Their World,Revisit Something From Your Early Days,Curiosity,Write the Story of How You Became Us,Curiosity,no
+5. Staying curious,LDR,8,2,Active Listening Recap,Ask About a Dream They Have Put Aside,Curiosity,Ask What Home Means to Them,Curiosity,no
+5. Staying curious,LDR,9,2,Remember and Execute,Decline One Thing for Relationship Time,Reliability,Hold a Boundary You Set Together,Reliability,no
+5. Staying curious,LDR,10,2,Feelings Check-In,Ask About a Dream They Have Put Aside,Curiosity,Ask What Home Means to Them,Curiosity,no
+5. Staying curious,LDR,11,3,Share Your Emotional State,Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+5. Staying curious,LDR,12,3,Send a Voice Note Instead of a Text,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR,13,3,Ask About Their Day Differently,Look Back Through Old Photos or Messages,Curiosity,Ask About a Dream They Have Put Aside,Curiosity,no
+5. Staying curious,LDR,14,3,Close the Loop on Something You Said,Decline One Thing for Relationship Time,Reliability,Hold a Boundary You Set Together,Reliability,no
+5. Staying curious,LDR,15,3,Remember One Thing They Told You,Look Back Through Old Photos or Messages,Curiosity,Ask About a Dream They Have Put Aside,Curiosity,no
+5. Staying curious,LDR,16,4,Share Something You've Never Said Out Loud,Ask About a Dream They Have Put Aside,Curiosity,Ask What Home Means to Them,Curiosity,no
+5. Staying curious,LDR,17,4,Watch Something Together,Share Your Day in Photos,Presence,Create a Shared Playlist,Presence,no
+5. Staying curious,LDR,18,4,"Say What You Admire, Not Just What You Appreciate",Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+5. Staying curious,LDR,19,4,Compliment Them to Others,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR,20,4,Be Fully There for One Hard Conversation,Tell Them What You Miss Specifically,Presence,Say Why You Love Them,Expression,no
+5. Staying curious,Drifting,1,1,Ask One Follow-Up Question,Gratitude Before Sleep,Expression,Do One Small Thing That Says You're Still Here,Expression,no
+5. Staying curious,Drifting,2,1,Write Down Three Things You Don't Know About Them,Do One Small Thing That Says You're Still Here,Expression,Send a Midday Text,Expression,no
+5. Staying curious,Drifting,3,1,Curious Check-In,Gratitude Before Sleep,Expression,Do One Small Thing That Says You're Still Here,Expression,no
+5. Staying curious,Drifting,4,1,Notice What Drained or Energized Them Today,Do One Small Thing That Says You're Still Here,Expression,Send a Midday Text,Expression,no
+5. Staying curious,Drifting,5,1,Respond to Their Good News Like It Matters,Gratitude Before Sleep,Expression,Do One Small Thing That Says You're Still Here,Expression,no
+5. Staying curious,Drifting,6,2,Look Back Through Old Photos or Messages,Do One Small Thing That Says You're Still Here,Expression,Send a Midday Text,Expression,no
+5. Staying curious,Drifting,7,2,Learn Something About Their World,Do One Small Thing That Says You're Still Here,Expression,Send a Midday Text,Expression,no
+5. Staying curious,Drifting,8,2,Active Listening Recap,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,Drifting,9,2,Remember and Execute,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+5. Staying curious,Drifting,10,2,Feelings Check-In,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,Drifting,11,3,Share Your Emotional State,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,Drifting,12,3,Leave a Hidden Note,Do One Small Thing That Says You're Still Here,Expression,Send a Midday Text,Expression,no
+5. Staying curious,Drifting,13,3,Ask About Their Day Differently,Gratitude Before Sleep,Expression,Do One Small Thing That Says You're Still Here,Expression,no
+5. Staying curious,Drifting,14,3,Close the Loop on Something You Said,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+5. Staying curious,Drifting,15,3,Remember One Thing They Told You,Gratitude Before Sleep,Expression,Do One Small Thing That Says You're Still Here,Expression,no
+5. Staying curious,Drifting,16,4,Say Why You Love Them,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,Drifting,17,4,Non-Sexual Physical Touch,Work Boundary for One Evening,Presence,Phone-Free First 10 Minutes,Presence,no
+5. Staying curious,Drifting,18,4,"Say What You Admire, Not Just What You Appreciate",Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,Drifting,19,4,Compliment Them to Others,Do One Small Thing That Says You're Still Here,Expression,Send a Midday Text,Expression,no
+5. Staying curious,Drifting,20,4,Be Fully There for One Hard Conversation,Work Boundary for One Evening,Presence,Acknowledge Their Effort,Expression,no
+5. Staying curious,LDR + Drifting,1,1,Ask One Follow-Up Question,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR + Drifting,2,1,Write Down Three Things You Don't Know About Them,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR + Drifting,3,1,Curious Check-In,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR + Drifting,4,1,Notice What Drained or Energized Them Today,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR + Drifting,5,1,Respond to Their Good News Like It Matters,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR + Drifting,6,2,Look Back Through Old Photos or Messages,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR + Drifting,7,2,Learn Something About Their World,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR + Drifting,8,2,Active Listening Recap,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,LDR + Drifting,9,2,Remember and Execute,Decline One Thing for Relationship Time,Reliability,Follow Through on Your Promise,Reliability,no
+5. Staying curious,LDR + Drifting,10,2,Feelings Check-In,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,LDR + Drifting,11,3,Share Your Emotional State,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,LDR + Drifting,12,3,Send a Voice Note Instead of a Text,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR + Drifting,13,3,Ask About Their Day Differently,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR + Drifting,14,3,Close the Loop on Something You Said,Decline One Thing for Relationship Time,Reliability,Follow Through on Your Promise,Reliability,no
+5. Staying curious,LDR + Drifting,15,3,Remember One Thing They Told You,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR + Drifting,16,4,Say Why You Love Them,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,LDR + Drifting,17,4,Watch Something Together,Share Your Day in Photos,Presence,Create a Shared Playlist,Presence,no
+5. Staying curious,LDR + Drifting,18,4,"Say What You Admire, Not Just What You Appreciate",Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,LDR + Drifting,19,4,Compliment Them to Others,Send Something Physical,Expression,Send a Midday Text,Expression,no
+5. Staying curious,LDR + Drifting,20,4,Be Fully There for One Hard Conversation,Tell Them What You Miss Specifically,Presence,Acknowledge Their Effort,Expression,no
+5. Staying curious,Separated,1,1,Ask One Follow-Up Question,Look Back Through Old Photos or Messages,Curiosity,Send a Midday Text,Expression,no
+5. Staying curious,Separated,2,1,Write Down Three Things You Don't Know About Them,Look Back Through Old Photos or Messages,Curiosity,Send a Midday Text,Expression,no
+5. Staying curious,Separated,3,1,Curious Check-In,Look Back Through Old Photos or Messages,Curiosity,Send a Midday Text,Expression,no
+5. Staying curious,Separated,4,1,Notice What Drained or Energized Them Today,Look Back Through Old Photos or Messages,Curiosity,Send a Midday Text,Expression,no
+5. Staying curious,Separated,5,1,Respond to Their Good News Like It Matters,Look Back Through Old Photos or Messages,Curiosity,Send a Midday Text,Expression,no
+5. Staying curious,Separated,6,2,Ask a Question You Don't Know the Answer To,Ask About a Dream They Have Put Aside,Curiosity,Ask What Home Means to Them,Curiosity,no
+5. Staying curious,Separated,7,2,Learn Something About Their World,Revisit Something From Your Early Days,Curiosity,Write the Story of How You Became Us,Curiosity,no
+5. Staying curious,Separated,8,2,Active Listening Recap,Ask About a Dream They Have Put Aside,Curiosity,Ask What Home Means to Them,Curiosity,no
+5. Staying curious,Separated,9,2,Remember and Execute,Decline One Thing for Relationship Time,Reliability,Hold a Boundary You Set Together,Reliability,no
+5. Staying curious,Separated,10,2,Feelings Check-In,Ask About a Dream They Have Put Aside,Curiosity,Ask What Home Means to Them,Curiosity,no
+5. Staying curious,Separated,11,3,Share Your Emotional State,Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+5. Staying curious,Separated,12,3,Leave a Hidden Note,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated,13,3,Ask About Their Day Differently,Look Back Through Old Photos or Messages,Curiosity,Ask About a Dream They Have Put Aside,Curiosity,no
+5. Staying curious,Separated,14,3,Close the Loop on Something You Said,Decline One Thing for Relationship Time,Reliability,Hold a Boundary You Set Together,Reliability,no
+5. Staying curious,Separated,15,3,Remember One Thing They Told You,Look Back Through Old Photos or Messages,Curiosity,Ask About a Dream They Have Put Aside,Curiosity,no
+5. Staying curious,Separated,16,4,Share Something You've Never Said Out Loud,Ask About a Dream They Have Put Aside,Curiosity,Ask What Home Means to Them,Curiosity,no
+5. Staying curious,Separated,17,4,Non-Sexual Physical Touch,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+5. Staying curious,Separated,18,4,"Say What You Admire, Not Just What You Appreciate",Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+5. Staying curious,Separated,19,4,Compliment Them to Others,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated,20,4,Be Fully There for One Hard Conversation,Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+5. Staying curious,Separated + Drifting,1,1,Ask One Follow-Up Question,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated + Drifting,2,1,Write Down Three Things You Don't Know About Them,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated + Drifting,3,1,Curious Check-In,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated + Drifting,4,1,Notice What Drained or Energized Them Today,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated + Drifting,5,1,Respond to Their Good News Like It Matters,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated + Drifting,6,2,Look Back Through Old Photos or Messages,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated + Drifting,7,2,Learn Something About Their World,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated + Drifting,8,2,Active Listening Recap,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,Separated + Drifting,9,2,Remember and Execute,Decline One Thing for Relationship Time,Reliability,Follow Through on Your Promise,Reliability,no
+5. Staying curious,Separated + Drifting,10,2,Feelings Check-In,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,Separated + Drifting,11,3,Share Your Emotional State,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,Separated + Drifting,12,3,Leave a Hidden Note,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated + Drifting,13,3,Ask About Their Day Differently,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated + Drifting,14,3,Close the Loop on Something You Said,Decline One Thing for Relationship Time,Reliability,Follow Through on Your Promise,Reliability,no
+5. Staying curious,Separated + Drifting,15,3,Remember One Thing They Told You,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated + Drifting,16,4,Say Why You Love Them,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,Separated + Drifting,17,4,Non-Sexual Physical Touch,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+5. Staying curious,Separated + Drifting,18,4,"Say What You Admire, Not Just What You Appreciate",Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+5. Staying curious,Separated + Drifting,19,4,Compliment Them to Others,Send a Midday Text,Expression,Specific Compliment,Expression,no
+5. Staying curious,Separated + Drifting,20,4,Be Fully There for One Hard Conversation,Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+6. Someone they can count on,Canonical,1,1,Plan the Weekend Early,Protect One Weekend Morning,Reliability,Handle One Invisible Task,Initiative,no
+6. Someone they can count on,Canonical,2,1,Calendar Check-In,Protect One Weekend Morning,Reliability,Handle One Invisible Task,Initiative,no
+6. Someone they can count on,Canonical,3,1,Morning Moment,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+6. Someone they can count on,Canonical,4,1,The Goodbye Ritual,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+6. Someone they can count on,Canonical,5,1,Ask About Their Day Differently,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+6. Someone they can count on,Canonical,6,2,Remember and Execute,Own One Recurring Task,Reliability,Protect One Weekend Morning,Reliability,no
+6. Someone they can count on,Canonical,7,2,"Say You're Busy, Then Follow Up",Own One Recurring Task,Reliability,Protect One Weekend Morning,Reliability,no
+6. Someone they can count on,Canonical,8,2,Close the Loop on Something You Said,Own One Recurring Task,Reliability,Protect One Weekend Morning,Reliability,no
+6. Someone they can count on,Canonical,9,2,Evening Wind-Down,Eye Contact Check-In,Presence,The Six-Second Kiss,Presence,no
+6. Someone they can count on,Canonical,10,2,Let Them Know Before They Have to Wonder,Protect One Weekend Morning,Reliability,Own One Recurring Task,Reliability,no
+6. Someone they can count on,Canonical,11,3,Make One Micro-Commitment and Keep It,Own One Recurring Task,Reliability,Take Over One Thing They Keep Track Of,Initiative,no
+6. Someone they can count on,Canonical,12,3,Weekly Relationship Check-In,Agree on One Thing You Both Want to Protect,Reliability,Own One Recurring Task,Reliability,no
+6. Someone they can count on,Canonical,13,3,Decline One Thing for Relationship Time,Own One Recurring Task,Reliability,Protect One Weekend Morning,Reliability,no
+6. Someone they can count on,Canonical,14,3,Thank Them for Emotional Work,Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+6. Someone they can count on,Canonical,15,3,Phone-Free First 10 Minutes,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+6. Someone they can count on,Canonical,16,4,Hold a Boundary You Set Together,Own One Recurring Task,Reliability,Protect One Weekend Morning,Reliability,no
+6. Someone they can count on,Canonical,17,4,Acknowledge Where You Have Been Unreliable,Agree on One Thing You Both Want to Protect,Reliability,Own One Recurring Task,Reliability,no
+6. Someone they can count on,Canonical,18,4,Device-Free Meal,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+6. Someone they can count on,Canonical,19,4,Gratitude Before Sleep,Send a Midday Text,Expression,Specific Compliment,Expression,no
+6. Someone they can count on,Canonical,20,4,Leave a Hidden Note,Send a Midday Text,Expression,Specific Compliment,Expression,no
+6. Someone they can count on,LDR,1,1,Schedule Your Next Call Like a Date,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR,2,1,Keep Your Reply Promise,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR,3,1,Watch Something Together,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR,4,1,Share Your Day in Photos,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR,5,1,Ask About Their Day Differently,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+6. Someone they can count on,LDR,6,2,Remember and Execute,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,LDR,7,2,Agree on One Thing You Both Want to Protect,Create a New Ritual,Initiative,Handle Something for Them From a Distance,Initiative,no
+6. Someone they can count on,LDR,8,2,Close the Loop on Something You Said,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,LDR,9,2,Create a Shared Playlist,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR,10,2,Let Them Know Before They Have to Wonder,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR,11,3,Make One Micro-Commitment and Keep It,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,LDR,12,3,Weekly Relationship Check-In,Tell Them What They Can Count On While You're Apart,Reliability,Create a New Ritual,Initiative,no
+6. Someone they can count on,LDR,13,3,Decline One Thing for Relationship Time,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,LDR,14,3,Thank Them for Emotional Work,Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+6. Someone they can count on,LDR,15,3,Send a Good Morning Message With Something Real,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR,16,4,Hold a Boundary You Set Together,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,LDR,17,4,Acknowledge Where You Have Been Unreliable,Tell Them What They Can Count On While You're Apart,Reliability,Create a New Ritual,Initiative,no
+6. Someone they can count on,LDR,18,4,Plan the Next Visit Now,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR,19,4,Send a Voice Note Instead of a Text,Send a Midday Text,Expression,Specific Compliment,Expression,no
+6. Someone they can count on,LDR,20,4,Send Something Physical,Send a Midday Text,Expression,Specific Compliment,Expression,no
+6. Someone they can count on,Drifting,1,1,Plan the Weekend Early,Protect One Weekend Morning,Reliability,Protect One Evening This Week,Reliability,no
+6. Someone they can count on,Drifting,2,1,Calendar Check-In,Protect One Weekend Morning,Reliability,Protect One Evening This Week,Reliability,no
+6. Someone they can count on,Drifting,3,1,Morning Moment,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+6. Someone they can count on,Drifting,4,1,The Goodbye Ritual,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+6. Someone they can count on,Drifting,5,1,Ask About Their Day Differently,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+6. Someone they can count on,Drifting,6,2,Remember and Execute,Own One Recurring Task,Reliability,Follow Through on Your Promise,Reliability,no
+6. Someone they can count on,Drifting,7,2,"Say You're Busy, Then Follow Up",Own One Recurring Task,Reliability,Follow Through on Your Promise,Reliability,no
+6. Someone they can count on,Drifting,8,2,Close the Loop on Something You Said,Own One Recurring Task,Reliability,Follow Through on Your Promise,Reliability,no
+6. Someone they can count on,Drifting,9,2,Evening Wind-Down,Eye Contact Check-In,Presence,The Six-Second Kiss,Presence,no
+6. Someone they can count on,Drifting,10,2,Let Them Know Before They Have to Wonder,Protect One Weekend Morning,Reliability,Protect One Evening This Week,Reliability,no
+6. Someone they can count on,Drifting,11,3,Make One Micro-Commitment and Keep It,Own One Recurring Task,Reliability,Follow Through on Your Promise,Reliability,no
+6. Someone they can count on,Drifting,12,3,Weekly Relationship Check-In,Agree on One Thing You Both Want to Protect,Reliability,Own One Recurring Task,Reliability,no
+6. Someone they can count on,Drifting,13,3,Decline One Thing for Relationship Time,Own One Recurring Task,Reliability,Follow Through on Your Promise,Reliability,no
+6. Someone they can count on,Drifting,14,3,Thank Them for Emotional Work,Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+6. Someone they can count on,Drifting,15,3,Phone-Free First 10 Minutes,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+6. Someone they can count on,Drifting,16,4,Hold a Boundary You Set Together,Own One Recurring Task,Reliability,Follow Through on Your Promise,Reliability,no
+6. Someone they can count on,Drifting,17,4,Acknowledge Where You Have Been Unreliable,Agree on One Thing You Both Want to Protect,Reliability,Own One Recurring Task,Reliability,no
+6. Someone they can count on,Drifting,18,4,Device-Free Meal,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+6. Someone they can count on,Drifting,19,4,Gratitude Before Sleep,Do One Small Thing That Says You're Still Here,Expression,Send a Midday Text,Expression,no
+6. Someone they can count on,Drifting,20,4,Leave a Hidden Note,Do One Small Thing That Says You're Still Here,Expression,Send a Midday Text,Expression,no
+6. Someone they can count on,LDR + Drifting,1,1,Schedule Your Next Call Like a Date,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR + Drifting,2,1,Keep Your Reply Promise,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR + Drifting,3,1,Watch Something Together,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR + Drifting,4,1,Share Your Day in Photos,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR + Drifting,5,1,Ask About Their Day Differently,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+6. Someone they can count on,LDR + Drifting,6,2,Remember and Execute,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,LDR + Drifting,7,2,Follow Through on Your Promise,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,LDR + Drifting,8,2,Close the Loop on Something You Said,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,LDR + Drifting,9,2,Create a Shared Playlist,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR + Drifting,10,2,Let Them Know Before They Have to Wonder,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR + Drifting,11,3,Make One Micro-Commitment and Keep It,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,LDR + Drifting,12,3,Weekly Relationship Check-In,Agree on One Thing You Both Want to Protect,Reliability,Tell Them What They Can Count On While You're Apart,Reliability,no
+6. Someone they can count on,LDR + Drifting,13,3,Decline One Thing for Relationship Time,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,LDR + Drifting,14,3,Thank Them for Emotional Work,Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+6. Someone they can count on,LDR + Drifting,15,3,Send a Good Morning Message With Something Real,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR + Drifting,16,4,Hold a Boundary You Set Together,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,LDR + Drifting,17,4,Acknowledge Where You Have Been Unreliable,Agree on One Thing You Both Want to Protect,Reliability,Tell Them What They Can Count On While You're Apart,Reliability,no
+6. Someone they can count on,LDR + Drifting,18,4,Plan the Next Visit Now,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+6. Someone they can count on,LDR + Drifting,19,4,Send a Voice Note Instead of a Text,Send a Midday Text,Expression,Specific Compliment,Expression,no
+6. Someone they can count on,LDR + Drifting,20,4,Send Something Physical,Send a Midday Text,Expression,Specific Compliment,Expression,no
+6. Someone they can count on,Separated,1,1,Plan the Weekend Early,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated,2,1,Calendar Check-In,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated,3,1,The Six-Second Kiss,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated,4,1,The Goodbye Ritual,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated,5,1,Ask About Their Day Differently,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+6. Someone they can count on,Separated,6,2,Remember and Execute,Protect One Weekend Morning,Reliability,Take Over One Thing They Keep Track Of,Initiative,no
+6. Someone they can count on,Separated,7,2,Agree on One Thing You Both Want to Protect,Protect One Weekend Morning,Reliability,Create a New Ritual,Initiative,no
+6. Someone they can count on,Separated,8,2,Close the Loop on Something You Said,Protect One Weekend Morning,Reliability,Take Over One Thing They Keep Track Of,Initiative,no
+6. Someone they can count on,Separated,9,2,Eye Contact Check-In,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated,10,2,Let Them Know Before They Have to Wonder,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated,11,3,Make One Micro-Commitment and Keep It,Take Over One Thing They Keep Track Of,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,Separated,12,3,Weekly Relationship Check-In,Protect One Weekend Morning,Reliability,Create a New Ritual,Initiative,no
+6. Someone they can count on,Separated,13,3,Decline One Thing for Relationship Time,Protect One Weekend Morning,Reliability,Take Over One Thing They Keep Track Of,Initiative,no
+6. Someone they can count on,Separated,14,3,Thank Them for Emotional Work,Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+6. Someone they can count on,Separated,15,3,The 20-Second Hug,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated,16,4,Hold a Boundary You Set Together,Protect One Weekend Morning,Reliability,Take Over One Thing They Keep Track Of,Initiative,no
+6. Someone they can count on,Separated,17,4,Acknowledge Where You Have Been Unreliable,Create a New Ritual,Initiative,Take Over One Thing They Keep Track Of,Initiative,no
+6. Someone they can count on,Separated,18,4,Non-Sexual Physical Touch,Take Over One Thing They Keep Track Of,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,Separated,19,4,Send a Midday Text,Specific Compliment,Expression,Compliment Them to Others,Expression,no
+6. Someone they can count on,Separated,20,4,Leave a Hidden Note,Specific Compliment,Expression,Compliment Them to Others,Expression,no
+6. Someone they can count on,Separated + Drifting,1,1,Plan the Weekend Early,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated + Drifting,2,1,Calendar Check-In,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated + Drifting,3,1,The Six-Second Kiss,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated + Drifting,4,1,The Goodbye Ritual,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated + Drifting,5,1,Ask About Their Day Differently,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+6. Someone they can count on,Separated + Drifting,6,2,Remember and Execute,Protect One Weekend Morning,Reliability,Take Over One Thing They Keep Track Of,Initiative,no
+6. Someone they can count on,Separated + Drifting,7,2,Follow Through on Your Promise,Protect One Weekend Morning,Reliability,Take Over One Thing They Keep Track Of,Initiative,no
+6. Someone they can count on,Separated + Drifting,8,2,Close the Loop on Something You Said,Protect One Weekend Morning,Reliability,Take Over One Thing They Keep Track Of,Initiative,no
+6. Someone they can count on,Separated + Drifting,9,2,Eye Contact Check-In,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated + Drifting,10,2,Let Them Know Before They Have to Wonder,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated + Drifting,11,3,Make One Micro-Commitment and Keep It,Take Over One Thing They Keep Track Of,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,Separated + Drifting,12,3,Weekly Relationship Check-In,Agree on One Thing You Both Want to Protect,Reliability,Protect One Weekend Morning,Reliability,no
+6. Someone they can count on,Separated + Drifting,13,3,Decline One Thing for Relationship Time,Protect One Weekend Morning,Reliability,Take Over One Thing They Keep Track Of,Initiative,no
+6. Someone they can count on,Separated + Drifting,14,3,Thank Them for Emotional Work,Say Why You Love Them,Expression,Acknowledge Their Effort,Expression,no
+6. Someone they can count on,Separated + Drifting,15,3,The 20-Second Hug,Protect One Weekend Morning,Reliability,Book the Date Night,Initiative,no
+6. Someone they can count on,Separated + Drifting,16,4,Hold a Boundary You Set Together,Protect One Weekend Morning,Reliability,Take Over One Thing They Keep Track Of,Initiative,no
+6. Someone they can count on,Separated + Drifting,17,4,Acknowledge Where You Have Been Unreliable,Agree on One Thing You Both Want to Protect,Reliability,Create a New Ritual,Initiative,no
+6. Someone they can count on,Separated + Drifting,18,4,Non-Sexual Physical Touch,Take Over One Thing They Keep Track Of,Initiative,Own One Shared Project End to End,Initiative,no
+6. Someone they can count on,Separated + Drifting,19,4,Send a Midday Text,Specific Compliment,Expression,Reach Out First,Expression,no
+6. Someone they can count on,Separated + Drifting,20,4,Leave a Hidden Note,Specific Compliment,Expression,Reach Out First,Expression,no
+7. Warmth under pressure,Canonical,1,1,Send a Midday Text,Specific Compliment,Expression,Do One Thing That Is Not About the Problem,Resilience,no
+7. Warmth under pressure,Canonical,2,1,Write It Down Before You Say It,Do One Thing That Is Not About the Problem,Resilience,Specific Compliment,Expression,no
+7. Warmth under pressure,Canonical,3,1,Do One Small Thing That Says You're Still Here,Specific Compliment,Expression,Do One Thing That Is Not About the Problem,Resilience,no
+7. Warmth under pressure,Canonical,4,1,Take a Real Time-Out,Do One Thing That Is Not About the Problem,Resilience,Specific Compliment,Expression,no
+7. Warmth under pressure,Canonical,5,1,Leave a Hidden Note,Specific Compliment,Expression,Do One Thing That Is Not About the Problem,Resilience,no
+7. Warmth under pressure,Canonical,6,2,Acknowledge Their Perspective,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Canonical,7,2,Offer Touch Without Agenda,Work Boundary for One Evening,Presence,Non-Sexual Physical Touch,Presence,no
+7. Warmth under pressure,Canonical,8,2,Thank Them for Emotional Work,Acknowledge Their Effort,Expression,Gratitude Before Sleep,Expression,no
+7. Warmth under pressure,Canonical,9,2,Do Something That Brings You Back to Yourself,Do One Thing That Is Not About the Problem,Resilience,Specific Compliment,Expression,no
+7. Warmth under pressure,Canonical,10,2,Ask What They Need,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Canonical,11,3,Circle Back After Cooling Off,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Canonical,12,3,"Propose a Reset, Not a Resolution",Do One Thing That Is Not About the Problem,Resilience,Notice When You're Getting Defensive,Resilience,no
+7. Warmth under pressure,Canonical,13,3,Ask for a Do-Over,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Canonical,14,3,Plan Something to Look Forward To,Handle One Invisible Task,Initiative,Book the Date Night,Initiative,no
+7. Warmth under pressure,Canonical,15,3,Say Why You Love Them,Acknowledge Their Effort,Expression,Gratitude Before Sleep,Expression,no
+7. Warmth under pressure,Canonical,16,4,Identify Your Part,Notice When You're Getting Defensive,Resilience,Work Boundary for One Evening,Presence,no
+7. Warmth under pressure,Canonical,17,4,Share a Vulnerability,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Canonical,18,4,Follow Through on Your Promise,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+7. Warmth under pressure,Canonical,19,4,Share Your Emotional State,Acknowledge Their Effort,Expression,Practice Naming Your Emotions,Resilience,no
+7. Warmth under pressure,Canonical,20,4,Make a Repair Attempt,Notice When You're Getting Defensive,Resilience,Work Boundary for One Evening,Presence,no
+7. Warmth under pressure,LDR,1,1,Send a Midday Text,Specific Compliment,Expression,Share Your Day in Photos,Presence,no
+7. Warmth under pressure,LDR,2,1,Write It Down Before You Say It,Specific Compliment,Expression,Share Your Day in Photos,Presence,no
+7. Warmth under pressure,LDR,3,1,Send a Voice Note Instead of a Text,Specific Compliment,Expression,Share Your Day in Photos,Presence,no
+7. Warmth under pressure,LDR,4,1,Take a Real Time-Out,Specific Compliment,Expression,Share Your Day in Photos,Presence,no
+7. Warmth under pressure,LDR,5,1,Send Something Physical,Specific Compliment,Expression,Share Your Day in Photos,Presence,no
+7. Warmth under pressure,LDR,6,2,Acknowledge Their Perspective,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,LDR,7,2,Watch Something Together,Share Your Day in Photos,Presence,Create a Shared Playlist,Presence,no
+7. Warmth under pressure,LDR,8,2,Thank Them for Emotional Work,Acknowledge Their Effort,Expression,Specific Compliment,Expression,no
+7. Warmth under pressure,LDR,9,2,Do Something That Brings You Back to Yourself,Specific Compliment,Expression,Handle Something for Them From a Distance,Initiative,no
+7. Warmth under pressure,LDR,10,2,Ask What They Need,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,LDR,11,3,Circle Back After Cooling Off,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,LDR,12,3,Do One Thing That Is Not About the Problem,Specific Compliment,Expression,Share Your Day in Photos,Presence,no
+7. Warmth under pressure,LDR,13,3,Ask for a Do-Over,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,LDR,14,3,Plan Something to Look Forward To,Plan the Next Visit Now,Initiative,Book the Date Night,Initiative,no
+7. Warmth under pressure,LDR,15,3,Say Why You Love Them,Acknowledge Their Effort,Expression,Specific Compliment,Expression,no
+7. Warmth under pressure,LDR,16,4,Identify Your Part,Notice When You're Getting Defensive,Resilience,Handle Something for Them From a Distance,Initiative,no
+7. Warmth under pressure,LDR,17,4,Share a Vulnerability,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,LDR,18,4,Follow Through on Your Promise,Remember and Execute,Reliability,Decline One Thing for Relationship Time,Reliability,no
+7. Warmth under pressure,LDR,19,4,Share Your Emotional State,Acknowledge Their Effort,Expression,Practice Naming Your Emotions,Resilience,no
+7. Warmth under pressure,LDR,20,4,Make a Repair Attempt,Notice When You're Getting Defensive,Resilience,Handle Something for Them From a Distance,Initiative,no
+7. Warmth under pressure,Drifting,1,1,Send a Midday Text,Specific Compliment,Expression,Reach Out First,Expression,no
+7. Warmth under pressure,Drifting,2,1,Write It Down Before You Say It,Do One Thing That Is Not About the Problem,Resilience,Specific Compliment,Expression,no
+7. Warmth under pressure,Drifting,3,1,Do One Small Thing That Says You're Still Here,Specific Compliment,Expression,Reach Out First,Expression,no
+7. Warmth under pressure,Drifting,4,1,Take a Real Time-Out,Do One Thing That Is Not About the Problem,Resilience,Specific Compliment,Expression,no
+7. Warmth under pressure,Drifting,5,1,Leave a Hidden Note,Specific Compliment,Expression,Reach Out First,Expression,no
+7. Warmth under pressure,Drifting,6,2,Acknowledge Their Perspective,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Drifting,7,2,Non-Sexual Physical Touch,Work Boundary for One Evening,Presence,Phone-Free First 10 Minutes,Presence,no
+7. Warmth under pressure,Drifting,8,2,Thank Them for Emotional Work,Acknowledge Their Effort,Expression,"Say What You Admire, Not Just What You Appreciate",Expression,no
+7. Warmth under pressure,Drifting,9,2,Do Something That Brings You Back to Yourself,Do One Thing That Is Not About the Problem,Resilience,Compliment Them to Others,Expression,no
+7. Warmth under pressure,Drifting,10,2,Ask What They Need,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Drifting,11,3,Circle Back After Cooling Off,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Drifting,12,3,"Propose a Reset, Not a Resolution",Do One Thing That Is Not About the Problem,Resilience,Notice When You're Getting Defensive,Resilience,no
+7. Warmth under pressure,Drifting,13,3,Ask for a Do-Over,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Drifting,14,3,Plan Something to Look Forward To,Handle One Invisible Task,Initiative,Book the Date Night,Initiative,no
+7. Warmth under pressure,Drifting,15,3,Say Why You Love Them,Acknowledge Their Effort,Expression,"Say What You Admire, Not Just What You Appreciate",Expression,no
+7. Warmth under pressure,Drifting,16,4,Identify Your Part,Notice When You're Getting Defensive,Resilience,Compliment Them to Others,Expression,no
+7. Warmth under pressure,Drifting,17,4,Share a Vulnerability,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Drifting,18,4,Follow Through on Your Promise,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+7. Warmth under pressure,Drifting,19,4,Share Your Emotional State,Acknowledge Their Effort,Expression,"Say What You Admire, Not Just What You Appreciate",Expression,no
+7. Warmth under pressure,Drifting,20,4,Make a Repair Attempt,Notice When You're Getting Defensive,Resilience,Compliment Them to Others,Expression,no
+7. Warmth under pressure,LDR + Drifting,1,1,Send a Midday Text,Specific Compliment,Expression,Reach Out First,Expression,no
+7. Warmth under pressure,LDR + Drifting,2,1,Write It Down Before You Say It,Specific Compliment,Expression,Reach Out First,Expression,no
+7. Warmth under pressure,LDR + Drifting,3,1,Send a Voice Note Instead of a Text,Specific Compliment,Expression,Reach Out First,Expression,no
+7. Warmth under pressure,LDR + Drifting,4,1,Take a Real Time-Out,Specific Compliment,Expression,Reach Out First,Expression,no
+7. Warmth under pressure,LDR + Drifting,5,1,Send Something Physical,Specific Compliment,Expression,Reach Out First,Expression,no
+7. Warmth under pressure,LDR + Drifting,6,2,Acknowledge Their Perspective,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,LDR + Drifting,7,2,Watch Something Together,Share Your Day in Photos,Presence,Create a Shared Playlist,Presence,no
+7. Warmth under pressure,LDR + Drifting,8,2,Thank Them for Emotional Work,Acknowledge Their Effort,Expression,"Say What You Admire, Not Just What You Appreciate",Expression,no
+7. Warmth under pressure,LDR + Drifting,9,2,Do Something That Brings You Back to Yourself,Compliment Them to Others,Expression,Specific Compliment,Expression,no
+7. Warmth under pressure,LDR + Drifting,10,2,Ask What They Need,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,LDR + Drifting,11,3,Circle Back After Cooling Off,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,LDR + Drifting,12,3,Do One Thing That Is Not About the Problem,Specific Compliment,Expression,Reach Out First,Expression,no
+7. Warmth under pressure,LDR + Drifting,13,3,Ask for a Do-Over,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,LDR + Drifting,14,3,Plan Something to Look Forward To,Plan the Next Visit Now,Initiative,Book the Date Night,Initiative,no
+7. Warmth under pressure,LDR + Drifting,15,3,Say Why You Love Them,Acknowledge Their Effort,Expression,"Say What You Admire, Not Just What You Appreciate",Expression,no
+7. Warmth under pressure,LDR + Drifting,16,4,Identify Your Part,Notice When You're Getting Defensive,Resilience,Compliment Them to Others,Expression,no
+7. Warmth under pressure,LDR + Drifting,17,4,Share a Vulnerability,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,LDR + Drifting,18,4,Follow Through on Your Promise,Remember and Execute,Reliability,Decline One Thing for Relationship Time,Reliability,no
+7. Warmth under pressure,LDR + Drifting,19,4,Share Your Emotional State,Acknowledge Their Effort,Expression,"Say What You Admire, Not Just What You Appreciate",Expression,no
+7. Warmth under pressure,LDR + Drifting,20,4,Make a Repair Attempt,Notice When You're Getting Defensive,Resilience,Compliment Them to Others,Expression,no
+7. Warmth under pressure,Separated,1,1,Send a Midday Text,Do One Thing That Is Not About the Problem,Resilience,The Six-Second Kiss,Presence,no
+7. Warmth under pressure,Separated,2,1,Write It Down Before You Say It,Do One Thing That Is Not About the Problem,Resilience,The Six-Second Kiss,Presence,no
+7. Warmth under pressure,Separated,3,1,Specific Compliment,Do One Thing That Is Not About the Problem,Resilience,The Six-Second Kiss,Presence,no
+7. Warmth under pressure,Separated,4,1,Take a Real Time-Out,Do One Thing That Is Not About the Problem,Resilience,The Six-Second Kiss,Presence,no
+7. Warmth under pressure,Separated,5,1,Leave a Hidden Note,Do One Thing That Is Not About the Problem,Resilience,The Six-Second Kiss,Presence,no
+7. Warmth under pressure,Separated,6,2,Acknowledge Their Perspective,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Separated,7,2,Offer Touch Without Agenda,Non-Sexual Physical Touch,Presence,The Six-Second Kiss,Presence,no
+7. Warmth under pressure,Separated,8,2,Thank Them for Emotional Work,Acknowledge Their Effort,Expression,Practice Naming Your Emotions,Resilience,no
+7. Warmth under pressure,Separated,9,2,Do Something That Brings You Back to Yourself,Do One Thing That Is Not About the Problem,Resilience,Non-Sexual Physical Touch,Presence,no
+7. Warmth under pressure,Separated,10,2,Ask What They Need,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Separated,11,3,Circle Back After Cooling Off,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Separated,12,3,"Propose a Reset, Not a Resolution",Do One Thing That Is Not About the Problem,Resilience,Notice When You're Getting Defensive,Resilience,no
+7. Warmth under pressure,Separated,13,3,Ask for a Do-Over,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Separated,14,3,Plan Something to Look Forward To,Book the Date Night,Initiative,Anticipate Tomorrow's Pinch Point,Initiative,no
+7. Warmth under pressure,Separated,15,3,Say Why You Love Them,Acknowledge Their Effort,Expression,Practice Naming Your Emotions,Resilience,no
+7. Warmth under pressure,Separated,16,4,Identify Your Part,Notice When You're Getting Defensive,Resilience,Non-Sexual Physical Touch,Presence,no
+7. Warmth under pressure,Separated,17,4,Share a Vulnerability,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Separated,18,4,Follow Through on Your Promise,Remember and Execute,Reliability,Decline One Thing for Relationship Time,Reliability,no
+7. Warmth under pressure,Separated,19,4,Share Your Emotional State,Acknowledge Their Effort,Expression,Practice Naming Your Emotions,Resilience,no
+7. Warmth under pressure,Separated,20,4,Make a Repair Attempt,Notice When You're Getting Defensive,Resilience,Non-Sexual Physical Touch,Presence,no
+7. Warmth under pressure,Separated + Drifting,1,1,Send a Midday Text,Reach Out First,Expression,Do One Thing That Is Not About the Problem,Resilience,no
+7. Warmth under pressure,Separated + Drifting,2,1,Write It Down Before You Say It,Do One Thing That Is Not About the Problem,Resilience,Reach Out First,Expression,no
+7. Warmth under pressure,Separated + Drifting,3,1,Specific Compliment,Reach Out First,Expression,Do One Thing That Is Not About the Problem,Resilience,no
+7. Warmth under pressure,Separated + Drifting,4,1,Take a Real Time-Out,Do One Thing That Is Not About the Problem,Resilience,Reach Out First,Expression,no
+7. Warmth under pressure,Separated + Drifting,5,1,Leave a Hidden Note,Reach Out First,Expression,Do One Thing That Is Not About the Problem,Resilience,no
+7. Warmth under pressure,Separated + Drifting,6,2,Acknowledge Their Perspective,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Separated + Drifting,7,2,Non-Sexual Physical Touch,The Six-Second Kiss,Presence,The 20-Second Hug,Presence,no
+7. Warmth under pressure,Separated + Drifting,8,2,Thank Them for Emotional Work,Acknowledge Their Effort,Expression,"Say What You Admire, Not Just What You Appreciate",Expression,no
+7. Warmth under pressure,Separated + Drifting,9,2,Do Something That Brings You Back to Yourself,Do One Thing That Is Not About the Problem,Resilience,Compliment Them to Others,Expression,no
+7. Warmth under pressure,Separated + Drifting,10,2,Ask What They Need,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Separated + Drifting,11,3,Circle Back After Cooling Off,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Separated + Drifting,12,3,"Propose a Reset, Not a Resolution",Do One Thing That Is Not About the Problem,Resilience,Notice When You're Getting Defensive,Resilience,no
+7. Warmth under pressure,Separated + Drifting,13,3,Ask for a Do-Over,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Separated + Drifting,14,3,Plan Something to Look Forward To,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+7. Warmth under pressure,Separated + Drifting,15,3,Say Why You Love Them,Acknowledge Their Effort,Expression,"Say What You Admire, Not Just What You Appreciate",Expression,no
+7. Warmth under pressure,Separated + Drifting,16,4,Identify Your Part,Notice When You're Getting Defensive,Resilience,Compliment Them to Others,Expression,no
+7. Warmth under pressure,Separated + Drifting,17,4,Share a Vulnerability,Practice Naming Your Emotions,Resilience,Ask How Something Made Them Feel,Resilience,no
+7. Warmth under pressure,Separated + Drifting,18,4,Follow Through on Your Promise,Remember and Execute,Reliability,Decline One Thing for Relationship Time,Reliability,no
+7. Warmth under pressure,Separated + Drifting,19,4,Share Your Emotional State,Acknowledge Their Effort,Expression,"Say What You Admire, Not Just What You Appreciate",Expression,no
+7. Warmth under pressure,Separated + Drifting,20,4,Make a Repair Attempt,Notice When You're Getting Defensive,Resilience,Compliment Them to Others,Expression,no
+8. Going further together,Canonical,1,1,Look Back Through Old Photos or Messages,Write Down Three Things You Don't Know About Them,Curiosity,Notice What Drained or Energized Them Today,Curiosity,no
+8. Going further together,Canonical,2,1,Say Why You Love Them,Gratitude Before Sleep,Expression,Leave a Hidden Note,Expression,no
+8. Going further together,Canonical,3,1,Revisit Something From Your Early Days,Write Down Three Things You Don't Know About Them,Curiosity,Notice What Drained or Energized Them Today,Curiosity,no
+8. Going further together,Canonical,4,1,The 20-Second Hug,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+8. Going further together,Canonical,5,1,Ask About a Dream They Have Put Aside,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+8. Going further together,Canonical,6,2,Ask the Questions That Build Closeness,Active Listening Recap,Curiosity,Feelings Check-In,Curiosity,no
+8. Going further together,Canonical,7,2,Write the Story of How You Became Us,Learn Something About Their World,Curiosity,Write Down Three Things You Don't Know About Them,Curiosity,no
+8. Going further together,Canonical,8,2,Ask What Home Means to Them,Active Listening Recap,Curiosity,Feelings Check-In,Curiosity,no
+8. Going further together,Canonical,9,2,The Six-Second Kiss,Phone-Free First 10 Minutes,Presence,Device-Free Meal,Presence,no
+8. Going further together,Canonical,10,2,Be Fully There for One Hard Conversation,Work Boundary for One Evening,Presence,Non-Sexual Physical Touch,Presence,no
+8. Going further together,Canonical,11,3,Create a New Ritual,Take One Thing Off Their Plate,Initiative,Take Over One Thing They Keep Track Of,Initiative,no
+8. Going further together,Canonical,12,3,Start a List of Things You Want to Do Together,Handle One Invisible Task,Initiative,Book the Date Night,Initiative,no
+8. Going further together,Canonical,13,3,Agree on One Thing You Both Want to Protect,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+8. Going further together,Canonical,14,3,Hold a Boundary You Set Together,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+8. Going further together,Canonical,15,3,Weekly Relationship Check-In,"Say You're Busy, Then Follow Up",Reliability,Own One Recurring Task,Reliability,no
+8. Going further together,Canonical,16,4,Ask Who They Want to Become,Active Listening Recap,Curiosity,Feelings Check-In,Curiosity,no
+8. Going further together,Canonical,17,4,Picture Your Life Together in Five Years,Learn Something About Their World,Curiosity,"Say You're Busy, Then Follow Up",Reliability,no
+8. Going further together,Canonical,18,4,Tell Them What You Are Committed To,Take One Thing Off Their Plate,Initiative,Take Over One Thing They Keep Track Of,Initiative,no
+8. Going further together,Canonical,19,4,Plan Something Big,Handle One Invisible Task,Initiative,Book the Date Night,Initiative,no
+8. Going further together,Canonical,20,4,"Say What You Admire, Not Just What You Appreciate",Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+8. Going further together,LDR,1,1,Look Back Through Old Photos or Messages,Write Down Three Things You Don't Know About Them,Curiosity,Notice What Drained or Energized Them Today,Curiosity,no
+8. Going further together,LDR,2,1,Say Why You Love Them,Send a Voice Note Instead of a Text,Expression,Send Something Physical,Expression,no
+8. Going further together,LDR,3,1,Revisit Something From Your Early Days,Write Down Three Things You Don't Know About Them,Curiosity,Notice What Drained or Energized Them Today,Curiosity,no
+8. Going further together,LDR,4,1,Watch Something Together,Create a Shared Playlist,Presence,Send a Good Morning Message With Something Real,Presence,no
+8. Going further together,LDR,5,1,Ask About a Dream They Have Put Aside,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+8. Going further together,LDR,6,2,Ask the Questions That Build Closeness,Active Listening Recap,Curiosity,Feelings Check-In,Curiosity,no
+8. Going further together,LDR,7,2,Write the Story of How You Became Us,Learn Something About Their World,Curiosity,Write Down Three Things You Don't Know About Them,Curiosity,no
+8. Going further together,LDR,8,2,Ask What Home Means to Them,Active Listening Recap,Curiosity,Feelings Check-In,Curiosity,no
+8. Going further together,LDR,9,2,Share Your Day in Photos,Create a Shared Playlist,Presence,Send a Good Morning Message With Something Real,Presence,no
+8. Going further together,LDR,10,2,Be Fully There for One Hard Conversation,Tell Them What You Miss Specifically,Presence,Active Listening Recap,Curiosity,no
+8. Going further together,LDR,11,3,Create a New Ritual,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+8. Going further together,LDR,12,3,Start a List of Things You Want to Do Together,Plan the Next Visit Now,Initiative,Book the Date Night,Initiative,no
+8. Going further together,LDR,13,3,Agree on One Thing You Both Want to Protect,Remember and Execute,Reliability,Decline One Thing for Relationship Time,Reliability,no
+8. Going further together,LDR,14,3,Hold a Boundary You Set Together,Remember and Execute,Reliability,Decline One Thing for Relationship Time,Reliability,no
+8. Going further together,LDR,15,3,Weekly Relationship Check-In,Remember and Execute,Reliability,Decline One Thing for Relationship Time,Reliability,no
+8. Going further together,LDR,16,4,Ask Who They Want to Become,Active Listening Recap,Curiosity,Feelings Check-In,Curiosity,no
+8. Going further together,LDR,17,4,Picture Your Life Together in Five Years,Learn Something About Their World,Curiosity,Remember and Execute,Reliability,no
+8. Going further together,LDR,18,4,Tell Them What You Are Committed To,Handle Something for Them From a Distance,Initiative,Own One Shared Project End to End,Initiative,no
+8. Going further together,LDR,19,4,Plan Something Big,Plan the Next Visit Now,Initiative,Book the Date Night,Initiative,no
+8. Going further together,LDR,20,4,"Say What You Admire, Not Just What You Appreciate",Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
+8. Going further together,Separated,1,1,Look Back Through Old Photos or Messages,Write Down Three Things You Don't Know About Them,Curiosity,Notice What Drained or Energized Them Today,Curiosity,no
+8. Going further together,Separated,2,1,Say Why You Love Them,Leave a Hidden Note,Expression,Send a Midday Text,Expression,no
+8. Going further together,Separated,3,1,Revisit Something From Your Early Days,Write Down Three Things You Don't Know About Them,Curiosity,Notice What Drained or Energized Them Today,Curiosity,no
+8. Going further together,Separated,4,1,The 20-Second Hug,The Goodbye Ritual,Presence,Plan the Weekend Early,Reliability,no
+8. Going further together,Separated,5,1,Ask About a Dream They Have Put Aside,Ask One Follow-Up Question,Curiosity,Curious Check-In,Curiosity,no
+8. Going further together,Separated,6,2,Ask the Questions That Build Closeness,Active Listening Recap,Curiosity,Feelings Check-In,Curiosity,no
+8. Going further together,Separated,7,2,Write the Story of How You Became Us,Learn Something About Their World,Curiosity,Write Down Three Things You Don't Know About Them,Curiosity,no
+8. Going further together,Separated,8,2,Ask What Home Means to Them,Active Listening Recap,Curiosity,Feelings Check-In,Curiosity,no
+8. Going further together,Separated,9,2,The Six-Second Kiss,The Goodbye Ritual,Presence,Non-Sexual Physical Touch,Presence,no
+8. Going further together,Separated,10,2,Be Fully There for One Hard Conversation,Non-Sexual Physical Touch,Presence,Active Listening Recap,Curiosity,no
+8. Going further together,Separated,11,3,Create a New Ritual,Take Over One Thing They Keep Track Of,Initiative,Own One Shared Project End to End,Initiative,no
+8. Going further together,Separated,12,3,Start a List of Things You Want to Do Together,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+8. Going further together,Separated,13,3,Agree on One Thing You Both Want to Protect,Remember and Execute,Reliability,Decline One Thing for Relationship Time,Reliability,no
+8. Going further together,Separated,14,3,Hold a Boundary You Set Together,Remember and Execute,Reliability,Decline One Thing for Relationship Time,Reliability,no
+8. Going further together,Separated,15,3,Weekly Relationship Check-In,Remember and Execute,Reliability,Decline One Thing for Relationship Time,Reliability,no
+8. Going further together,Separated,16,4,Ask Who They Want to Become,Active Listening Recap,Curiosity,Feelings Check-In,Curiosity,no
+8. Going further together,Separated,17,4,Picture Your Life Together in Five Years,Learn Something About Their World,Curiosity,Remember and Execute,Reliability,no
+8. Going further together,Separated,18,4,Tell Them What You Are Committed To,Take Over One Thing They Keep Track Of,Initiative,Own One Shared Project End to End,Initiative,no
+8. Going further together,Separated,19,4,Plan Something Big,Book the Date Night,Initiative,Plan a Mini-Surprise,Initiative,no
+8. Going further together,Separated,20,4,"Say What You Admire, Not Just What You Appreciate",Acknowledge Their Effort,Expression,Thank Them for Emotional Work,Expression,no
