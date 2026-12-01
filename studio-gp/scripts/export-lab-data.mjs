@@ -23,6 +23,9 @@ const QUERY = `{
     "reason": reasonInDifficulty, stages[]{ theme, intent, intensity } },
   "actions": *[_type == "action"] | order(actionId){ "id": actionId, "t": title, "b": description, "why": rationale,
     "src": sources, "m": estimatedMinutes, "mo": momentTag, "i": intensityLevel, "f": feedbackType, "d": primaryDimensionTag },
+  "onboarding": *[_id == "onboardingFlow"][0]{ welcome, setup, intro, quiz, freeText, results, account, signIn,
+    "asked": steps[_type == "quizStep"].questions[]{ key, title, dimension, isBlindSpot, isOpenText,
+      options[]{ value, label, score, mapsToDimension } } },
   "sequences": *[_type == "programSequence"]{ "key": string(program->programId) + "-" + profile,
     "slots": slots[]{ "a": action->actionId, "b": backup->actionId, "x": alternate->actionId } }
 }`
@@ -42,6 +45,22 @@ if (result.sequences?.length !== 45) problems.push(`${result.sequences?.length} 
 for (const key of ['position', 'moments', 'states', 'whenSheet', 'swap', 'feedback', 'celebrationLines', 'nextCard', 'locked', 'programScreen', 'notifications'])
   if (!result.today?.[key]) problems.push(`todayPage.${key} is empty`)
 for (const p of result.programs ?? []) if (p.stages?.length !== 4) problems.push(`program ${p.id} has no stages`)
+// Onboarding: the quiz steps flattened to thirteen cards in order (twelve scored, then the blind spot). The three
+// setup questions and the free text have their own screens, so they leave the list; setup keeps their keys.
+const SETUP_KEYS = ['living_situation', 'relationship_state', 'relationship_age_months']
+const ONBOARDING_COPY = ['welcome', 'setup', 'intro', 'quiz', 'freeText', 'results', 'account', 'signIn']
+const {asked = [], ...onboardingCopy} = result.onboarding ?? {}
+// Questions keep the app's field names, so LOOP.quizScores is the app's calculate-scores.ts line for line.
+const questions = asked.filter((q) => !SETUP_KEYS.includes(q.key) && !q.isOpenText)
+const openText = asked.find((q) => q.isOpenText)
+for (const key of ONBOARDING_COPY) if (!onboardingCopy[key]) problems.push(`onboardingFlow.${key} is empty`)
+for (const key of SETUP_KEYS) if (!asked.some((q) => q.key === key)) problems.push(`the quiz has no ${key} question`)
+if (questions.length !== 13) problems.push(`${questions.length} question cards, expected 13`)
+if (questions.filter((q) => q.isBlindSpot).length !== 1) problems.push('expected exactly one blind-spot question')
+if (!openText) problems.push('the quiz has no free-text question')
+for (const q of questions) if (!q.isBlindSpot && !q.options?.every((o) => Number.isFinite(o.score))) problems.push(`question ${q.key} has an answer with no score`)
+result.onboarding = {...onboardingCopy, questions, keys: {living: SETUP_KEYS[0], state: SETUP_KEYS[1], months: SETUP_KEYS[2], openText: openText?.key}}
+
 if (problems.length) {
   console.error(`export-lab-data: ${dataset} is not the v1 revision's content:\n  ${problems.join('\n  ')}`)
   process.exit(1)
@@ -63,4 +82,4 @@ writeFileSync(
     `// change the content in the Studio and run the script again.\n` +
     `const R1_DATA = ${JSON.stringify(data)};\n`,
 )
-console.log(`export-lab-data: ${result.actions.length} actions, ${result.programs.length} programs, ${result.sequences.length} sequences from "${dataset}"`)
+console.log(`export-lab-data: ${result.actions.length} actions, ${result.programs.length} programs, ${result.sequences.length} sequences, ${questions.length} questions from "${dataset}"`)

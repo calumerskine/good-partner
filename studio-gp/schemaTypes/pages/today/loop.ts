@@ -157,6 +157,8 @@ export const todayLoopFields = [
     copy('startCta', 'Start this program'),
     copy('otherProgramsCta', 'See other programs'),
     copy('scoreReason', 'Built around {dimension}, where you have the most room to grow.', 'The one reason for a thriving or drifting user. A strained user reads the program\'s own reason.'),
+    copy('otherReason', 'Built around {dimension}.', 'DRAFT. The reason on a program that is not the recommended one, where "the most room to grow" would not be true.'),
+    copy('otherProgramsTitle', 'Other programs', 'DRAFT. The title of the list behind "See other programs".'),
     copy('feedbackLabel', 'The Feedback', 'DRAFT. Label on a done action\'s sheet, above the answer given.'),
     copy('whyLabel', 'Why this works'),
   ]),

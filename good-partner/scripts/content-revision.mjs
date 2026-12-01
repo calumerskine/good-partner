@@ -9,7 +9,9 @@ const PROFILES = ['canonical', 'ldr', 'separated', 'drifting', 'ldr-drifting', '
 const POOLS = ['everyDay', 'reaction', 'feeling', 'vulnerable', 'firstAction', 'stageEnd', 'programEnd', 'backAfterGap']
 // One word per concept (design §5). "week" and "day" stay legal: they still name the calendar.
 const RETIRED = [/\bstreak/i, /\bkept\b/i, /\bdiary\b/i, /\bjournal/i, /\bthe board\b/i, /\breflection/i, /\bDay \d/, /\bW[1-4]\b/]
-const TOKENS = ['n', 'total', 'target', 'time', 'date', 'days', 'stages', 'actions', 'dimension', 'theme', 'minutes', 'moment', '5n', 'annual', 'standardAnnual', 'oneShot', 'upgradePrice']
+const TOKENS = ['n', 'total', 'target', 'time', 'date', 'days', 'stages', 'actions', 'dimension', 'theme', 'minutes', 'moment', '5n', 'annual', 'standardAnnual', 'oneShot', 'upgradePrice', 'top', 'program', 'reason', 'email']
+const DIMENSIONS = ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability']
+const SETUP_KEYS = ['living_situation', 'relationship_state', 'relationship_age_months']
 
 /** Every string under a value, with a readable path. */
 const strings = (value, path) =>
@@ -31,7 +33,7 @@ const empties = (value, path) =>
         : []
 
 export async function checkRevision(client, check) {
-  const [programs, sequences, actions, pages, everything] = await Promise.all([
+  const [programs, sequences, actions, pages, everything, asked] = await Promise.all([
     client.fetch(`*[_type == "program"] | order(programId){ programId, name, eligibilityCriteria, reasonInDifficulty, stages, "weekActions": weeks[].actions[] }`),
     client.fetch(`*[_type == "programSequence"]{ _id, profile, "programId": program->programId,
       slots[]{ "action": action->actionId, "backup": backup->actionId, "alternate": alternate->actionId } }`),
@@ -40,9 +42,11 @@ export async function checkRevision(client, check) {
       "todayPage": *[_id == "todayPage"][0]{ position, moments, states, whenSheet, swap, feedback, celebrationLines, nextCard, locked, programScreen, notifications },
       "paywallPage": *[_id == "paywallPage"][0]{ body, variants, sealedLetter, reminders },
       "profilePage": *[_id == "profilePage"][0]{ progress, identity, settings },
-      "config": *[_id == "config"][0]{ scoreSteps, formats }
+      "config": *[_id == "config"][0]{ scoreSteps, formats },
+      "onboardingFlow": *[_id == "onboardingFlow"][0]{ welcome, setup, intro, quiz, freeText, results, account, signIn }
     }`),
     client.fetch(`*[_type in ["action", "program", "config", "onboardingFlow", "todayPage", "profilePage", "paywallPage"]]`),
+    client.fetch(`*[_id == "onboardingFlow"][0].steps[_type == "quizStep"].questions[]{ key, dimension, isBlindSpot, isOpenText, options[]{ value, score, mapsToDimension } }`),
   ])
 
   if (!sequences.length && !programs.some((p) => p.stages)) {
@@ -97,6 +101,21 @@ export async function checkRevision(client, check) {
   }
 
   // --- copy: every v1 field is filled ----------------------------------------
+  // Onboarding (design §7): thirteen question cards, two a dimension and the blind spot, around the setup's three
+  // answers and the free text. The count top right and every starting score are computed from this list.
+  const questions = asked ?? []
+  const cards = questions.filter((q) => !SETUP_KEYS.includes(q.key) && !q.isOpenText)
+  for (const key of SETUP_KEYS) check(questions.some((q) => q.key === key), `the quiz has no "${key}" question: the setup screen has nowhere to store it`)
+  check(cards.length === 13, `${cards.length} question cards, expected 13: "N left" and the spec's count disagree`)
+  check(cards.filter((q) => q.isBlindSpot).length === 1, 'expected exactly one blind-spot question')
+  check(questions.filter((q) => q.isOpenText).length === 1, 'expected exactly one free-text question')
+  for (const d of DIMENSIONS)
+    check(cards.filter((q) => q.dimension === d && !q.isBlindSpot).length === 2, `${d} has ${cards.filter((q) => q.dimension === d && !q.isBlindSpot).length} scored questions, expected 2: its starting score is not like the others'`)
+  for (const q of cards) {
+    if (q.isBlindSpot) check((q.options ?? []).every((o) => DIMENSIONS.includes(o.mapsToDimension)), 'a blind-spot answer maps to no dimension')
+    else check((q.options ?? []).length > 0 && q.options.every((o) => Number.isFinite(o.score)), `question "${q.key}" has an answer with no score: picking it would not count`)
+  }
+
   for (const [name, doc] of Object.entries(pages)) {
     check(!!doc, `${name} is missing or unpublished`)
     for (const [key, value] of Object.entries(doc ?? {})) {

@@ -32,6 +32,7 @@ import {
   titleKey,
 } from './revision-sources.mjs'
 import {configRuleFields} from '../schemaTypes/appConfig/rules'
+import {onboardingV1Fields} from '../schemaTypes/onboarding/v1'
 import {paywallOfferFields} from '../schemaTypes/pages/paywall/offer'
 import {profileMeFields} from '../schemaTypes/pages/profile/me'
 import {todayLoopFields} from '../schemaTypes/pages/today/loop'
@@ -220,6 +221,7 @@ for (const p of new Set(sourceSequences.map((s) => s.programId)))
 const one = (id: string) => singletons.find((d) => d._id === id)!
 const copyDefs: Record<string, unknown[]> = {
   config: configRuleFields,
+  onboardingFlow: onboardingV1Fields,
   todayPage: todayLoopFields,
   profilePage: profileMeFields,
   paywallPage: paywallOfferFields,
