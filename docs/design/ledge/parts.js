@@ -227,3 +227,105 @@ const dealtCardV2 = (d, a, { minutes = 5, flipped = false } = {}) => {
       <span class="fliphint t-label">${icon("flip")}Back to the action</span></span></span></button>
   </div></div>`;
 };
+
+
+// ── v1 revision parts (2026-12-01) ───────────────────────────────────────────
+// What docs/superpowers/specs/2026-12-01-v1-revision-design.md adds: a program is 20 actions in four stages, so
+// position is a number, a stage line and five dots; the action card loses its dimension on the front; a day has
+// four states. Each part takes its copy as arguments: the words live in the CMS, never here.
+ICONS_PH.note = "<path d=\"M229.66,58.34l-32-32a8,8,0,0,0-11.32,0l-96,96A8,8,0,0,0,88,128v32a8,8,0,0,0,8,8h32a8,8,0,0,0,5.66-2.34l96-96A8,8,0,0,0,229.66,58.34ZM124.69,152H104V131.31l64-64L188.69,88ZM200,76.69,179.31,56,192,43.31,212.69,64ZM224,128v80a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h80a8,8,0,0,1,0,16H48V208H208V128a8,8,0,0,1,16,0Z\"/>";
+ICONS_PH.swap = "<path d=\"M228.49,175.51a12,12,0,0,1,0,17l-32,32a12,12,0,0,1-17-17L191,196H40a12,12,0,0,1,0-24H191l-11.52-11.51a12,12,0,0,1,17-17Zm-201-95a12,12,0,0,0,0,17l32,32a12,12,0,0,0,17-17L65,101H216a12,12,0,0,0,0-24H65L76.49,65.49a12,12,0,0,0-17-17Z\"/>";
+ICONS_PH.minus = "<path d=\"M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128Z\"/>";
+ICONS_PH.plus = "<path d=\"M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z\"/>";
+
+/** Intensity as three bars, everywhere. The word appears only on the onboarding program screen (FB 8). */
+const effortBars = (lvl, word = "") => `<span class="effort ebars" role="img" aria-label="Intensity: ${lvl}"><span class="bars">${[1, 2, 3].map((i) => `<i class="${i <= ({ easy: 1, moderate: 2, vulnerable: 3 })[lvl] ? "on" : ""}"></i>`).join("")}</span>${word}</span>`;
+/** An action's meta row: "5 min · On your own" and the bars. The same on the card, tomorrow's card and the sheet. */
+const metaRow = (text, intensity) => `<span class="metarow t-meta"><span>${text}</span>${effortBars(intensity)}</span>`;
+/** Five dots for the stage on screen: done, current (the open card), empty. */
+const stageDots = (dots) => `<span class="sdots" role="img" aria-label="${dots.filter((d) => d === "done").length} of 5 done in this stage">${dots.map((d) => `<i class="${d}"></i>`).join("")}</span>`;
+/** "Stage 1 · Stabilise" and its dots. The one stage format (FB 8); it opens the program screen. */
+const stageLine = (label, dots, { act = "" } = {}) => `<button class="stageline" ${act}><span class="t-subhead">${label}</span>${dots ? stageDots(dots) : ""}</button>`;
+/** Today's one big figure. `text` is the CMS format with the number already wrapped in <b>. */
+const actionNumber = (html) => `<div class="t-numeral r1num">${html}</div>`;
+/** "3 of 5 this week": where the streak chip was. Flat: it is a count, not a control. */
+const weeklyCount = (text) => `<span class="wkcount t-meta">${text}</span>`;
+
+/**
+ * The action card, v1 revision. Front: the action and nothing about its dimension (FB 1). Back: why it works,
+ * the dimension and the sources. state: waiting | active | closed. copy: { flip, back, badge, reminder, closed }.
+ */
+const actionCardR1 = (a, d, { state = "waiting", flipped = false, reminder = "", meta = "", copy = {}, fx = "" } = {}) => state === "closed"
+  // Closed: nothing lost, nothing pressing. One flat card, so it cannot be flipped or pushed until the morning.
+  ? `<div class="restcard"><span class="t-subhead">${a.t}</span><span class="t-body closedline">${copy.closed}</span>${meta}</div>`
+  : `<div class="deal r1card is-${state} ${flipped ? "flipped" : ""} ${fx}"><div class="flip">
+    <button class="ledge solid d-card hue-gray card-piece front dealt-navy" data-flip aria-label="${a.t}. Tap for why this works."><span class="face"><i class="afig plain"></i><span class="cbody">
+      ${state === "active" ? `<span class="hrow" style="gap:10px"><span class="onit">${icon("check")}${copy.badge}</span>${reminder ? `<span class="remind t-meta">${icon("bell")}${reminder}</span>` : ""}</span>` : ""}
+      <span class="t-subhead">${a.t}</span><span class="t-body">${a.b}</span>
+      <span class="between altfoot">${meta}<span class="fliphint t-meta">${icon("flip")}${copy.flip}</span></span></span></span></button>
+    <button class="ledge solid d-card hue-gray card-piece back dealt-spine dim-${d.id}" data-flip aria-label="Why this works. Tap to flip back."><span class="face"><span class="cbody">
+      <span class="hrow" style="gap:10px">${tokenX(d, 28)}<span class="t-meta">${copy.flip} · ${d.name}</span></span>
+      <span class="t-body whybody">${a.why}</span>
+      ${a.src ? `<span class="t-meta srcline">${a.src.split(";")[0].trim()}${a.src.split(";").length > 1 ? ` <b>+${a.src.split(";").length - 1}</b>` : ""}</span>` : ""}
+      <span class="fliphint t-meta">${icon("flip")}${copy.back}</span></span></span></button>
+  </div></div>`;
+
+/** The same card, stamped: it lies flat and turns mint. The celebration line is the reward (FB 14). */
+const doneCardR1 = (a, { line, status, fx = "" } = {}) => `
+  <div class="donecard ${fx}" role="status"><span class="stampring">${icon("check")}</span>
+    <div class="stack g4"><span class="t-meta">${status}</span><span class="t-subhead">${line}</span></div>
+    <span class="t-meta donetitle">${a.t}</span></div>`;
+
+/** Stage 2 behind the paywall: readable, not openable. One button, no other controls (design §8.5). */
+const lockedCardR1 = ({ stage, intent, cta, act = "" }) => `
+  <div class="lockcard"><span class="lockdisc">${icon("lock")}</span>
+    <div class="stack g4"><span class="t-subhead">${stage}</span><span class="t-body muted">${intent}</span></div>
+    <button class="ledge solid r-button btn hue-indigo" ${act}><span class="face t-button"><span>${cta}</span></span></button></div>`;
+
+/** Tomorrow's card: when, which stage, how long and with whom. Never the action (it turns over on its day). */
+const nextCardR1 = ({ label, stage, meta, act = "" }) => `
+  <div class="nextcard"><button class="t-meta nexttime" ${act}>${label}</button><span class="nextstage">${stage}</span>${meta}</div>`;
+
+/** A bottom sheet in the phone. */
+const sheetR1 = (title, inner, { sub = "", close = "", fx = "rise" } = {}) => `<div class="sheet-scrim" ${close}></div>
+  <div class="sheet r1sheet ${fx}" role="dialog" aria-label="${title.replace(/<[^>]+>/g, "")}"><i class="grabber"></i>
+    <div class="stack g4"><div class="t-subhead">${title}</div>${sub ? `<div class="t-body muted">${sub}</div>` : ""}</div>${inner}</div>`;
+
+/** A line that answers what the user just did, in place. Ledge has no floating toast. */
+const noticeR1 = (text) => `<div class="notice t-meta" role="status">${text}</div>`;
+
+/** A time the user steps to in quarter hours: the morning time, a custom reminder. */
+const timeStepR1 = (label, { minus = "", plus = "" } = {}) => `<div class="tstep"><button class="iconbtn" aria-label="Earlier" ${minus}>${icon("minus")}</button><span class="t-display">${label}</span><button class="iconbtn" aria-label="Later" ${plus}>${icon("plus")}</button></div>`;
+
+/**
+ * The spider graph, v1 revision: one chart on Results, the Me tab and Today (FB 7, 19, 25).
+ * opts: size; labels (names around it); scores (print each score at its point); ghost ({id: score}, the starting
+ * point as a dashed outline); step ({ id, from, to }: that point steps outward with a green pulse); draw (animate in).
+ */
+function spiderR1(dimsList, { size = 300, labels = true, scores = false, ghost = null, step = null, draw = false } = {}) {
+  const c = size / 2, R = size * (labels ? 0.3 : 0.42), pt = (i, r) => { const a = -Math.PI / 2 + (i * Math.PI) / 3; return [c + r * Math.cos(a), c + r * Math.sin(a)]; };
+  const poly = (val) => dimsList.map((d, i) => pt(i, (R * val(d)) / 100).map((n) => n.toFixed(1)).join(",")).join(" ");
+  const ring = (f) => dimsList.map((_, i) => pt(i, R * f).join(",")).join(" ");
+  const line = `stroke="var(--spider-line, var(--border))" stroke-width="${labels ? 2 : 1.5}"`;
+  const spokes = dimsList.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" ${line}/>`; }).join("");
+  const dot = labels ? 6 : 4;
+  const verts = dimsList.map((d, i) => { const [x, y] = pt(i, (R * d.score) / 100); const moved = step && step.id === d.id;
+    return `${moved ? `<circle class="sp-ring" cx="${x}" cy="${y}" r="${dot}" fill="none" stroke="var(--green-ledge)" stroke-width="3"/>` : ""}<circle class="${moved ? "sp-moved" : ""}" cx="${x}" cy="${y}" r="${dot}" fill="${moved ? "var(--green-face)" : `var(--${d.hue}-face)`}" stroke="var(--spider-bg, var(--card))" stroke-width="2" style="transform-origin:${x}px ${y}px"/>`; }).join("");
+  const text = !labels ? "" : dimsList.map((d, i) => { const [x, y] = pt(i, R + (scores ? 34 : 26));
+    return `<text x="${x}" y="${y - (scores ? 8 : 0)}" text-anchor="middle" dominant-baseline="middle" style="font:500 12px Gabarito;fill:var(--spider-label, var(--muted))">${d.name}</text>${scores ? `<text x="${x}" y="${y + 9}" text-anchor="middle" dominant-baseline="middle" style="font:800 15px Gabarito;fill:var(--content)">${d.score}</text>` : ""}`; }).join("");
+  const from = step ? poly((d) => (d.id === step.id ? step.from : d.score)) : "";
+  return `<svg class="spider-r1 ${draw ? "sp-draw" : ""}" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="max-width:100%;height:auto;align-self:center;overflow:visible" role="img" aria-label="Your six dimensions: ${dimsList.map((d) => `${d.name} ${d.score}`).join(", ")}">
+    <polygon points="${ring(1)}" fill="none" ${line}/><polygon points="${ring(0.5)}" fill="none" ${line}/>${spokes}
+    ${ghost ? `<polygon points="${poly((d) => ghost[d.id])}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 5" stroke-linejoin="round"/>` : ""}
+    ${step ? `<polygon class="sp-from" points="${from}" fill="var(--indigo-face)" fill-opacity=".3" stroke="var(--spider-stroke, var(--indigo-ledge))" stroke-width="${labels ? 3 : 2}" stroke-linejoin="round"/>` : ""}
+    <polygon class="sp-shape" points="${poly((d) => d.score)}" fill="var(--indigo-face)" fill-opacity=".3" stroke="var(--spider-stroke, var(--indigo-ledge))" stroke-width="${labels ? 3 : 2}" stroke-linejoin="round" style="transform-origin:${c}px ${c}px"/>
+    ${verts}${text}</svg>`;
+}
+
+/** One stage of the program screen: the same row everywhere (FB 7, 8). tiles: [{ n, state: done|current|later, act }]. */
+const stageRowR1 = ({ label, intent, intensity, word = "", tiles, locked = false }) => `
+  <section class="stagerow ${locked ? "locked" : ""}"><div class="between"><span class="t-subhead">${locked ? `<span class="rowlock">${icon("lock")}</span>` : ""}${label}</span>${effortBars(intensity, word)}</div>
+    <p class="t-body muted">${intent}</p>
+    <div class="wt">${tiles.map((t) => t.state === "done" ? `<button class="ledge solid d-sm hue-green tile-piece" ${t.act ?? ""} aria-label="Action ${t.n}, done"><span class="face">${icon("check")}</span></button>`
+      : t.state === "current" ? `<span class="ledge solid d-sm hue-indigo tile-piece today static" aria-label="Action ${t.n}, open" aria-current="step"><span class="face">${t.n}</span></span>`
+      : `<span class="tile-flat" aria-label="Action ${t.n}">${t.n}</span>`).join("")}</div></section>`;

@@ -554,3 +554,115 @@ body[data-dir="v2"] .srow { grid-template-columns: 28px 112px 1fr 28px; }
 .boardlines .bline .now { display: flex; align-items: center; gap: 6px; font: 700 13px/18px Gabarito; }
 .boardlines .bline .now i { width: 8px; height: 8px; border-radius: 999px; background: var(--indigo-face); flex: none; }
 .boardlines .board { grid-template-columns: 24px repeat(5, minmax(0, 1fr)); }
+
+/* ══ v1 revision (2026-12-01) ═══════════════════════════════════════════════
+   docs/superpowers/specs/2026-12-01-v1-revision-design.md: actions, not days. The parts it adds (parts.js, "v1
+   revision parts") and its type scale. The scale sits behind body[data-type="r1"] until the owner has signed it
+   off in the lab; it then replaces the v2 type lines above and the attribute goes. */
+
+/* Type: FB 9's six roles are the whole content scale (design §6). One family. */
+body[data-type="r1"] .t-numeral { font: 900 44px/48px Gabarito; letter-spacing: -1.5px; }                 /* Display: the action number, nowhere else */
+body[data-type="r1"] .t-display { font: 800 32px/38px Gabarito; letter-spacing: -.6px; }                   /* Screen title: one per screen */
+body[data-type="r1"] .t-subhead { font: 800 20px/26px Gabarito; letter-spacing: -.2px; }                   /* Section title */
+body[data-type="r1"] .t-overline { font: 500 14px/20px Gabarito; letter-spacing: 0; text-transform: none; color: var(--muted); } /* Eyebrow */
+body[data-type="r1"] .t-body { font: 400 16px/24px Gabarito; }                                             /* Body */
+.t-meta { font: 500 13px/18px Gabarito; color: var(--muted); }                                             /* Meta (new) */
+/* The two retired roles land on their nearest neighbour, so a screen not yet converted still reads in the scale. */
+body[data-type="r1"] .t-heading { font: 800 20px/26px Gabarito; letter-spacing: -.2px; }
+body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
+
+/* Position: eyebrow and weekly count, the number, the stage line */
+.r1top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.eyelink { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; min-width: 0; }
+.eyelink svg.i { width: 14px; height: 14px; color: var(--muted); }
+.wkcount { flex: none; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.r1num { color: var(--muted); } .r1num b { font-weight: 900; color: var(--content); }
+.stageline { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 0; border: 0; background: none; color: var(--content); text-align: left; cursor: pointer; }
+.sdots { display: inline-flex; align-items: center; gap: 7px; flex: none; }
+.sdots i { width: 14px; height: 14px; border-radius: 999px; background: var(--track); }
+.sdots i.done { background: var(--green-face); box-shadow: inset 0 -3px 0 var(--green-ledge); }
+.sdots i.current { background: var(--card); border: 4px solid var(--indigo-face); }
+.sdots i.just { animation: pop 420ms cubic-bezier(.3, 1.9, .5, 1) both; }
+.r1head { display: flex; flex-direction: column; gap: 6px; }
+.r1head .intent { margin-top: 2px; }
+
+/* The meta row and the bars */
+.metarow { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ebars .bars { height: 13px; } .ebars .bars i { width: 5px; } .ebars .bars i:nth-child(1) { height: 7px; } .ebars .bars i:nth-child(2) { height: 10px; } .ebars .bars i:nth-child(3) { height: 13px; }
+.dealt-navy .metarow, .dealt-navy .t-meta { color: var(--stage-muted); }
+.dealt-navy .ebars .bars i { background: var(--stage-track); } .dealt-navy .ebars .bars i.on { background: #fff; }
+
+/* The action card: no dimension on the front, so the corner figure is the brand's, not a dimension's */
+.dealt-navy .afig.plain { background: var(--indigo-face); }
+.r1card .cbody { gap: 12px; }
+.r1card .altfoot { align-items: flex-end; gap: 10px; }
+.r1card .fliphint { flex: none; }
+.r1card .onit { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 8px; border-radius: 999px; background: var(--indigo-face); color: #fff; font: 700 13px/18px Gabarito; }
+.r1card .onit svg.i { width: 14px !important; height: 14px !important; }
+.r1card .remind { display: inline-flex; align-items: center; gap: 5px; } .r1card .remind svg.i { width: 14px; height: 14px; }
+.r1card .whybody { font: 500 15px/22px Gabarito; } .r1card .srcline { border-top: 2px solid var(--border); padding-top: 10px; }
+/* Closed: nothing lost, nothing pressing. The card lies flat on the table until the morning. */
+.restcard { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px; background: var(--stage-2); color: #fff; }
+.restcard .closedline { color: var(--stage-muted); } .restcard .metarow { color: var(--stage-muted); opacity: .8; }
+.restcard .ebars .bars i { background: var(--stage-track); } .restcard .ebars .bars i.on { background: #fff; }
+.r1card.fx-swap.play, .r1card.fx-swap { animation: deal 520ms cubic-bezier(.3, 1.4, .5, 1) both; }
+.r1card.fx-deal { animation: deal 620ms cubic-bezier(.3, 1.4, .5, 1) both; }
+
+/* Done: the same card, stamped. Mint is completion and nothing else. */
+.donecard { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 20px 20px 18px; border-radius: 20px; background: var(--green-face); color: var(--green-on); border: 2px solid var(--green-ledge); }
+.donecard .t-meta { color: var(--green-on); opacity: .78; } .donecard .donetitle { border-top: 2px solid rgb(38 44 70 / .16); padding-top: 12px; }
+.donecard .stampring { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: var(--green-on); color: var(--green-face); }
+.donecard .stampring svg.i { width: 24px !important; height: 24px !important; }
+.donecard.fx-stamp { animation: stamp 380ms cubic-bezier(.3, 1.6, .5, 1) both; } .donecard.fx-stamp .stampring { animation: dropIn 360ms cubic-bezier(.3, 1.6, .5, 1) 140ms both; }
+@keyframes stamp { 0% { transform: scale(1.06) translateY(-10px); } 55% { transform: scale(.98) translateY(2px); } 100% { transform: none; } }
+
+/* The score moving: the reward for an ordinary action sits on Today itself */
+.scorestrip { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 20px; background: var(--card); }
+.scorestrip .delta { display: flex; align-items: baseline; gap: 8px; font: 800 22px/26px Gabarito; font-variant-numeric: tabular-nums; }
+.scorestrip .delta .was { color: var(--muted); font-weight: 600; } .scorestrip .delta .arrow { color: var(--muted); font-weight: 500; font-size: 16px; }
+.scorestrip .delta .now { color: var(--success); }
+.scorestrip.fx-step .delta .now { animation: pop 420ms cubic-bezier(.3, 1.9, .5, 1) 520ms both; display: inline-block; }
+.spider-r1 .sp-from { opacity: 0; }
+.fx-step .spider-r1 .sp-from { animation: spFade 500ms ease-out 300ms both; }
+.fx-step .spider-r1 .sp-shape { animation: spGrow 500ms ease-out 300ms both; }
+.fx-step .spider-r1 .sp-moved { animation: pop 420ms cubic-bezier(.3, 1.9, .5, 1) 520ms both; }
+.spider-r1 .sp-ring { opacity: 0; } .fx-step .spider-r1 .sp-ring { animation: spRing 600ms ease-out 560ms both; transform-box: fill-box; transform-origin: center; }
+.spider-r1.sp-draw .sp-shape { animation: spDraw 700ms cubic-bezier(.3, 1.3, .5, 1) 200ms both; }
+@keyframes spFade { from { opacity: 1; } to { opacity: 0; } } @keyframes spGrow { from { opacity: 0; } to { opacity: 1; } }
+@keyframes spRing { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(3.4); } }
+@keyframes spDraw { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.stagemoment { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px 16px; border-radius: 20px; background: var(--card); }
+
+/* Locked stage and tomorrow's card: both lie flat */
+.lockcard { display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 20px; background: var(--card); border: 2px solid var(--card-ledge); }
+.lockdisc { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: var(--canvas-subtle); color: var(--muted); } .lockdisc svg.i { width: 22px; height: 22px; }
+.nextcard { display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 16px; border-radius: 20px; border: 2px dashed var(--border-strong); }
+.nextcard .nexttime { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; } .nextcard .nexttime u { color: var(--accent); text-underline-offset: 3px; }
+.nextcard .nextstage { font: 700 16px/22px Gabarito; }
+
+/* Controls under the card: one main button, quiet text links */
+.r1links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; }
+.r1links button { min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--muted); font: 600 15px/20px Gabarito; cursor: pointer; }
+.r1links button:active { opacity: .6; }
+.notice { align-self: center; padding: 8px 14px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); text-align: center; animation: riseIn 250ms cubic-bezier(.33, 1, .68, 1) both; }
+
+/* Sheets */
+.r1sheet { gap: 16px; max-height: 92%; overflow: auto; } .r1sheet.rise { animation: sheetUp 300ms cubic-bezier(.3, 1.2, .5, 1) both; }
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+.r1sheet .option > .face { min-height: 52px; }
+.r1sheet .sheetlinks { display: flex; justify-content: center; gap: 22px; }
+.r1sheet .notefield { min-height: 104px; background: repeating-linear-gradient(var(--card) 0 31px, var(--border) 31px 33px); line-height: 33px; padding-top: 4px; }
+.tstep { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 6px 0; } .tstep .iconbtn { background: var(--canvas-subtle); } .tstep .t-display { min-width: 108px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* The program screen's stage row */
+.stagerow { display: flex; flex-direction: column; gap: 10px; }
+.stagerow + .stagerow { border-top: 2px solid var(--border); padding-top: 20px; }
+.stagerow.locked .wt, .stagerow.locked p { opacity: .55; }
+.stagerow .rowlock { display: inline-grid; place-items: center; vertical-align: -2px; margin-right: 6px; color: var(--muted); } .stagerow .rowlock svg.i { width: 18px; height: 18px; }
+.stagerow .ebars { font: 500 13px/18px Gabarito; }
+
+@media (prefers-reduced-motion: reduce) {
+  .r1card.fx-deal, .r1card.fx-swap, .donecard.fx-stamp, .donecard.fx-stamp .stampring, .fx-step *, .spider-r1.sp-draw .sp-shape, .r1sheet.rise, .notice, .sdots i.just { animation: none !important; }
+  .spider-r1 .sp-ring { display: none; }
+}
+.r1card .front .cbody > .t-subhead { padding-right: 44px; }   /* the title clears the corner figure */

@@ -85,6 +85,25 @@ Manual pass: `docs/release-smoke-checklist.md`.
 - Dev: `bun dev`  (or `npx sanity dev`)
 - Deploy schema: `npx sanity schema deploy`
 - Deploy studio: `npx sanity deploy`
+- **Two datasets.** `production` is what installed builds read and stays as it is until the v1
+  revision is released. `revision` holds the revision's content model (stages, `programSequence`,
+  the `v1:` copy groups) and is what this branch's Studio, CLI and app env point at. Open the old
+  one with `SANITY_STUDIO_DATASET=production bun dev`. The plan has no dataset copy, so `revision`
+  was made by export and import; to refresh it from production, do the same, then re-run the import.
+- **The revision's content:** `npx sanity exec scripts/import-revision.ts --with-user-token` is a
+  dry run; add `APPLY=1` to write. It reads `docs/product/content/` (library, sequences, swaps) and
+  the schema's own initial values (copy), is idempotent, and refuses `production` without
+  `ALLOW_PRODUCTION=1`. `node --test scripts/revision-sources.check.mjs` covers its parsers offline.
+  `npm run check:content` (from `good-partner/`) then asserts the result; against a dataset
+  without the revision's content it says so and skips those checks.
+
+**The v1 revision lab (`docs/design/ledge/v1-revision-lab.html`, `/lab/v1-revision` on the site)**
+- Its content is generated from the CMS: `node studio-gp/scripts/export-lab-data.mjs` rewrites
+  `v1-revision-lab-data.js` from `revision`. Run it after a content edit, then reload the lab.
+- Its rules are `v1-revision-loop.js` (data-model §4 as pure functions), checked by
+  `node --test docs/design/ledge/v1-revision-loop.check.mjs`.
+- The site is deployed by hand (`vercel` from the repo root). `cd design-gp && npm run build`
+  first: it fails on a link between Ledge files that has no route.
 
 ---
 

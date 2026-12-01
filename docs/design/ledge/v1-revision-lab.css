@@ -1,0 +1,84 @@
+/* v1 revision lab: page furniture only. Every app-side style is in ledge.css ("v1 revision"), so nothing a
+   screen wears is defined here. Delete with the page. The furniture block is the labs' shared one. */
+
+.labbar { padding: 10px 24px; }
+.labbar .back { font: 500 13px/18px Gabarito; color: var(--accent); text-decoration: none; }
+.labbar .ttl { font: 800 18px/22px Gabarito; }
+.labbar .labtag { font: 700 11px/14px Gabarito; letter-spacing: .6px; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; outline: 1.5px dashed var(--border-strong); color: var(--muted); }
+.labbar .jump a { font: 500 13px/18px Gabarito; color: var(--muted); text-decoration: none; padding: 2px 6px; }
+.labbar .jump a:hover { color: var(--accent); }
+.labpage { max-width: 1720px; margin: 0 auto; padding: 0 24px 140px; }
+
+.lab-pitch { padding: 28px 0 4px; display: grid; gap: 12px; }
+.lab-pitch h1 { font: 800 34px/40px Gabarito; letter-spacing: -.5px; }
+.lab-pitch p { font: 500 17px/26px Gabarito; max-width: 900px; }
+.lab-cols { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 18px; }
+.lab-cols .panel { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; font: 400 14px/20px Gabarito; }
+.lab-cols h3 { font: 700 15px/20px Gabarito; }
+.lab-cols ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+.lab-sec { margin-top: 56px; scroll-margin-top: 70px; }
+.lab-sec > header { border-bottom: 2px solid var(--border-strong); padding-bottom: 8px; margin-bottom: 12px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.lab-sec h2 { font: 800 28px/34px Gabarito; }
+.lab-sec h2 small { font: 500 14px/20px Gabarito; color: var(--muted); margin-left: 8px; }
+.lab-sec .lead { max-width: 920px; font: 400 15px/22px Gabarito; margin-bottom: 18px; }
+.lab-notes { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); margin-top: 22px; }
+.lab-notes .panel { padding: 16px 18px; font: 400 14px/20px Gabarito; display: flex; flex-direction: column; gap: 8px; }
+.lab-notes h4 { font: 700 14px/20px Gabarito; }
+.lab-notes ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+.lab-notes code, .lab-cols code, .lab-sec .lead code, .nf-why code { font: 12px/16px ui-monospace, Menlo, monospace; background: var(--canvas-subtle); padding: 1px 5px; border-radius: 6px; }
+.lab-t { border-collapse: collapse; font: 400 13px/18px Gabarito; width: 100%; }
+.lab-t th, .lab-t td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--border-strong); }
+.lab-t th { font: 700 11px/14px Gabarito; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+.lab-t td:first-child { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) { .lab-cols, .lab-notes { grid-template-columns: 1fr; } }
+
+.nf-tag { font: 700 11px/14px Gabarito; letter-spacing: .5px; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 1px; white-space: nowrap; }
+.nf-tag.new { background: var(--indigo-face); color: var(--indigo-on); }
+.nf-tag.changed { background: var(--green-soft); color: var(--green-ink); outline: 1.5px solid var(--green-soft-ledge); }
+.nf-tag.stub { background: none; color: var(--muted); outline: 1.5px dashed var(--border-strong); margin-left: 0; }
+.nf-why { font: 500 13px/18px Gabarito; color: var(--muted); }
+.nf-ctl { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.nf-ctl h4 { font: 700 14px/18px Gabarito; margin-top: 4px; }
+.nf-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.nf-row .lbl, .simclock .lbl { font: 700 12px/16px Gabarito; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+.nf-row .lbl { width: 112px; flex: none; }
+.nf-pill { font: 600 13px/18px Gabarito; padding: 5px 12px; border-radius: 999px; border: 2px solid var(--border-strong); background: var(--card); color: var(--content); cursor: pointer; }
+.nf-pill.on { background: var(--indigo-face); border-color: var(--indigo-ledge); color: var(--indigo-on); }
+.nf-pill:disabled { opacity: .4; cursor: default; }
+.nf-presets { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.nf-preset { text-align: left; font: 500 13px/18px Gabarito; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--border-strong); background: var(--card); color: var(--content); cursor: pointer; }
+.nf-preset:hover { border-color: var(--indigo-face); }
+@media (max-width: 1400px) { .nf-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ── play it: the live phone and what a user cannot do ── */
+.simgrid { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 1000px) { .simgrid { grid-template-columns: 1fr; } }
+.simclock { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 16px; border-radius: 16px; background: var(--canvas-subtle); }
+.simclock b { font: 800 22px/26px Gabarito; font-variant-numeric: tabular-nums; }
+.readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.readout span { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--border); font: 500 12px/16px Gabarito; color: var(--muted); }
+.readout b { font: 800 15px/20px Gabarito; color: var(--content); }
+.lockscreen { display: flex; flex-direction: column; gap: 8px; }
+.banner { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 2px solid var(--border); }
+.banner b { font: 700 15px/20px Gabarito; } .banner.due { border-style: dashed; background: none; }
+.seq summary { cursor: pointer; font: 700 14px/20px Gabarito; } .seq table { margin-top: 10px; }
+.seq tr.st td { font: 700 12px/16px Gabarito; color: var(--muted); padding-top: 12px; white-space: normal; }
+.seq tr.isdone td { color: var(--muted); } .seq tr.isdone td:first-child::after { content: " ✓"; color: var(--success); }
+.seq tr.isopen td { background: var(--accent-soft); }
+
+/* ── the phone in this lab ── */
+.r1phone .body { gap: 18px; padding-bottom: 20px; }
+.r1phone .foot { gap: 4px; padding-top: 10px; border-top: 2px solid var(--border); background: var(--canvas); }
+.r1phone .foot .notice { margin-bottom: 6px; }
+.r1phone.live { height: 844px; min-height: 0; } .r1phone.live .body { overflow-y: auto; scrollbar-width: none; }
+.r1phone.live .body::-webkit-scrollbar { display: none; }
+.r1phone.still [data-act] { cursor: default; } .r1phone.still [data-act]:active > .face { transform: none; }
+.r1phone .aboveline { font: 600 15px/22px Gabarito; }
+.r1phone .flatpaper, .r1phone .notecardlet { background: var(--canvas); } .r1phone .body > .notecardlet { background: var(--card); }
+.r1sheet.late { animation-delay: 420ms; }
+.stubnote { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; outline: 1.5px dashed var(--border-strong); font: 500 13px/18px Gabarito; color: var(--muted); }
+.sysprompt { position: absolute; z-index: 5; left: 50%; top: 50%; width: 270px; transform: translate(-50%, -50%); border-radius: 14px; background: #F2F2F7; color: #000; font: 400 13px/16px -apple-system, system-ui, sans-serif; text-align: center; overflow: hidden; }
+.sysprompt b { display: block; font-size: 17px; line-height: 22px; font-weight: 600; padding: 18px 16px 4px; } .sysprompt p { padding: 0 16px 18px; }
+.sysprompt div { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #C6C6C8; } .sysprompt button { padding: 11px 0; border: 0; background: none; color: #007AFF; font: 400 17px/22px -apple-system, system-ui, sans-serif; cursor: pointer; }
+.sysprompt button + button { border-left: 1px solid #C6C6C8; font-weight: 600; }
+.typet td { vertical-align: middle; } .typet td:nth-child(4) { white-space: nowrap; }
