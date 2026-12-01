@@ -102,6 +102,9 @@ Manual pass: `docs/release-smoke-checklist.md`.
   `v1-revision-lab-data.js` from `revision`. Run it after a content edit, then reload the lab.
 - Its rules are `v1-revision-loop.js` (data-model §4 as pure functions), checked by
   `node --test docs/design/ledge/v1-revision-loop.check.mjs`.
+- `node docs/design/ledge/v1-revision-lab.smoke.cjs` runs the lab against a stub DOM through a
+  full day and every preset. It catches a runtime error, not a layout bug: look at the page too.
+- What comes next, and how the lab is put together: `docs/superpowers/handovers/2026-12-01-v1-revision-lab.md`.
 - The site is deployed by hand (`vercel` from the repo root). `cd design-gp && npm run build`
   first: it fails on a link between Ledge files that has no route.
 
