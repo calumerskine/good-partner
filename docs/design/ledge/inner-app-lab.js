@@ -314,7 +314,7 @@ function renderLab() {
     <p>Nine ways to bulk out the app after onboarding, drawn from <code>docs/product-gaps.md</code> (2026-11-25). Most of them need <b>no new content</b>: the action library already carries sources, a moment, an intensity, a living situation and a relationship state on every card, and the app fetches them all and shows none. Each option says which gap it closes, what it costs and how often the user sees it. The cards are real library content; every other string is a draft.</p></div>
   <div class="lab-cols">
     <div class="panel"><h3>What the review found</h3>${list(["<b>Nothing to do once the day is kept</b> (D1). The done state is a masthead, a kept card and a list.", "<b>The reflection is a dead end</b> (D2). One word a day, seen only in a sheet.", "<b>Scores never move</b> (A1). The finale promises \"how you've changed\" and has no now.", "<b>Answers collected and dropped</b> (B2, C1 to C3): living situation, years together, blind spot, the open answer.", "<b>Tags authored and unused</b> (B3, B4)."])}</div>
-    <div class="panel"><h3>What it proposed</h3>${list(["Tomorrow, face down", "The kept card as a journal entry", "A side deck", "The board as a place", "Weekly check-in", "Next program (has <a class=\"link\" href=\"next-program-lab.html\">its own lab</a>; not redrawn here)"])}<p class="t-caption muted">Added here: tags on the card (1), swap for where you live (2), profile filled in (8), and the note's return from the <a class="link" href="onboarding-lab.html#v3">onboarding lab</a> (9).</p></div>
+    <div class="panel"><h3>What it proposed</h3>${list(["Tomorrow, face down", "The kept card as a journal entry", "A side deck", "The board as a place", "Weekly check-in", "Next program (has <a class=\"link\" href=\"next-program-lab.html\">its own lab</a>; not redrawn here)"])}<p class="t-caption muted">Added here: tags on the card (1), swap for where you live (2), profile filled in (8), and the note's return from the onboarding lab, since retired (9).</p></div>
     <div class="panel"><h3>How to read it</h3>${list([`${tag("new")} a screen the app doesn't have`, `${tag("changed")} an existing screen that gains something`, "Dashed lavender outline: the new piece on an otherwise unchanged screen.", "Cards flip: press one. The side deck below is live on 107 real actions."])}</div>
   </div>
 
@@ -392,7 +392,7 @@ function renderLab() {
     `Already decided with the quiz rounds (onboarding lab variation 3): the open answer is sealed at the quiz and dealt back on day 20. Shown here because the return is inner-app work: the finale gains one card before its CTA.`,
     o9(),
     `<h4>Beats</h4>${list(["After the emblem lands and before the CTA: the envelope is dealt from the deck, opens, and the note rests under the heading.", "No haptic of its own: <code>triumph</code> already fired.", "No note, no card: the finale as today."])}`,
-    `<h4>Cost</h4>${list(["<code>profiles.onboarding_note text</code>, written with the other answers.", "See <a class=\"link\" href=\"onboarding-lab.html#v3\">onboarding lab, variation 3</a> for the sealing."])}`)}
+    `<h4>Cost</h4>${list(["<code>profiles.onboarding_note text</code>, written with the other answers.", "The sealing was drawn in the onboarding lab (variation 3), since retired."])}`)}
 
   <section class="lab-sec" id="compare"><header><h2>Compare</h2></header>
     <div class="panel" style="padding:16px 18px">${compare()}</div>
