@@ -1,4 +1,5 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
+import {profileMeFields, profileMeGroup} from './me'
 
 export const profilePage = defineType({
   name: 'profilePage',
@@ -13,6 +14,7 @@ export const profilePage = defineType({
     {name: 'blindSpot', title: 'Blind Spot'},
     {name: 'account', title: 'Account'},
     {name: 'reminders', title: 'Daily Reminder'},
+    profileMeGroup,
   ],
   fields: [
     // ── Header ──────────────────────────────────────────────────────
@@ -365,6 +367,7 @@ export const profilePage = defineType({
       type: 'screenState',
       group: 'reminders',
     }),
+    ...profileMeFields,
   ],
   preview: {prepare: () => ({title: 'Profile Page'})},
 })

@@ -9,6 +9,7 @@ import {accountCreationStep} from './accountCreationStep'
 import {paywallPackage} from './paywallPackage'
 import {paywallStep} from './paywallStep'
 import {bridgeStep} from './bridgeStep'
+import {setupStep} from './setupStep'
 
 export const onboardingSchemaTypes = [
   controlsConfig,
@@ -22,4 +23,5 @@ export const onboardingSchemaTypes = [
   paywallPackage,
   paywallStep,
   bridgeStep,
+  setupStep,
 ]

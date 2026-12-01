@@ -1,4 +1,5 @@
 import {defineField, defineType} from 'sanity'
+import {configRuleFields, configRulesGroup} from './rules'
 
 export const configSchemaTypes = [
   defineType({
@@ -8,6 +9,7 @@ export const configSchemaTypes = [
     groups: [
       {name: 'content', title: 'Dimensions', default: true},
       {name: 'copy', title: 'Global Copy'},
+      configRulesGroup,
     ],
     fields: [
       defineField({
@@ -66,6 +68,7 @@ export const configSchemaTypes = [
         validation: (Rule) => Rule.max(6).min(6),
         group: 'content',
       }),
+      ...configRuleFields,
       defineField({
         name: 'chrome',
         title: 'Navigation & Global Copy',

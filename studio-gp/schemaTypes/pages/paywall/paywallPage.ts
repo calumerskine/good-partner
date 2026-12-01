@@ -1,4 +1,5 @@
 import {defineField, defineType} from 'sanity'
+import {paywallOfferFields, paywallOfferGroup} from './offer'
 
 /**
  * The real paywall — the screen shown *after* the free week, not during
@@ -17,6 +18,7 @@ export const paywallPage = defineType({
     {name: 'copy', title: 'Copy', default: true},
     {name: 'plans', title: 'Plans'},
     {name: 'footer', title: 'Footer & Legal'},
+    paywallOfferGroup,
   ],
   fields: [
     // ── Copy ────────────────────────────────────────────────────────
@@ -195,6 +197,7 @@ export const paywallPage = defineType({
       type: 'url',
       group: 'footer',
     }),
+    ...paywallOfferFields,
   ],
   preview: {
     select: {title: 'title'},

@@ -1,0 +1,209 @@
+// The owner's content files, parsed into the shape the CMS stores. Pure: text in, data out, so
+// `revision-sources.check.mjs` can run it offline and `import-revision.ts` can trust what it gets.
+//
+// Sources (docs/product/content): the action library v4 CSV, the swaps CSV (every program x profile
+// x slot, already resolved: action, backup, alternate) and the stage header rows of the sequences doc.
+// Vocabulary is translated here and nowhere else (data-model §2.1).
+
+/** RFC 4180: quoted fields, doubled quotes, commas and newlines inside quotes. */
+export function parseCsv(text) {
+  const rows = []
+  let row = [], field = '', quoted = false
+  const src = text.replace(/^﻿/, '')
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i]
+    if (quoted) {
+      if (c === '"' && src[i + 1] === '"') { field += '"'; i++ }
+      else if (c === '"') quoted = false
+      else field += c
+    } else if (c === '"') quoted = true
+    else if (c === ',') { row.push(field); field = '' }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && src[i + 1] === '\n') i++
+      row.push(field); field = ''
+      if (row.some((f) => f !== '')) rows.push(row)
+      row = []
+    } else field += c
+  }
+  row.push(field)
+  if (row.some((f) => f !== '')) rows.push(row)
+  const [head, ...body] = rows
+  return body.map((r) => Object.fromEntries(head.map((h, i) => [h.trim(), (r[i] ?? '').trim()])))
+}
+
+export const DIMENSIONS = ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability']
+export const PROFILES = ['canonical', 'ldr', 'drifting', 'ldr-drifting', 'separated', 'separated-drifting']
+/** New title -> the title the CMS holds today. The actionId does not change (data-model §2.1). */
+export const RENAMES = {
+  'Plan the Weekend Early': 'Weekend Plan by Wednesday',
+  'Plan the Next Visit Now': 'Plan the Next Visit Before This One Ends',
+}
+
+const LIVING = {all: 'all', cohabitants: 'cohabitants', separated: 'separated', ldr: 'ldr'}
+const STATE = {all: 'all', healthy: 'thriving', tension: 'drifting', crisis: 'strained'}
+const PROFILE = {
+  'canonical': 'canonical', 'ldr': 'ldr', 'drifting': 'drifting', 'ldr + drifting': 'ldr-drifting',
+  'separated': 'separated', 'separated + drifting': 'separated-drifting',
+}
+
+/** Titles are the join key between the three files; typography must not break it. */
+export const titleKey = (t) => t.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim()
+
+const tags = (raw, map, what, errors, where) => {
+  const out = raw.split('|').map((v) => v.trim().toLowerCase()).filter(Boolean).map((v) => {
+    if (!(v in map)) errors.push(`${where}: ${what} "${v}"`)
+    return map[v]
+  })
+  if (!out.length) errors.push(`${where}: no ${what}`)
+  if (out.includes('all') && out.length > 1) errors.push(`${where}: ${what} mixes "all"`)
+  return out
+}
+const one = (raw, list, what, errors, where) => {
+  const v = raw.trim().toLowerCase()
+  if (!list.includes(v)) errors.push(`${where}: ${what} "${raw}"`)
+  return v
+}
+
+/** The library: one entry per action, in CMS field names and vocabulary. */
+export function parseLibrary(csvText) {
+  const errors = []
+  const seen = new Set()
+  const actions = parseCsv(csvText).map((r) => {
+    const title = r['Action Title']
+    const where = `library "${title}"`
+    if (!title) errors.push('library: a row has no title')
+    if (seen.has(titleKey(title))) errors.push(`${where}: listed twice`)
+    seen.add(titleKey(title))
+    for (const f of ['Description', 'Why it matters']) if (!r[f]) errors.push(`${where}: empty ${f}`)
+    return {
+      title,
+      description: r['Description'],
+      rationale: r['Why it matters'],
+      sources: r['Sources'],
+      primaryDimensionTag: one(r['Dimension'], DIMENSIONS, 'dimension', errors, where),
+      livingSituationTags: tags(r['Living Sit.'], LIVING, 'living situation', errors, where),
+      relationshipStateTags: tags(r['Rel. State'], STATE, 'state', errors, where),
+      momentTag: one(r['Moment'], ['solo', 'presence', 'conversation', 'all'], 'moment', errors, where),
+      intensityLevel: one(r['Intensity'], ['easy', 'moderate', 'vulnerable'], 'intensity', errors, where),
+      feedbackType: one(r['Feedback'], ['reaction', 'feeling'], 'feedback', errors, where),
+      // The library has no duration column; every action is written as about five minutes.
+      estimatedMinutes: 5,
+    }
+  })
+  return {actions, errors}
+}
+
+/** The swaps sheet: 45 sequences of 20 slots, each with its action, backup and alternate (titles). */
+export function parseSequences(csvText, libraryTitles) {
+  const errors = []
+  const known = new Set(libraryTitles.map(titleKey))
+  const byKey = new Map()
+  for (const r of parseCsv(csvText)) {
+    const programId = Number.parseInt(r['Program'], 10)
+    const profile = PROFILE[r['Profile'].toLowerCase()]
+    const slot = Number(r['Slot'])
+    const where = `swaps P${programId} ${r['Profile']} slot ${r['Slot']}`
+    if (!(programId >= 1 && programId <= 8)) errors.push(`${where}: program "${r['Program']}"`)
+    if (!profile) errors.push(`${where}: profile "${r['Profile']}"`)
+    if (Number(r['Stage']) !== Math.ceil(slot / 5)) errors.push(`${where}: stage ${r['Stage']}`)
+    for (const f of ['Action', 'Backup', 'Alternate'])
+      if (!known.has(titleKey(r[f]))) errors.push(`${where}: ${f} "${r[f]}" is not in the library`)
+    if (titleKey(r['Backup']) === titleKey(r['Alternate'])) errors.push(`${where}: backup equals alternate`)
+    if (titleKey(r['Backup']) === titleKey(r['Action'])) errors.push(`${where}: backup equals the action`)
+    const id = `${programId}-${profile}`
+    if (!byKey.has(id)) byKey.set(id, {programId, profile, slots: []})
+    byKey.get(id).slots.push({
+      slot, action: r['Action'], backup: r['Backup'], alternate: r['Alternate'],
+      borrowed: r['Borrowed'].toLowerCase() === 'yes',
+    })
+  }
+  const sequences = [...byKey.values()]
+  for (const s of sequences) {
+    const where = `swaps P${s.programId} ${s.profile}`
+    s.slots.sort((a, b) => a.slot - b.slot)
+    if (s.slots.length !== 20 || s.slots.some((x, i) => x.slot !== i + 1)) errors.push(`${where}: not slots 1 to 20`)
+    const titles = s.slots.map((x) => titleKey(x.action))
+    if (new Set(titles).size !== titles.length) errors.push(`${where}: an action repeats`)
+  }
+  for (let p = 1; p <= 8; p++) {
+    const want = p === 8 ? ['canonical', 'ldr', 'separated'] : PROFILES
+    const have = sequences.filter((s) => s.programId === p).map((s) => s.profile).sort()
+    if (have.join() !== [...want].sort().join()) errors.push(`swaps P${p}: profiles ${have.join(', ') || 'none'}`)
+  }
+  return {sequences, errors}
+}
+
+/** Stage themes from the sequences doc: the bold "Stage N Theme" header row of each canonical table. */
+export function parseStageThemes(mdText) {
+  const errors = []
+  const themes = {}
+  let program = 0
+  for (const line of mdText.split('\n')) {
+    const p = line.match(/^# Program (\d): /)
+    if (p) { program = Number(p[1]); themes[program] = []; continue }
+    const s = line.match(/^\|\s*\*\*Stage (\d) ([^*]+)\*\*\s*([^|]*)\|/)
+    if (s && program) {
+      if (Number(s[1]) !== themes[program].length + 1) errors.push(`sequences P${program}: stage ${s[1]} out of order`)
+      themes[program].push({theme: s[2].trim(), note: s[3].trim()})
+    }
+  }
+  for (let p = 1; p <= 8; p++) if (themes[p]?.length !== 4) errors.push(`sequences P${p}: ${themes[p]?.length ?? 0} stages`)
+  return {themes, errors}
+}
+
+/** UI copy carries no em dash (FB 8). Punctuation only: the words are the owner's. Each line was
+ *  rewritten by hand and is listed in the import's report for review; an em dash this table does
+ *  not cover fails the import instead of being guessed at. */
+export const EM_DASH_FIXES = {
+  "When you're with your partner, how often are you truly present \u2014 phone away, distractions aside?":
+    "When you're with your partner, how often are you truly present, phone away, distractions aside?",
+  "I'm very open \u2014 it comes naturally": "I'm very open, it comes naturally",
+  'Rarely \u2014 I hope they figure it out': 'Rarely, I hope they figure it out',
+  'All the time \u2014 I love it': 'All the time, I love it',
+  'How often do you plan something special for your partner \u2014 a date night, surprise, or kind gesture?':
+    'How often do you plan something special for your partner: a date night, surprise, or kind gesture?',
+  'Rarely \u2014 we mostly cover logistics': 'Rarely, we mostly cover logistics',
+  'Often \u2014 I enjoy it': 'Often, I enjoy it',
+  "Regularly \u2014 it's part of how we connect": "Regularly, it's part of how we connect",
+  'How often do you ask your partner meaningful questions \u2014 about their dreams, fears, or day?':
+    'How often do you ask your partner meaningful questions about their dreams, fears, or day?',
+  'Very well \u2014 I stay up to date': 'Very well, I stay up to date',
+  "How well do you know your partner's current inner world \u2014 what excites, worries, or energises them?":
+    "How well do you know your partner's current inner world: what excites, worries, or energises them?",
+  'Inconsistent \u2014 it depends on my mood': 'Inconsistent, it depends on my mood',
+  'How consistent is your emotional availability \u2014 being there for your partner when they need you?':
+    'How consistent is your emotional availability, being there for your partner when they need you?',
+  'Check your connection and try again \u2014 you can keep going in the meantime.':
+    'Check your connection and try again. You can keep going in the meantime.',
+  'Be the one who starts things \u2014 plans, conversations, contact \u2014 without waiting to be asked.':
+    'Be the one who starts things (plans, conversations, contact) without waiting to be asked.',
+  'Own your part out loud \u2014 apology, honesty, and staying in the room while it lands.':
+    'Own your part out loud: apology, honesty, and staying in the room while it lands.',
+  // An empty stat's placeholder, not a sentence.
+  '\u2014': '\u2013',
+}
+
+/** Every string in a document, with the patch path that reaches it. */
+export function stringsOf(value, path = '') {
+  if (typeof value === 'string') return [[path, value]]
+  if (Array.isArray(value))
+    return value.flatMap((v, i) => stringsOf(v, `${path}[${v && typeof v === 'object' && v._key ? `_key=="${v._key}"` : i}]`))
+  if (value && typeof value === 'object')
+    return Object.entries(value).filter(([k]) => !k.startsWith('_')).flatMap(([k, v]) => stringsOf(v, path ? `${path}.${k}` : k))
+  return []
+}
+
+/** Program eligibility after the import (data-model §2.2). */
+export const ELIGIBILITY = {
+  1: [['thriving', 'drifting'], 0], 3: [['thriving', 'drifting'], 0], 4: [['thriving', 'drifting'], 0],
+  5: [['thriving', 'drifting'], 0], 6: [['thriving', 'drifting'], 0],
+  2: [['strained', 'drifting'], 0], 7: [['strained', 'drifting'], 0],
+  8: [['thriving'], 2],
+}
+
+/** The state reason for a strained user (FB 2). Program 7 has no line of its own yet and borrows
+ *  program 2's (traceability §6.2, item 14). Only filled where the CMS has none. */
+export const REASON_IN_DIFFICULTY = {
+  2: 'Things are hard right now, so we start by steadying you.',
+  7: 'Things are hard right now, so we start by steadying you.',
+}

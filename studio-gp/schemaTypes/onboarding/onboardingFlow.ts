@@ -17,6 +17,7 @@ export const onboardingFlow = defineType({
       type: 'array',
       of: [
         {type: 'welcomeStep'},
+        {type: 'setupStep'},
         {type: 'quizStep'},
         {type: 'resultsStep'},
         {type: 'programOverviewStep'},
