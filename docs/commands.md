@@ -100,10 +100,14 @@ Manual pass: `docs/release-smoke-checklist.md`.
 **The v1 revision lab (`docs/design/ledge/v1-revision-lab.html`, `/lab/v1-revision` on the site)**
 - Its content is generated from the CMS: `node studio-gp/scripts/export-lab-data.mjs` rewrites
   `v1-revision-lab-data.js` from `revision`. Run it after a content edit, then reload the lab.
-- Its rules are `v1-revision-loop.js` (data-model §4 as pure functions), checked by
+- Its rules are `v1-revision-loop.js` (data-model §4 and onboarding's count, scoring, ranking and
+  analysis rules, as pure functions), checked by
   `node --test docs/design/ledge/v1-revision-loop.check.mjs`.
-- `node docs/design/ledge/v1-revision-lab.smoke.cjs` runs the lab against a stub DOM through a
-  full day and every preset. It catches a runtime error, not a layout bug: look at the page too.
+- It is two files: `v1-revision-onboarding.js` (Welcome to the account) and `v1-revision-lab.js`
+  (Today, the page). One simulated user runs through both.
+- `node docs/design/ledge/v1-revision-lab.smoke.cjs` runs the lab against a stub DOM: onboarding
+  from Welcome to an Active first action, then a full day and every preset. It catches a runtime
+  error, not a layout bug: look at the page too.
 - What comes next, and how the lab is put together: `docs/superpowers/handovers/2026-12-01-v1-revision-lab.md`.
 - The site is deployed by hand (`vercel` from the repo root). `cd design-gp && npm run build`
   first: it fails on a link between Ledge files that has no route.
