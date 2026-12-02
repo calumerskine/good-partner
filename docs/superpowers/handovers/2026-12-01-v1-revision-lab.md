@@ -19,7 +19,7 @@ in the CMS, then the lab slice by slice, then the app.
 | 3. The paywall and the sealed letter | Done, deployed 2026-12-02 |
 | 4. The end of a program | Done, deployed 2026-12-02 |
 | 5. The Me tab | Done, deployed 2026-12-02 |
-| 6. Notifications in full | Done and committed. **Not deployed**: the live site shows slices 1 to 5 |
+| 6. Notifications in full | Done, deployed 2026-12-02 |
 
 The lab is complete. What is left is the owner's answers (the lab's "For Valentin" section and
 traceability §6) and then the app, phase by phase (design §15).
@@ -28,7 +28,10 @@ Before you start:
 
 1. Pull the notes pinned to the lab (`node design-gp/scripts/feedback.mjs pull v1-revision`) and follow
    `docs/lab-feedback/README.md`. Apply them first. Round 1
-   (`docs/superpowers/specs/2026-12-02-v1-revision-feedback-round-1.md`) is closed.
+   (`docs/superpowers/specs/2026-12-02-v1-revision-feedback-round-1.md`) is closed. **Round 2
+   (`…-feedback-round-2.md`) is specified and not built:** twelve notes from Valentin and his
+   drawing of Today. He has answered five of the six questions asked back; which browser showed
+   the mirrored card is still open.
 2. Slice 3 was built without Valentin's paywall mockup, `tgp_paywalls.html`, which is not in the repo.
    The anatomy is the paywall doc's table. If the mockup turns up, compare the stills against it.
 
