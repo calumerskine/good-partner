@@ -484,7 +484,7 @@ months; tomorrow's card only in Done; the tiles' numbers and states for actions 
 
 ## Status
 
-Built on 2026-12-02, with his answers written in, and not deployed. Five questions are answered
+Built and deployed on 2026-12-02 (commit `e815997`), with his answers written in. Five questions are answered
 and one (Q6) is open; the rebuilt turn was checked in Chrome and not yet in Safari. All
 twelve threads stay open: a thread is closed when he can see the change on the deployed lab, and
 `c_cf162c5d18` ("Love this") when the new Today is up and Done is still as he liked it.

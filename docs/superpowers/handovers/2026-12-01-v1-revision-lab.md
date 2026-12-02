@@ -29,9 +29,9 @@ Before you start:
 1. Pull the notes pinned to the lab (`node design-gp/scripts/feedback.mjs pull v1-revision`) and follow
    `docs/lab-feedback/README.md`. Apply them first. Round 1
    (`docs/superpowers/specs/2026-12-02-v1-revision-feedback-round-1.md`) is closed. **Round 2
-   (`…-feedback-round-2.md`) is built and not deployed** (see "Round 2 as built"): twelve notes
-   from Valentin and his drawing of Today. All twelve threads are still open, because a thread
-   closes only when he can see the change on the deployed lab. He has answered five of the six
+   (`…-feedback-round-2.md`) is built and deployed** (2026-12-02, commit `e815997`; see "Round 2 as built"): twelve notes
+   from Valentin and his drawing of Today. All twelve threads are still open: no reply or resolve has
+   been sent since the deploy. He has answered five of the six
    questions asked back; which browser showed the mirrored card is still open, and the rebuilt
    turn has not been looked at in Safari.
 2. Slice 3 was built without Valentin's paywall mockup, `tgp_paywalls.html`, which is not in the repo.
@@ -248,7 +248,7 @@ How the lab is put together:
 ## Round 2 as built
 
 Valentin's second round (`docs/superpowers/specs/2026-12-02-v1-revision-feedback-round-2.md`),
-with his answers. Built on 2026-12-02, not deployed.
+with his answers. Built and deployed on 2026-12-02 (commit `e815997`).
 
 - **Today is his drawing, in every state** (`todayHeadR1`, `stageTilesR1`, `todayCornerR1`): the
   program name as a white pill, a lavender corner piece, the stage as the title in a new role
@@ -296,8 +296,9 @@ the dataset still holds the old default) and `RETIRED` (fields the import unsets
 
 **Not done:**
 
-- **Not deployed, no thread replied to or resolved.** Both wait for Calum's word. After a deploy:
-  reply and resolve per `docs/lab-feedback/README.md`, then pull and commit the record.
+- **No thread replied to or resolved.** That waits for Calum's word. Then reply and resolve per
+  `docs/lab-feedback/README.md`, and pull and commit the record. The mirrored-card thread
+  (`c_64b2959e4a`) stays open until the turn has been seen in Safari.
 - **Not looked at in Safari.** The turn was checked in Chrome only. It was rebuilt so that it does
   not depend on the behaviour that failed, but nobody has seen it in the browser that failed.
 - **The strained fallback is still a draft** ("Things are hard right now. Your strongest area is
