@@ -20,7 +20,9 @@ in the CMS, then the lab slice by slice, then the app.
 
 Before you start, ask Calum two things:
 
-1. Has Valentin given feedback on slice 1 or 2? If so, apply it first.
+1. Has Valentin given feedback on slice 1 or 2? Since 2 December he pins it to the lab itself: pull it
+   (`node design-gp/scripts/feedback.mjs pull v1-revision`) and follow `docs/lab-feedback/README.md`.
+   Apply it first.
 2. Is Valentin's paywall mockup, `tgp_paywalls.html`, available? It is not in the repo and the
    paywall spec leans on it for the anatomy.
 
@@ -79,6 +81,7 @@ start of its description.
 | `v1-revision-loop.js` | The rules as pure functions (`LOOP`). The daily loop (data-model §4), and onboarding's: `onboardingSteps`, `leftCount`, `stepTogether`, `setupComplete`, `quizScores`, `rankPrograms`, `programReason`, `startHere`, `strongest`, `analysisAccepts`, `analysisFallback`, `emailOk`. Loaded as a script by the lab and required by Node in its check |
 | `v1-revision-lab-data.js` | **Generated** from `revision`. Never edit it |
 | `parts.js`, sections "v1 revision parts" | The new shared components. They take copy as arguments |
+| `lab-feedback.js`, `.css` | **Not the lab's:** the shared note-pinning layer (`docs/lab-feedback/README.md`). It reads `globalThis.LAB_CONTEXT`, which `v1-revision-lab.js` sets: keep its labels true when you add a view or a sheet (the smoke run asserts them) |
 | `ledge.css`, section "v1 revision" | Their styles, and the six text styles behind `body[data-type="r1"]`, which only the lab sets |
 
 How the lab is put together:
@@ -111,6 +114,7 @@ How the lab is put together:
 | `npm run check:content` | `good-partner/` | The dataset, now with the onboarding copy and the shape of the quiz. **8 failures are expected**: they fail on production too and are old fields the revision retires (`deckLabel`, `deckA11yLabel`, `doneTodayBody`, `finaleBookCaption`, three `bridgeStep` fields, `quizMessages`). Anything else is yours |
 | `npm run lint`, `npm run check` | `good-partner/` | Unchanged app code: zero warnings, 471 checks |
 | `npm run build` | `design-gp/` | The site. It fails on a link between Ledge files that has no route |
+| `npm run check`, `npm run typecheck` | `design-gp/` | The feedback record, its retry and the digest (13); the route and store types |
 
 ## Slice 3: the paywall and the sealed letter
 

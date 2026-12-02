@@ -49,6 +49,7 @@ when it applies — read the one you need, not all of them.
 | `docs/status.md` | Asking "is X done?", picking up the next task, or updating progress |
 | `docs/product-gaps.md` | Planning what to build next, or changing programs, matching or the quiz |
 | `docs/release-smoke-checklist.md` | The manual device pass before a build |
+| `docs/lab-feedback/README.md` | Collecting, assembling or spec'ing the notes Valentin pins to a lab page; resolving one; adding feedback to another lab |
 
 # Commands
 
