@@ -40,8 +40,9 @@ repo root.
 ## For Calum
 
 - **The reviewer's link:** `https://good-partner-ds.vercel.app/lab/v1-revision#fb=<FEEDBACK_KEY>&as=Valentin`.
-  The key and the name are stored in his browser and removed from the address bar. Anyone without the
-  link sees the lab as it always was. Your own link is the same with `as=Calum`.
+  The key and the name are stored in his browser and removed from the address bar. Your own link is
+  the same with `as=Calum`. Without the link the lab shows one **Feedback** button in its toolbar,
+  which takes the link (or the key alone) and a name; nothing can be read or written without the key.
 - **Rotating the key:** change `FEEDBACK_KEY` on Vercel and redeploy. Old links then say "This feedback
   link is no longer valid", and the notes are untouched.
 - **Working on the layer locally:** `FEEDBACK_KEY=dev npm run dev` in `design-gp/`, open

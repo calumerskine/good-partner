@@ -17,6 +17,7 @@ body.fb-mode .fb-hint { display: block; }
 /* The drawer covers the page's right edge: the toolbar's buttons step out from under it. */
 body.fb-drawer-open .toolbar { padding-right: 384px; }
 .fb-hello { display: flex; flex-direction: column; gap: 8px; } .fb-hello > b { font: 800 17px/22px Gabarito; }
+.fb-hello > span { font: 400 14px/20px Gabarito; color: var(--muted); }
 .fb-hello ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font: 400 14px/20px Gabarito; } .fb-hello li b { font-weight: 700; }
 @media (max-width: 700px) { body.fb-drawer-open .toolbar { padding-right: 24px; } }
 

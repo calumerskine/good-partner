@@ -17,7 +17,9 @@ const LAB = document.body.dataset.lab;
 if (!LAB || location.protocol === "file:") return;
 
 // ── who is looking ───────────────────────────────────────────────────────
-const mem = { get: (k) => { try { return localStorage.getItem(`labfb.${k}`); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(`labfb.${k}`, v); } catch { /* private mode: lasts for the page */ } } };
+const mem = { get: (k) => { try { return localStorage.getItem(`labfb.${k}`); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(`labfb.${k}`, v); } catch { /* private mode: lasts for the page */ } }, del: (k) => { try { localStorage.removeItem(`labfb.${k}`); } catch { /* nothing to forget */ } } };
+// The link pasted into a tab that already has the lab open only changes the hash: load again so it is read.
+addEventListener("hashchange", () => { if (/(^|[#&])fb=/.test(location.hash)) location.reload(); });
 const fromLink = Object.fromEntries(location.hash.slice(1).split("&").map((p) => p.split("=")).filter((p) => p.length === 2).map(([k, v]) => { try { return [k, decodeURIComponent(v)]; } catch { return [k, v]; } }));
 if (fromLink.fb) {
   mem.set("key", fromLink.fb);
@@ -26,11 +28,39 @@ if (fromLink.fb) {
   history.replaceState(null, "", location.pathname + location.search + (rest ? `#${rest}` : ""));
 }
 const KEY = fromLink.fb ?? mem.get("key");
-if (!KEY) return;
+if (!KEY) return keyGate();
+
+/** No key yet: one quiet button, so the way in can be found. It takes the link or the key, then loads again. */
+function keyGate() {
+  const grp = document.createElement("div"), box = document.createElement("div");
+  grp.className = "grp fb-ui fb-bar"; box.className = "fb-ui fb-popwrap";
+  grp.innerHTML = `<button data-gate="open">Feedback</button>`;
+  (document.querySelector(".toolbar") ?? document.body).appendChild(grp); document.body.appendChild(box);
+  const close = () => { box.innerHTML = ""; };
+  const save = () => {
+    const pasted = box.querySelector(".fb-gatekey").value.trim(), name = box.querySelector(".fb-gatename").value.trim().slice(0, 40);
+    const link = /[#&]fb=([^&\s]+)/.exec(pasted), as = /[#&]as=([^&\s]+)/.exec(pasted);
+    const key = link ? link[1] : pasted;
+    if (!key || /\s/.test(key)) { box.querySelector(".fb-err").textContent = "Paste the feedback link you were sent, or its key."; return; }
+    mem.set("key", decodeURIComponent(key));
+    if (name || as) mem.set("name", name || decodeURIComponent(as[1]).slice(0, 40));
+    location.reload();
+  };
+  grp.addEventListener("click", () => {
+    if (box.innerHTML) return close();
+    const r = grp.getBoundingClientRect();
+    box.innerHTML = `<div class="fb-pop gate" style="left:${Math.max(12, r.right + scrollX - 340)}px;top:${r.bottom + scrollY + 10}px"><div class="fb-hello"><b>Leave notes on this lab</b><span>Paste the feedback link you were sent. It is kept in this browser.</span></div>
+      <input class="fb-name fb-gatekey" placeholder="Feedback link or key" autocomplete="off"><input class="fb-name fb-gatename" maxlength="40" placeholder="Your name" autocomplete="name" value="${(mem.get("name") ?? "").replace(/[&<"]/g, "")}">
+      <div class="fb-actions"><button data-gate="close">Cancel</button><button class="primary" data-gate="save">Start</button></div><p class="fb-err"></p></div>`;
+    box.querySelector(".fb-gatekey").focus();
+  });
+  box.addEventListener("click", (e) => { const a = e.target.closest("[data-gate]")?.dataset.gate; if (a === "save") save(); if (a === "close") close(); });
+  box.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); if (e.key === "Escape") close(); });
+}
 let me = (fromLink.as ?? mem.get("name") ?? "").slice(0, 40);
 
 // ── state ────────────────────────────────────────────────────────────────
-let comments = [], mode = false, pop = null, drawer = false, filter = "open", busy = false, offline = "";
+let comments = [], mode = false, pop = null, drawer = false, filter = "open", busy = false, offline = "", refused = false;
 const roots = () => comments.filter((c) => !c.parent).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 const repliesOf = (id) => comments.filter((c) => c.parent === id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 const isSignoff = (c) => !c.parent && c.verdict === "agreed" && c.anchor.kind === "sec" && c.anchor.key === "signoff";
@@ -53,8 +83,8 @@ async function api(method, { query = "", body } = {}) {
   return out;
 }
 async function load() {
-  try { comments = (await api("GET", { query: `?lab=${LAB}` })).comments; offline = ""; }
-  catch (e) { offline = e.status === 401 ? "This feedback link is no longer valid." : e.message; }
+  try { comments = (await api("GET", { query: `?lab=${LAB}` })).comments; offline = ""; refused = false; }
+  catch (e) { refused = e.status === 401; offline = refused ? "This feedback link is no longer valid." : e.message; }
   renderAll();
 }
 /** Every write: do it, then read everything back, so what is on screen is what is stored. */
@@ -129,7 +159,7 @@ function renderPins() {
 }
 function renderBar() {
   const open = threads().filter((c) => c.status === "open").length;
-  bar.innerHTML = offline ? `<span class="fb-off">${esc(offline)}</span>`
+  bar.innerHTML = offline ? `<span class="fb-off">${esc(offline)}</span>${refused ? `<button data-fb="rekey">Use another link</button>` : ""}`
     : `<span class="t-meta">Feedback</span><button data-fb="mode" class="${mode ? "on" : ""}" title="Pin a note (C)">Comment</button><button data-fb="drawer" class="${drawer ? "on" : ""}">Notes${open ? ` <b>${open}</b>` : ""}</button>`;
   document.body.classList.toggle("fb-mode", mode);
   document.body.classList.toggle("fb-drawer-open", drawer);
@@ -251,6 +281,7 @@ async function post() {
   }
 }
 const ACTS = {
+  rekey: () => { mem.del("key"); location.reload(); },
   mode: () => { mode = !mode; if (!mode && pop?.type === "compose") pop = null; renderAll(); },
   drawer: () => { drawer = !drawer; renderAll(); },
   filter: (b) => { filter = b.dataset.v; renderDrawer(); },
