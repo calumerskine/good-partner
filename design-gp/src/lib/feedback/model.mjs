@@ -104,8 +104,10 @@ export function removeComment(doc, id) {
  * Read, apply, write back only if nobody else wrote in between; otherwise read again and re-apply.
  * `fn(doc)` returns `{ doc, ... }`; whatever else it returns is handed back.
  */
-export async function update(driver, fn, tries = 5) {
+export async function update(driver, fn, tries = 7) {
   for (let i = 0; i < tries; i++) {
+    // Writers that collided once step apart before trying again, or they collide again.
+    if (i) await new Promise((r) => setTimeout(r, 25 * 2 ** i * (0.5 + Math.random())));
     const { doc, etag } = await driver.read();
     const out = fn(doc);
     if (await driver.write(out.doc, etag)) return out;

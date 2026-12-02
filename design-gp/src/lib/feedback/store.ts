@@ -18,7 +18,8 @@ function blobDriver(lab: string): Driver {
       try {
         const res = await get(path, { access: "private", useCache: false });
         if (!res || res.statusCode !== 200) return { doc: emptyDoc(lab), etag: null };
-        return { doc: JSON.parse(await new Response(res.stream).text()) as Doc, etag: res.blob.etag };
+        // A compressed read comes back with a weak ETag (W/"…"), which a conditional write refuses: the strong form is the same hash.
+        return { doc: JSON.parse(await new Response(res.stream).text()) as Doc, etag: res.blob.etag.replace(/^W\//, "") };
       } catch (e) {
         if (e instanceof BlobNotFoundError) return { doc: emptyDoc(lab), etag: null };
         throw e;
