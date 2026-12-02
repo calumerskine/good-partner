@@ -1,6 +1,6 @@
 // The v1 revision's rules as pure functions: the daily loop (docs/superpowers/specs/2026-12-01-v1-revision-data-model.md §4),
-// onboarding's count, scoring, ranking and analysis rules (design §7), and the paywall's routing (design §11),
-// written once so the lab plays the real rules and not a drawing of them. No DOM and no clock in here: every
+// onboarding's count, scoring, ranking and analysis rules (design §7), the paywall's routing (design §11) and what
+// follows action 20 (design §12), written once so the lab plays the real rules and not a drawing of them. No DOM and no clock in here: every
 // function takes what it needs. `v1-revision-loop.check.mjs` runs it under Node; the lab loads it as a script.
 // Times are epoch milliseconds read as the device's local wall clock (the lab keeps them in UTC, so a key is a
 // plain date). When the app builds this for real, each function below becomes one module with its own check.
@@ -52,6 +52,13 @@ function resolveAccess({ slot, programId, entitlements: e }) {
   if (e.loading) return "pending"; // never guess open: it would flash a paid action at a free user
   return e.premium || (e.programs ?? []).includes(programId) ? "open" : "locked";
 }
+/** Starting a program is its own rule: the first run is free to start, any later one needs the subscription or
+ *  that program's own entitlement. Once a run exists its first five slots are open by the rule above. */
+function canStart({ programId, priorRuns = 0, entitlements: e }) {
+  if (!priorRuns) return "open";
+  if (e.loading) return "pending";
+  return e.premium || (e.programs ?? []).includes(programId) ? "open" : "locked";
+}
 
 // ── §4.2 Today ───────────────────────────────────────────────────────────
 /** The day a slot became the open card: slot 1 at enrolment, a pulled card on the day it was pulled,
@@ -90,14 +97,15 @@ function today({ run, days, key, access }) {
 
 // ── §4.3 Position and counts ─────────────────────────────────────────────
 /** N of 20 is the card on screen, so a Done card keeps its own number. Five dots for that card's stage. */
-function position({ view, run, key, target = 5 }) {
+function position({ view, run, key, target = 5, earlier = [] }) {
   const done = run.completions.length;
   const n = view.kind === "card" || view.kind === "done" ? view.slot : view.kind === "locked" ? view.doneSlot : Math.min(20, Math.max(1, done));
   const stage = Math.ceil(n / 5), first = (stage - 1) * 5 + 1;
   const open = view.kind === "card" ? view.slot : 0;
   const dots = Array.from({ length: 5 }, (_, i) => (first + i <= done ? "done" : first + i === open ? "current" : "empty"));
   const monday = mondayOf(key);
-  return { n, stage, dots, thisWeek: run.completions.filter((c) => c.dayKey >= monday).length, target, daysTaken: null };
+  // This week counts across runs: an action done on Monday still counts after a new program starts on Thursday.
+  return { n, stage, dots, thisWeek: [...earlier, ...run.completions].filter((c) => c.dayKey >= monday).length, target, daysTaken: null };
 }
 /** "20 actions in {days} days": the only place days are counted. */
 const daysTaken = (run) => { const last = run.completions.find((c) => c.slot === 20); return last ? (msOfKey(last.dayKey) - msOfKey(run.enrolledOn)) / DAY + 1 : null; };
@@ -225,11 +233,14 @@ function quizScores({ questions, answers }) {
 
 // ── §4.6 Program ranking ─────────────────────────────────────────────────
 /** programs: [{ id, primary, supporting, eligibility, minCompleted }]. Lowest score on the primary dimension first,
- *  ties by the supporting dimension, then by program number. A strained user's candidates are only 2 and 7. */
-function rankPrograms({ programs, state, scores, completedIds = [] }) {
+ *  ties by the supporting dimension, then by program number. A strained user's candidates are only 2 and 7.
+ *  prefer: the finished program's `nextPrograms`, in the owner's order. After a program it breaks a tie before the
+ *  supporting dimension does; it never lifts a program over one with a lower score. */
+function rankPrograms({ programs, state, scores, completedIds = [], prefer = [] }) {
+  const order = (p) => (prefer.includes(p.id) ? prefer.indexOf(p.id) : prefer.length);
   return programs
     .filter((p) => p.eligibility.includes(state) && (p.minCompleted ?? 0) <= completedIds.length && !completedIds.includes(p.id))
-    .sort((a, b) => scores[a.primary] - scores[b.primary] || scores[a.supporting] - scores[b.supporting] || a.id - b.id);
+    .sort((a, b) => scores[a.primary] - scores[b.primary] || order(a) - order(b) || scores[a.supporting] - scores[b.supporting] || a.id - b.id);
 }
 /** The one reason (FB 2). Strained: the program's own, since the state picked it. Otherwise the score line, which
  *  only ever names the program's primary dimension. "The most room to grow" is said only where it is true: on the
@@ -293,11 +304,35 @@ const afterPurchase = ({ letterAsked }) => (letterAsked ? "today" : "letter");
 /** Seal it is live once something is written, within the limit. */
 const letterOk = (text, limit = 160) => { const t = String(text ?? "").trim(); return t.length > 0 && t.length <= limit; };
 
+// ── The end of a program (design §12) ────────────────────────────────────
+/** What follows action 20, one step at a time: the program moment, the sealed letter if one is waiting, then what
+ *  comes next by entitlement. A subscriber chooses; someone who already holds a program they have not done starts
+ *  it; everyone else meets the upgrade. Asked again from Today's finished state, it skips what has been seen. */
+function programEndStep({ momentSeen, letter = {}, entitlements: e, completedIds = [] }) {
+  if (!momentSeen) return { step: "moment" };
+  if (letter.sealed && !letter.opened) return { step: "letter" };
+  if (e.loading) return { step: "pending" };
+  if (e.premium) return { step: "choose" };
+  const held = (e.programs ?? []).find((id) => !completedIds.includes(id));
+  return held == null ? { step: "upgrade" } : { step: "start", programId: held };
+}
+/** The next-program screen: the programs open to the state, ranked on today's scores (§4.6), and the ones the state
+ *  allows that still wait on a count of finished programs, with how many are left to do. */
+function nextPrograms({ programs, state, scores, completedIds = [], after = [] }) {
+  const ranked = rankPrograms({ programs, state, scores, completedIds, prefer: after });
+  const locked = programs.filter((p) => p.eligibility.includes(state) && !completedIds.includes(p.id) && (p.minCompleted ?? 0) > completedIds.length)
+    .map((p) => ({ program: p, toGo: p.minCompleted - completedIds.length }));
+  return { ranked, locked };
+}
+/** How many of a program's 20 actions the user has already done, in any earlier run. */
+const repeats = (sequenceIds, doneIds) => sequenceIds.filter((id) => doneIds.includes(id)).length;
+
 const LOOP = {
   DAY, MIN, minutesOf, keyOf, msOfKey, addDays, mondayOf, clock, clockOf,
   dayKey, nextMorning, morningInForce, profileKey, resolveAccess, openedOn, today, position, daysTaken, scores,
   celebrationLine, swapTarget, laterOptions, notificationPlan, canRemindLater,
   paywallVariant, paywallBlocks, softOfferDue, afterPurchase, letterOk,
+  canStart, programEndStep, nextPrograms, repeats,
   onboardingSteps, leftCount, stepTogether, togetherMonths, setupComplete, scoreDimension, quizScores,
   rankPrograms, programReason, startHere, strongest, analysisAccepts, analysisFallback, emailOk,
 };

@@ -373,3 +373,55 @@ test("the sealed letter: once, after any purchase, and only something written ca
   assert.equal(L.letterOk("x".repeat(161)), false);
   assert.equal(L.letterOk("x".repeat(41), 40), false);
 });
+
+// ── The end of a program (design §12) ────────────────────────────────────
+test("starting a program: the first is free, a later one needs the subscription or that program", () => {
+  const free = { premium: false, programs: [] };
+  assert.equal(L.canStart({ programId: 3, priorRuns: 0, entitlements: free }), "open");
+  assert.equal(L.canStart({ programId: 3, priorRuns: 0, entitlements: { loading: true } }), "open"); // nothing to wait for
+  assert.equal(L.canStart({ programId: 3, priorRuns: 1, entitlements: free }), "locked");
+  assert.equal(L.canStart({ programId: 3, priorRuns: 1, entitlements: { premium: true } }), "open");
+  assert.equal(L.canStart({ programId: 3, priorRuns: 1, entitlements: { programs: [3] } }), "open");
+  assert.equal(L.canStart({ programId: 3, priorRuns: 1, entitlements: { programs: [2] } }), "locked"); // the finished one does not open the next
+  assert.equal(L.canStart({ programId: 3, priorRuns: 1, entitlements: { loading: true } }), "pending");
+});
+test("after action 20: the moment, the letter if one waits, then what comes next by entitlement", () => {
+  const sub = { premium: true }, step = (o) => L.programEndStep({ momentSeen: true, entitlements: sub, completedIds: [2], ...o });
+  assert.deepEqual(L.programEndStep({ momentSeen: false, letter: { sealed: true }, entitlements: sub }), { step: "moment" });
+  assert.deepEqual(step({ letter: { sealed: true, opened: false } }), { step: "letter" });
+  assert.deepEqual(step({ letter: { sealed: true, opened: true } }), { step: "choose" }); // opened once, never again
+  assert.deepEqual(step({ letter: { sealed: false } }), { step: "choose" }); // skipped: nothing to open
+  assert.deepEqual(step({ entitlements: { programs: [2] } }), { step: "upgrade" }); // bought the finished one on its own
+  assert.deepEqual(step({ entitlements: { premium: false, programs: [] } }), { step: "upgrade" }); // a lapsed subscriber
+  assert.deepEqual(step({ entitlements: { programs: [2, 7] } }), { step: "start", programId: 7 }); // bought the next one already
+  assert.deepEqual(step({ entitlements: { loading: true } }), { step: "pending" });
+  assert.deepEqual(step({ letter: { sealed: true }, entitlements: { loading: true } }), { step: "letter" }); // the letter needs no store
+});
+test("the next program: ranked on today's scores, the finished program's order breaks a tie", () => {
+  const scores = { presence: 50, expression: 50, initiative: 60, resilience: 70, curiosity: 50, reliability: 60 };
+  const ids = (o) => L.rankPrograms({ programs: PROGRAMS, state: "thriving", scores, completedIds: [1], ...o }).map((p) => p.id);
+  assert.deepEqual(ids({}), [3, 5, 4, 6]); // 3 and 5 tie on 50, and so do their supporting dimensions: the number decides
+  assert.deepEqual(ids({ prefer: [5, 6] }), [5, 3, 6, 4]); // program 1 names 5, then 6: each wins its own tie
+  const lower = { ...scores, expression: 40 };
+  assert.deepEqual(L.rankPrograms({ programs: PROGRAMS, state: "thriving", scores: lower, completedIds: [1], prefer: [5] }).map((p) => p.id), [3, 5, 4, 6]); // never over a lower score
+});
+test("the next program: who is offered what after a finished one", () => {
+  const scores = { presence: 50, expression: 45, initiative: 60, resilience: 70, curiosity: 55, reliability: 60 };
+  const next = (state, completedIds) => { const n = L.nextPrograms({ programs: PROGRAMS, state, scores, completedIds }); return [n.ranked.map((p) => p.id), n.locked.map((x) => [x.program.id, x.toGo])]; };
+  assert.deepEqual(next("thriving", [1]), [[3, 5, 4, 6], [[8, 1]]]); // 8 waits on one more program
+  assert.deepEqual(next("thriving", [1, 3]), [[5, 8, 4, 6], []]); // and opens after two
+  assert.deepEqual(next("strained", [2]), [[7], []]);
+  assert.deepEqual(next("strained", [2, 7]), [[], []]); // nothing left that fits: the empty state
+  assert.deepEqual(next("drifting", [2]), [[3, 1, 5, 4, 6, 7], []]); // a better state opens the everyday programs; 8 is not for drifting
+});
+test("this week counts across runs", () => {
+  const earlier = [{ slot: 19, dayKey: "2026-12-07" }, { slot: 20, dayKey: "2026-12-08" }, { slot: 18, dayKey: "2026-12-04" }];
+  const second = { programId: 3, enrolledOn: "2026-12-08", sequence: seq(), completions: [{ slot: 1, dayKey: "2026-12-09" }] };
+  const view = L.today({ run: second, days: {}, key: "2026-12-10", access: open });
+  assert.equal(L.position({ view, run: second, key: "2026-12-10", earlier }).thisWeek, 3); // Monday 7th on
+  assert.equal(L.position({ view, run: second, key: "2026-12-10" }).thisWeek, 1);
+});
+test("repeats: how much of a program was already done", () => {
+  assert.equal(L.repeats([1, 2, 3, 4], [2, 4, 9]), 2);
+  assert.equal(L.repeats([1, 2], []), 0);
+});

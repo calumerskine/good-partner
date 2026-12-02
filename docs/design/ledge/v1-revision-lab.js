@@ -3,13 +3,14 @@
 // once the revision ships and its screens move into screens-v2.js. v1-revision-loop.js outlives it: those rules
 // become the app's modules.
 //
-// Three slices so far. Onboarding (design §7; the owner's docs/product/specs/onboarding-spec.md) is in
-// v1-revision-onboarding.js, and the paywall and the sealed letter (design §11; paywall-and-pricing.md) are in
-// v1-revision-offer.js: this file calls each once and hands it the helpers they share. The Today loop (design §8
-// and §9; docs/product/specs/today-spec.md) is here, with the routing into the paywall and what a purchase does.
-// One simulated user runs through all of it: Play it starts at Welcome and hands over to Today when the account
-// step ends. The end of a program, the Me tab and notifications in full are later slices; where the flow touches
-// them the lab shows a marked stub.
+// Four slices so far. Onboarding (design §7; the owner's docs/product/specs/onboarding-spec.md) is in
+// v1-revision-onboarding.js, the paywall and the sealed letter (design §11; paywall-and-pricing.md) are in
+// v1-revision-offer.js, and the end of a program (design §12; core loop doc §10) is in v1-revision-ending.js: this
+// file calls each once and hands it the helpers they share. The Today loop (design §8 and §9;
+// docs/product/specs/today-spec.md) is here, with the routing into the paywall, what a purchase does, what follows
+// action 20 and the start of a second program. One simulated user runs through all of it: Play it starts at Welcome,
+// hands over to Today when the account step ends, and goes on into a second program. The Me tab and notifications
+// in full are later slices; where the flow touches them the lab shows a marked stub.
 //
 // Nothing here is typed by hand that the CMS holds: actions, sequences, swaps, stage themes and every line of copy
 // come from v1-revision-lab-data.js, exported from the Sanity `revision` dataset. The rules are LOOP
@@ -21,12 +22,15 @@ const R = R1_DATA, C = R.today, L = LOOP, D = dimById;
 const fmt = (tpl, vars) => tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 const act = (name, arg = "") => `data-act="${name}"${arg === "" ? "" : ` data-arg="${arg}"`}`;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-const programOf = (s) => R.programs.find((p) => p.id === s.programId);
+const programById = (id) => R.programs.find((p) => p.id === id);
+const programOf = (s) => programById(s.programId);
 const stageOf = (s, n) => programOf(s).stages[n - 1];
 const stageLabel = (s, n) => fmt(R.config.formats.stageLine, { n, theme: stageOf(s, n).theme });
 const metaOf = (a) => metaRow(fmt(R.config.formats.meta, { minutes: a.m, moment: C.moments[a.mo] }), a.i);
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dateOf = (ms) => { const d = new Date(ms); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const longDate = (ms) => { const d = new Date(ms); return `${d.getUTCDate()} ${MONTHS_LONG[d.getUTCMonth()]}`; };
 const hhmm = (ms) => { const d = new Date(ms); return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
 /** A seeded pick, so a scenario reads the same on every load. */
 const picker = (seed) => (list) => list[Math.floor(((seed = (seed * 16807) % 2147483647) / 2147483647) * list.length)];
@@ -44,37 +48,70 @@ function baselineFor(p) {
   b[p.supporting] = 47; b[p.primary] = 38;
   return b;
 }
-function enrol(s) {
+/** A run: one program, its frozen sequence for this user's profile, and a clean day. The first and every later one. */
+function beginRun(s) {
   const has = (k) => !!R.sequences[`${s.programId}-${k}`];
   s.profile = L.profileKey(s.living, s.rel, has);
   const entries = R.sequences[`${s.programId}-${s.profile}`];
-  s.baseline ??= baselineFor(programOf(s)); // onboarding hands over the quiz's own scores
-  s.run = { programId: s.programId, enrolledOn: L.keyOf(s.now), sequence: entries.map((e) => R.actions[e[0]]), entries, swapped: {}, swapsUsed: 0, swapLog: [], completions: [], lines: [] };
-  s.days = {}; s.outbox = [];
-  // paywallSeenOn is paywall_first_seen_at as a day key; letterAsked is sealed_letter_asked_at (data-model §3).
-  s.flags = { notToday: false, softOffer: false, paywallSeenOn: null, letterAsked: false, imOnIt: false };
-  s.letter = { text: "", sealed: false };
-  // screen: a full screen over Today ("paywall", "letter", "sealed"); variant: which paywall; afterBuy: what the purchase resumes.
-  s.ui = { view: "today", sheet: null, arg: null, flipped: false, notice: null, fx: null, pending: null, reason: null, noteOpen: false, pickTime: null, screen: null, variant: null, afterBuy: null };
+  // momentSeen: the program moment has played (it replays from the event queue if the app was killed in front of it).
+  s.run = { programId: s.programId, enrolledOn: L.keyOf(s.now), sequence: entries.map((e) => R.actions[e[0]]), entries, swapped: {}, swapsUsed: 0, swapLog: [], completions: [], lines: [], momentSeen: false };
+  s.run.startScores = scoresOf(s); // where this program starts: the dashed outline on its stage moments and its end
+  s.days = {};
+  // screen: a full screen over Today (the paywall, the letter, the four that follow action 20); variant: which paywall;
+  // afterBuy: what the purchase resumes; nextRel and pick: the state answered and the program picked on the next-program screen.
+  s.ui = { view: "today", sheet: null, arg: null, flipped: false, notice: null, fx: null, pending: null, reason: null, noteOpen: false, pickTime: null, screen: null, variant: null, afterBuy: null, nextRel: null, pick: null };
   return s;
 }
+function enrol(s) {
+  s.baseline ??= baselineFor(programOf(s)); // onboarding hands over the quiz's own scores
+  s.history = []; s.outbox = [];
+  s.owned ??= s.ent === "oneshot" ? [s.programId] : []; // programs bought on their own: program_1 to program_8
+  // paywallSeenOn is paywall_first_seen_at as a day key; letterAsked is sealed_letter_asked_at (data-model §3).
+  s.flags = { notToday: false, softOffer: false, paywallSeenOn: null, letterAsked: false, imOnIt: false };
+  s.letter = { text: "", sealed: false, opened: false, sealedOn: null };
+  return beginRun(s);
+}
+/** The next program: the finished run joins the history, and a new one starts from where the scores are now
+ *  (data-model §4.4). Swaps, the sequence and the day are the new run's; what the user has seen and bought is kept. */
+function startNext(s, programId, rel = s.rel) {
+  s.history.push({ programId: s.programId, completions: s.run.completions, actionIds: s.run.sequence.map((a) => a.id), days: L.daysTaken(s.run) });
+  s.programId = programId; s.rel = rel;
+  beginRun(s); s.ui.fx = "deal";
+  return s;
+}
+const pastOf = (s) => s.history.flatMap((h) => h.completions);
+const completedIds = (s) => [...s.history.map((h) => h.programId), ...(s.run.completions.length >= 20 ? [s.programId] : [])];
+const doneActionIds = (s) => [...s.history.flatMap((h) => h.actionIds), ...s.run.completions.map((c) => s.run.sequence[c.slot - 1].id)];
+/** Scores count every action of every run, and one bonus per finished program (data-model §4.4). */
+function scoresOf(s, { bonus = true } = {}) {
+  const finished = s.history.map((h) => programById(h.programId).primary);
+  return L.scores({ baseline: s.baseline, completions: [...pastOf(s), ...s.run.completions], steps: R.config.scoreSteps,
+    completedPrimaries: s.run.completions.length >= 20 && bonus ? [...finished, programOf(s).primary] : finished });
+}
+/** After a finished program: who is offered what, on today's scores, for the state given (data-model §4.6). */
+const nextList = (s, scores, rel = s.rel) => L.nextPrograms({ programs: R.programs, state: rel, scores, completedIds: completedIds(s), after: programOf(s).next ?? [] });
 // offer: what the store and the CMS hold that the paywall waits on (design §11.3). All absent, as it will ship.
 const newSim = (o = {}) => enrol({ programId: 2, living: "cohabitants", rel: "strained", ent: "free", launch: true, offer: { monthly: false, upgrade: false, quotes: false }, notif: "unasked", asks: 0, offers: false,
   settings: { morning: C.notifications.morningDefault, evening: C.notifications.eveningDefault }, now: START, pick: picker(o.seed ?? 11), ...o });
 
-const entitlementsOf = (s) => ({ loading: s.ent === "loading", premium: s.ent === "premium", programs: s.ent === "oneshot" ? [s.programId] : [] });
+// The access word is the panel's switch; `owned` is the list a one-shot holder holds, since the next program can be
+// bought on its own too.
+const entitlementsOf = (s) => ({ loading: s.ent === "loading", premium: s.ent === "premium", programs: s.ent === "oneshot" ? s.owned : [] });
 function derive(s) {
   const key = L.dayKey(s.now, s.settings, s.run.enrolledOn);
   const entitlements = entitlementsOf(s);
   const access = (slot) => L.resolveAccess({ slot, programId: s.programId, entitlements });
   const view = L.today({ run: s.run, days: s.days, key, access });
-  const pos = L.position({ view, run: s.run, key, target: C.position.weeklyTarget });
+  const pos = L.position({ view, run: s.run, key, target: C.position.weeklyTarget, earlier: pastOf(s) });
   const done20 = s.run.completions.length >= 20;
-  const scores = L.scores({ baseline: s.baseline, completions: s.run.completions, steps: R.config.scoreSteps, completedPrimaries: done20 ? [programOf(s).primary] : [] });
+  const scores = scoresOf(s), beforeBonus = done20 ? scoresOf(s, { bonus: false }) : scores;
+  // Once the run is complete: which step of the ending is next (design §12), and whether a program may be started.
+  const end = done20 ? L.programEndStep({ momentSeen: s.run.momentSeen, letter: s.letter, entitlements, completedIds: completedIds(s) }) : null;
+  const canStart = (id) => L.canStart({ programId: id, priorRuns: s.history.length + 1, entitlements });
   const row = s.days[key] ?? { state: "waiting" };
   const sentToday = s.outbox.filter((n) => n.key === key).length;
   const plan = L.notificationPlan({ now: s.now, key, view, row, settings: s.settings, enrolledOn: s.run.enrolledOn, allowed: s.notif === "allowed", sentToday });
-  return { key, view, pos, scores, row, access, plan, sentToday };
+  return { key, view, pos, scores, beforeBonus, end, canStart, row, access, plan, sentToday };
 }
 const rowOf = (s, key) => (s.days[key] ??= { state: "waiting" });
 
@@ -199,16 +236,16 @@ function todayBody(s, d = derive(s)) {
 
   if (v.kind === "done") {
     const c = s.run.completions.find((x) => x.slot === v.slot), a = s.run.sequence[v.slot - 1], dim = D(a.d);
+    if (v.final) return restBody(s, d, notice); // action 20's Done state is the program moment; Today rests behind it
     const to = d.scores[a.d], milestone = v.slot % 5 === 0;
     const reward = milestone
-      ? `<div class="stagemoment">${spiderR1(scoredDims(d.scores), { size: 290, scores: true, ghost: s.baseline, draw: u.fx === "step" })}${v.final ? `<span class="t-meta">${fmt(C.celebrationLines.programEndStats, { n: 20, days: L.daysTaken(s.run) })}</span>` : ""}</div>`
+      ? `<div class="stagemoment">${spiderR1(scoredDims(d.scores), { size: 290, scores: true, ghost: s.run.startScores, draw: u.fx === "step" })}</div>`
       : `<div class="scorestrip ${u.fx === "step" ? "fx-step" : ""}">${spiderR1(scoredDims(d.scores), { size: 92, labels: false, step: { id: a.d, from: c.from, to } })}
           <div class="stack g4"><span class="t-meta">${dim.name}</span><span class="delta"><span class="was">${c.from}</span><span class="arrow">→</span><span class="now">${to}</span></span></div></div>`;
     const note = c.note ? `<div class="card-flat stack g4 notecardlet"><div class="between"><span class="t-meta">${C.feedback.yourNote}</span><button class="link" ${act("note")}>Edit</button></div><p class="t-body">${esc(c.note)}</p></div>` : "";
-    const more = v.final ? stub("Action 20 goes on to the program moment, the sealed letter being opened and the next program. That is the next slice of this lab.")
-      : v.canOneMore ? mainBtn(C.states.oneMoreToday, act("oneMore")) : "";
-    return { body: `${head(s, d)}${doneCardR1(a, { line: c.line, status: C.states.doneStatus, fx: u.fx === "stamp" ? "fx-stamp" : "" })}${reward}${note}${v.final ? more : nextCard(s, d)}`,
-      foot: `${notice}${v.final ? "" : more}${c.note ? "" : `<div class="r1links">${linkBtn(C.feedback.addNote, act("note"))}</div>`}` };
+    const more = v.canOneMore ? mainBtn(C.states.oneMoreToday, act("oneMore")) : "";
+    return { body: `${head(s, d)}${doneCardR1(a, { line: c.line, status: C.states.doneStatus, fx: u.fx === "stamp" ? "fx-stamp" : "" })}${reward}${note}${nextCard(s, d)}`,
+      foot: `${notice}${more}${c.note ? "" : `<div class="r1links">${linkBtn(C.feedback.addNote, act("note"))}</div>`}` };
   }
 
   if (v.kind === "locked") {
@@ -216,9 +253,15 @@ function todayBody(s, d = derive(s)) {
     return { body: `${head(s, d)}${lockedCardR1({ stage: stageLabel(s, st), intent: stageOf(s, st).intent, cta: C.locked.cta, act: act("paywall") })}`, foot: notice };
   }
 
-  // The run is complete: Today rests on the finished program (design §12).
-  return { body: `${head(s, d)}<div class="donecard"><span class="stampring">${icon("check")}</span><div class="stack g4"><span class="t-meta">${programOf(s).name}</span><span class="t-subhead">${C.celebrationLines.programEnd[0]}</span></div>
-    <span class="t-meta donetitle">${fmt(C.celebrationLines.programEndStats, { n: 20, days: L.daysTaken(s.run) })}</span></div>`, foot: `${notice}${mainBtn(C.locked.nextProgramCta, act("stubNext"))}` };
+  return restBody(s, d, notice);
+}
+/** The run is complete: Today rests on the finished program, from the moment action 20 is done until the next one
+ *  is started (design §12). Its one button goes on from wherever the ending was left; it waits while the store has
+ *  not answered, since what it opens depends on what the user holds. */
+function restBody(s, d, notice) {
+  return { body: `${head(s, d)}${finishedCardR1({ program: programOf(s).name, line: C.celebrationLines.programEnd[0], stats: ENDING.statsOf(s) })}
+    <div class="stagemoment">${spiderR1(scoredDims(d.scores), { size: 290, scores: true, ghost: s.run.startScores })}</div>`,
+    foot: `${notice}${ctaBtn(C.locked.nextProgramCta, act("next"), d.end.step !== "pending")}` };
 }
 
 // ── the program screen, live form (design §9) ────────────────────────────
@@ -286,6 +329,7 @@ function sheetFor(s, d = derive(s)) {
       <div class="stack g8"><span class="hrow" style="gap:10px">${tokenX(dim, 28)}<span class="t-meta">${C.programScreen.whyLabel} · ${dim.name}</span></span><p class="t-body">${a.why}</p></div>`,
       { close, sub: `${fmt(C.position.actionNumber, { n: c.slot, total: 20 })} · ${stageLabel(s, Math.ceil(c.slot / 5))}` });
   }
+  if (u.sheet === "others") return ENDING.othersSheet(s, d);
   if (u.sheet === "otherOptions")
     return sheetR1(R.paywall.body.otherOptions, stub("The monthly price and what this screen holds are not decided (paywall doc, open question 2). The link shows only once the store has a monthly package."), { close });
   return "";
@@ -298,13 +342,15 @@ let sim, softTimer = 0, waitTimer = 0;
 const later = (ms, fn) => { const mine = sim; clearTimeout(waitTimer); waitTimer = setTimeout(() => { if (sim === mine) { fn(); renderLive(); } }, ms); };
 const presetsHtml = () => `<div class="nf-presets">${PRESETS.map(([t, why], i) => `<button class="nf-preset" ${act("preset", i)}><span><span class="t-label" style="font-weight:700">${t}</span><br><span class="nf-why">${why}</span></span></button>`).join("")}</div>`;
 const ONB = R1_ONBOARDING({ R, C, L, fmt, act, esc, mainBtn, linkBtn, pick, tag, later, presets: presetsHtml });
-const OFFER = R1_OFFER({ R, L, fmt, act, esc, mainBtn, ctaBtn, linkBtn, tag, programOf, entitlementsOf, scoredDims });
+const OFFER = R1_OFFER({ R, L, fmt, act, esc, mainBtn, ctaBtn, linkBtn, tag, programOf, entitlementsOf, scoredDims, nextList });
+const ENDING = R1_ENDING({ R, C, L, fmt, act, esc, mainBtn, ctaBtn, linkBtn, programOf, scoredDims, nextList, longDate });
+const fullOf = (s) => (ENDING.owns(s.ui.screen) ? ENDING : OFFER);
 sim = location.hash.includes("today") ? newSim() : ONB.start();
 const tabs = (on) => tabbar(on).replace(">Profile<", ">Me<");
 function phoneHtml(s, id, file, { live = false } = {}) {
   const d = derive(s);
-  // A full screen (the paywall, the sealed letter) covers Today and its tab bar.
-  const full = s.ui.screen ? OFFER.screen(s, d) : null, { body, foot } = full ?? (s.ui.view === "program" ? programBody(s, d) : todayBody(s, d));
+  // A full screen (the paywall, the sealed letter, what follows action 20) covers Today and its tab bar.
+  const full = s.ui.screen ? fullOf(s).screen(s, d) : null, { body, foot } = full ?? (s.ui.view === "program" ? programBody(s, d) : todayBody(s, d));
   return `<div class="shot" id="s-${id.replace(/[^a-z0-9]+/gi, "-")}"><header><b>${id}</b><small>${full ? full.file : file}</small></header>
     <div class="phone ${full ? full.cls : "tabs"} r1phone ${live ? "live" : "still"}">${sheetFor(s, d)}<div class="body ${full?.mid ? "mid" : ""}">${body}</div>${foot ? `<div class="foot">${foot}</div>` : ""}${full ? "" : tabs("today")}</div></div>`;
 }
@@ -354,6 +400,15 @@ function sequenceTable(s, d) {
   return `<details class="seq"><summary>The 20 actions this user is dealt <span class="nf-why">(${programOf(s).name}, profile <code>${s.profile}</code>)</span></summary>
     <table class="lab-t"><tr><th>#</th><th>Action</th><th>Meta</th><th>Feedback</th><th>A swap gives</th></tr>${rows}</table></details>`;
 }
+/** Beside a finished program: who the next-program screen would offer, in order, and how much of each is a repeat. */
+function nextTable(s, d) {
+  const o = ENDING.offer(s, d), done = doneActionIds(s), has = (id) => (k) => !!R.sequences[`${id}-${k}`];
+  const repeats = (p) => L.repeats(R.sequences[`${p.id}-${L.profileKey(s.living, o.rel, has(p.id))}`].map((e) => R.actions[e[0]].id), done);
+  const rows = o.ranked.map((p, i) => `<tr class="${p === o.program ? "isopen" : ""}"><td>${i + 1}</td><td>${p.name}${i === 0 ? " <i>(recommended)</i>" : ""}</td><td>${D(p.primary).name} ${d.scores[p.primary]}</td><td>${repeats(p)} of 20</td><td>${o.reasonOf(p)}</td></tr>`).join("");
+  const locked = o.locked.map(({ program, toGo }) => `<tr><td></td><td>${program.name} <i>(locked)</i></td><td>${D(program.primary).name} ${d.scores[program.primary]}</td><td></td><td>${toGo} more to finish first</td></tr>`).join("");
+  return `<h4>What comes next <span class="nf-why">(for the state “${STATES.find(([k]) => k === o.rel)[1]}”)</span></h4>${rows || locked ? `<table class="lab-t"><tr><th>#</th><th>Program</th><th>Built on</th><th>Already done</th><th>Its one reason</th></tr>${rows}${locked}</table>` : `<p class="nf-why">Nothing left that fits this state.</p>`}
+    <p class="nf-why">Ranked on today's scores, lowest first. A tie goes to the order the finished program names (${(programOf(s).next ?? []).map((id) => programById(id).name).join(", then ") || "it names none"}), then the supporting dimension. “Already done” counts actions of that program this user has done before, in any program. ${d.end.step === "choose" ? "A subscriber chooses from this list." : d.end.step === "upgrade" ? "This user has no subscription: they see only the first, on Upgrade." : ""}</p>`;
+}
 const PRESETS = [
   ["Onboarding, from Welcome", "A new user. Answer as you like, or use Answer for me; the program and the profile follow the answers.", () => ONB.start()],
   ["First time on Today", "Onboarding just ended, 19:40. One intro line, “1 of 20 actions”, the ask at the first “I’m on it”.", () => newSim()],
@@ -364,15 +419,31 @@ const PRESETS = [
   ["Action 5 next: stage end", "Do it for the stage moment. Free user, so One more then opens the paywall.", () => scenario({ done: 4, state: "active", notif: "allowed" })],
   ["Stage 2, locked", "A free user the morning after action 5. Continue my program opens the paywall for the first time.", () => scenario({ done: 5, notif: "allowed" })],
   ["Mid program, subscriber", "12 of 20 in Saying it out loud, long distance and drifting.", () => scenario({ programId: 3, living: "ldr", rel: "drifting", ent: "premium", done: 11, notif: "allowed" })],
-  ["Action 20 next", "The last action. What follows it is the next slice.", () => scenario({ ent: "premium", done: 19, state: "active", notif: "allowed" })],
+  ["Action 20 next", "The last action, for a subscriber who sealed a letter. Do it for the program moment, the letter and the next program.", () => lastAction({ ent: "premium" })],
   ["Action 1 done: the soft offer", "A free user on the first Done card. The offer rises on its own, once.", () => { const s = scenario({ notif: "allowed", state: "active" }); complete(s); s.run.completions.at(-1).feedback = "lighter"; s.flags.softOffer = true; softLater(s); return s; }],
   ["Back after the paywall", "A free user who left the paywall three days ago. Continue my program now opens Return.", () => returning()],
   ["Program done, one program bought", "20 of 20 on a one-shot. Choose your next program opens Upgrade.", () => finished({ ent: "oneshot" })],
+  ["Action 20 next, one program bought", "The same ending for someone who bought this program on its own and skipped the letter: the moment, then Upgrade.", () => lastAction({ ent: "oneshot", letter: false, programId: 3, rel: "drifting", living: "ldr" })],
+  ["Program done, subscriber", "The morning after action 20. Choose your next program opens the next-program screen.", () => finished({ ent: "premium", programId: 1, rel: "thriving" })],
+  ["A second program, 3 of 20", "Getting through this is behind them and things feel better: two actions into the next one.", () => second({ done: 2 })],
 ];
+const LETTER = "Because when it is good between us, everything else is easier. I want more of those days.";
+/** A letter sealed the day the user paid: the morning action 6 opened. */
+function withLetter(s, text = LETTER) { s.flags.letterAsked = true; s.letter = { text, sealed: true, opened: false, sealedOn: s.run.completions[5]?.at ?? s.now }; return s; }
+/** Action 19 is done and action 20 is Active. Everyone here has paid, so the letter was asked: sealed, or skipped. */
+function lastAction({ letter = true, ...o } = {}) { const s = scenario({ done: 19, state: "active", notif: "allowed", ...o }); s.flags.softOffer = true; s.flags.letterAsked = true; return letter ? withLetter(s) : s; }
+/** Someone who finished a program, answered that things feel better, and is `done` actions into the next one. */
+function second({ done = 0, rel = "drifting", ...o } = {}) {
+  const s = finished({ ent: "premium", ...o }); startNext(s, nextList(s, derive(s).scores, rel).ranked[0].id, rel);
+  for (let i = 0; i < done; i++) { complete(s); s.run.completions.at(-1).feedback = feedbackFor(s, i); advance(s, L.nextMorning(s.now, s.settings, s.run.enrolledOn) + 75 * L.MIN); }
+  s.outbox = []; s.ui.fx = null; return s;
+}
 /** A free user who saw the paywall, left, and is back `days` later. */
 function returning(days = 3, o = {}) { const s = scenario({ done: 5, gap: days, notif: "allowed", ...o }); s.flags.softOffer = true; s.flags.paywallSeenOn = L.addDays(L.dayKey(s.now, s.settings, s.run.enrolledOn), -days); return s; }
-/** A user the morning after action 20: Today rests on the finished program. */
-function finished(o = {}) { const s = scenario({ done: 20, notif: "allowed", ...o }); s.flags.softOffer = true; s.flags.letterAsked = s.ent !== "free"; advance(s, L.nextMorning(s.now, s.settings, s.run.enrolledOn) + 60 * L.MIN); s.outbox = []; return s; }
+/** A user the morning after action 20: Today rests on the finished program. Reaching action 20 takes a purchase, so
+ *  the letter was asked, and the moment has played. `ent: "free"` is a subscriber whose subscription has since lapsed:
+ *  they got here subscribed, and hold nothing now. */
+function finished({ ent = "premium", ...o } = {}) { const s = scenario({ done: 20, notif: "allowed", ...o, ent: ent === "free" ? "premium" : ent }); s.ent = ent; s.flags.softOffer = true; s.flags.letterAsked = true; s.run.momentSeen = true; advance(s, L.nextMorning(s.now, s.settings, s.run.enrolledOn) + 60 * L.MIN); s.outbox = []; return s; }
 function panel(s) {
   const d = derive(s), v = d.view;
   const pill = (name, arg, label, on, off = false) => `<button class="nf-pill ${on ? "on" : ""}" ${act(name, arg)} ${off ? "disabled" : ""}>${label}</button>`;
@@ -386,14 +457,15 @@ function panel(s) {
     <div class="nf-row"><span class="lbl">Pricing</span>${pill("launch", "yes", `Launch (${OFFER.STORE.launch})`, s.launch)}${pill("launch", "no", `Standard (${OFFER.STORE.standard})`, !s.launch)}</div>
     <div class="nf-row"><span class="lbl">Waiting on</span>${pill("offerHas", "quotes", "Real quotes in the CMS", s.offer.quotes)}${pill("offerHas", "monthly", "A monthly package", s.offer.monthly)}${pill("offerHas", "upgrade", `The ${OFFER.STORE.oneShot} credit package`, s.offer.upgrade)}</div>
     <div class="nf-row"><span class="lbl">Show me</span>${[["soft", "Soft offer"], ["gate", s.launch ? "1 · Launch" : "2 · Standard"], ["return", "3 · Return"], ["finished", "4 · Upgrade"]].map(([k, l]) => pill("showOffer", k, l, s.ui.screen === "paywall" && s.ui.variant === L.paywallVariant({ trigger: k === "return" ? "gate" : k, launch: s.launch, firstSeenOn: k === "return" ? "seen" : null, key: "now" }))).join("")}${pill("showLetter", "", "Sealed letter", s.ui.screen === "letter" || s.ui.screen === "sealed")}</div>
-    <p class="nf-why">The paywall was ${s.flags.paywallSeenOn ? `first shown on ${dateOf(L.msOfKey(s.flags.paywallSeenOn))}` : "not shown yet"}; the soft offer ${s.flags.softOffer ? "has had its one turn" : "has not been shown"}. The sealed letter: ${s.letter.sealed ? "sealed" : s.flags.letterAsked ? "asked, not written" : "not asked yet"}. “Waiting on” is all off, as it will ship: each switch adds the block that decision unlocks. “Show me” opens a screen on this user without changing what they have seen.</p>
+    <div class="nf-row"><span class="lbl">After action 20</span>${[["moment", "Program moment", !d.end], ["letterBack", "The letter, back", !d.end || !s.letter.sealed], ["letterOpen", "The letter, opened", !d.end || !s.letter.sealed], ["next", "Next program", !d.end]].map(([k, l, off]) => pill("showEnd", k, l, s.ui.screen === k, off)).join("")}</div>
+    <p class="nf-why">The paywall was ${s.flags.paywallSeenOn ? `first shown on ${dateOf(L.msOfKey(s.flags.paywallSeenOn))}` : "not shown yet"}; the soft offer ${s.flags.softOffer ? "has had its one turn" : "has not been shown"}. The sealed letter: ${s.letter.sealed ? "sealed" : s.flags.letterAsked ? "asked, not written" : "not asked yet"}. “Waiting on” is all off, as it will ship: each switch adds the block that decision unlocks. “Show me” opens a screen on this user without changing what they have seen. “After action 20” needs a finished program${d.end ? "" : ": start from Action 20 next"}.${s.history.length ? ` Programs finished before this one: ${s.history.map((h) => `${programById(h.programId).name} (${h.days} days)`).join(", ")}.` : ""}</p>
     <div class="nf-row"><span class="lbl">Notifications</span>${[["unasked", "Not asked"], ["allowed", "Allowed"], ["refused", "Refused"]].map(([k, l]) => pill("notif", k, l, s.notif === k)).join("")}</div>
     <h4>On the lock screen</h4><div class="lockscreen">${lockScreen(s, d)}</div>
     <h4>Who this is <span class="nf-why">(changing it starts the program again)</span></h4>
     <div class="nf-row"><span class="lbl">Program</span>${R.programs.map((p) => pill("program2", p.id, `${p.id}. ${p.name}`, s.programId === p.id, !p.eligibility.includes(s.rel))).join("")}</div>
     <div class="nf-row"><span class="lbl">They live</span>${LIVING.map(([k, l]) => pill("living", k, l, s.living === k)).join("")}</div>
     <div class="nf-row"><span class="lbl">It feels</span>${STATES.map(([k, l]) => pill("rel", k, l, s.rel === k)).join("")}</div>
-    ${sequenceTable(s, d)}
+    ${d.end ? nextTable(s, d) : ""}${sequenceTable(s, d)}
     ${s.run.swapLog.length ? `<p class="nf-why">Swaps logged: ${s.run.swapLog.map((x) => `slot ${x.slot}, ${x.from} → ${x.to}${x.reason ? ` (${x.reason})` : ""}`).join("; ")}.</p>` : ""}
   </div>`;
 }
@@ -419,15 +491,31 @@ function softLater(s) {
 }
 function afterFeedback() {
   sim.ui.sheet = null; sim.ui.noteOpen = false; sim.ui.fx = "step";
+  if (sim.run.completions.length >= 20) return toEnd(); // action 20's Done state is the program moment
   if (L.softOfferDue({ slot: sim.run.completions.at(-1).slot, shown: sim.flags.softOffer, entitlements: entitlementsOf(sim) })) { sim.flags.softOffer = true; softLater(sim); }
 }
-/** A purchase or the letter is behind the user: back to Today, and on to the action the purchase was for. */
+/** After action 20, one step at a time (design §12): the moment, the letter if one waits, then the next-program
+ *  screen, the upgrade, or straight into a program already bought. From Today's finished state it goes on from what
+ *  has been seen. */
+function toEnd() {
+  const u = sim.ui, e = derive(sim).end;
+  u.sheet = null; u.notice = null; u.view = "today"; u.screen = null; u.afterBuy = null;
+  if (e.step === "moment") { sim.run.momentSeen = true; u.screen = "moment"; u.fx = "moment"; }
+  else if (e.step === "letter") { u.screen = "letterBack"; u.fx = "screen"; }
+  else if (e.step === "choose") { u.screen = "next"; u.nextRel = sim.rel; u.pick = null; u.fx = "screen"; }
+  else if (e.step === "start") startNext(sim, e.programId);
+  else if (e.step === "upgrade") openPaywall("finished");
+}
+/** A purchase or the letter is behind the user: back to Today, and on to the action the purchase was for. Bought on
+ *  a finished program, it goes on to the next one. */
 function resume() {
   const u = sim.ui, d = derive(sim);
+  if (d.end) return toEnd();
   if (u.afterBuy === "oneMore" && d.view.kind === "done" && d.view.canOneMore && !d.view.opensPaywall) pullOneMore(sim);
-  if (d.view.kind === "complete") u.notice = "Subscribed (lab). Choosing the next program is the next slice.";
   u.screen = null; u.sheet = null; u.afterBuy = null; u.view = "today"; u.fx = "deal";
 }
+/** A program bought on its own. */
+const own = (id) => { if (!sim.owned.includes(id)) sim.owned.push(id); if (sim.ent !== "premium") sim.ent = "oneshot"; };
 /** What a change to "Who this is" carries over to the new run: the person and the lab's switches. */
 const kept = () => ({ programId: sim.programId, living: sim.living, rel: sim.rel, ent: sim.ent, launch: sim.launch, offer: sim.offer });
 const HANDS = {
@@ -435,7 +523,7 @@ const HANDS = {
   program2: (id) => { sim = newSim({ ...kept(), programId: +id }); },
   living: (v) => { sim = newSim({ ...kept(), living: v }); },
   rel: (v) => { const ok = R.programs.find((p) => p.id === sim.programId).eligibility.includes(v); sim = newSim({ ...kept(), programId: ok ? sim.programId : R.programs.find((p) => p.eligibility.includes(v) && !p.minCompleted).id, rel: v }); },
-  ent: (v) => { sim.ent = v; if (v !== "free" && sim.ui.screen === "paywall" && sim.ui.variant !== "upgrade") sim.ui.screen = null; },
+  ent: (v) => { sim.ent = v; if (v === "oneshot") own(sim.programId); if (v === "free") sim.owned = []; if (v !== "free" && sim.ui.screen === "paywall" && sim.ui.variant !== "upgrade") sim.ui.screen = null; },
   notif: (v) => { sim.notif = v; if (v === "unasked") sim.asks = 0; if (v !== "allowed") for (const k in sim.days) sim.days[k].remindAt = null; },
   clock: (m) => { advance(sim, sim.now + m * L.MIN); settle(); },
   clockTo: (t) => { advance(sim, +t); settle(); },
@@ -473,23 +561,32 @@ const HANDS = {
   closeOffer: () => { sim.ui.screen = null; sim.ui.sheet = null; sim.ui.afterBuy = null; },
   otherOptions: () => { sim.ui.sheet = "otherOptions"; },
   // Any purchase: the entitlement, then the sealed letter the first time, then the action it was bought for.
+  // On Upgrade the one-shot line buys the recommended next program, which then simply starts: no check-in, no choice.
   buy: (v) => { const u = sim.ui;
-    if (u.variant === "upgrade" && v === "oneshot") { const next = OFFER.nextProgram(sim, derive(sim).scores); u.screen = null; u.notice = `Bought ${next ? next.program.name : "the next program"} on its own (lab). Starting it is the next slice.`; return; }
-    sim.ent = v;
+    if (v !== "oneshot") sim.ent = v;
+    else if (u.variant === "upgrade") { const next = OFFER.nextProgram(sim, derive(sim).scores); if (!next) return; own(next.program.id); }
+    else own(sim.programId);
     if (L.afterPurchase({ letterAsked: sim.flags.letterAsked }) === "letter") { u.screen = "letter"; u.fx = "screen"; } else resume(); },
   seal: () => { const text = (document.getElementById("letterfield")?.value ?? sim.letter.text).trim(); if (!L.letterOk(text, OFFER.limit)) return;
-    sim.letter = { text, sealed: true }; sim.flags.letterAsked = true; sim.ui.screen = "sealed"; sim.ui.fx = "seal";
+    sim.letter = { text, sealed: true, opened: false, sealedOn: sim.now }; sim.flags.letterAsked = true; sim.ui.screen = "sealed"; sim.ui.fx = "seal";
     later(2600, () => { if (sim.ui.screen === "sealed") resume(); }); },
-  skipLetter: () => { sim.letter = { text: "", sealed: false }; sim.flags.letterAsked = true; resume(); },
+  skipLetter: () => { sim.letter = { text: "", sealed: false, opened: false, sealedOn: null }; sim.flags.letterAsked = true; resume(); },
   letterDone: () => { clearTimeout(waitTimer); resume(); },
-  // A finished program: a subscriber goes on to the next-program screen, everyone else meets the upgrade (design §12).
-  stubNext: () => { if (sim.ent === "premium") sim.ui.notice = "The next-program screen is the next slice."; else openPaywall("finished"); },
+  // A finished program (design §12). "Choose your next program" and the two Continue buttons all ask what is next.
+  next: () => toEnd(), endNext: () => toEnd(),
+  openLetter: () => { sim.letter.opened = true; sim.ui.screen = "letterOpen"; sim.ui.fx = "open"; },
+  nextRel: (v) => { sim.ui.nextRel = v; sim.ui.pick = null; sim.ui.fx = "pick"; },
+  nextOthers: () => { sim.ui.sheet = "others"; sim.ui.fx = "sheet"; },
+  nextPick: (id) => { sim.ui.pick = +id; sim.ui.sheet = null; sim.ui.fx = "pick"; },
+  startNext: () => { const d = derive(sim), o = ENDING.offer(sim, d); if (o.program && d.canStart(o.program.id) === "open") startNext(sim, o.program.id, o.rel); },
+  closeNext: () => { sim.ui.screen = null; sim.ui.sheet = null; },
   // what a user cannot do: the lab's own controls
   launch: (v) => { sim.launch = v === "yes"; },
   offerHas: (k) => { sim.offer = { ...sim.offer, [k]: !sim.offer[k] }; },
   showOffer: (k) => { const u = sim.ui; u.sheet = null; u.screen = "paywall"; u.fx = "screen"; u.afterBuy = null;
     u.variant = L.paywallVariant({ trigger: k === "return" ? "gate" : k, launch: sim.launch, firstSeenOn: k === "return" ? "seen" : null, key: "now" }); },
   showLetter: () => { sim.ui.sheet = null; sim.ui.screen = "letter"; sim.ui.fx = "screen"; },
+  showEnd: (k) => { const u = sim.ui; u.sheet = null; u.screen = k; u.fx = { moment: "moment", letterOpen: "open" }[k] ?? "screen"; if (k === "next") { u.nextRel = sim.rel; u.pick = null; } },
 };
 /** After the clock moves: a new morning closes what was open and clears the moment's leftovers. */
 function settle() { sim.ui.sheet = null; sim.ui.screen = null; sim.ui.afterBuy = null; sim.ui.notice = null; sim.ui.flipped = false; sim.ui.pending = null; sim.ui.fx = "deal"; }
@@ -505,8 +602,8 @@ globalThis.LAB_CONTEXT = () => {
   if (sim.onb) { const o = sim.onb; return { label: `onboarding · ${ONB.idOf(o)}${o.sheet ? ` · sheet ${o.sheet}` : ""}`, state: { living: o.living, rel: o.rel, togetherMonths: o.years * 12 + o.months, answered: Object.keys(o.answers).length, program: R.programs.find((p) => p.id === o.programId)?.name ?? null } }; }
   const d = derive(sim), v = d.view, u = sim.ui;
   const slot = v.slot ?? v.nextSlot ?? sim.run.completions.length;
-  const label = `today · ${v.kind === "card" ? v.state : v.kind}${slot ? ` · action ${slot}` : ""}${u.view === "program" ? " · program screen" : ""}${u.screen ? ` · ${OFFER.idOf(sim)}` : ""}${u.sheet ? ` · sheet ${u.sheet}` : ""}`;
-  return { label, state: { program: programOf(sim).name, profile: sim.profile, living: sim.living, rel: sim.rel, access: sim.ent, pricing: sim.launch ? "launch" : "standard", notifications: sim.notif, clock: `${dateOf(sim.now)} ${hhmm(sim.now)}`, done: sim.run.completions.length, swapsLeft: swapsLeft(sim) } };
+  const label = `today · ${v.kind === "card" ? v.state : v.kind}${slot ? ` · action ${slot}` : ""}${u.view === "program" ? " · program screen" : ""}${u.screen ? ` · ${fullOf(sim).idOf(sim)}` : ""}${u.sheet ? ` · sheet ${u.sheet}` : ""}`;
+  return { label, state: { program: programOf(sim).name, profile: sim.profile, living: sim.living, rel: sim.rel, access: sim.ent, pricing: sim.launch ? "launch" : "standard", notifications: sim.notif, clock: `${dateOf(sim.now)} ${hhmm(sim.now)}`, done: sim.run.completions.length, swapsLeft: swapsLeft(sim), programsFinished: completedIds(sim).length } };
 };
 
 document.addEventListener("click", (e) => {
@@ -574,7 +671,6 @@ function gallery() {
     shot("changed", "program.live", B, scenario({ ...base, ent: "premium", done: 7, ui: { view: "program" } })),
     shot("changed", "program.live · stages locked", B, scenario({ ...base, done: 5, ui: { view: "program" } })),
     shot("changed", "sheet.done-action", B, (() => { const s = scenario({ ...base, ent: "premium", done: 7, ui: { view: "program", sheet: "action", arg: 5 } }); s.run.completions[4].note = "He noticed the tea before I said anything."; return s; })()),
-    shot("changed", "today.program-complete", T, (() => { const s = scenario({ ...base, ent: "premium", done: 20 }); advance(s, L.nextMorning(s.now, s.settings, s.run.enrolledOn) + 60 * L.MIN); return s; })()),
   ].join("");
   // The paywall: one still per variant, then the blocks that wait on a decision, switched on.
   const offer = (variant, s, over = {}) => { Object.assign(s.ui, { screen: "paywall", variant, ...over }); return s; };
@@ -591,14 +687,36 @@ function gallery() {
     shot("new", "paywall.upgrade · a lapsed subscriber", T, offer("upgrade", finished({ ent: "free", launch: false }))),
   ].join("");
   const paid = (o = {}) => { const s = scenario({ ...base, ent: "premium", done: 5 }); Object.assign(s.ui, { screen: "letter" }, o.ui); Object.assign(s.letter, o.letter); return s; };
-  const NOTE = "Because when it is good between us, everything else is easier. I want more of those days.";
+  const NOTE = LETTER;
   const letter = [
     shot("changed", "sealed-letter · empty", T, paid()),
     shot("changed", "sealed-letter · written", T, paid({ letter: { text: NOTE } })),
     shot("changed", "sealed-letter · sealed", T, paid({ ui: { screen: "sealed" }, letter: { text: NOTE, sealed: true } })),
     shot("changed", "today.waiting · action 6, after the letter", T, (() => { const s = scenario({ ...base, ent: "premium", done: 5 }); s.flags.letterAsked = true; return s; })()),
   ].join("");
-  return { states, first, after, swaps, locked, paywall, waiting, letter };
+  // The end of a program: what follows action 20, in order, then where each kind of user is left.
+  const end = (screen, s, ui = {}) => { Object.assign(s.ui, { screen, nextRel: s.rel, ...ui }); return s; };
+  const justDone = (o = {}) => { const s = scenario({ ...base, ent: "premium", done: 20, today: 1, ...o }); s.flags.softOffer = true; s.run.momentSeen = true; return withLetter(s); };
+  const opened = () => { const s = justDone(); s.letter.opened = true; return s; };
+  const both = () => { const s = finished({ ent: "premium", programId: 7 }); s.history.push({ programId: 2, completions: [], actionIds: [], days: 26 }); return s; };
+  const E = "scenes/program-end.tsx";
+  const ending = [
+    shot("changed", "program.moment", E, end("moment", justDone())),
+    shot("new", "letter · back at action 20", E, end("letterBack", justDone())),
+    shot("new", "letter · opened", E, end("letterOpen", opened())),
+    shot("changed", "next-program", E, end("next", finished({ ent: "premium", programId: 1, rel: "thriving" }))),
+    shot("changed", "next-program · it feels better now", E, end("next", finished({ ent: "premium" }), { nextRel: "drifting" })),
+    shot("changed", "sheet.other-programs · next", E, end("next", finished({ ent: "premium", programId: 1, rel: "thriving" }), { sheet: "others" })),
+    shot("new", "today.waiting · the second program", T, second()),
+  ].join("");
+  const endings = [
+    shot("changed", "today.program-complete", T, finished({ ent: "premium" })),
+    shot("new", "ending · one program bought", T, offer("upgrade", finished({ ent: "oneshot", programId: 3, rel: "drifting", launch: false }))),
+    shot("new", "ending · a lapsed subscriber", T, offer("upgrade", finished({ ent: "free", launch: false }))),
+    shot("new", "next-program · still strained", E, end("next", finished({ ent: "premium" }))),
+    shot("new", "next-program · nothing left that fits", E, end("next", both())),
+  ].join("");
+  return { states, first, after, swaps, locked, paywall, waiting, letter, ending, endings };
 }
 
 // ── the page ─────────────────────────────────────────────────────────────
@@ -617,15 +735,15 @@ function renderLab() {
   applyTokens();
   const g = gallery(), ob = ONB.gallery(), O = R.onboarding, PW = R.paywall, SL = PW.sealedLetter, $ = OFFER.STORE;
   document.getElementById("page").innerHTML = `
-  <div class="lab-pitch"><h1>v1 revision lab: onboarding, the Today loop and the paywall</h1>
+  <div class="lab-pitch"><h1>v1 revision lab: onboarding, the Today loop, the paywall and the end of a program</h1>
     <p>What the 1 December revision does to the app, playable before any of it is built. <b>A program is 20 actions, done at the user's own pace, and nothing is ever lost or failed.</b> Onboarding gets a new user to the first of them with no payment and no commitment ritual on the way. On Today, saying you will is separate from saying you did: “${C.states.imOnIt}”, then “${C.states.didIt}”. Stage 1 is free, and the first thing anyone pays for is action 6.</p></div>
   <div class="lab-cols">
-    <div class="panel"><h3>In the lab so far</h3>${list(["<b>The paywall and the sealed letter</b> (new in this round): the five variants, when each one shows, what a purchase does, and the letter that follows it", "<b>Onboarding</b>: Welcome, the setup screen, the 13 questions and their count, the free text, Results, the program screen in its locked form, the account and sign-in", "<b>The Today loop</b>: every day state and its sheets, the Feedback, the Done card, One more today, swaps, the locked card, the program screen (live form)", "The six text styles and the new parts, in the design system"])}</div>
+    <div class="panel"><h3>In the lab so far</h3>${list(["<b>The end of a program</b> (new in this round): the program moment at action 20, the sealed letter opened, the next program for a subscriber and the upgrade for everyone else, and the first action of a second program", "<b>The paywall and the sealed letter</b>: the five variants, when each one shows, what a purchase does, and the letter that follows it", "<b>Onboarding</b>: Welcome, the setup screen, the 13 questions and their count, the free text, Results, the program screen in its locked form, the account and sign-in", "<b>The Today loop</b>: every day state and its sheets, the Feedback, the Done card, One more today, swaps, the locked card, the program screen (live form)", "The six text styles and the new parts, in the design system"])}</div>
     <div class="panel"><h3>How to read it</h3>${list([`<b>Play it</b> is one phone running the real rules on the real content: the 13 questions and their scores, all 107 actions, the 45 sequences and the copy are read from the CMS (<code>${R.dataset}</code>).`, `${tag("new")} a screen or state the build does not have. ${tag("changed")} one that changes. ${tag("stub")} a later slice, shown only so the flow can be played.`, "The phones under Play it are still: the same renderer, frozen in one state each."])}</div>
-    <div class="panel"><h3>Later slices</h3>${list(["The end of a program: the program moment, the letter opened, the next program", "The Me tab", "Notifications in full: the purchase sequence"])}</div>
+    <div class="panel"><h3>Later slices</h3>${list(["The Me tab", "Notifications in full: the purchase sequence"])}</div>
   </div>
 
-  ${sec("play", "Play it", "one user, the real rules", "Press the phone as a user would, from Welcome to the first action and on through the days. The panel on the right holds what a user cannot do: answer the whole quiz at once, make the analysis slow, and, once on Today, move the clock to see a reminder arrive or the next morning open the next action.", `<div class="simgrid"><div id="live"></div><div id="panel"></div></div>`)}
+  ${sec("play", "Play it", "one user, the real rules", "Press the phone as a user would, from Welcome to the first action, on through the days, past action 20 and into a second program. The panel on the right holds what a user cannot do: answer the whole quiz at once, make the analysis slow, and, once on Today, move the clock to see a reminder arrive or the next morning open the next action.", `<div class="simgrid"><div id="live"></div><div id="panel"></div></div>`)}
 
   ${sec("ob-start", "Welcome, setup, intro", "onboarding steps 1 to 3", `Onboarding is eleven steps, each with one main button, and about four minutes. It asks for less than the build did and shows value before it asks for anything. The three setup questions share one screen, and from there to the last question a count top right says what is left. Replaces #1 to #5.`, `<div class="flow">${ob.start}</div>
     <div class="lab-notes"><div class="panel"><h4>What changed</h4>${list([`<b>Welcome.</b> The tagline is “${O.welcome.tagline}”. The background is built from the six dimension glyphs in their own colours, so the first screen already shows what the app works on.`, "<b>Setup.</b> Living situation, state and time together are one screen. Each choice is three pieces side by side, so all three inputs fit without scrolling and it is plain why Continue is not live yet.", `<b>Time together</b> is two steppers. Years stop at ${O.setup.maxYears} and months at 11, and the value is stored as months: the Me tab cannot read “120 years” again.`, "<b>The count</b> is one rule over the list of screens: 15 on Setup (the intro, 13 questions and the free text), 1 on the last question, hidden on the free text. It replaces the six dots that never filled and the “6 left” that was wrong.", "<b>The intro</b> keeps its content. Its “4-6 minutes” is a CMS field, to time again on the shorter flow."])}</div>
@@ -675,14 +793,55 @@ function renderLab() {
 
   ${sec("letter", "The sealed letter", "once, right after a purchase", `It left the quiz, where it asked for a commitment before the app had given anything. It now follows payment: “${SL.title}”, written on the note card and sealed in the envelope that comes back at action 20. It is shown once, after any purchase (annual or one program, at the soft offer or the paywall), and before the next action. Replaces #19 and #20.`, `<div class="flow">${g.letter}</div>
     <div class="lab-notes"><div class="panel"><h4>What changed</h4>${list([`<b>The note card is the field.</b> The user writes on its lines. “${SL.cta}” goes live once something is written; “${SL.skip}” is always there. ${SL.limit} characters, counted under the card.`, "<b>No Back and no close.</b> The purchase is done; the two ways on are Seal it and Skip. Either one ends the asking for good.", `<b>Sealing is this slice's one show.</b> The note goes into the envelope, the envelope lands, the seal is pressed, “${SL.envelope}” rises, and Today arrives with the action dealt. About two and a half seconds, once per user; a tap goes on at once.`, "<b>Asked once, not once per purchase.</b> Someone who bought one program and subscribes later is not asked again."])}</div>
-      <div class="panel"><h4>Where the user lands</h4>${list(["Bought from the locked card: action 6, Waiting.", "Bought on One more today after action 5: action 6 is dealt, as the tap asked.", "Bought at the soft offer: back on action 1's Done card, with One more today.", `${tag("stub")} The letter being opened at action 20 is the next slice.`])}</div></div>`)}
+      <div class="panel"><h4>Where the user lands</h4>${list(["Bought from the locked card: action 6, Waiting.", "Bought on One more today after action 5: action 6 is dealt, as the tap asked.", "Bought at the soft offer: back on action 1's Done card, with One more today.", "The letter comes back at action 20, after the program moment: see The end of a program."])}</div></div>`)}
+
+  ${sec("end", "The end of a program", "action 20, and what comes next", `Action 20 is done like any other: the stamp, then the Feedback. What it closes onto is not a Done card but the program moment, on the night screen the app otherwise shows only at Welcome. Then the letter comes back, if one was sealed, and the user opens it. Then what comes next: a subscriber answers how things feel now and is offered one program; everyone else meets Upgrade. Replaces the build's program-complete celebration and its next-program screen.`, `<div class="flow">${g.ending}</div>
+    <div class="lab-notes"><div class="panel"><h4>The program moment</h4>${list(["<b>The night screen,</b> for the second and last time. It is the same in light and dark, and so is what lies on it.", "<b>The four stages, by name,</b> take the place of the board of twenty days. They land one after another.", `<b>The graph is the object.</b> The dashed outline is where this program started. The completion bonus (${R.config.scoreSteps.completionBonus}) lands on the program's own dimension: that point turns mint, and its number is written under the graph as a step, “52 → 57”, the way every other score moves.`, `<b>One title:</b> “${C.celebrationLines.programEnd[0]}”, and under it the only count of days in the app.`, "<b>One button and no close.</b> The moment is not a choice. Continue goes on to the letter, or straight to what comes next when none was sealed."])}
+        <table class="lab-t"><tr><th>When</th><th>Object</th><th>Motion</th><th>Haptic</th></tr>${[["0", "The night ground", "Rises over Today as the Feedback closes", ""], ["200 to 640 ms", "The four stage ticks", "Drop in, 110 ms apart, each with its name rising beside it", "tap, four times, rising"], ["680 ms", "The graph", "Arrives whole, with the outline of where the program started", ""], ["1150 ms", "The dimension and its number", "Rise under the graph: the old score alone, held", ""], ["1500 ms", "The bonus", "The point jumps outward and lands mint, a ring bursts from it, the new number drops in beside the old", "triumph"], ["1500 to 3900 ms", "Confetti, the six colours", "One fall, started by the landing, then gone", ""], ["1950 ms", "The title and the days", "Rise", ""]].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>
+        <p class="nf-why">Continue is live from the first frame, and a press at any point goes on. With Reduce Motion the scene is simply there, with no confetti. These are CSS stand-ins: the weight of the landing needs a device.</p></div>
+      <div class="panel"><h4>The letter</h4>${list([`<b>It comes back as the envelope the user sealed,</b> still reading “${SL.envelope}”. They open it themselves: “${C.programEnd.openLetterCta}”, or a press on the envelope.`, `<b>Opened,</b> the note stands under the day it was written and the question it answered, “${SL.title}”. Nothing else is on the screen.`, "<b>Once.</b> The letter opens at the first action 20 after it was sealed and is not asked for or shown again. Someone who skipped it has nothing to open and goes straight on.", "<b>No store is needed to read it:</b> it opens even while the purchases are still loading."])}
+        <h4>The next program</h4>${list([`<b>“${C.nextProgram.stateLabel}”</b> is the check-in's first question, with the three answers of the setup screen. Changing it changes who is offered what, at once.`, "<b>One recommended program,</b> as the screen's one navy card: its name, its one reason, and its four stages with their intensity bars. The rest are behind “See other programs”, each with its own one reason, as at onboarding.", `<b>A program not open yet</b> is listed last and flat: “${C.nextProgram.lockedLabelOne}”.`, `<b>“${C.nextProgram.chooseCta}”</b> starts it. Today arrives with its first action dealt, and no intro line: that was for the first time only.`, "<b>The close, top left,</b> goes back to Today, which rests on the finished program until one is started."])}</div></div>
+    <h3 class="lab-sub">Where each kind of user is left</h3><p class="lead">Until a next program is started, Today rests on the finished one. Its one button, “${C.locked.nextProgramCta}”, opens the same place every time: the next-program screen for a subscriber, Upgrade for everyone else.</p>
+    <div class="flow">${g.endings}</div>
+    <div class="lab-notes"><div class="panel"><h4>Who meets what</h4>${list(["<b>A subscriber:</b> the next-program screen. Nothing to pay.", `<b>Someone who bought the finished program on its own:</b> Upgrade, with the program recommended for them and its one reason. The annual plan starts the next-program screen; “${fmt(PW.variants.upgrade.oneShot, { oneShot: $.oneShot })}” buys the recommended program, which then simply starts.`, "<b>A subscriber whose subscription has lapsed:</b> the same Upgrade, never with the sum.", "<b>Nobody is asked for the letter again.</b> It was asked at the first purchase."])}</div>
+      <div class="panel"><h4>Rules behind it</h4>${list(["<b>Scores carry on.</b> A second program starts from where the first one left the graph: every action of every program counts, and each finished program adds its bonus once.", "<b>This week carries on too.</b> “3 of 5 this week” counts actions, whichever program they were in.", "<b>Swaps start again:</b> two per program.", "<b>The ranking</b> is the one from onboarding, on today's scores, leaving out what is finished. Where two programs tie, the order the finished program names decides.", "The table beside the live phone shows the ranking for whoever is playing, and how many actions of each program they have already done."])}</div></div>`)}
 
   ${sec("type", "Text styles and parts", "what changed in the design system for this", `FB 9's six roles become the whole content scale, in one family. They are in <code>ledge.css</code> behind <code>body[data-type="r1"]</code>, which this page sets and the system page does not yet: sign them off here and the attribute goes. The parts are in <code>parts.js</code> under “v1 revision parts”.`, `<div class="lab-notes"><div class="panel"><table class="lab-t typet"><tr><th>Role</th><th>Becomes</th><th>Was</th><th>Looks like</th><th>Used for</th></tr>
       ${TYPE_R1.map(([role, cls, , now, was, sample, use]) => `<tr><td>${role}</td><td>${now}</td><td>${was}</td><td><span class="${cls}">${sample}</span></td><td>${use}</td></tr>`).join("")}</table>
       <p class="nf-why">Heading (24) and caption (14 regular) are retired. Until every screen is converted they fall to Section title and Meta, so nothing renders in a seventh style.</p></div>
-      <div class="panel"><h4>New parts</h4>${list(["<code>actionNumber</code>, <code>stageLine</code>, <code>stageDots</code>, <code>weeklyCount</code>: position", "<code>metaRow</code>, <code>effortBars</code>: “5 min · On your own” and the bars, with no word", "<code>actionCardR1</code>: waiting, active, closed; no dimension on the front", "<code>doneCardR1</code>: the card, stamped", "<code>spiderR1</code>: one chart, with printed scores, the starting outline and a stepping point", "<code>lockedCardR1</code>, <code>nextCardR1</code>, <code>stageRowR1</code>", "<code>sheetR1</code>, <code>noticeR1</code>, <code>timeStepR1</code>", "<code>offerHeadR1</code>, <code>programChipR1</code>, <code>planCardR1</code>, <code>oneShotR1</code>, <code>baselineR1</code>, <code>mathsBoxR1</code>, <code>quoteR1</code>, <code>buyCaptionR1</code>: the paywall", "<code>noteCardR1</code>, <code>envelopeR1</code>: the sealed letter", "<code>welcomeRingR1</code>: the six dimensions around the logo"])}</div></div>`)}
+      <div class="panel"><h4>New parts</h4>${list(["<code>actionNumber</code>, <code>stageLine</code>, <code>stageDots</code>, <code>weeklyCount</code>: position", "<code>metaRow</code>, <code>effortBars</code>: “5 min · On your own” and the bars, with no word", "<code>actionCardR1</code>: waiting, active, closed; no dimension on the front", "<code>doneCardR1</code>: the card, stamped", "<code>spiderR1</code>: one chart, with printed scores, the starting outline and a stepping point", "<code>lockedCardR1</code>, <code>nextCardR1</code>, <code>stageRowR1</code>", "<code>sheetR1</code>, <code>noticeR1</code>, <code>timeStepR1</code>", "<code>offerHeadR1</code>, <code>programChipR1</code>, <code>planCardR1</code>, <code>oneShotR1</code>, <code>baselineR1</code>, <code>mathsBoxR1</code>, <code>quoteR1</code>, <code>buyCaptionR1</code>: the paywall", "<code>noteCardR1</code>, <code>envelopeR1</code>: the sealed letter", "<code>welcomeRingR1</code>: the six dimensions around the logo", "<code>programMomentR1</code>, <code>stageSealsR1</code>, <code>bonusR1</code>, <code>confettiR1</code>: the program moment", "<code>letterBackR1</code>, <code>letterOpenR1</code>: the letter at action 20", "<code>nextPickR1</code>, <code>lockedRowR1</code>, <code>finishedCardR1</code>: the next program and Today's finished state"])}</div></div>`)}
 
-  ${sec("open", "For Valentin", "what each slice had to decide or draft", "Each of these is a default built so the work is not blocked. The copy drafts are fields in the CMS, so changing one needs no build.", `<div class="lab-notes"><div class="panel"><h4>The paywall and the letter: decide by looking</h4>${list([
+  ${sec("open", "For Valentin", "what each slice had to decide or draft", "Each of these is a default built so the work is not blocked. The copy drafts are fields in the CMS, so changing one needs no build.", `<div class="lab-notes"><div class="panel"><h4>The end of a program: decide by looking</h4>${list([
+      "<b>The program moment is a night screen,</b> not a card on Today. It is once per program, so it gets the app's biggest stage. Today behind it rests on the finished program.",
+      "<b>The four stage names, ticked,</b> stand where the board of twenty tiles was.",
+      "<b>The bonus point turns mint</b> and stays mint on this screen: mint means done, and the program is.",
+      "<b>The dashed outline is where this program started,</b> on the moment, on the stage moments and on Today's finished state. On a first program that is the quiz result. The Me tab will keep the quiz result as its outline.",
+      "<b>The letter comes back sealed</b> and the user opens it. One more press, for the one moment that was promised twenty actions ago.",
+      "<b>The next program is one navy card,</b> not the full program screen: the four stage names and their bars, no intents. It is a choice made at a glance, with the others one tap away.",
+      "<b>Today's finished state keeps the graph</b> under the mint card, so the screen is not left empty for someone who waits a week before choosing.",
+    ])}<h4>The end of a program: rules that need your yes</h4>${list([
+      `<b>After Getting through this, a strained user is offered Warmth under pressure.</b> It is the only other program open to them, and ${L.repeats(R.sequences["7-canonical"].map((e) => R.actions[e[0]].id), R.sequences["2-canonical"].map((e) => R.actions[e[0]].id))} of its 20 actions are ones they have just done. Your core loop doc says both things: step 1 of section 10.1 recommends exactly this, and the table in 8.2 accepts the shared actions because the two are “never back to back”. Step 4, which would drop it, is marked still to validate. Built as step 1 and the ranking give it; the panel beside the live phone counts the repeats for any pair.`,
+      `<b>A strained user who has finished both</b> has nothing to start: “${C.nextProgram.emptyState.heading}”. They can answer that things feel different, or go back to Today. Should a finished program be open to do again?`,
+      "<b>Someone with one program bought gets no check-in.</b> Your gating table says so. Their recommendation is made in the state they gave at onboarding, however long ago that was.",
+      "<b>Buying the next program on its own starts it at once.</b> No next-program screen, since choosing between programs is the subscription's.",
+      "<b>The state answered on the next-program screen is kept only if a program is started.</b> Closing the screen forgets it.",
+      "<b>A new program deals its first action the same day,</b> even if action 20 was done an hour before. The limit of two a day is counted per program.",
+      "<b>The check-in's second and third questions are not here.</b> “What felt most useful” and “What do you want to work on next” have no defined effect yet.",
+      "<b>The letter is given back once.</b> After Continue there is no place to read it again. Should it be kept somewhere, the Me tab for instance?",
+      "<b>Upgrade says “Your next program is ready.”</b> also to the strained user above for whom nothing is left. Its one-shot line is hidden for them; the headline has no other form.",
+    ])}</div><div class="panel"><h4>The end of a program: copy</h4>${list([
+      `Drafts, with no source line: “${C.programEnd.continueCta}” on the moment and under the opened letter, and “${C.programEnd.openLetterCta}” under the envelope.`,
+      `Kept from the build: “${fmt(C.programEnd.letterDate, { date: "6 December" })}”; and the whole next-program screen: “${fmt(C.nextProgram.overline, { program: "Showing up fully" })}”, “${C.nextProgram.title}”, “${C.nextProgram.stateLabel}”, “${C.nextProgram.chooseCta}”, “${C.nextProgram.lockedLabelOne}”, “${C.nextProgram.emptyState.heading}”.`,
+      `<b>The opened letter's title is your question,</b> “${SL.title}”. No line was written for this screen.`,
+      `<b>The envelope still reads “${SL.envelope}”</b> when it comes back, at action 20.`,
+      "<b>The reason on the card</b> is the onboarding line, unchanged. After a finished program “where you have the most room to grow” is still true of the lowest score, but a line that looks back at what was just done could be warmer.",
+    ])}<h4>Open in your docs, built as a default</h4>${list([
+      `<b>The completion bonus:</b> ${R.config.scoreSteps.completionBonus}, in the CMS, with ${R.config.scoreSteps.perAction} per action.`,
+      "<b>A second program without the subscription:</b> needs a purchase. Stage 1 is free once, on the first program.",
+      "<b>The one-shot's next program:</b> your proposal, the lowest score, with no questions asked.",
+      "<b>The default transitions</b> (your table in the core loop doc, section 10.2) are used only to break a tie between equal scores.",
+    ])}</div></div>
+    <div class="lab-notes"><div class="panel"><h4>The paywall and the letter: decide by looking</h4>${list([
       "<b>A screen, not a sheet,</b> with its own close top left. It is the one moment the app asks for money and should not look like a passing prompt.",
       `<b>The button is pinned, not inside the card</b> as your anatomy lists it. Under it sits what it buys: “${fmt(PW.body.annualPrice, { annual: $.launch })} · ${PW.body.reassurance[0]}”. So the button cannot be read as buying the one-shot when that line is the last thing on screen.`,
       "<b>The second line of each headline is in lavender</b> (“Keep going.”, “That says something.”). The first line is the screen's title.",

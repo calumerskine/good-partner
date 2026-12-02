@@ -150,6 +150,12 @@ export const todayLoopFields = [
     copy('nextProgramCta', 'Choose your next program', 'Today, resting on a finished program.'),
   ]),
 
+  section('programEnd', 'The End Of A Program', G, [
+    copy('continueCta', 'Continue', 'DRAFT. The one button on the program moment, and under the opened letter. It goes on to the letter, then to the next program.'),
+    copy('openLetterCta', 'Open your letter', 'DRAFT. Under the envelope when it comes back at action 20. The build said "Open your note"; a note is now the private text on an action.'),
+    copy('letterDate', 'You wrote this on {date}', 'Above the opened letter. Variable: {date}, the day it was sealed. The build\'s line, kept.'),
+  ], 'After action 20: the program moment, the sealed letter opened, then the next program. The two lines of the moment itself are in Celebration Lines; the next-program screen keeps its own copy under Progress.'),
+
   section('programScreen', 'Program Screen', G, [
     copy('eyebrow', 'Your program', 'An eyebrow only, never a title.'),
     copy('meta', '{stages} stages · {actions} actions · 5 a week, days off whenever you need them', 'Onboarding form, under the reason.'),

@@ -9,7 +9,7 @@
 // stand-ins for beta feedback that does not exist yet. Both are marked as stand-ins wherever they show.
 
 function R1_OFFER(K) {
-const { R, L, fmt, act, esc, mainBtn, ctaBtn, linkBtn, tag, programOf, entitlementsOf, scoredDims } = K;
+const { R, L, fmt, act, esc, mainBtn, ctaBtn, linkBtn, tag, programOf, entitlementsOf, scoredDims, nextList } = K;
 const P = R.paywall, B = P.body, V = P.variants, SL = P.sealedLetter;
 const F = { paywall: "components/paywall/paywall-screen.tsx", letter: "components/paywall/sealed-letter.tsx (new)" };
 const nameOf = (id) => R.dimensions.find((d) => d.id === id).name;
@@ -24,9 +24,10 @@ const QUOTES = [
   { quote: "A second one, from someone who did the program on their own.", attribution: "First name, their situation" },
 ];
 
-/** After a finished program: the one recommended next, and its one reason (data-model §4.6, on today's scores). */
+/** After a finished program: the one recommended next, and its one reason (data-model §4.6, on today's scores). The
+ *  same ranking as the next-program screen, in the state the user was last in: there is no check-in here. */
 function nextProgram(s, scores) {
-  const ranked = L.rankPrograms({ programs: R.programs, state: s.rel, scores, completedIds: [s.programId] });
+  const { ranked } = nextList(s, scores);
   return ranked[0] ? { program: ranked[0], reason: L.programReason({ program: ranked[0], state: s.rel, ranked, scores, copy: R.today.programScreen, nameOf }) } : null;
 }
 
@@ -46,7 +47,7 @@ function paywall(s, d) {
   const bullets = variant === "upgrade" ? [V.upgrade.firstBullet, ...B.bullets.slice(1)] : B.bullets;
   const plan = credit ? planCardR1({ badge: B.popularBadge, price: figure(v.price), note: fill(v.priceNote), bullets })
     : planCardR1({ badge: active.badge ?? B.popularBadge, price: figure(B.annualPrice), note: fill(active.priceNote), bullets });
-  const oneShot = variant === "upgrade" ? oneShotR1({ label: fill(v.oneShot), act: act("buy", "oneshot") }) : oneShotR1({ label: fill(B.oneShot), note: B.oneShotNote, act: act("buy", "oneshot") });
+  const oneShot = variant === "upgrade" ? (next ? oneShotR1({ label: fill(v.oneShot), act: act("buy", "oneshot") }) : "") : oneShotR1({ label: fill(B.oneShot), note: B.oneShotNote, act: act("buy", "oneshot") });
   const proof = blocks.quotes ? `<div class="stack g12">${quotes.map(quoteR1).join("")}${s.offer.quotes ? `<div class="stubnote">${tag("stub")}<span>Placeholders, so the block can be judged. It stays hidden until the CMS holds real quotes.</span></div>` : ""}</div>` : "";
   const other = blocks.otherOptions ? `<div class="r1links">${linkBtn(B.otherOptions, act("otherOptions"))}</div>` : "";
 

@@ -1,9 +1,9 @@
 ---
 name: v1-revision-lab
-description: Handover for the v1 revision lab after its third slice (the paywall and the sealed letter, 2026-12-02; the Today loop and onboarding came first). What exists in Sanity and the design system, how the lab is built and checked, and the brief for the next slice (the end of a program). Read before touching docs/design/ledge/v1-revision-*, the `revision` dataset or studio-gp/scripts/import-revision.ts.
+description: Handover for the v1 revision lab after its fourth slice (the end of a program, 2026-12-02; the Today loop, onboarding and the paywall came first). What exists in Sanity and the design system, how the lab is built and checked, and the brief for the next slice (the Me tab). Read before touching docs/design/ledge/v1-revision-*, the `revision` dataset or studio-gp/scripts/import-revision.ts.
 ---
 
-# v1 revision lab: handover after slice 3
+# v1 revision lab: handover after slice 4
 
 ## What this is for
 
@@ -16,31 +16,29 @@ in the CMS, then the lab slice by slice, then the app.
 | --- | --- |
 | 1. The Today loop | Done, deployed at <https://good-partner-ds.vercel.app/lab/v1-revision> |
 | 2. Onboarding | Done, deployed |
-| 3. The paywall and the sealed letter | Done and committed. **Not deployed**: the live site shows slices 1 and 2 |
-| 4. The end of a program | **Yours** |
+| 3. The paywall and the sealed letter | Done, deployed 2026-12-02 |
+| 4. The end of a program | Done and committed. **Not deployed**: the live site shows slices 1 to 3 |
+| 5. The Me tab | **Yours** |
 
 Before you start:
 
 1. Pull the notes pinned to the lab (`node design-gp/scripts/feedback.mjs pull v1-revision`) and follow
    `docs/lab-feedback/README.md`. Apply them first. Round 1
-   (`docs/superpowers/specs/2026-12-02-v1-revision-feedback-round-1.md`) has one thread, built but still
-   open: it is resolved once slice 3 is deployed.
+   (`docs/superpowers/specs/2026-12-02-v1-revision-feedback-round-1.md`) is closed.
 2. Slice 3 was built without Valentin's paywall mockup, `tgp_paywalls.html`, which is not in the repo.
    The anatomy is the paywall doc's table. If the mockup turns up, compare the stills against it.
 
 ## Read first, in this order
 
-1. `docs/superpowers/specs/2026-12-01-v1-revision-design.md`: the design. §12 is the end of a
-   program, §11 the paywall it hands over to, §8.3 the stage moment it grows from.
-2. `docs/product/content/core_loop_architecture_v2.1.md`, section 10: the end-of-program check-in.
-3. `docs/product/specs/paywall-and-pricing.md`: screen 4 (Upgrade) and the gating table.
-4. `docs/product/specs/feedback.txt`: every decision. **It wins any conflict**, newest item first.
-   Items 14, 18 and 25 touch your slice.
-5. `docs/superpowers/specs/2026-12-01-v1-revision-data-model.md` §4.6 (ranking), §4.7 (`canStart`) and
-   `2026-12-01-v1-revision-traceability.md` §6.1, question 1.
-6. `docs/design/ledge/handover.md`: the design system's rules. Program complete is one of the two
-   night screens.
-7. Then open the lab and play it from Welcome, and skim the three lab files.
+1. `docs/superpowers/specs/2026-12-01-v1-revision-design.md`: the design. §13 is the Me tab, §6
+   the text styles it leans on, §12 the end of a program as built.
+2. `docs/product/specs/feedback.txt`: every decision. **It wins any conflict**, newest item first.
+   Search it for the Me tab, the profile and the settings.
+3. `docs/product/specs/onboarding-spec.md`: Results. The Me tab's graph is the same graph.
+4. `docs/superpowers/specs/2026-12-01-v1-revision-data-model.md` §3 (the profile's columns), §4.4
+   (scores) and `2026-12-01-v1-revision-traceability.md` §3 (bugs #42, #51 and "120 years") and §6.
+5. `docs/design/ledge/handover.md`: the design system's rules.
+6. Then open the lab and play it from Welcome past action 20, and skim the four lab files.
 
 Nothing under "Open" in a spec gets built as decided. It gets a default the owner can change in
 the CMS, and a line in the lab's "For Valentin" section.
@@ -78,10 +76,11 @@ start of its description.
 | File (in `docs/design/ledge/`) | Holds |
 | --- | --- |
 | `v1-revision-lab.html`, `.css` | The page shell and page furniture only. No app style lives in the lab's CSS |
-| `v1-revision-lab.js` | Today: the simulator, the sheets, its stills. And the page itself, the live phone and the click routing. One IIFE |
+| `v1-revision-lab.js` | Today: the simulator, the sheets, its stills; the runs (`beginRun`, `startNext`) and what follows action 20 (`toEnd`). And the page itself, the live phone and the click routing. One IIFE |
 | `v1-revision-onboarding.js` | Onboarding: `R1_ONBOARDING(K)`, called once by the lab with the shared helpers. Returns the screens, the hands, the panel and the stills |
 | `v1-revision-offer.js` | The paywall and the sealed letter: `R1_OFFER(K)`, called once by the lab. Returns the two full screens (`screen(s, d)`), `nextProgram`, and `STORE`, the stand-in prices. The routing and the purchase stay in `v1-revision-lab.js` |
-| `v1-revision-loop.js` | The rules as pure functions (`LOOP`). The daily loop (data-model §4); onboarding's: `onboardingSteps`, `leftCount`, `stepTogether`, `setupComplete`, `quizScores`, `rankPrograms`, `programReason`, `startHere`, `strongest`, `analysisAccepts`, `analysisFallback`, `emailOk`; and the paywall's: `paywallVariant`, `paywallBlocks`, `softOfferDue`, `afterPurchase`, `letterOk`. Loaded as a script by the lab and required by Node in its check |
+| `v1-revision-ending.js` | The end of a program: `R1_ENDING(K)`, called once by the lab. Returns the four full screens that follow action 20 (`moment`, `letterBack`, `letterOpen`, `next`), the other-programs sheet and `offer(s, d)`: who the next-program screen offers this user. The routing, the purchases and the second run stay in `v1-revision-lab.js` |
+| `v1-revision-loop.js` | The rules as pure functions (`LOOP`). The daily loop (data-model §4); onboarding's: `onboardingSteps`, `leftCount`, `stepTogether`, `setupComplete`, `quizScores`, `rankPrograms`, `programReason`, `startHere`, `strongest`, `analysisAccepts`, `analysisFallback`, `emailOk`; the paywall's: `paywallVariant`, `paywallBlocks`, `softOfferDue`, `afterPurchase`, `letterOk`; and the ending's: `canStart`, `programEndStep`, `nextPrograms`, `repeats`. Loaded as a script by the lab and required by Node in its check |
 | `v1-revision-lab-data.js` | **Generated** from `revision`. Never edit it |
 | `parts.js`, sections "v1 revision parts" | The new shared components. They take copy as arguments |
 | `lab-feedback.js`, `.css` | **Not the lab's:** the shared note-pinning layer (`docs/lab-feedback/README.md`). It reads `globalThis.LAB_CONTEXT`, which `v1-revision-lab.js` sets: keep its labels true when you add a view or a sheet (the smoke run asserts them) |
@@ -102,12 +101,22 @@ How the lab is put together:
   the panel's "Answer for me" and for the stills.
 - Today: `derive(s)` turns a state into what is on screen; `todayBody(s)`, `programBody(s)` and
   `sheetFor(s)` render it. A screen returns `{ body, foot }`: the body scrolls, the foot is pinned.
-- A full screen over Today is `s.ui.screen` (`"paywall"`, `"letter"`, `"sealed"`): `phoneHtml` then
-  draws `OFFER.screen(s, d)` and no tab bar. `openPaywall(trigger)` picks the variant (`soft`, `gate`
+- A full screen over Today is `s.ui.screen`: `"paywall"`, `"letter"`, `"sealed"` are `OFFER`'s, and
+  `"moment"`, `"letterBack"`, `"letterOpen"`, `"next"` are `ENDING`'s. `phoneHtml` then draws
+  `fullOf(s).screen(s, d)` and no tab bar. `openPaywall(trigger)` picks the variant (`soft`, `gate`
   or `finished`) and only the gate stamps `flags.paywallSeenOn`. `HANDS.buy` sets the entitlement and
   goes to the letter unless `flags.letterAsked`; `resume()` returns to Today and deals the action
   the purchase was for. `s.letter` holds what was sealed. `s.launch` and `s.offer` (`monthly`,
   `upgrade`, `quotes`) are the panel's switches for what the store and the CMS hold.
+- One user, several runs. `s.run` is the program in hand; `s.history` holds the finished ones
+  (program, completions, action ids, days). `scoresOf(s)` counts every action of every run and one
+  bonus per finished program; `completedIds(s)` and `nextList(s, scores, rel)` feed the ranking.
+  `s.run.startScores` is the dashed outline on that run's moments. `s.owned` is the list of
+  programs bought on their own; `s.ent` stays the panel's one word.
+- After action 20, `toEnd()` asks `LOOP.programEndStep` what is next and opens it: the moment, the
+  letter, the next-program screen, the upgrade, or straight into a program already bought.
+  "Choose your next program", both Continue buttons and `resume()` after a purchase all call it.
+  `startNext(s, programId, rel)` begins the next run.
 - The live phone and the still gallery use the same renderers. Only elements inside `#live` and
   `#panel` act on a click. A one-off effect is a class set through `fx` and cleared after the
   render. `later(ms, fn)` is for what happens on its own (the analysis arriving).
@@ -116,8 +125,8 @@ How the lab is put together:
 
 | Command | From | Covers |
 | --- | --- | --- |
-| `node --test docs/design/ledge/v1-revision-loop.check.mjs` | repo root | The rules (32) |
-| `node docs/design/ledge/v1-revision-lab.smoke.cjs` | repo root | The lab against a stub DOM: onboarding by hand and for a thriving, a drifting and a strained user to an Active first action; sign-in; a full day; every preset; action 20; the soft offer, the paywall on One more today, away and back to Return, a purchase, the sealed letter and action 6; the waiting blocks; the upgrade; a one-shot holder and a subscriber meeting no paywall. No "undefined" on screen |
+| `node --test docs/design/ledge/v1-revision-loop.check.mjs` | repo root | The rules (38) |
+| `node docs/design/ledge/v1-revision-lab.smoke.cjs` | repo root | The lab against a stub DOM: onboarding by hand and for a thriving, a drifting and a strained user to an Active first action; sign-in; a full day; every preset; action 20; the soft offer, the paywall on One more today, away and back to Return, a purchase, the sealed letter and action 6; the waiting blocks; the upgrade; a one-shot holder and a subscriber meeting no paywall; then action 20 through the moment and the opened letter to the next-program screen and a second program's first action, the one-shot holder through Upgrade by either purchase, a lapsed subscriber, the store still loading. No "undefined" on screen |
 | `node --test scripts/revision-sources.check.mjs` | `studio-gp/` | The import's parsers |
 | `npx tsc --noEmit -p .` and `npx sanity schema validate` | `studio-gp/` | Schema |
 | `npm run check:content` | `good-partner/` | The dataset, now with the onboarding copy and the shape of the quiz. **8 failures are expected**: they fail on production too and are old fields the revision retires (`deckLabel`, `deckA11yLabel`, `doneTodayBody`, `finaleBookCaption`, three `bridgeStep` fields, `quizMessages`). Anything else is yours |
@@ -140,43 +149,68 @@ How the lab is put together:
   `welcomeRingR1`, the six dimension tokens on the six points of the graph around the logo.
 - **Not built:** the purchase reminders (design §10.3). They are the notifications slice.
 
-## Slice 4: the end of a program
+## Slice 4 as built
+
+- **Action 20 has no Done card.** The Feedback closes onto the program moment, a night screen:
+  the four stage names ticked (`stageSealsR1`), the graph with the bonus landing mint on the
+  program's dimension and the step written under it (`bonusR1`), the title, the days, confetti once
+  (`confettiR1`). One button, no close. Its beats are a table in the lab's section.
+- **The letter comes back sealed** (`letterBackR1`) and the user opens it (`letterOpenR1`): the note
+  under the day it was written and the question it answered. Paper on the night ground keeps its
+  light values in both themes. Shown once; a skipped letter is skipped here too.
+- **The next-program screen** is on paper with a close: the state again (`segR1`), one recommended
+  program as the one navy card (`nextPickR1`), "Start this program" pinned, the rest in a sheet with
+  locked ones flat at the end (`lockedRowR1`). The state answered is applied when a program starts.
+- **Everyone who is not a subscriber** meets Upgrade. The annual plan goes on to the next-program
+  screen; the one-shot line buys the recommended program and starts it at once.
+- **Today rests on the finished program** (`finishedCardR1` and the graph) until the next one
+  starts. Its button waits while the store is loading.
+- **Copy added:** `todayPage.programEnd` (`continueCta` and `openLetterCta` are drafts;
+  `letterDate` is the build's line). Everything else was already in the CMS. The export now carries
+  `programEnd`, `nextProgram` and each program's `next` (its `nextPrograms`, the tie-break).
+- **The panel** has an "After action 20" row to open any of the four screens on a finished user,
+  and a "What comes next" table: the ranking for the state answered, each program's one reason, and
+  how many of its actions this user has already done.
+- **Not built:** the check-in's second and third questions; a place to read the letter again.
+
+## Slice 5: the Me tab
 
 ### Goal
 
-Valentin can see what happens at action 20, as stills and in Play it: the program moment, the
-sealed letter opened, and what comes next. A subscriber chooses the next program and starts it; a
-one-shot holder meets the upgrade, buys, and starts it.
+Valentin can open the Me tab on any user in Play it and see it as stills: the graph with what
+has been gained, the three stat tiles, the three insight lines, the identity line and the
+settings (morning time, evening time, offers), for a new user, a user mid-program and a user in a
+second program, in light and dark.
 
 ### What is already there
 
-- **Action 20's Done card** shows the full graph with the completion bonus, "20 of 20. You showed
-  up the whole way." and "20 actions in N days", above a marked stub. Replace the stub.
-- **Today resting on a finished program** (`view.kind === "complete"`) with "Choose your next
-  program". `HANDS.stubNext` shows a stub notice to a subscriber and opens the upgrade for everyone
-  else. `finished({ ent })` builds that user; the last preset uses it.
-- **The upgrade variant**, with `OFFER.nextProgram(s, scores)`: the recommended program and its one
-  reason. A purchase there ends on a stub notice in `resume()` and in `HANDS.buy`.
-- **The letter** is `s.letter` (`text`, `sealed`). Nothing opens it yet.
-- **The envelope and its seal** are `envelopeR1` in `parts.js`.
-- An earlier lab, `next-program-lab.html`, drew the next-program screen for the old model. Read it
-  for what already shipped; the ranking it uses is replaced by data-model §4.6.
+- **The tab bar** draws Today and Me (`tabs(on)` in the lab) but Me cannot be pressed. `s.ui.view`
+  is `"today"` or `"program"`.
+- **The copy** is `profilePage`'s `v1:` group (`studio-gp/schemaTypes/pages/profile/`), exported as
+  `R.me` (`progress`, `identity`, `settings`). Nothing in the lab reads it yet.
+- **The graph** is `spiderR1`: `ghost` draws the dashed outline, `scores` the numbers. The Me tab's
+  outline is the quiz result (`s.baseline`), not the run's start.
+- **The numbers:** `scoresOf(s)`, `s.baseline`, `d.pos.thisWeek`, the count of actions across
+  `s.history` and `s.run`. Start here, strongest and the blind spot are `LOOP.startHere`,
+  `LOOP.strongest`, and the blind spot is the question flagged `isBlindSpot` (see `LOOP.quizScores`).
+- **The settings** live in `s.settings` and are changed today from the panel only. The ask sheet
+  already writes the morning time.
+- **What onboarding hands over** is `out.enrol` in `leaveOnboarding`: the scores, the program and
+  the living situation. How the account was made (Apple, Google, an email) and how long the
+  couple has been together are not handed over yet; the "Confirm your email" row and the identity
+  line need them.
 
 ### Decisions you will meet
 
-- **The lab's entitlement is one word** (`s.ent`: free, oneshot, premium, loading), and `oneshot`
-  means the current program. Buying the next program on its own needs a list of program ids.
-- **`canStart`** (data-model §4.7) is not in `LOOP` yet: the first run is free to start, a later one
-  needs `premium` or that program's entitlement.
-- **A second run.** `enrol` builds one run. The next one starts from today's scores as its
-  baseline, with the finished program's primary in `completedPrimaries`, and a new sequence.
-- **The check-in** has three questions and only the first (the state, again) has a defined effect.
-  The second and third are not built (design §12).
-- **Program complete is a night screen** with the board assembling and confetti in the shipped
-  system. The board is gone: the four stage rows, or the graph, take its place. This is a
-  once-per-program moment, so it keeps its show.
-- **Where the letter opens:** after "20 of 20" and before the check-in. A user who skipped has
-  nothing to open.
+- **Where the settings go:** on the Me tab itself, or behind a row. The spec lists three controls.
+- **The gain** is "+6" in green beside the score, and nothing at zero. Mint means done elsewhere:
+  check the green you use is the gain's and not the stamp's.
+- **A new morning time** applies from the next morning (design §17, call 14). Show that.
+- **"Focus"** as a stat tile: what it names for a user in a second program.
+- **The identity line:** "N years", or "N months" under a year. "120 years" was a bug in the
+  path from the answers, so the lab's simulated user needs a real duration to show.
+- **The letter.** Traceability §6.5, question 23 asks whether the opened letter is kept anywhere.
+  It is not decided: do not build a place for it; you may show where it would go as a marked stub.
 
 ### Design calls made so far that you should keep to
 
@@ -190,7 +224,11 @@ one-shot holder meets the upgrade, buys, and starts it.
 - Motion seen many times in a row is short and plain (the question swap). Reward motion stays
   where something is earned: the graph drawing, the card being dealt, the seal.
 - A full screen over Today has its own close top left, or no way back at all when the step cannot
-  be undone (the letter). What the main button buys is written under it.
+  be undone (the letter, the program moment). What the main button buys is written under it.
+- The night ground is for Welcome and the end of a program only. What lies on it looks the same
+  in light and dark.
+- A screen that offers a choice shows one recommendation, as the one navy card, with the rest one
+  tap away.
 - Mint means done and nothing else. A list of promises wears plain ticks.
 - A block that waits on a decision is off until its content exists, with a panel switch to judge it.
 - Pick the visual direction yourself. Ask Calum only about facts he holds.
@@ -212,6 +250,12 @@ one-shot holder meets the upgrade, buys, and starts it.
   keeps only the last `setTimeout`: `wait()` runs it.
 - `check:content` fails on a retired word in any `v1:` copy: `kept`, `streak`, `diary`,
   `journal`, "Day N". Read your drafts for them before the import.
+- `scenario({ ent: "free", done })` stops at action 5: a free user is locked there. A user who got
+  further and holds nothing now is built subscribed and then lapsed, as `finished({ ent: "free" })`
+  does.
+- `spiderR1` reads `--spider-ink` and `--spider-ghost` for its numbers and outline; `.stage` sets
+  them. On paper they fall back to the content and muted colours.
+- The RTK shell hook rewrites `grep`: `grep -n` fails. Use `rtk proxy grep -n …`.
 - `good-partner/.env.local`, `design-gp/.env.local` and `.vercel/` are gitignored copies. A fresh
   worktree will not have them.
 
@@ -232,26 +276,28 @@ one-shot holder meets the upgrade, buys, and starts it.
      Add `#dark` for the dark theme.
    - To shoot the live phone in a state, add a `<script src>` to the scratch copy that clicks
      `#live [data-act="…"]` or `#panel [data-act="…"]` elements.
-   - An animation that starts after load does not advance under `--virtual-time-budget`: a sheet
-     opened by such a click is caught mid-rise. Add `#live * { animation: none !important }` to
-     the scratch copy to see where things come to rest. Motion itself needs a real browser.
+   - An animation that starts after load does not advance reliably under `--virtual-time-budget`.
+     Add `#live * { animation: none !important }` to the scratch copy to see where things come to
+     rest. To see a moment part-way through, have the scratch copy's script end with
+     `document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 1700; })`: every
+     animation is then held at that many milliseconds, delays included. How it feels still needs a
+     real browser.
 5. Add what you decided or drafted to the lab's "For Valentin" section.
 
 ### Done means
 
-- The program moment, the opened letter and each ending (subscriber, one-shot holder, lapsed
-  subscriber) have a still, tagged new or changed, and read in light and dark.
-- Play it runs action 20 through the moment and the letter to a second program's first action,
-  for a subscriber and for a one-shot holder who upgrades, without a dead end or a stub.
+- The Me tab has stills for a new user, a user mid-program and a user in a second program, each
+  tagged new or changed, and reads in light and dark.
+- In Play it the tab bar opens it and returns to Today from any day state; a setting changed there
+  changes what the lock screen panel plans.
 - All checks pass, with the same eight expected content failures and no others.
 - Committed on `feat/v1-revision`. Deploy only when Calum asks:
   `cd design-gp && npm run build`, then `vercel deploy --prod --yes` from the worktree root.
 
-## After the end of a program
+## After the Me tab
 
 | Slice | Needs |
 | --- | --- |
-| The Me tab | Design §13. Copy is in `profilePage` (`me.ts`). The "Confirm your email" row for an account made with an email |
 | Notifications in full | The daily three are in `LOOP.notificationPlan`. The purchase sequence (design §10.3) is not: the lock screen panel marks where it goes, and its copy is `R.paywall.reminders` |
 
 ## Open with the owner
@@ -266,4 +312,10 @@ in stage 3 or 4.
 From slice 3, worth raising before the paywall build: whether quotes show on every variant or only
 on Standard; the soft offer's "Stage 2 of 4 is ready for you" one action in; Return's line naming
 Stage 2 for a user locked at a later stage; and the upgrade screen with no credit package, which
-has no button line of its own. None of them blocks slice 4.
+has no button line of its own.
+
+From slice 4, traceability §6.5 has six, all rules: the strained user offered Warmth under pressure
+straight after Getting through this (12 of 20 actions repeat); the strained user with both done,
+who has nothing to start; the one-shot holder's recommendation made without a check-in; whether
+the opened letter is kept; a new program's first action on the day action 20 was done; and
+Upgrade's headline when nothing is left. None of them blocks the Me tab.

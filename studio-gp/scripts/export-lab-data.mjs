@@ -15,13 +15,13 @@ const QUERY = `{
   "dimensions": *[_id == "config"][0].dimensions[]{ "id": id.current, name },
   "config": *[_id == "config"][0]{ scoreSteps, formats, "effort": chrome.effortLabels },
   "today": *[_id == "todayPage"][0]{ position, moments, states, whenSheet, swap, feedback, celebrationLines,
-    nextCard, locked, programScreen, notifications, "flipHint": cardFlipHint, "backHint": cardBackHint, "minutesUnit": minutesUnit },
+    nextCard, locked, programEnd, nextProgram, programScreen, notifications, "flipHint": cardFlipHint, "backHint": cardBackHint, "minutesUnit": minutesUnit },
   "paywall": *[_id == "paywallPage"][0]{ body, variants, sealedLetter, reminders,
     "legal": { "restore": restoreLabel, "terms": termsLabel, "privacy": privacyLabel } },
   "me": *[_id == "profilePage"][0]{ progress, identity, settings },
   "programs": *[_type == "program"] | order(programId){ "id": programId, name, "primary": primaryDimension,
     "supporting": supportingDimension, "eligibility": eligibilityCriteria, "minCompleted": minCompletedPrograms,
-    "reason": reasonInDifficulty, stages[]{ theme, intent, intensity } },
+    "reason": reasonInDifficulty, "next": nextPrograms[]->programId, stages[]{ theme, intent, intensity } },
   "actions": *[_type == "action"] | order(actionId){ "id": actionId, "t": title, "b": description, "why": rationale,
     "src": sources, "m": estimatedMinutes, "mo": momentTag, "i": intensityLevel, "f": feedbackType, "d": primaryDimensionTag },
   "onboarding": *[_id == "onboardingFlow"][0]{ welcome, setup, intro, quiz, freeText, results, account, signIn,
@@ -43,7 +43,7 @@ if (error || !result) {
 const problems = []
 if (result.actions?.length !== 107) problems.push(`${result.actions?.length} actions, expected 107`)
 if (result.sequences?.length !== 45) problems.push(`${result.sequences?.length} sequences, expected 45`)
-for (const key of ['position', 'moments', 'states', 'whenSheet', 'swap', 'feedback', 'celebrationLines', 'nextCard', 'locked', 'programScreen', 'notifications'])
+for (const key of ['position', 'moments', 'states', 'whenSheet', 'swap', 'feedback', 'celebrationLines', 'nextCard', 'locked', 'programEnd', 'nextProgram', 'programScreen', 'notifications'])
   if (!result.today?.[key]) problems.push(`todayPage.${key} is empty`)
 for (const p of result.programs ?? []) if (p.stages?.length !== 4) problems.push(`program ${p.id} has no stages`)
 for (const key of ['body', 'variants', 'sealedLetter', 'reminders']) if (!result.paywall?.[key]) problems.push(`paywallPage.${key} is empty`)

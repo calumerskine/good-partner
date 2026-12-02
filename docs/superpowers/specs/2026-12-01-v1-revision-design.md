@@ -448,20 +448,43 @@ variant with no new tooling.
 At action 20, in order:
 
 1. The Did it flow and the Feedback, like any action.
-2. The program moment: the full spider with the completion bonus landing on the primary
-   dimension, "20 of 20. You showed up the whole way.", then "20 actions in {days} days".
-3. The sealed letter, if one was written and not yet opened.
+2. The program moment, in place of a Done card: a full night screen, the second and last use of
+   that ground. The program's four stage names, ticked, stand where the board was. Under them the
+   full spider, with a dashed outline of where this program started and the completion bonus
+   landing on the primary dimension, which turns mint; the step is written under the graph
+   ("Resilience 52 → 57"). Then "20 of 20. You showed up the whole way." and "20 actions in
+   {days} days". Confetti falls once, from the landing. One button, Continue, and no close.
+3. The sealed letter, if one was written and not yet opened. It comes back as the envelope the
+   user sealed, and they open it themselves ("Open your letter", or a press on the envelope). Opened,
+   the note stands under "You wrote this on {date}" and the question it answered. It is given back
+   once. Reading it needs no store.
 4. What comes next, by entitlement:
-   - **Subscriber:** the next-program screen, which already asks the state again and offers a
-     recommendation with alternatives. Its ranking changes to data-model §4.6. This is the
-     check-in's first question and its outcome; the second and third questions have no defined
-     effect yet and are not built.
-   - **Everyone else:** the `upgrade` variant with the recommended program and its reason. Its
-     secondary line buys that program on its own.
+   - **Subscriber:** the next-program screen. It asks the state again (the check-in's first
+     question), and shows one recommended program as the screen's one navy card: name, one reason,
+     the four stages with their intensity bars. The others are behind "See other programs", each
+     with its one reason; a program not open yet is listed last, flat, with how many more to finish.
+     The ranking is data-model §4.6. The state answered is saved when a program is started, not
+     before. The check-in's second and third questions have no defined effect yet and are not built.
+   - **Everyone else:** the `upgrade` variant with the recommended program and its reason, in the
+     state the user last gave. The annual plan goes on to the next-program screen. The secondary
+     line buys the recommended program on its own, and that program starts at once, with no
+     check-in.
 
 A user who is not a subscriber cannot start another program without one of those two purchases.
-Today then rests on the finished program with "Choose your next program", which reopens the same
-place. This is the conservative reading of the gating table and is flagged for the owner.
+Until a next program is started, Today rests on the finished one: its name, the title and the
+days on a mint card, the graph under it, and "Choose your next program", which goes on from
+wherever the ending was left (the moment and the letter are not shown twice). While the store has
+not answered, that button waits. This is the conservative reading of the gating table and is
+flagged for the owner.
+
+A second program starts from the scores the first one left (data-model §4.4), counts toward the
+same week, has its own two swaps and its own sequence for the user's profile, and deals its first
+action the moment it is started. Nothing that was for the first time shows again: no intro line,
+no soft offer, no letter.
+
+Shown in the lab's "The end of a program" section. Its "For Valentin" lists what this section
+decides that the sources do not, among them that a strained user who finishes Getting through
+this is offered Warmth under pressure, which shares 12 of its 20 actions.
 
 ## 13. The Me tab
 
@@ -563,3 +586,10 @@ are properly the owner's to confirm.
 16. When two notifications are already set for a day, a One more today card gets none.
 17. A lapsed subscriber who finishes a program sees the upgrade variant.
 18. CMS work happens in a `revision` dataset until release.
+19. The program moment is a full night screen, with the four stage names where the board was.
+20. The sealed letter comes back sealed, is opened by the user, and is shown once.
+21. Buying the next program on its own starts it at once, with no check-in.
+22. A new program's first action is dealt when the program is started, whatever was done that
+    day. "At most two a day" is counted per program.
+23. The dashed outline on the stage moments and the program moment is where that program
+    started. The Me tab keeps the quiz result as its outline.

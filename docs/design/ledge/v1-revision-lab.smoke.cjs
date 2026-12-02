@@ -4,14 +4,16 @@
 // user, signs in to an existing account, and drives Today through a first day, a swap, Not today, the next morning,
 // the program screen, every preset and action 20. Then the paywall: the soft offer, the gate on One more today, away
 // and back to Return, a purchase, the sealed letter and action 6; the blocks that wait on a decision; the upgrade;
-// and the users who must never meet one. It does not look at anything: layout still needs a browser.
+// and the users who must never meet one. Then the end of a program: action 20 through the moment and the opened letter
+// to the next-program screen and a second program's first action; the one-shot holder through Upgrade, by either
+// purchase; a lapsed subscriber; the store still loading. It does not look at anything: layout still needs a browser.
 const fs = require('fs'), vm = require('vm'), dir = process.argv[2] ?? __dirname;
 const els = {}; const el = (id) => (els[id] ??= { id, innerHTML: '', textContent: '', value: 'A note from the smoke run.', classList: { toggle() {} } });
 let click;
 const document = { body: { dataset: { theme: 'light', dir: 'v2', type: 'r1' } }, head: { appendChild: (x) => x }, createElement: () => ({}), getElementById: el, querySelector: () => null, querySelectorAll: () => [], addEventListener: (t, f) => { if (t === 'click') click = f; } };
 const ctx = { document, location: { hash: '' }, console, setTimeout: (f) => { ctx.__t = f; return 1; }, clearTimeout: () => {}, setInterval: () => 1, clearInterval: () => {}, Object, Math, Date, JSON, String, Number, Array };
 ctx.globalThis = ctx; vm.createContext(ctx);
-for (const f of ['tokens.js', 'parts.js', 'v1-revision-lab-data.js', 'v1-revision-loop.js', 'v1-revision-onboarding.js', 'v1-revision-offer.js', 'v1-revision-lab.js']) vm.runInContext(fs.readFileSync(dir + '/' + f, 'utf8'), ctx, { filename: f });
+for (const f of ['tokens.js', 'parts.js', 'v1-revision-lab-data.js', 'v1-revision-loop.js', 'v1-revision-onboarding.js', 'v1-revision-offer.js', 'v1-revision-ending.js', 'v1-revision-lab.js']) vm.runInContext(fs.readFileSync(dir + '/' + f, 'utf8'), ctx, { filename: f });
 const page = el('page').innerHTML, live = () => el('live').innerHTML;
 console.log('page', page.length, 'chars; shots', (page.match(/class="shot"/g) || []).length, '; undefined/NaN in page:', (page.match(/undefined|NaN|\[object/g) || []).length);
 const press = (act, arg) => { const a = { dataset: { act, arg }, disabled: false, closest: (sel) => (sel.includes('#live') ? a : null) }; click({ target: { closest: (sel) => (sel === '[data-act]' ? a : null) } }); const bad = (live() + el('panel').innerHTML).match(/undefined|NaN|\[object/g); if (bad) throw new Error(act + ' rendered ' + bad[0]); };
@@ -64,7 +66,7 @@ press('oneMore'); has('2</b> of 20'); press('imOnIt'); press('when', 'later'); h
 press('swap'); press('reason', 'not_for_us'); press('swapGo'); has('1 swap left in this program.');
 press('notToday'); has("That's what days off are for."); has('Back tomorrow'); press('didIt'); press('fbSkip');
 press('clockTo', String(Date.UTC(2026, 11, 2, 9, 5))); has('3</b> of 20'); press('program'); has('Your program'); press('tile', 1); has('Why this works'); press('close'); press('back');
-for (let i = 1; i < 13; i++) { press('preset', i); press('program'); press('back'); }
+for (let i = 1; i < 16; i++) { press('preset', i); press('program'); press('back'); }
 
 // A free user: the stage moment, the paywall on One more today, away, back the next day to Return, a purchase, the
 // letter, action 6.
@@ -93,15 +95,49 @@ for (const ent of ['oneshot', 'premium']) {
   press('preset', 6); press('ent', ent); press('didIt'); press('fbSkip'); press('oneMore'); has('6</b> of 20'); hasNot('Continue my program');
 }
 // The upgrade: a finished program bought on its own. The sum shows only once the store has the credit package.
-press('preset', 12); has('Choose your next program'); press('stubNext'); has('You finished. And it showed.'); has('Your next program is ready.'); has('This program, unlocked immediately'); has('Or continue one program at a time: $14.99');
+press('preset', 12); has('Choose your next program'); press('next'); has('You finished. And it showed.'); has('Your next program is ready.'); has('This program, unlocked immediately'); has('Or continue one program at a time: $14.99');
 hasNot("You've already put"); hasNot('See other options'); hasNot('Stages 2–4 only'); isAt('today · complete · action 20 · paywall (upgrade)');
 press('offerHas', 'upgrade'); has("You've already put $14.99 in. Upgrade to full access for $35 more"); has('<b>$35</b> today'); has('Then $49.99/year from next renewal.'); has('Upgrade for $35 today');
-press('buy', 'premium'); hasNot('What keeps you going?'); has('Subscribed (lab)'); // asked when the one program was bought: never again
-press('stubNext'); hasNot('You finished.'); // a subscriber goes on to the next-program screen, not to a paywall
+press('buy', 'premium'); hasNot('What keeps you going?'); // asked when the one program was bought: never again
+has('Your next program'); has('After Getting through this'); isAt('today · complete · action 20 · next program (strained)'); // the subscription opens the next-program screen
+press('closeNext'); has('Choose your next program'); press('next'); hasNot('You finished.'); has('Your next program'); // a subscriber is not sent to a paywall again
 press('preset', 7); has('Continue my program'); press('paywall'); has('Keep going.'); press('buy', 'premium'); press('skipLetter'); has('6</b> of 20');
-press('preset', 9); press('didIt'); press('fbSkip'); has('20 of 20. You showed up the whole way.'); has('20 actions in');
+
+// The end of a program, for a subscriber who sealed a letter: the moment, the letter, the next program, a second run.
+const panel = (t) => { if (!el('panel').innerHTML.includes(t)) throw new Error('expected beside the phone: ' + t); };
+press('preset', 9); press('didIt'); has('class="sheet r1sheet'); press('fbSkip'); has('20 of 20. You showed up the whole way.'); has('20 actions in 20 days');
+for (const stage of ['Stabilise', 'Stay open', 'Repair', 'Rebuild']) has(stage); has('class="sp-moved"'); has('Resilience'); has('Continue'); hasNot('Choose your next program'); hasNot('class="tabbar"');
+isAt('today · done · action 20 · program moment');
+press('endNext'); has('Opens at action 20'); has('Open your letter'); hasNot('Because when it is good'); isAt('today · done · action 20 · sealed letter · back at action 20');
+press('openLetter'); has('You wrote this on 6 December'); has('What keeps you going?'); has('Because when it is good between us'); has('Only you can see this.'); isAt('today · done · action 20 · sealed letter · opened');
+press('endNext'); has('After Getting through this'); has('Your next program'); has('Your relationship now'); has('Warmth under pressure'); has('Things are hard right now, so we start by steadying you.'); has('Start this program');
+hasNot('See other programs'); hasNot('Built around'); isAt('today · done · action 20 · next program (strained)'); // strained: one program left, and its reason is the state
+panel('What comes next'); panel('12 of 20'); // the repeats are counted for the owner
+press('nextRel', 'drifting'); has('where you have the most room to grow.'); has('See other programs'); hasNot('Things are hard right now'); isAt('today · done · action 20 · next program (drifting)');
+const recommended = /class="t-subhead">([^<]+)</.exec(live())[1];
+press('nextOthers'); has('Other programs'); has('Warmth under pressure'); hasNot('Unlocks after'); isAt('today · done · action 20 · next program (drifting) · sheet others');
+press('nextPick', 7); has('Warmth under pressure'); has('Built around Resilience.'); press('nextOthers'); has(recommended); press('close');
+press('closeNext'); has('Choose your next program'); has('20 actions in 20 days'); has('class="tabbar"'); // Today rests on the finished program
+press('next'); has('Your next program'); hasNot('Open your letter'); hasNot('Stabilise'); // the moment and the letter are behind them
+press('nextRel', 'drifting'); press('startNext'); has('1</b> of 20'); hasNot('of 20 actions'); hasNot('One action a day, 5 days a week'); has(recommended); has('7 of 5 this week'); // Sunday: the seven actions since Monday still count, across programs and uncapped
+panel('Programs finished before this one: Getting through this (20 days)'); panel('profile <code>drifting</code>'); panel('<b>2</b>swaps left'); isAt('today · waiting · action 1');
+press('imOnIt'); press('when', 'now'); has("You're on it"); press('didIt'); press('fbSkip'); has('First one, done.'); has('8 of 5 this week'); hasNot('What keeps you going?'); ctx.__t = null; // no letter, no soft offer, no ask the second time
+// Someone who bought the program on its own and skipped the letter: the moment, then Upgrade, with no letter between.
+press('preset', 13); press('didIt'); press('fbSkip'); has('20 of 20. You showed up the whole way.'); has('Expression'); press('endNext'); has('You finished. And it showed.'); hasNot('Opens at action 20');
+has('Or continue one program at a time: $14.99'); isAt('today · done · action 20 · paywall (upgrade)');
+press('closeOffer'); has('Choose your next program'); press('next'); has('You finished. And it showed.'); // the button reopens the same place
+press('buy', 'premium'); hasNot('What keeps you going?'); has('After Saying it out loud'); has('Your next program'); press('startNext'); has('1</b> of 20'); has("I'm on it"); panel('Programs finished before this one: Saying it out loud');
+// The one-shot line buys the recommended program, which starts at once. Its stage 2 is open; nothing else is.
+press('preset', 12); press('next'); press('buy', 'oneshot'); hasNot('Your next program'); hasNot('What keeps you going?'); has('1</b> of 20'); has('Warmth under pressure'); panel('Programs finished before this one: Getting through this');
+if (vm.runInContext('LAB_CONTEXT().state.access', ctx) !== 'oneshot') throw new Error('one program bought: expected the one-shot access');
+// A subscriber whose subscription has lapsed meets Upgrade, without the sum. While the store is unknown, nothing opens.
+press('preset', 12); press('ent', 'free'); press('offerHas', 'upgrade'); press('next'); has('You finished. And it showed.'); hasNot("You've already put");
+press('preset', 14); has('Choose your next program'); press('ent', 'loading'); has('aria-disabled="true"'); press('next'); has('Choose your next program'); hasNot('Your next program</h3>');
+press('ent', 'premium'); press('next'); has('After Showing up fully'); press('nextOthers'); has('Unlocks after 1 more program'); press('close'); press('closeNext');
+press('showEnd', 'moment'); has('Daily anchors'); press('showEnd', 'next'); has('Your relationship now');
+press('preset', 15); has('3</b> of 20'); hasNot('of 20 actions');
 // What lab-feedback.js records with a note pinned to the live phone: the state in words.
 press('preset', 0); isAt('onboarding · welcome'); press('obNext'); isAt('onboarding · setup'); press('obPersona', 'thriving'); isAt('onboarding · results');
 press('preset', 1); isAt('today · waiting · action 1'); press('imOnIt'); isAt('today · waiting · action 1 · sheet when'); press('when', 'now'); press('askNo'); isAt('today · active · action 1');
 press('preset', 7); isAt('today · locked · action 6'); press('program'); isAt('today · locked · action 6 · program screen'); press('paywall'); isAt('today · locked · action 6 · program screen · paywall (launch)');
-console.log('smoke: onboarding by hand and for three people, sign-in, a full first day, a swap, Not today, the next morning, the program screen, all presets, action 20, and the paywall (soft, launch, standard, return, upgrade, the waiting blocks, the sealed letter, the users who never meet one) ran clean');
+console.log('smoke: onboarding by hand and for three people, sign-in, a full first day, a swap, Not today, the next morning, the program screen, all presets, action 20, and the paywall (soft, launch, standard, return, upgrade, the waiting blocks, the sealed letter, the users who never meet one), and the end of a program (the moment, the letter opened, the next program, the upgrade, a second run) ran clean');

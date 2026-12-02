@@ -758,3 +758,61 @@ body[data-theme="dark"] .plancard { outline: 2px solid var(--stage-track); outli
   .wring.fx-in polygon, .wring.fx-in .wrtok, .fx-screen > .body, .fx-screen > .foot, .sealscene.fx-seal .envelope, .sealscene.fx-seal .envseal, .sealscene.fx-seal .when { animation: none !important; }
   .sealscene.fx-seal .letterghost { display: none; }
 }
+
+/* The end of a program (design §12). The night screen, for the second and last time: the program moment and the
+   letter coming back. The night ground is the same in both themes, so what lies on it is too. */
+.stage { --spider-ink: var(--stage-ink); --spider-ghost: var(--stage-muted); }
+.endscene { position: relative; gap: 20px; }
+.endscene > * { position: relative; z-index: 1; }
+.endscene > .r1confetti { position: absolute; z-index: 0; display: none; }
+.r1phone.stagephone .body > .stage { margin-bottom: -20px; }
+.stageseals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.sseal { display: flex; align-items: center; gap: 8px; min-width: 0; font: 600 14px/18px Gabarito; color: var(--stage-ink); }
+.sseal .tickdot { width: 22px; height: 22px; } .sseal .tickdot svg.i { width: 13px !important; height: 13px !important; }
+.momentgraph { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; flex: 1; }
+.bonusline { display: flex; align-items: baseline; gap: 10px; }
+.bonusline .delta { display: flex; align-items: baseline; gap: 8px; font: 800 24px/28px Gabarito; font-variant-numeric: tabular-nums; color: var(--stage-ink); }
+.bonusline .was { color: var(--stage-muted); font-weight: 600; } .bonusline .arrow { color: var(--stage-muted); font-weight: 500; font-size: 16px; }
+.bonusline .now { display: inline-block; color: var(--green-face); }
+/* The moment, played once: the stages land, the graph arrives, the bonus hits and the confetti goes with it. */
+.fx-moment > .r1confetti { display: block; }
+.fx-moment > .r1confetti i { opacity: 0; animation: fall 2.4s cubic-bezier(.2, .6, .4, 1) both; animation-delay: calc(1500ms + var(--cd)); }
+.fx-moment .sseal .tickdot { animation: dropIn 360ms cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(200ms + var(--i) * 110ms); }
+.fx-moment .sseal > span:last-child { animation: riseIn 260ms cubic-bezier(.33, 1, .68, 1) both; animation-delay: calc(240ms + var(--i) * 110ms); }
+.fx-moment .spider-r1 { animation: graphIn 520ms cubic-bezier(.3, 1.3, .5, 1) 680ms both; }
+.fx-moment .spider-r1 .sp-from { animation: spFade 420ms ease-out 1500ms both; }
+.fx-moment .spider-r1 .sp-shape { animation: spGrow 420ms ease-out 1500ms both; }
+.fx-moment .spider-r1 .sp-moved { animation: dropIn 460ms cubic-bezier(.3, 1.6, .5, 1) 1500ms both; }
+.fx-moment .spider-r1 .sp-movedscore { animation: spGrow 260ms ease-out 1500ms both; }
+.fx-moment .spider-r1 .sp-ring { animation: spRing 700ms ease-out 1540ms both; transform-box: fill-box; transform-origin: center; }
+.fx-moment .bonusline { animation: riseIn 300ms cubic-bezier(.33, 1, .68, 1) 1150ms both; }
+.fx-moment .bonusline .now { animation: dropIn 460ms cubic-bezier(.3, 1.6, .5, 1) 1500ms both; }
+.fx-moment .momenttitle { animation: riseIn 360ms cubic-bezier(.33, 1, .68, 1) 1950ms both; }
+@keyframes graphIn { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
+/* The letter, back and opened */
+.letterscene .envelope, .letterscene .notecard { --card: #FFFFFF; --card-ledge: #E3D0D5; --canvas: #FEF5F7; --content: #262C46; --border: #F0E4E7; --muted: #575D72; }
+.phone.stagephone .body > .stage.mid { justify-content: center; }
+.letterback { cursor: pointer; } .letterback .sealscene { min-height: 300px; transform: scale(1.3); }
+.letterscene .envelope .when { color: #575D72 !important; }
+.letterback.fx-back .envelope { animation: envLand 520ms cubic-bezier(.3, 1.4, .5, 1) 120ms both; }
+.openscene { position: relative; }
+.openscene .ghostenv { position: absolute; left: 50%; top: 24px; margin-left: -108px; opacity: 0; pointer-events: none; }
+.notecard.letter.read { padding: 22px 20px 26px; min-height: 184px; } .notecard.letter.read p { margin: 0; overflow-wrap: anywhere; }
+.openscene.fx-open .ghostenv { animation: envLeave 520ms cubic-bezier(.5, 0, .7, .4) both; }
+.openscene.fx-open .notecard { animation: letterOut 560ms cubic-bezier(.3, 1.3, .5, 1) 240ms both; }
+.letterscene .lettermeta { gap: 6px; } .letterscene .lettermeta svg.i { width: 14px; height: 14px; }
+@keyframes envLeave { 0% { opacity: 1; transform: rotate(-6deg); } 100% { opacity: 0; transform: translateY(150px) rotate(-14deg) scale(.8); } }
+@keyframes letterOut { 0% { opacity: 0; transform: translateY(46px) rotate(-6deg) scale(.42); } 100% { opacity: 1; transform: rotate(-1.2deg); } }
+/* The next program: the recommendation is the screen's one navy anchor */
+.plancard.nextpick { margin-top: 0; padding: 22px 20px 20px; }
+.nextpick .pickreason { font: 500 16px/24px Gabarito; color: #fff; }
+.picklist { list-style: none; margin: 0; padding: 14px 0 0; display: flex; flex-direction: column; gap: 10px; border-top: 2px solid var(--stage-track); }
+.picklist li { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 600 15px/20px Gabarito; }
+.plancard .ebars .bars i { background: var(--stage-track); } .plancard .ebars .bars i.on { background: #fff; }
+.nextpick.fx-pick { animation: riseIn 260ms cubic-bezier(.33, 1, .68, 1) both; }
+.lockedrow { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; border-radius: 16px; border: 2px dashed var(--border-strong); color: var(--muted); }
+.lockedrow .rowlock { display: grid; place-items: center; flex: none; } .lockedrow .rowlock svg.i { width: 18px; height: 18px; } .lockedrow .t-label { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  .fx-moment *, .letterback.fx-back .envelope, .openscene.fx-open .notecard, .nextpick.fx-pick { animation: none !important; }
+  .fx-moment > .r1confetti, .openscene.fx-open .ghostenv { display: none; }
+}

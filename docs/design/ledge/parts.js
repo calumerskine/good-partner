@@ -336,7 +336,7 @@ function spiderR1(dimsList, { size = 300, labels = true, scores = false, ghost =
   const verts = dimsList.map((d, i) => { const [x, y] = pt(i, (R * d.score) / 100); const moved = step && step.id === d.id;
     return `${moved ? `<circle class="sp-ring" cx="${x}" cy="${y}" r="${dot}" fill="none" stroke="var(--green-ledge)" stroke-width="3"/>` : ""}<circle class="${moved ? "sp-moved" : ""}" cx="${x}" cy="${y}" r="${dot}" fill="${moved ? "var(--green-face)" : `var(--${d.hue}-face)`}" stroke="var(--spider-bg, var(--card))" stroke-width="2" style="transform-origin:${x}px ${y}px"/>`; }).join("");
   const text = !labels ? "" : dimsList.map((d, i) => { const [x, y] = pt(i, R + (scores ? 34 : 26));
-    return `<text x="${x}" y="${y - (scores ? 8 : 0)}" text-anchor="middle" dominant-baseline="middle" style="font:500 12px Gabarito;fill:var(--spider-label, var(--muted))">${d.name}</text>${scores ? `<text x="${x}" y="${y + 9}" text-anchor="middle" dominant-baseline="middle" style="font:800 15px Gabarito;fill:var(--content)">${d.score}</text>` : ""}`; }).join("");
+    return `<text x="${x}" y="${y - (scores ? 8 : 0)}" text-anchor="middle" dominant-baseline="middle" style="font:500 12px Gabarito;fill:var(--spider-label, var(--muted))">${d.name}</text>${scores ? `<text ${step && step.id === d.id ? 'class="sp-movedscore" ' : ""}x="${x}" y="${y + 9}" text-anchor="middle" dominant-baseline="middle" style="font:800 15px Gabarito;fill:var(--spider-ink, var(--content))">${d.score}</text>` : ""}`; }).join("");
   const flag = !mark ? "" : dimsList.map((d, i) => { if (d.id !== mark.id) return "";
     // The flag sits outside the name: above it on the upper three points, under the score on the lower three.
     const [x, y] = pt(i, R + 34), [vx, vy] = pt(i, (R * d.score) / 100), up = i === 0 || i === 1 || i === 5, w = 30 + mark.label.length * 6.6;
@@ -347,7 +347,7 @@ function spiderR1(dimsList, { size = 300, labels = true, scores = false, ghost =
   const from = step ? poly((d) => (d.id === step.id ? step.from : d.score)) : "";
   return `<svg class="spider-r1 ${draw ? "sp-draw" : ""}" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="max-width:100%;height:auto;align-self:center;overflow:visible" role="img" aria-label="Your six dimensions: ${dimsList.map((d) => `${d.name} ${d.score}`).join(", ")}">
     <polygon points="${ring(1)}" fill="none" ${line}/><polygon points="${ring(0.5)}" fill="none" ${line}/>${spokes}
-    ${ghost ? `<polygon points="${poly((d) => ghost[d.id])}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 5" stroke-linejoin="round"/>` : ""}
+    ${ghost ? `<polygon points="${poly((d) => ghost[d.id])}" fill="none" stroke="var(--spider-ghost, var(--muted))" stroke-width="2" stroke-dasharray="4 5" stroke-linejoin="round"/>` : ""}
     ${step ? `<polygon class="sp-from" points="${from}" fill="var(--indigo-face)" fill-opacity=".3" stroke="var(--spider-stroke, var(--indigo-ledge))" stroke-width="${labels ? 3 : 2}" stroke-linejoin="round"/>` : ""}
     <polygon class="sp-shape" points="${poly((d) => d.score)}" fill="var(--indigo-face)" fill-opacity=".3" stroke="var(--spider-stroke, var(--indigo-ledge))" stroke-width="${labels ? 3 : 2}" stroke-linejoin="round" style="transform-origin:${c}px ${c}px"/>
     ${verts}${text}${flag}</svg>`;
@@ -436,3 +436,38 @@ const letterMetaR1 = ({ privacy, count, id = "" }) => `<div class="between lette
  *  down. cls "fx-seal" plays the sealing once: the note goes in, the envelope lands, the seal is pressed. */
 const envelopeR1 = (label, { cls = "", note = "" } = {}) => `<div class="sealscene ${cls}">${note ? `<div class="notecard letterghost" aria-hidden="true">${note}</div>` : ""}
   <div class="envelope" role="img" aria-label="${label}"><span class="ledge solid d-sm r-pill hue-indigo static selected envseal"><span class="face">${icon("pair")}</span></span><span class="t-overline muted when">${label}</span></div></div>`;
+
+// ── v1 revision parts: the end of a program (2026-12-02) ─────────────────────
+// Design §12: the program moment on the night screen, the sealed letter opened, the next program. Copy is an argument.
+
+/** Confetti for a once-per-program moment: one fall in the six dimension faces, each piece on its own delay. */
+const confettiR1 = (n = 54) => { const sc = (i, k) => { const x = Math.sin(i * k + k) * 43758.5453; return x - Math.floor(x); }; // scattered, and the same every time
+  return `<div class="confetti r1confetti" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(sc(i, 12.9898) * 100).toFixed(1)}%;top:${(sc(i, 78.233) * 34 - 8).toFixed(1)}%;background:var(--${DIMS[i % 6].hue}-face);--cd:${Math.round(sc(i, 37.719) * 560)}ms"></i>`).join("")}</div>`; };
+/** The four stages, done: what took the board's place on the program moment. Each lands in turn. */
+const stageSealsR1 = (labels) => `<div class="stageseals" role="img" aria-label="${labels.length} stages done">${labels.map((l, i) => `<span class="sseal" style="--i:${i}"><span class="tickdot">${icon("check")}</span><span>${l}</span></span>`).join("")}</div>`;
+/** The completion bonus, read as progress (FB 25): the dimension by name, where it was and where it is. */
+const bonusR1 = ({ name, from, to }) => `<div class="bonusline"><span class="t-meta muted">${name}</span><span class="delta"><span class="was">${from}</span><span class="arrow">→</span><span class="now">${to}</span></span></div>`;
+/** The program moment, on the night screen: the stages done, the graph with the bonus landed, then the one title
+ *  and the count of days under it, as on Welcome. cls "fx-moment" plays it once; without it the scene is at rest. */
+const programMomentR1 = ({ eyebrow, seals, graph, bonus, title, stats, cls = "" }) => stage(`${confettiR1()}
+  <div class="stack g12"><span class="t-overline muted">${eyebrow}</span>${seals}</div>
+  <div class="momentgraph">${graph}${bonus}</div>
+  <div class="stack g8 momenttitle"><h3 class="t-display">${title}</h3><span class="t-meta muted">${stats}</span></div>`, `endscene ${cls}`);
+/** The sealed letter, back at action 20: the envelope the user sealed, waiting to be opened. A press on it opens it
+ *  too. cls "fx-back" lands it. */
+const letterBackR1 = ({ label, act = "", cls = "" }) => stage(`<div class="letterback ${cls}" role="button" tabindex="0" ${act}>${envelopeR1(label)}</div>`, "endscene letterscene mid");
+/** The letter, opened: the note out of its envelope, under the day it was written and the question it answered.
+ *  cls "fx-open" lets the envelope go and brings the note out of it. */
+const letterOpenR1 = ({ date, title, text, privacy, cls = "" }) => stage(`<div class="stack g8"><span class="t-overline muted">${date}</span><h3 class="t-display">${title}</h3></div>
+  <div class="openscene ${cls}"><div class="envelope ghostenv" aria-hidden="true"></div><div class="notecard letter read"><p>${text}</p></div></div>
+  <span class="t-meta muted hrow lettermeta">${icon("lock")}${privacy}</span>`, "endscene letterscene");
+
+/** The recommended next program: the screen's one navy anchor. It lies flat, since Start is pinned in the foot.
+ *  stages: [{ label, intensity }]: the four stage lines, with the bars and no word. */
+const nextPickR1 = ({ name, reason, meta, stages, cls = "" }) => `<div class="plancard nextpick ${cls}"><div class="stack g8"><span class="t-subhead">${name}</span><span class="pickreason">${reason}</span><span class="t-meta">${meta}</span></div>
+  <ul class="picklist">${stages.map((s) => `<li><span>${s.label}</span>${effortBars(s.intensity)}</li>`).join("")}</ul></div>`;
+/** A program the state allows that is not open yet: flat, since it cannot be pressed. */
+const lockedRowR1 = ({ name, label }) => `<div class="lockedrow" aria-disabled="true"><span class="rowlock">${icon("lock")}</span><span class="grow stack g4"><span class="t-label">${name}</span><span class="t-meta">${label}</span></span></div>`;
+/** Today, resting on a finished program: the Done card's shape, for the whole program. */
+const finishedCardR1 = ({ program, line, stats }) => `<div class="donecard" role="status"><span class="stampring">${icon("check")}</span>
+  <div class="stack g4"><span class="t-meta">${program}</span><span class="t-subhead">${line}</span></div><span class="t-meta donetitle">${stats}</span></div>`;

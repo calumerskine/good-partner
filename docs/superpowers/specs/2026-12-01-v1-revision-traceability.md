@@ -156,6 +156,19 @@ vulnerable-heavy stages (core loop open item 7).
 | An Anthropic API key for the analysis function | Phase 4 |
 | App Store Connect and Play Console: the subscription group and eight one-shot products; RevenueCat: entitlements and the two offerings | Phase 6 |
 
+### 6.5 Raised by the lab's end-of-program slice
+
+All are in the lab's "For Valentin" section, where they can be seen on screen.
+
+| # | Question | Default built | Phase |
+| --- | --- | --- | --- |
+| 20 | A strained user who finishes Getting through this has one program open: Warmth under pressure, 12 of whose 20 actions they have just done. Core loop §10.1 step 1 recommends exactly this, while §8.2 accepts the overlap because the two are "never back to back", and step 4, which would drop it, is still to validate | Offered, as step 1 and the ranking give it. The lab's panel counts the repeats for any pair | 6 |
+| 21 | A strained user who has finished both has nothing to start. May a finished program be done again? | Empty state; the state can be answered differently | 6 |
+| 22 | A one-shot holder gets no check-in, so their recommendation uses the state from onboarding | As the gating table says | 6 |
+| 23 | Is the opened letter kept anywhere after it is read? | Shown once | 6 |
+| 24 | May a new program's first action be done on the day action 20 was? | Yes | 6 |
+| 25 | "Your next program is ready." on Upgrade when nothing is left for that user | Headline unchanged; the one-shot line is hidden | 6 |
+
 ## 7. Reviewed before handover
 
 A fresh reader was given the three files, the source specs and the repo, and asked what they
