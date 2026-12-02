@@ -45,6 +45,6 @@ No section is signed off, so nothing needs signing again.
 
 ## Status
 
-Built on `feat/v1-revision` with slice 3. **The thread stays open** until the lab is deployed; then:
-
-`node design-gp/scripts/feedback.mjs resolve v1-revision c_11fb9373a7 --note "The drifting symbols are gone. The six dimensions now sit on the six points of the graph, around the logo, and arrive once." --ref "round 1 §1"`
+Built on `feat/v1-revision` with slice 3 and deployed on 2026-12-02. The thread was resolved as
+addressed the same day, with the note: "The drifting symbols are gone. The six dimensions now sit on
+the six points of the graph, around the logo, and arrive once."

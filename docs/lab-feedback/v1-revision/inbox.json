@@ -32,8 +32,13 @@
       },
       "build": "dpl_HqXQEoncg4jknpJpMzUtAPHTup3K",
       "createdAt": "2026-12-02T08:04:47.431Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Claude",
+        "at": "2026-12-02T08:39:00.211Z",
+        "note": "The drifting symbols are gone. The six dimensions now sit on the six points of the graph, around the logo, and arrive once.",
+        "ref": "round 1 §1"
+      }
     }
   ]
 }
