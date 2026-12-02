@@ -320,3 +320,56 @@ test("email: enough of an address to send a link to", () => {
   assert.equal(L.emailOk(" sam@example.com "), true);
   for (const bad of ["", "sam", "sam@", "sam@example", "sam @example.com"]) assert.equal(L.emailOk(bad), false, bad);
 });
+
+test("paywall: which variant a showing is", () => {
+  const v = (o) => L.paywallVariant({ launch: true, key: "2026-12-06", ...o });
+  assert.equal(v({ trigger: "soft" }), "soft");
+  assert.equal(v({ trigger: "soft", firstSeenOn: "2026-12-01" }), "soft");
+  assert.equal(v({ trigger: "gate" }), "launch");
+  assert.equal(v({ trigger: "gate", launch: false }), "standard");
+  // "Continue my program" reopens the current screen on the day the paywall was first shown, Return on any later day.
+  assert.equal(v({ trigger: "gate", firstSeenOn: "2026-12-06" }), "launch");
+  assert.equal(v({ trigger: "gate", firstSeenOn: "2026-12-05" }), "return");
+  assert.equal(v({ trigger: "gate", firstSeenOn: "2026-09-01", launch: false }), "return"); // days to months later
+  // A finished program and no subscription is the upgrade screen, whatever was seen before.
+  assert.equal(v({ trigger: "finished", firstSeenOn: "2026-12-01" }), "upgrade");
+});
+
+test("paywall: the price is the active one, and a block shows only when its content exists", () => {
+  const b = (o) => L.paywallBlocks({ variant: "launch", launch: true, ...o });
+  assert.deepEqual(b({}), { pricing: "launch", mathsBox: false, baseline: false, dismiss: false, quotes: false, otherOptions: false });
+  assert.equal(b({ variant: "standard", launch: false }).pricing, "standard");
+  // The soft offer is screen 1 or 2 at the same price, with its own way out.
+  assert.deepEqual([b({ variant: "soft" }).pricing, b({ variant: "soft", launch: false }).pricing, b({ variant: "soft" }).dismiss], ["launch", "standard", true]);
+  // Return shows the active price, during launch too, and the saved baseline.
+  assert.deepEqual([b({ variant: "return" }).pricing, b({ variant: "return" }).baseline], ["launch", true]);
+  assert.equal(b({ quotes: [{ quote: "q", attribution: "a" }] }).quotes, true);
+  assert.equal(b({ offering: { monthly: true } }).otherOptions, true);
+  assert.equal(b({ variant: "upgrade", offering: { monthly: true } }).otherOptions, false); // screen 4 has no other options
+  // The credit: only for a holder of the one-shot, and only once the store has the package.
+  const up = (o) => L.paywallBlocks({ variant: "upgrade", launch: false, ...o });
+  assert.deepEqual([up({ holdsOneShot: true, offering: { upgrade: true } }).pricing, up({ holdsOneShot: true, offering: { upgrade: true } }).mathsBox], ["upgrade", true]);
+  assert.deepEqual([up({ holdsOneShot: true }).pricing, up({ holdsOneShot: true }).mathsBox], ["standard", false]);
+  assert.deepEqual([up({ offering: { upgrade: true } }).pricing, up({ offering: { upgrade: true } }).mathsBox], ["standard", false]); // a lapsed subscriber
+  assert.equal(up({ launch: true }).pricing, "launch");
+});
+
+test("paywall: the soft offer comes once, after action 1, to a user who has bought nothing", () => {
+  const due = (o) => L.softOfferDue({ slot: 1, shown: false, entitlements: {}, ...o });
+  assert.equal(due({}), true);
+  assert.equal(due({ shown: true }), false);
+  assert.equal(due({ slot: 2 }), false);
+  assert.equal(due({ entitlements: { premium: true } }), false);
+  assert.equal(due({ entitlements: { programs: [2] } }), false);
+  assert.equal(due({ entitlements: { loading: true } }), false); // never sell to someone who may already have paid
+});
+
+test("the sealed letter: once, after any purchase, and only something written can be sealed", () => {
+  assert.equal(L.afterPurchase({ letterAsked: false }), "letter");
+  assert.equal(L.afterPurchase({ letterAsked: true }), "today"); // a one-shot holder who upgrades later is not asked again
+  assert.equal(L.letterOk("Because she still laughs at my jokes."), true);
+  assert.equal(L.letterOk("   "), false);
+  assert.equal(L.letterOk("x".repeat(160)), true);
+  assert.equal(L.letterOk("x".repeat(161)), false);
+  assert.equal(L.letterOk("x".repeat(41), 40), false);
+});

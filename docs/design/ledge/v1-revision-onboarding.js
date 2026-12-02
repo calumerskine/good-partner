@@ -20,7 +20,7 @@ const F = { welcome: "onboarding/steps/welcome-step.tsx", setup: "onboarding/ste
 // ── the person going through it ──────────────────────────────────────────
 const fresh = (o = {}) => ({ i: 0, side: null, existing: false, living: null, rel: null, years: 0, months: 0, answers: {}, text: "",
   analysis: { status: "idle", text: "" }, mode: "ok", programId: null, sheet: null, email: "", emailErr: false, taken: false, code: "", codeErr: false, fx: null, ...o });
-const start = (o) => ({ onb: fresh(o) });
+const start = (o) => ({ onb: fresh({ fx: "enter", ...o }) });
 
 function derive(o) {
   const { dimensionScores: scores, blindspotDimension } = L.quizScores({ questions: QUESTIONS, answers: o.answers });
@@ -76,8 +76,8 @@ function screen(o) {
       foot: `${cta(S.codeCta, act("obCode"), /^\d{6}$/.test(o.code))}${links(linkBtn(S.resend, act("obResend")))}` }; }
 
   if (st.kind === "welcome") { const W = O.welcome;
-    return { file: F.welcome, cls: "stagephone wfx", pre: `${welcomeGlyphsR1()}<i class="wscrim"></i>`,
-      body: stage(`<div class="wart w-glow"><i class="wglow a"></i><i class="wglow b"></i><i class="wglow c"></i><img class="wlogo" src="logo.png" alt="" width="216" height="216"></div>
+    return { file: F.welcome, cls: "stagephone",
+      body: stage(`<div class="wart w-glow"><i class="wglow a"></i><i class="wglow b"></i><i class="wglow c"></i>${welcomeRingR1({ cls: o.fx === "enter" ? "fx-in" : "" })}<img class="wlogo" src="logo.png" alt="" width="216" height="216"></div>
         <div class="stack g12"><div class="t-display">${W.title}</div><div class="t-body muted">${W.tagline}</div></div>`),
       foot: `${mainBtn(W.cta, act("obNext"))}<div class="center" style="padding-top:6px"><button class="link" ${act("obSignIn")}>${W.signInLink}</button></div>` }; }
 

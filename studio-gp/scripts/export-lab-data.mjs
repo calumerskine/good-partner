@@ -16,7 +16,8 @@ const QUERY = `{
   "config": *[_id == "config"][0]{ scoreSteps, formats, "effort": chrome.effortLabels },
   "today": *[_id == "todayPage"][0]{ position, moments, states, whenSheet, swap, feedback, celebrationLines,
     nextCard, locked, programScreen, notifications, "flipHint": cardFlipHint, "backHint": cardBackHint, "minutesUnit": minutesUnit },
-  "paywall": *[_id == "paywallPage"][0]{ body, variants, sealedLetter, reminders },
+  "paywall": *[_id == "paywallPage"][0]{ body, variants, sealedLetter, reminders,
+    "legal": { "restore": restoreLabel, "terms": termsLabel, "privacy": privacyLabel } },
   "me": *[_id == "profilePage"][0]{ progress, identity, settings },
   "programs": *[_type == "program"] | order(programId){ "id": programId, name, "primary": primaryDimension,
     "supporting": supportingDimension, "eligibility": eligibilityCriteria, "minCompleted": minCompletedPrograms,
@@ -45,6 +46,8 @@ if (result.sequences?.length !== 45) problems.push(`${result.sequences?.length} 
 for (const key of ['position', 'moments', 'states', 'whenSheet', 'swap', 'feedback', 'celebrationLines', 'nextCard', 'locked', 'programScreen', 'notifications'])
   if (!result.today?.[key]) problems.push(`todayPage.${key} is empty`)
 for (const p of result.programs ?? []) if (p.stages?.length !== 4) problems.push(`program ${p.id} has no stages`)
+for (const key of ['body', 'variants', 'sealedLetter', 'reminders']) if (!result.paywall?.[key]) problems.push(`paywallPage.${key} is empty`)
+for (const key of ['restore', 'terms', 'privacy']) if (!result.paywall?.legal?.[key]) problems.push(`paywallPage has no ${key} label`)
 // Onboarding: the quiz steps flattened to thirteen cards in order (twelve scored, then the blind spot). The three
 // setup questions and the free text have their own screens, so they leave the list; setup keeps their keys.
 const SETUP_KEYS = ['living_situation', 'relationship_state', 'relationship_age_months']

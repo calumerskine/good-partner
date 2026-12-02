@@ -1,5 +1,5 @@
-// The v1 revision's rules as pure functions: the daily loop (docs/superpowers/specs/2026-12-01-v1-revision-data-model.md §4)
-// and onboarding's count, scoring, ranking and analysis rules (design §7),
+// The v1 revision's rules as pure functions: the daily loop (docs/superpowers/specs/2026-12-01-v1-revision-data-model.md §4),
+// onboarding's count, scoring, ranking and analysis rules (design §7), and the paywall's routing (design §11),
 // written once so the lab plays the real rules and not a drawing of them. No DOM and no clock in here: every
 // function takes what it needs. `v1-revision-loop.check.mjs` runs it under Node; the lab loads it as a script.
 // Times are epoch milliseconds read as the device's local wall clock (the lab keeps them in UTC, so a key is a
@@ -263,10 +263,41 @@ function analysisFallback({ state, program, copy, top, dimension }) {
 /** Enough of an address to send a link to. The server is the real check. */
 const emailOk = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s ?? "").trim());
 
+// ── The paywall and the sealed letter (design §11) ───────────────────────
+/** Which of the five variants a showing is. trigger: "soft" (after action 1's Done state has played), "gate" (Today
+ *  would deal a locked action, or the locked card's button) or "finished" (a completed program and no subscription).
+ *  firstSeenOn is the day key the gate was first shown on; the soft offer never stamps it. */
+function paywallVariant({ trigger, launch, firstSeenOn = null, key }) {
+  if (trigger === "soft") return "soft";
+  if (trigger === "finished") return "upgrade";
+  if (firstSeenOn && firstSeenOn !== key) return "return";
+  return launch ? "launch" : "standard";
+}
+/** What a showing carries. The price is always the active one, on Return too. A block that waits on a decision
+ *  renders only when its content exists (design §11.3). offering: the packages the store has, { monthly, upgrade }. */
+function paywallBlocks({ variant, launch, offering = {}, quotes = [], holdsOneShot = false }) {
+  const credit = variant === "upgrade" && holdsOneShot && !!offering.upgrade;
+  return {
+    pricing: credit ? "upgrade" : launch ? "launch" : "standard",
+    mathsBox: credit,
+    baseline: variant === "return",
+    dismiss: variant === "soft",
+    quotes: quotes.length > 0,
+    otherOptions: !!offering.monthly && variant !== "upgrade",
+  };
+}
+/** The soft offer: once, after action 1, to a user who has bought nothing. Never while the store is unknown. */
+const softOfferDue = ({ slot, shown, entitlements: e }) => slot === 1 && !shown && !e.loading && !e.premium && !(e.programs ?? []).length;
+/** What follows any purchase: the sealed letter, once ever. Seal it and Skip both end the asking (design §11.5). */
+const afterPurchase = ({ letterAsked }) => (letterAsked ? "today" : "letter");
+/** Seal it is live once something is written, within the limit. */
+const letterOk = (text, limit = 160) => { const t = String(text ?? "").trim(); return t.length > 0 && t.length <= limit; };
+
 const LOOP = {
   DAY, MIN, minutesOf, keyOf, msOfKey, addDays, mondayOf, clock, clockOf,
   dayKey, nextMorning, morningInForce, profileKey, resolveAccess, openedOn, today, position, daysTaken, scores,
   celebrationLine, swapTarget, laterOptions, notificationPlan, canRemindLater,
+  paywallVariant, paywallBlocks, softOfferDue, afterPurchase, letterOk,
   onboardingSteps, leftCount, stepTogether, togetherMonths, setupComplete, scoreDimension, quizScores,
   rankPrograms, programReason, startHere, strongest, analysisAccepts, analysisFallback, emailOk,
 };

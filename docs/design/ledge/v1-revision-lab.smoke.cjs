@@ -2,15 +2,16 @@
 // Runs the lab's scripts against a stub DOM: it catches a runtime error or an "undefined" on screen. It walks
 // onboarding by hand from Welcome to an Active first action, then again for a thriving, a drifting and a strained
 // user, signs in to an existing account, and drives Today through a first day, a swap, Not today, the next morning,
-// the program screen, every preset, the paywall stub and action 20. It does not look at anything: layout still
-// needs a browser.
+// the program screen, every preset and action 20. Then the paywall: the soft offer, the gate on One more today, away
+// and back to Return, a purchase, the sealed letter and action 6; the blocks that wait on a decision; the upgrade;
+// and the users who must never meet one. It does not look at anything: layout still needs a browser.
 const fs = require('fs'), vm = require('vm'), dir = process.argv[2] ?? __dirname;
 const els = {}; const el = (id) => (els[id] ??= { id, innerHTML: '', textContent: '', value: 'A note from the smoke run.', classList: { toggle() {} } });
 let click;
 const document = { body: { dataset: { theme: 'light', dir: 'v2', type: 'r1' } }, head: { appendChild: (x) => x }, createElement: () => ({}), getElementById: el, querySelector: () => null, querySelectorAll: () => [], addEventListener: (t, f) => { if (t === 'click') click = f; } };
 const ctx = { document, location: { hash: '' }, console, setTimeout: (f) => { ctx.__t = f; return 1; }, clearTimeout: () => {}, setInterval: () => 1, clearInterval: () => {}, Object, Math, Date, JSON, String, Number, Array };
 ctx.globalThis = ctx; vm.createContext(ctx);
-for (const f of ['tokens.js', 'parts.js', 'v1-revision-lab-data.js', 'v1-revision-loop.js', 'v1-revision-onboarding.js', 'v1-revision-lab.js']) vm.runInContext(fs.readFileSync(dir + '/' + f, 'utf8'), ctx, { filename: f });
+for (const f of ['tokens.js', 'parts.js', 'v1-revision-lab-data.js', 'v1-revision-loop.js', 'v1-revision-onboarding.js', 'v1-revision-offer.js', 'v1-revision-lab.js']) vm.runInContext(fs.readFileSync(dir + '/' + f, 'utf8'), ctx, { filename: f });
 const page = el('page').innerHTML, live = () => el('live').innerHTML;
 console.log('page', page.length, 'chars; shots', (page.match(/class="shot"/g) || []).length, '; undefined/NaN in page:', (page.match(/undefined|NaN|\[object/g) || []).length);
 const press = (act, arg) => { const a = { dataset: { act, arg }, disabled: false, closest: (sel) => (sel.includes('#live') ? a : null) }; click({ target: { closest: (sel) => (sel === '[data-act]' ? a : null) } }); const bad = (live() + el('panel').innerHTML).match(/undefined|NaN|\[object/g); if (bad) throw new Error(act + ' rendered ' + bad[0]); };
@@ -55,17 +56,52 @@ press('preset', 0); press('obSignIn'); has('Sign in with Apple'); type('onbemail
 press('preset', 1); has('1</b> of 20 actions'); has('One action a day, 5 days a week');
 press('imOnIt'); has('When will you do it?'); press('when', 'now'); has('When should tomorrow'); press('askYes'); has('Would Like to Send'); press('sys', 'allow'); has("You're on it".replace("'", '&#39;').replace('&#39;', "'"));
 press('didIt'); has('How do you feel now?'); press('fb', 'lighter'); has('First one, done.'); has('Done for today'); has('One more today');
-if (!ctx.__t) throw new Error('soft offer not scheduled'); ctx.__t(); has("That's one. Want the whole program?"); press('close');
+const where = () => vm.runInContext('LAB_CONTEXT()', ctx).label, isAt = (t) => { if (where() !== t) throw new Error(`LAB_CONTEXT: expected "${t}", got "${where()}"`); };
+// The soft offer rises on its own, once: screen 1 at the action 6 price, with its own way out.
+wait(); has("That's one. Want the whole program?"); has('Not now, keep going for free'); has('Early access pricing'); has('<b>$34.99</b> / year'); hasNot('{'); isAt('today · done · action 1 · paywall (soft)');
+press('closeOffer'); has('First one, done.');
 press('oneMore'); has('2</b> of 20'); press('imOnIt'); press('when', 'later'); has('Tonight at 9pm'); press('close');
 press('swap'); press('reason', 'not_for_us'); press('swapGo'); has('1 swap left in this program.');
 press('notToday'); has("That's what days off are for."); has('Back tomorrow'); press('didIt'); press('fbSkip');
 press('clockTo', String(Date.UTC(2026, 11, 2, 9, 5))); has('3</b> of 20'); press('program'); has('Your program'); press('tile', 1); has('Why this works'); press('close'); press('back');
-for (let i = 1; i < 10; i++) { press('preset', i); press('program'); press('back'); }
-press('preset', 7); has('Continue my program'); press('paywall'); has('paywall'); press('buy', 'premium'); has('6</b> of 20');
+for (let i = 1; i < 13; i++) { press('preset', i); press('program'); press('back'); }
+
+// A free user: the stage moment, the paywall on One more today, away, back the next day to Return, a purchase, the
+// letter, action 6.
+press('preset', 6); press('didIt'); press('fbSkip'); has('Stage 1, done. 5 actions in.'); has('One more today');
+press('oneMore'); has("You've already started becoming a better partner."); has('Keep going.'); has('Early access pricing'); has('Increases to $49.99 after launch. Lock it in now.');
+has('Stage 2 of 4 is ready for you'); has('Or just finish this program: $14.99'); has('Stages 2–4 only. One program at a time.'); has('$34.99 / year · Cancel anytime'); has('Restore purchase');
+for (const absent of ['See other options', 'Not now, keep going for free', 'class="quote"', "You've already put", 'Your baseline is saved', '7-day', '{']) hasNot(absent);
+isAt('today · done · action 5 · paywall (launch)');
+press('launch', 'no'); has('Less than a coffee a month.'); has('Most popular'); has('<b>$49.99</b> / year'); hasNot('Early access pricing'); press('launch', 'yes');
+press('offerHas', 'quotes'); has('class="quote"'); press('offerHas', 'monthly'); has('See other options'); press('otherOptions'); has('not decided'); press('close'); press('offerHas', 'quotes'); press('offerHas', 'monthly'); hasNot('class="quote"');
+press('closeOffer'); has('Stage 1, done.'); press('oneMore'); has('Early access pricing'); has('Keep going.'); press('closeOffer'); // the same day: the same screen
+press('clockTo', String(Date.UTC(2026, 11, 6, 9, 5))); has('Continue my program'); hasNot('Not today'); isAt('today · locked · action 6');
+press('paywall'); has('You came back.'); has('That says something.'); has('Your program is still here. Stage 2 is waiting.'); has('Your baseline is saved'); has('<b>$34.99</b> / year'); isAt('today · locked · action 6 · paywall (return)');
+press('buy', 'premium'); has('What keeps you going?'); has('Only you can see this.'); has('Seal it'); has('Skip'); isAt('today · waiting · action 6 · sealed letter');
+type('letterfield', '   '); press('seal'); has('What keeps you going?'); // nothing written, nothing sealed
+type('letterfield', 'Because the good days are worth it.'); press('seal'); has('Opens at action 20'); hasNot('Seal it'); isAt('today · waiting · action 6 · sealed letter · sealed');
+wait(); has('6</b> of 20'); has("I'm on it".replace("'", '&#39;').replace('&#39;', "'")); hasNot('Opens at action 20');
+if (!el('panel').innerHTML.includes('The sealed letter: sealed')) throw new Error('the letter was not kept');
+// Bought on One more today: the letter can be skipped, and the action the tap asked for is dealt.
+press('preset', 6); press('didIt'); press('fbSkip'); press('oneMore'); press('buy', 'oneshot'); has('What keeps you going?'); press('skipLetter'); has('6</b> of 20'); has("I'm on it".replace("'", '&#39;').replace('&#39;', "'"));
+// Bought at the soft offer: back on action 1's Done card, and no paywall at action 6.
+press('preset', 10); wait(); has("That's one. Want the whole program?"); press('buy', 'premium'); press('skipLetter'); has('First one, done.'); has('One more today');
+// Someone who has paid never meets a paywall they should not: no soft offer after action 1, no gate at action 6.
+for (const ent of ['oneshot', 'premium']) {
+  press('preset', 1); press('ent', ent); press('imOnIt'); press('when', 'now'); press('askNo'); ctx.__t = null; press('didIt'); press('fbSkip'); if (ctx.__t) throw new Error(`${ent}: a soft offer was scheduled`);
+  press('preset', 6); press('ent', ent); press('didIt'); press('fbSkip'); press('oneMore'); has('6</b> of 20'); hasNot('Continue my program');
+}
+// The upgrade: a finished program bought on its own. The sum shows only once the store has the credit package.
+press('preset', 12); has('Choose your next program'); press('stubNext'); has('You finished. And it showed.'); has('Your next program is ready.'); has('This program, unlocked immediately'); has('Or continue one program at a time: $14.99');
+hasNot("You've already put"); hasNot('See other options'); hasNot('Stages 2–4 only'); isAt('today · complete · action 20 · paywall (upgrade)');
+press('offerHas', 'upgrade'); has("You've already put $14.99 in. Upgrade to full access for $35 more"); has('<b>$35</b> today'); has('Then $49.99/year from next renewal.'); has('Upgrade for $35 today');
+press('buy', 'premium'); hasNot('What keeps you going?'); has('Subscribed (lab)'); // asked when the one program was bought: never again
+press('stubNext'); hasNot('You finished.'); // a subscriber goes on to the next-program screen, not to a paywall
+press('preset', 7); has('Continue my program'); press('paywall'); has('Keep going.'); press('buy', 'premium'); press('skipLetter'); has('6</b> of 20');
 press('preset', 9); press('didIt'); press('fbSkip'); has('20 of 20. You showed up the whole way.'); has('20 actions in');
 // What lab-feedback.js records with a note pinned to the live phone: the state in words.
-const where = () => vm.runInContext('LAB_CONTEXT()', ctx).label, isAt = (t) => { if (where() !== t) throw new Error(`LAB_CONTEXT: expected "${t}", got "${where()}"`); };
 press('preset', 0); isAt('onboarding · welcome'); press('obNext'); isAt('onboarding · setup'); press('obPersona', 'thriving'); isAt('onboarding · results');
 press('preset', 1); isAt('today · waiting · action 1'); press('imOnIt'); isAt('today · waiting · action 1 · sheet when'); press('when', 'now'); press('askNo'); isAt('today · active · action 1');
-press('preset', 7); isAt('today · locked · action 6'); press('program'); isAt('today · locked · action 6 · program screen'); press('paywall'); isAt('today · locked · action 6 · program screen · sheet paywall (launch)');
-console.log('smoke: onboarding by hand and for three people, sign-in, a full first day, a swap, Not today, the next morning, the program screen, all presets, the paywall stub and action 20 ran clean');
+press('preset', 7); isAt('today · locked · action 6'); press('program'); isAt('today · locked · action 6 · program screen'); press('paywall'); isAt('today · locked · action 6 · program screen · paywall (launch)');
+console.log('smoke: onboarding by hand and for three people, sign-in, a full first day, a swap, Not today, the next morning, the program screen, all presets, action 20, and the paywall (soft, launch, standard, return, upgrade, the waiting blocks, the sealed letter, the users who never meet one) ran clean');

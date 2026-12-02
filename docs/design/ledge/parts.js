@@ -194,23 +194,21 @@ const statTiles = (v) => `<div class="stats">${v.map(([val, l, tok]) => `<div cl
 const keptCard = (title, body) => `<div class="card-flat hrow" style="gap:16px"><span class="token-lg hue-green" aria-hidden="true">${icon("check")}</span><div class="stack g4"><div class="t-heading">${title}</div><div class="t-body muted">${body}</div></div></div>`;
 
 
-/** A seeded field of drifting things for the welcome background. kind: shape | icon | glyph | token | tile | tonal.
+/** A seeded field of drifting things for the welcome background. kind: shape | icon | token | tile | tonal.
  *  Positions are seeded, so each variation is stable between renders. */
 const wrng = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-function wfield(kind, n, { seed = 7, min = 14, max = 60, cls = "", life = 0, clear = null } = {}) {
+function wfield(kind, n, { seed = 7, min = 14, max = 60, cls = "", life = 0 } = {}) {
   const r = wrng(seed); let out = "";
   for (let i = 0; i < n; i++) {
     // Keep a quiet zone around the copy (48–70% down an 800px frame, plus drift room): nothing sits behind the type.
     const d = DIMS[i % 6], sz = Math.round(min + r() * (max - min)), x = (r() * 108 - 6).toFixed(1);
-    // clear: [left, top, right, bottom] in %, a second box to keep empty (the logo, on the glyph field).
-    let y; const h = (sz / 800) * 100 + 3, w = (sz / 390) * 100; do { y = r() * 104 - 4; } while ((y + h > 47 && y < 71) || (clear && +x + w > clear[0] && +x < clear[2] && y + h > clear[1] && y < clear[3]));
+    let y; const h = (sz / 800) * 100 + 3; do { y = r() * 104 - 4; } while (y + h > 47 && y < 71);
     y = y.toFixed(1);
     const lf = life ? life * (0.7 + r() * 0.6) : 0;
     const st = `left:${x}%;top:${y}%;--w:${sz}px;--rot:${Math.round(r() * 60 - 30)}deg;--dur:${(16 + r() * 18).toFixed(1)}s;--delay:${(-r() * 20).toFixed(1)}s;--dx:${Math.round(r() * 28 - 14)}px;--dy:${Math.round(r() * 32 - 16)}px;${lf ? `--life:${lf.toFixed(1)}s;--ldelay:${(-r() * lf).toFixed(1)}s;` : ""}`;
     const sh = ["c", "sq", "pill"][Math.floor(r() * 3)];
     if (kind === "shape") out += `<i class="wf wf-${sh}" style="${st}background:var(--${d.hue}-face)"></i>`;
     else if (kind === "icon") out += `<span class="wf wf-icon" style="${st}color:var(--${d.hue}-face)">${icon(d.icon)}</span>`;
-    else if (kind === "glyph") out += `<span class="wf wf-icon wf-glyph ${life ? "wf-life" : ""}" style="${st}color:var(--${d.hue}-face);--o:${(0.3 + (1 - (sz - min) / Math.max(1, max - min)) * 0.5).toFixed(2)}">${icon(d.icon)}</span>`;
     else if (kind === "token") out += `<span class="wf" style="${st}">${tokenX(d, sz)}</span>`;
     else if (kind === "tile") out += `<span class="wf" style="${st}">${dimTile(d, sz)}</span>`;
     else out += `<i class="wf wf-${["c", "sq", "ring"][Math.floor(r() * 3)]} wf-tonal ${life ? "wf-life" : ""}" style="${st}"></i>`;
@@ -367,9 +365,13 @@ const stageRowR1 = ({ label, intent, intensity, word = "", tiles, locked = false
 // ── v1 revision parts: onboarding (2026-12-01) ───────────────────────────────
 // Design §7: eleven steps, one main button each. These are the pieces the steps share. Copy is an argument.
 
-/** The welcome background (FB 27): the six dimension glyphs in their own colours, coming and going on the night
- *  ground where the abstract shapes were. Smaller ones are brighter, so the field has depth. */
-const welcomeGlyphsR1 = (life = 9) => wfield("glyph", 30, { seed: 12, min: 20, max: 62, life, clear: [20, 14, 80, 41] });
+/** The welcome decoration (FB 27): the six dimensions as tokens on the six points of the graph, around the logo.
+ *  Nothing drifts. On arrival the outline draws and the tokens land in turn (cls "fx-in"); then it rests. */
+function welcomeRingR1({ size = 330, token = 40, cls = "" } = {}) {
+  const c = size / 2, R = c - token / 2 - 4, pt = (i) => { const a = -Math.PI / 2 + (i * Math.PI) / 3; return [c + R * Math.cos(a), c + R * Math.sin(a)]; };
+  return `<div class="wring ${cls}" style="--s:${size}px;--t:${token}px" aria-hidden="true"><svg viewBox="0 0 ${size} ${size}"><polygon pathLength="1" points="${DIMS.map((_, i) => pt(i).map((n) => n.toFixed(1)).join(",")).join(" ")}"/></svg>
+    ${DIMS.map((d, i) => { const [x, y] = pt(i); return `<span class="wrtok" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--i:${i}">${tokenX(d, token)}</span>`; }).join("")}</div>`;
+}
 /** The top row of a step: Back on the left, "N left" on the right. Either may be absent. */
 const stepTopR1 = ({ back = "", left = "" } = {}) => `<div class="steptop">${back ? `<button class="iconbtn" aria-label="Back" ${back}>${icon("back")}</button>` : "<span></span>"}${left ? `<span class="leftcount t-meta">${left}</span>` : ""}</div>`;
 /** A step's title and the line under it. One title per screen. */
@@ -397,3 +399,40 @@ const programRowR1 = ({ name, reason, act = "" }) => `<button class="ledge soft 
 const appleBtnR1 = (label, act = "") => `<button class="btn-apple" ${act}><span style="font-size:20px;line-height:1;margin-top:-3px">&#xF8FF;</span>${label}</button>`;
 const googleBtnR1 = (label, act = "") => `<button class="btn-outline t-button" ${act}>${googleG}${label}</button>`;
 const orLineR1 = (label) => `<div class="orline t-meta"><i></i>${label}<i></i></div>`;
+
+// ── v1 revision parts: the paywall and the sealed letter (2026-12-02) ────────
+// Design §11: one screen, five variants, then the letter once. Copy is an argument; a price arrives already filled.
+
+/** A full screen's top row: its own close, top left. */
+const closeTopR1 = (act = "") => `<div class="steptop"><button class="iconbtn" aria-label="Close" ${act}>${icon("x")}</button></div>`;
+/** The paywall's header: the headline is the screen's one title, the second line carries the accent. */
+const offerHeadR1 = (headline, sub = "", line = "") => `<div class="stack offerhead"><h3 class="t-display">${headline}</h3>${sub ? `<p class="t-subhead offersub">${sub}</p>` : ""}${line ? `<p class="t-body muted">${line}</p>` : ""}</div>`;
+/** Whose program this is about: its name and one line. stage (1 to 4) adds four pips, the ones before it done. */
+const programChipR1 = ({ name, line, stage = 0 }) => `<div class="progchip"><div class="stack g4 grow"><span class="t-label">${name}</span><span class="t-meta">${line}</span></div>
+  ${stage ? `<span class="sdots" role="img" aria-label="Stage ${stage} of 4">${[1, 2, 3, 4].map((n) => `<i class="${n < stage ? "done" : n === stage ? "current" : ""}"></i>`).join("")}</span>` : ""}</div>`;
+/** Return's proof that nothing was lost: the user's own graph, small, beside two lines. */
+const baselineR1 = ({ eyebrow = "", title, body, graph }) => `<div class="baseline">${graph}<div class="stack g4 grow">${eyebrow ? `<span class="t-meta">${eyebrow}</span>` : ""}<span class="t-label">${title}</span><span class="t-meta">${body}</span></div></div>`;
+/** The upgrade's sum, said once in a quiet box. */
+const mathsBoxR1 = (text) => `<p class="mathsbox">${text}</p>`;
+/** The pitch: the screen's one navy anchor. It lies flat, since the button that buys it is pinned in the foot.
+ *  price is HTML with the figure in <b>. */
+const planCardR1 = ({ badge = "", price, note = "", bullets = [] }) => `<div class="plancard">${badge ? `<span class="plantab">${badge}</span>` : ""}
+  <div class="stack g4"><span class="planprice">${price}</span>${note ? `<span class="t-meta">${note}</span>` : ""}</div>
+  <ul class="planlist">${bullets.map((b) => `<li>${icon("check")}<span>${b}</span></li>`).join("")}</ul></div>`;
+/** The lesser offer: plain text under the pitch, never a second card. */
+const oneShotR1 = ({ label, note = "", act = "" }) => `<div class="oneshot"><button ${act}>${label}</button>${note ? `<span class="t-meta">${note}</span>` : ""}</div>`;
+/** Social proof. Rendered only when the CMS holds real quotes. */
+const quoteR1 = ({ quote, attribution }) => `<figure class="quote"><blockquote class="t-body">${quote}</blockquote><figcaption class="t-meta">${attribution}</figcaption></figure>`;
+/** What the main button buys, under it: the price and the reassurance on one line. */
+const buyCaptionR1 = (parts) => `<p class="t-meta center buycap">${parts.filter(Boolean).join(" · ")}</p>`;
+/** Restore and the legal links: the last thing on the screen, as small as text links go. */
+const legalRowR1 = (labels) => `<div class="legalrow">${labels.map((l) => `<button class="t-meta">${l}</button>`).join("")}</div>`;
+
+/** The note card (from the quiz it left): lined card stock with one squared corner. Here it is the field itself. */
+const noteCardR1 = ({ id, value = "", limit = 160, label = "" }) => `<div class="notecard letter"><textarea id="${id}" maxlength="${limit}" aria-label="${label}">${value}</textarea></div>`;
+/** Under the note card: who can read it, and the room left. */
+const letterMetaR1 = ({ privacy, count, id = "" }) => `<div class="between lettermeta"><span class="t-meta hrow">${icon("lock")}${privacy}</span><span class="t-meta" ${id ? `id="${id}"` : ""}>${count}</span></div>`;
+/** The sealed envelope: card stock, a darker flap, the label, and a seal that is a slab disc pressed in and kept
+ *  down. cls "fx-seal" plays the sealing once: the note goes in, the envelope lands, the seal is pressed. */
+const envelopeR1 = (label, { cls = "", note = "" } = {}) => `<div class="sealscene ${cls}">${note ? `<div class="notecard letterghost" aria-hidden="true">${note}</div>` : ""}
+  <div class="envelope" role="img" aria-label="${label}"><span class="ledge solid d-sm r-pill hue-indigo static selected envseal"><span class="face">${icon("pair")}</span></span><span class="t-overline muted when">${label}</span></div></div>`;

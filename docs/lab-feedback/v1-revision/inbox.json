@@ -1,0 +1,39 @@
+{
+  "v": 1,
+  "lab": "v1-revision",
+  "comments": [
+    {
+      "id": "c_11fb9373a7",
+      "parent": null,
+      "author": "Calum",
+      "body": "I dont think these floating icons are great but I'd like something to decorate",
+      "verdict": null,
+      "anchor": {
+        "sec": "play",
+        "secTitle": "Play it",
+        "secIndex": 0,
+        "kind": "live",
+        "key": "",
+        "label": "onboarding · welcome",
+        "x": 0.644,
+        "y": 0.092
+      },
+      "quote": "",
+      "context": {
+        "label": "onboarding · welcome",
+        "state": {
+          "living": null,
+          "rel": null,
+          "togetherMonths": 0,
+          "answered": 0,
+          "program": null
+        },
+        "text": "Welcome to The Good Partner Your daily guide to being a better partner Get started Already have an account? Sign in"
+      },
+      "build": "dpl_HqXQEoncg4jknpJpMzUtAPHTup3K",
+      "createdAt": "2026-12-02T08:04:47.431Z",
+      "status": "open",
+      "resolution": null
+    }
+  ]
+}

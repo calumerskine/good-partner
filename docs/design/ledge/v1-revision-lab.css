@@ -21,6 +21,7 @@
 .lab-sec h2 { font: 800 28px/34px Gabarito; }
 .lab-sec h2 small { font: 500 14px/20px Gabarito; color: var(--muted); margin-left: 8px; }
 .lab-sec .lead { max-width: 920px; font: 400 15px/22px Gabarito; margin-bottom: 18px; }
+.lab-sub { font: 800 20px/26px Gabarito; margin: 40px 0 6px; }
 .lab-notes { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); margin-top: 22px; }
 .lab-notes .panel { padding: 16px 18px; font: 400 14px/20px Gabarito; display: flex; flex-direction: column; gap: 8px; }
 .lab-notes h4 { font: 700 14px/20px Gabarito; }
@@ -85,4 +86,6 @@
 /* onboarding in this lab: no tab bar under the foot, and the Skip link keeps its room when it hides */
 .r1phone.onb .foot { padding-bottom: 22px; }
 .r1phone .r1links.gone { visibility: hidden; }
-.r1phone.onb.still .wfield .wf { animation: none; opacity: 1; }
+/* a full screen over Today (the paywall, the sealed letter) has no tab bar either; the lab's own notes sit on it flat */
+.r1phone.full .foot { padding-bottom: 22px; }
+.r1phone.full.bare .foot { border-top: 0; }

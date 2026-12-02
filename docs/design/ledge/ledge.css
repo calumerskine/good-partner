@@ -670,8 +670,15 @@ body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
 /* Onboarding (design §7): eleven steps, one main button each */
 .steptop { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
 .leftcount { padding: 5px 12px; border-radius: 999px; background: var(--canvas-subtle); font-variant-numeric: tabular-nums; }
-/* The welcome field: the six glyphs in their own colours. Each one's brightness is set by its size. */
-.wf-glyph svg.i { opacity: var(--o, .6); }
+/* Welcome: the six dimensions as tokens on the six points of the graph, around the logo. It arrives once and rests. */
+.wart:has(.wring) { margin: 10px 0 14px; }
+.wring { position: absolute; z-index: 1; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); pointer-events: none; }
+.wring > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.wring polygon { fill: none; stroke: rgb(187 207 255 / .3); stroke-width: 2; stroke-linejoin: round; stroke-dasharray: 1; }
+.wring .wrtok { position: absolute; display: block; width: var(--t); height: var(--t); margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); }
+.wring.fx-in polygon { animation: ringDraw 800ms cubic-bezier(.33, 1, .68, 1) both; }
+.wring.fx-in .wrtok { animation: dropIn 420ms cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(240ms + var(--i) * 80ms); }
+@keyframes ringDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .r1phone.stagephone .foot { border-top: 0; }
 /* Setup: three inputs on one screen */
 .seg3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -707,3 +714,47 @@ body[data-dir="v2"] .linedfield { background: repeating-linear-gradient(var(--ca
 .codefield { text-align: center; font: 800 28px/36px Gabarito; letter-spacing: 10px; font-variant-numeric: tabular-nums; padding-left: 24px; }
 .fielderr { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .r1q.fx-next, .r1q.fx-back, .analysis.fx-rise p, .spider-r1.sp-draw .sp-mark, .spider-r1.sp-draw .sp-markring { animation: none !important; } }
+
+/* The paywall (design §11): one screen, five variants. Paper for reading, and the pitch as its one navy anchor. */
+.fx-screen > .body, .fx-screen > .foot { animation: screenUp 320ms cubic-bezier(.33, 1, .68, 1) both; }
+@keyframes screenUp { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
+.offerhead .offersub { color: var(--accent); }
+.progchip { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 20px; background: var(--card); }
+.progchip .t-label, .baseline .t-label { font: 700 16px/22px Gabarito; }
+.baseline { display: flex; align-items: center; gap: 14px; padding: 12px 18px 12px 12px; border-radius: 20px; background: var(--card); }
+.baseline svg { flex: none; }
+.mathsbox { padding: 12px 16px; border-radius: 16px; background: var(--accent-soft); color: var(--accent); font: 600 15px/22px Gabarito; }
+.plancard { position: relative; display: flex; flex-direction: column; gap: 16px; margin-top: 12px; padding: 28px 20px 22px; border-radius: 22px; background: var(--stage); color: #fff; }
+.plancard .plantab { position: absolute; top: -13px; left: 18px; padding: 4px 12px; border-radius: 999px; background: var(--indigo-ledge); color: #fff; font: 700 13px/18px Gabarito; box-shadow: 0 0 0 3px var(--canvas); }
+.plancard .planprice { font: 500 16px/24px Gabarito; color: var(--stage-muted); }
+.plancard .planprice b { font: 900 36px/40px Gabarito; letter-spacing: -1px; color: #fff; font-variant-numeric: tabular-nums; }
+.plancard .t-meta { color: var(--stage-muted); }
+.planlist { list-style: none; margin: 0; padding: 16px 0 0; display: flex; flex-direction: column; gap: 10px; border-top: 2px solid var(--stage-track); }
+.planlist li { display: flex; align-items: flex-start; gap: 10px; font: 500 15px/22px Gabarito; }
+.planlist li svg.i { width: 16px; height: 16px; flex: none; margin-top: 3px; color: var(--stage-muted); }
+body[data-theme="dark"] .plancard { outline: 2px solid var(--stage-track); outline-offset: -2px; }
+.oneshot { display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; }
+.oneshot button { min-height: 36px; padding: 0 2px; border: 0; background: none; color: var(--content); font: 600 15px/20px Gabarito; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; cursor: pointer; }
+.quote { margin: 0; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-radius: 20px; background: var(--card); }
+.quote blockquote { margin: 0; }
+.buycap { padding-top: 4px; }
+.legalrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
+.legalrow button { min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+
+/* The sealed letter (design §11.5): once, right after a purchase. The note card is the field; then the envelope. */
+.notecard.letter { transform: rotate(-1.2deg); padding: 0; min-height: 0; }
+.notecard.letter textarea { display: block; width: 100%; height: 218px; padding: 22px 20px 0; border: 0; outline: 0; resize: none; background: none; color: inherit; font: inherit; }
+.lettermeta { padding: 0 4px; } .lettermeta .hrow { gap: 6px; } .lettermeta svg.i { width: 14px; height: 14px; }
+.sealscene { position: relative; display: grid; place-items: center; min-height: 320px; }
+.sealscene .letterghost { position: absolute; left: 0; right: 0; top: 50%; min-height: 160px; margin-top: -110px; opacity: 0; pointer-events: none; overflow: hidden; }
+.sealscene.fx-seal .letterghost { animation: letterIn 420ms cubic-bezier(.5, 0, .7, .4) both; }
+.sealscene.fx-seal .envelope { animation: envLand 520ms cubic-bezier(.3, 1.4, .5, 1) 300ms both; }
+.sealscene.fx-seal .envseal { animation: sealPress 380ms cubic-bezier(.3, 1.6, .5, 1) 860ms both; }
+.sealscene.fx-seal .when { animation: riseIn 300ms cubic-bezier(.33, 1, .68, 1) 1200ms both; }
+@keyframes letterIn { from { opacity: 1; transform: rotate(-1.2deg); } to { opacity: 0; transform: translateY(70px) rotate(-6deg) scale(.42); } }
+@keyframes envLand { 0% { opacity: 0; transform: translateY(-34px) rotate(-11deg) scale(.9); } 60% { opacity: 1; } 100% { opacity: 1; transform: rotate(-6deg); } }
+@keyframes sealPress { 0% { opacity: 0; transform: scale(1.9); } 60% { opacity: 1; transform: scale(.92); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .wring.fx-in polygon, .wring.fx-in .wrtok, .fx-screen > .body, .fx-screen > .foot, .sealscene.fx-seal .envelope, .sealscene.fx-seal .envseal, .sealscene.fx-seal .when { animation: none !important; }
+  .sealscene.fx-seal .letterghost { display: none; }
+}

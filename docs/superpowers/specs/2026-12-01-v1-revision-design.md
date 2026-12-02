@@ -152,7 +152,7 @@ screen") is the specification; this section records what changes in the build.
 
 | Step | Was | Becomes |
 | --- | --- | --- |
-| 1. Welcome | `welcomeStep`, abstract field | New tagline. The background is built from the six dimension glyphs (`ui/icon.tsx`) drifting on the night ground, replacing `WelcomeField`'s shapes. Still the one screen allowed to loop |
+| 1. Welcome | `welcomeStep`, abstract field | New tagline. The six dimension tokens sit on the six points of the graph's hexagon around the logo, on the night ground, replacing `WelcomeField`'s shapes. The ring draws and the tokens land once on arrival; nothing loops (feedback round 1, 2026-12-02: the drifting glyphs were dropped) |
 | 2. Setup | Three `QuizCardScreen`s | New `setupStep`: three inputs on one screen. Living situation and state are single-select rows; time together is two steppers, years 0 to 70 and months 0 to 11, stored as months. Continue activates when all three are set |
 | 3. Intro | Preamble of the first round | Unchanged in content. The "4-6 minutes" chip is a CMS field |
 | 4. Questions | Six rounds of two, then the blind spot | Thirteen plain card screens, one question each. Continue activates on a pick; the 350 ms auto-advance goes. The round plate, the hand of two and the six-socket tray go |
