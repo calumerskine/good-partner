@@ -1,0 +1,90 @@
+/* Lab feedback: the furniture lab-feedback.js adds to a lab page. Shared by every lab; it wears Ledge's tokens so
+   light and dark follow the page. Nothing a screen wears is defined here, and nothing here touches the lab's own
+   layout: pins, the composer and the drawer are an overlay. */
+
+.fb-ui { --fb-note: var(--indigo-face, #818CF8); --fb-note-on: var(--indigo-on, #1E1B4B); --fb-agreed: var(--green-face, #4ADE80); --fb-agreed-on: var(--green-on, #052E16);
+  --fb-change: var(--orange-face, #FB923C); --fb-change-on: var(--orange-on, #431407); --fb-question: var(--yellow-face, #FACC15); --fb-question-on: var(--yellow-on, #422006); }
+
+/* ── the toolbar group and the mode ── */
+.toolbar .fb-bar { margin-left: auto; }
+.fb-bar button b { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--fb-note); color: var(--fb-note-on); font: 700 12px/18px Gabarito; text-align: center; }
+.fb-bar .fb-off { font: 500 13px/18px Gabarito; color: var(--danger); }
+body.fb-mode, body.fb-mode *:not(.fb-ui):not(.fb-ui *) { cursor: crosshair !important; }
+.fb-hover { display: none; position: absolute; z-index: 4; pointer-events: none; border-radius: 10px; outline: 2px solid var(--fb-note); outline-offset: 3px; background: color-mix(in srgb, var(--fb-note) 10%, transparent); }
+.fb-hint { display: none; position: fixed; z-index: 20; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: var(--content); color: var(--canvas); font: 600 13px/18px Gabarito; box-shadow: 0 6px 20px rgb(0 0 0 / .18); pointer-events: none; }
+body.fb-mode .fb-hint { display: block; }
+
+/* The drawer covers the page's right edge: the toolbar's buttons step out from under it. */
+body.fb-drawer-open .toolbar { padding-right: 384px; }
+.fb-hello { display: flex; flex-direction: column; gap: 8px; } .fb-hello > b { font: 800 17px/22px Gabarito; }
+.fb-hello ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font: 400 14px/20px Gabarito; } .fb-hello li b { font-weight: 700; }
+@media (max-width: 700px) { body.fb-drawer-open .toolbar { padding-right: 24px; } }
+
+/* ── pins: the point of the drop sits on the place that was clicked ── */
+.fb-layer { position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 4; }
+.fb-pin { position: absolute; width: 30px; height: 30px; margin: -30px 0 0 0; padding: 0; border: 2px solid var(--canvas); border-radius: 50% 50% 50% 4px; background: var(--fb-note); color: var(--fb-note-on); cursor: pointer; box-shadow: 0 3px 10px rgb(0 0 0 / .28); transition: transform 120ms ease-out; transform-origin: 0 100%; }
+.fb-pin > span { display: block; font: 800 13px/26px Gabarito; text-align: center; font-variant-numeric: tabular-nums; }
+.fb-pin > i { position: absolute; top: -8px; right: -8px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--content); color: var(--canvas); font: 700 10px/16px Gabarito; font-style: normal; }
+.fb-pin:hover, .fb-pin.on { transform: scale(1.18); z-index: 1; }
+.fb-pin.agreed, .fb-n.agreed { background: var(--fb-agreed); color: var(--fb-agreed-on); }
+.fb-pin.change, .fb-n.change { background: var(--fb-change); color: var(--fb-change-on); }
+.fb-pin.question, .fb-n.question { background: var(--fb-question); color: var(--fb-question-on); }
+.fb-pin.closed, .fb-n.closed { background: var(--canvas-subtle); color: var(--muted); border-color: var(--border-strong); box-shadow: none; }
+.fb-pin.closed { opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .fb-pin { transition: none; } }
+
+/* ── the composer and a thread ── */
+.fb-pop { position: absolute; z-index: 30; width: 340px; max-height: min(560px, calc(100vh - 90px)); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: var(--canvas); color: var(--content); outline: 2px solid var(--border-strong); box-shadow: 0 14px 40px rgb(0 0 0 / .22); font: 400 14px/20px Gabarito; }
+.fb-pop > header, .fb-drawer > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.fb-where { font: 600 12px/16px Gabarito; color: var(--muted); overflow-wrap: anywhere; }
+.fb-where b { display: inline-block; min-width: 18px; margin-right: 4px; padding: 0 5px; border-radius: 999px; background: var(--fb-note); color: var(--fb-note-on); text-align: center; }
+.fb-x { flex: none; width: 26px; height: 26px; border: 0; border-radius: 999px; background: var(--canvas-subtle); color: var(--content); font: 500 18px/24px Gabarito; cursor: pointer; }
+.fb-quote { margin: 0; padding: 6px 10px; border-left: 3px solid var(--fb-note); border-radius: 0 10px 10px 0; background: var(--canvas-subtle); font: 500 13px/18px Gabarito; color: var(--content); overflow-wrap: anywhere; max-height: 76px; overflow: hidden; }
+.fb-text, .fb-name { display: block; width: 100%; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--border-strong); background: var(--card); color: var(--content); font: 400 15px/22px Gabarito; outline: none; resize: vertical; }
+.fb-text { min-height: 92px; } .fb-text.fb-reply { min-height: 46px; } .fb-text:focus, .fb-name:focus { border-color: var(--fb-note); }
+.fb-text::placeholder, .fb-name::placeholder { color: var(--muted); }
+.fb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fb-chip { padding: 4px 12px; border-radius: 999px; border: 2px solid var(--border-strong); background: none; color: var(--muted); font: 600 13px/18px Gabarito; cursor: pointer; }
+.fb-chip.on { background: var(--fb-note); border-color: var(--fb-note); color: var(--fb-note-on); }
+.fb-chip.agreed.on { background: var(--fb-agreed); border-color: var(--fb-agreed); color: var(--fb-agreed-on); }
+.fb-chip.change.on { background: var(--fb-change); border-color: var(--fb-change); color: var(--fb-change-on); }
+.fb-chip.question.on { background: var(--fb-question); border-color: var(--fb-question); color: var(--fb-question-on); }
+.fb-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.fb-actions .fb-key { margin-right: auto; font: 500 12px/16px Gabarito; color: var(--muted); }
+.fb-actions button { padding: 6px 14px; border-radius: 999px; border: 2px solid var(--border-strong); background: var(--canvas); color: var(--content); font: 600 14px/20px Gabarito; cursor: pointer; }
+.fb-actions button.primary { background: var(--fb-note); border-color: var(--fb-note); color: var(--fb-note-on); }
+.fb-err { margin: 0; font: 500 13px/18px Gabarito; color: var(--danger); } .fb-err:empty { display: none; }
+.fb-list { display: flex; flex-direction: column; gap: 12px; }
+.fb-c + .fb-c, .fb-res { padding-top: 12px; border-top: 2px solid var(--border); }
+.fb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font: 500 12px/16px Gabarito; color: var(--muted); }
+.fb-meta b { font: 700 14px/18px Gabarito; color: var(--content); }
+.fb-v { padding: 1px 8px; border-radius: 999px; font: 700 11px/14px Gabarito; letter-spacing: .4px; text-transform: uppercase; }
+.fb-v.agreed { background: var(--fb-agreed); color: var(--fb-agreed-on); } .fb-v.change { background: var(--fb-change); color: var(--fb-change-on); } .fb-v.question { background: var(--fb-question); color: var(--fb-question-on); }
+.fb-own { margin-left: auto; display: flex; gap: 10px; }
+.fb-own button { padding: 0; border: 0; background: none; color: var(--muted); font: 500 12px/16px Gabarito; text-decoration: underline; cursor: pointer; }
+.fb-body { margin: 4px 0 0; font: 400 15px/22px Gabarito; overflow-wrap: anywhere; }
+.fb-res { margin-top: 0; } .fb-res small { display: block; margin-top: 4px; font: 12px/16px ui-monospace, Menlo, monospace; color: var(--muted); overflow-wrap: anywhere; }
+.fb-res.addressed .fb-meta b { color: var(--success); }
+.fb-away { margin: 0; padding: 8px 10px; border-radius: 12px; outline: 1.5px dashed var(--border-strong); font: 500 13px/18px Gabarito; color: var(--muted); }
+
+/* ── sign-off, on each section header ── */
+.lab-sec > header .fb-signoff { margin-left: auto; align-self: center; padding: 5px 14px; border-radius: 999px; border: 2px dashed var(--border-strong); background: none; color: var(--muted); font: 600 13px/18px Gabarito; cursor: pointer; }
+.lab-sec > header .fb-signoff:hover { border-color: var(--fb-agreed); color: var(--content); }
+.lab-sec > header .fb-signoff.on { border-style: solid; border-color: var(--fb-agreed); background: var(--fb-agreed); color: var(--fb-agreed-on); }
+.fb-signoff[hidden] { display: none; }
+
+/* ── the drawer ── */
+.fb-drawer { display: none; position: fixed; z-index: 20; top: 0; right: 0; bottom: 0; width: 360px; padding: 18px 16px; flex-direction: column; gap: 12px; background: var(--canvas); color: var(--content); border-left: 2px solid var(--border-strong); box-shadow: -10px 0 30px rgb(0 0 0 / .12); font: 400 14px/20px Gabarito; }
+.fb-drawer.open { display: flex; }
+.fb-drawer > header b { font: 800 20px/26px Gabarito; }
+.fb-sum { margin: 0; font: 500 13px/18px Gabarito; color: var(--muted); }
+.fb-rows { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; margin: 0 -6px; padding: 0 6px 20px; }
+.fb-rows h5 { margin: 10px 0 2px; font: 700 11px/14px Gabarito; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+.fb-row { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 10px; border-radius: 16px; border: 2px solid var(--border); background: var(--card); color: var(--content); text-align: left; cursor: pointer; }
+.fb-row:hover, .fb-row.on { border-color: var(--fb-note); }
+.fb-n { flex: none; width: 24px; height: 24px; border-radius: 50% 50% 50% 4px; background: var(--fb-note); color: var(--fb-note-on); font: 800 12px/24px Gabarito; text-align: center; }
+.fb-rowtext { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fb-snip { font: 400 14px/20px Gabarito; overflow-wrap: anywhere; } .fb-snip i { color: var(--muted); }
+.fb-at { font: 500 12px/16px Gabarito; color: var(--muted); overflow-wrap: anywhere; }
+.fb-empty { margin: 16px 0; font: 500 14px/20px Gabarito; color: var(--muted); }
+@media (max-width: 700px) { .fb-drawer { width: 100%; } .fb-pop { width: min(340px, calc(100vw - 24px)); } }

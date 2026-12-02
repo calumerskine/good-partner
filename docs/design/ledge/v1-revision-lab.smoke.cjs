@@ -63,4 +63,9 @@ press('clockTo', String(Date.UTC(2026, 11, 2, 9, 5))); has('3</b> of 20'); press
 for (let i = 1; i < 10; i++) { press('preset', i); press('program'); press('back'); }
 press('preset', 7); has('Continue my program'); press('paywall'); has('paywall'); press('buy', 'premium'); has('6</b> of 20');
 press('preset', 9); press('didIt'); press('fbSkip'); has('20 of 20. You showed up the whole way.'); has('20 actions in');
+// What lab-feedback.js records with a note pinned to the live phone: the state in words.
+const where = () => vm.runInContext('LAB_CONTEXT()', ctx).label, isAt = (t) => { if (where() !== t) throw new Error(`LAB_CONTEXT: expected "${t}", got "${where()}"`); };
+press('preset', 0); isAt('onboarding · welcome'); press('obNext'); isAt('onboarding · setup'); press('obPersona', 'thriving'); isAt('onboarding · results');
+press('preset', 1); isAt('today · waiting · action 1'); press('imOnIt'); isAt('today · waiting · action 1 · sheet when'); press('when', 'now'); press('askNo'); isAt('today · active · action 1');
+press('preset', 7); isAt('today · locked · action 6'); press('program'); isAt('today · locked · action 6 · program screen'); press('paywall'); isAt('today · locked · action 6 · program screen · sheet paywall (launch)');
 console.log('smoke: onboarding by hand and for three people, sign-in, a full first day, a swap, Not today, the next morning, the program screen, all presets, the paywall stub and action 20 ran clean');

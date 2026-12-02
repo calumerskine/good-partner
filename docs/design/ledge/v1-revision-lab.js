@@ -453,6 +453,15 @@ function run(name, arg) {
   const out = ONB.HANDS[name]?.(sim.onb, arg);
   if (out) leaveOnboarding(out);
 }
+/** What the live phone is showing, in words: lab-feedback.js records it with a note pinned to the phone. */
+globalThis.LAB_CONTEXT = () => {
+  if (sim.onb) { const o = sim.onb; return { label: `onboarding · ${ONB.idOf(o)}${o.sheet ? ` · sheet ${o.sheet}` : ""}`, state: { living: o.living, rel: o.rel, togetherMonths: o.years * 12 + o.months, answered: Object.keys(o.answers).length, program: R.programs.find((p) => p.id === o.programId)?.name ?? null } }; }
+  const d = derive(sim), v = d.view, u = sim.ui;
+  const slot = v.slot ?? v.nextSlot ?? sim.run.completions.length;
+  const label = `today · ${v.kind === "card" ? v.state : v.kind}${slot ? ` · action ${slot}` : ""}${u.view === "program" ? " · program screen" : ""}${u.sheet ? ` · sheet ${u.sheet}${u.sheet === "paywall" ? ` (${u.arg})` : ""}` : ""}`;
+  return { label, state: { program: programOf(sim).name, profile: sim.profile, living: sim.living, rel: sim.rel, access: sim.ent, notifications: sim.notif, clock: `${dateOf(sim.now)} ${hhmm(sim.now)}`, done: sim.run.completions.length, swapsLeft: swapsLeft(sim) } };
+};
+
 document.addEventListener("click", (e) => {
   const set = e.target.closest("[data-set]");
   if (set) { const [k, v] = set.dataset.set.split(":"); document.body.dataset[k] = v; return syncSet(); }

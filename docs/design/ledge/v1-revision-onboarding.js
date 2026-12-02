@@ -260,5 +260,5 @@ function gallery() {
   };
 }
 
-return { start, phone, panel, HANDS, onInput, gallery, derive, analysisFor, PERSONAS, STEPS };
+return { start, phone, panel, HANDS, onInput, gallery, derive, analysisFor, PERSONAS, STEPS, idOf };
 }
