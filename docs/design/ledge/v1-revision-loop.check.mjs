@@ -27,7 +27,7 @@ test("day key: the first day is never short", () => {
 });
 test("day key: a new morning time starts tomorrow", () => {
   // 9:00 moved to 16:00 at three in the afternoon must not turn today back into yesterday.
-  const changed = { morning: "16:00", evening: "20:00", morningPrev: "09:00", morningChangedOn: "2026-12-02" };
+  const changed = { morning: "16:00", evening: "20:00", morningChangedOn: "2026-12-02" };
   assert.equal(L.dayKey(at("2026-12-02T15:00"), changed), "2026-12-02");
   assert.equal(L.nextMorning(at("2026-12-02T15:00"), changed), at("2026-12-03T16:00"));
   assert.equal(L.dayKey(at("2026-12-03T16:00"), changed), "2026-12-03");
@@ -424,4 +424,70 @@ test("this week counts across runs", () => {
 test("repeats: how much of a program was already done", () => {
   assert.equal(L.repeats([1, 2, 3, 4], [2, 4, 9]), 2);
   assert.equal(L.repeats([1, 2], []), 0);
+});
+
+// ── The Me tab (design §13) ──
+const ORDER = ["presence", "expression", "initiative", "curiosity", "reliability", "resilience"];
+test("gains: what a score has grown by since the quiz, and nothing at zero", () => {
+  const baseline = { presence: 61, expression: 57, resilience: 38 };
+  assert.deepEqual(L.gains({ presence: 61, expression: 60, resilience: 55 }, baseline), { expression: 3, resilience: 17 });
+  assert.deepEqual(L.gains(baseline, baseline), {}); // a new user: no gain is shown anywhere
+});
+test("time together: months under a year, whole years after, never months read as years", () => {
+  const t = (months, sinceKey, nowKey) => L.together({ months, sinceKey, nowKey });
+  assert.deepEqual(t(120), { n: 10, unit: "years" }); // 10 years stored as 120 months: the build read "120 years"
+  assert.deepEqual(t(1), { n: 1, unit: "month" });
+  assert.deepEqual(t(11), { n: 11, unit: "months" });
+  assert.deepEqual(t(12), { n: 1, unit: "year" });
+  assert.deepEqual(t(23), { n: 1, unit: "year" });
+  assert.deepEqual(t(24), { n: 2, unit: "years" });
+  assert.equal(t(0), null); assert.equal(t(undefined), null); assert.equal(t(null), null);
+  // It grows with the calendar from the day it was given.
+  assert.deepEqual(t(11, "2026-12-01", "2026-12-31"), { n: 11, unit: "months" });
+  assert.deepEqual(t(11, "2026-12-01", "2027-01-01"), { n: 1, unit: "year" });
+  assert.deepEqual(t(33, "2026-12-15", "2027-03-14"), { n: 2, unit: "years" }); // two whole months later: 35
+  assert.deepEqual(t(33, "2026-12-15", "2027-03-15"), { n: 3, unit: "years" });
+  assert.equal(L.monthsBetween("2026-12-10", "2026-12-01"), 0); // a clock set back takes nothing away
+});
+test("where to grow and the blind spot", () => {
+  const scores = { presence: 61, expression: 44, initiative: 54, curiosity: 44, reliability: 58, resilience: 63 };
+  assert.equal(L.lowest(scores, ORDER), "expression"); // a tie goes to the config order
+  assert.equal(L.strongest(scores, ORDER), "resilience");
+  assert.deepEqual(L.blindSpotFact("curiosity", scores, ORDER), { kind: "match", picked: "curiosity", lowest: "curiosity" }); // tied with the lowest: never a mismatch
+  assert.deepEqual(L.blindSpotFact("presence", scores, ORDER), { kind: "differ", picked: "presence", lowest: "expression" });
+  assert.equal(L.blindSpotFact(null, scores, ORDER), null);
+  assert.equal(L.blindSpotFact("warmth", scores, ORDER), null);
+});
+test("the band a score falls in", () => {
+  const bands = [{ min: 0, max: 39, copy: "low" }, { min: 40, max: 60, copy: "mid" }, { min: 61, max: 100, copy: "high" }];
+  assert.equal(L.bandOf(bands, 39).copy, "low"); assert.equal(L.bandOf(bands, 40).copy, "mid"); assert.equal(L.bandOf(bands, 100).copy, "high");
+  assert.equal(L.bandOf(undefined, 50), null); assert.equal(L.bandOf(bands, 101), null);
+});
+test("a setting's time steps round the clock and over the other one", () => {
+  assert.equal(L.stepClock("09:00", 15), "09:15");
+  assert.equal(L.stepClock("00:00", -15), "23:45");
+  assert.equal(L.stepClock("23:45", 15), "00:00");
+  assert.equal(L.stepClock("19:45", 15, "20:00"), "20:15"); // the evening check never sits on the morning time
+  assert.equal(L.stepClock("20:15", -15, "20:00"), "19:45");
+});
+test("the confirm row: only an email account whose link has not been opened", () => {
+  assert.equal(L.needsConfirm({ via: "email", confirmed: false }), true);
+  assert.equal(L.needsConfirm({ via: "email", confirmed: true }), false);
+  assert.equal(L.needsConfirm({ via: "apple", confirmed: true }), false);
+  assert.equal(L.needsConfirm(undefined), false);
+});
+test("a morning time moved earlier opens tomorrow's action at the new time, not a day late", () => {
+  // 9:00 moved to 7:00 in the afternoon: today stays today, and tomorrow starts at 7:00.
+  const changed = { morning: "07:00", evening: "20:00", morningChangedOn: "2026-12-02" };
+  assert.equal(L.dayKey(at("2026-12-02T15:00"), changed), "2026-12-02");
+  assert.equal(L.nextMorning(at("2026-12-02T15:00"), changed), at("2026-12-03T07:00"));
+  assert.equal(L.dayKey(at("2026-12-03T06:59"), changed), "2026-12-02");
+  assert.equal(L.dayKey(at("2026-12-03T07:00"), changed), "2026-12-03");
+  assert.equal(L.nextMorning(at("2026-12-03T07:00"), changed), at("2026-12-04T07:00"));
+  // Moved later: the day already started is not turned back, and it runs until the new time tomorrow.
+  const later = { morning: "11:00", evening: "20:00", morningChangedOn: "2026-12-02" };
+  assert.equal(L.dayKey(at("2026-12-02T10:00"), later), "2026-12-02");
+  assert.equal(L.nextMorning(at("2026-12-02T10:00"), later), at("2026-12-03T11:00"));
+  // The floor is a day key, so it costs nothing once that day is past.
+  assert.equal(L.dayKey(at("2026-12-09T12:00"), later), "2026-12-09");
 });

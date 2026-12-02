@@ -9,7 +9,7 @@ const PROFILES = ['canonical', 'ldr', 'separated', 'drifting', 'ldr-drifting', '
 const POOLS = ['everyDay', 'reaction', 'feeling', 'vulnerable', 'firstAction', 'stageEnd', 'programEnd', 'backAfterGap']
 // One word per concept (design §5). "week" and "day" stay legal: they still name the calendar.
 const RETIRED = [/\bstreak/i, /\bkept\b/i, /\bdiary\b/i, /\bjournal/i, /\bthe board\b/i, /\breflection/i, /\bDay \d/, /\bW[1-4]\b/]
-const TOKENS = ['n', 'total', 'target', 'time', 'date', 'days', 'stages', 'actions', 'dimension', 'theme', 'minutes', 'moment', '5n', 'annual', 'standardAnnual', 'oneShot', 'upgradePrice', 'top', 'program', 'reason', 'email']
+const TOKENS = ['n', 'total', 'target', 'time', 'date', 'days', 'stages', 'actions', 'dimension', 'theme', 'minutes', 'moment', '5n', 'annual', 'standardAnnual', 'oneShot', 'upgradePrice', 'top', 'program', 'reason', 'email', 'band', 'picked', 'lowest']
 const DIMENSIONS = ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability']
 const SETUP_KEYS = ['living_situation', 'relationship_state', 'relationship_age_months']
 
@@ -41,7 +41,7 @@ export async function checkRevision(client, check) {
     client.fetch(`{
       "todayPage": *[_id == "todayPage"][0]{ position, moments, states, whenSheet, swap, feedback, celebrationLines, nextCard, locked, programScreen, notifications },
       "paywallPage": *[_id == "paywallPage"][0]{ body, variants, sealedLetter, reminders },
-      "profilePage": *[_id == "profilePage"][0]{ progress, identity, settings },
+      "profilePage": *[_id == "profilePage"][0]{ progress, identity, settings, yearsTogether, yearTogether, blindSpotLabel, blindSpotDiffer, blindSpotMatch, signOutLabel, signOutCancelLabel },
       "config": *[_id == "config"][0]{ scoreSteps, formats },
       "onboardingFlow": *[_id == "onboardingFlow"][0]{ welcome, setup, intro, quiz, freeText, results, account, signIn }
     }`),

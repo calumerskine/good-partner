@@ -147,7 +147,7 @@ One new migration reshapes the schema. Tables not listed are unchanged.
 | `sealed_letter_asked_at` | New. Set when the letter screen is left by Seal it or Skip; the screen never shows again. |
 | `onboarding_free_text` | New, text, capped at 1000. The optional quiz answer. Read only by the analysis function. |
 | `morning_time` | New, `time`, default `09:00`. Drives the day boundary and the morning notification. |
-| `morning_time_prev`, `morning_time_changed_on` | New. The time that was in force, and the day key on which it was changed. A change takes effect from the next morning (§4.1). |
+| `morning_time_changed_on` | New. The day key on which the morning time was last changed. The key never goes back before it, so a change takes effect from the next morning (§4.1). |
 | `evening_time` | New, `time`, default `20:00`. |
 | `offers_opt_in` | New, boolean, default false. |
 | `notification_asks` | New, smallint, default 0. The time sheet is offered while this is below 2 and permission is not granted. |
@@ -266,11 +266,14 @@ Two rules keep the key from moving under the user:
 - **The first day is never short.** A run's key is never earlier than the calendar date it was
   enrolled on. Someone who finishes onboarding at 07:00 on Tuesday is on Tuesday's card until
   Wednesday 09:00, not on a "Monday" that ends in two hours.
-- **A new morning time starts tomorrow.** Changing the time stores the old one in
-  `morning_time_prev` and today's key in `morning_time_changed_on`. While the key computed with
-  the old time still equals `morning_time_changed_on`, the old time is used. Without this, moving
-  9:00 to 16:00 at three in the afternoon would turn today back into yesterday and deal a second
-  card.
+- **A new morning time starts tomorrow.** Changing the time stores today's key in
+  `morning_time_changed_on`, and the key is never earlier than it:
+  `dayKey = max(date of now − morningTime, morning_time_changed_on, enrolled_on)`. Moving 9:00 to
+  16:00 at three in the afternoon therefore does not turn today back into yesterday and deal a
+  second card, and moving 9:00 to 7:00 opens tomorrow's action at 7:00. The next morning is the
+  day after the key, at the new time. The old time is not stored: an earlier form of this rule
+  kept it and used it for the rest of the day, which made a time moved earlier wait one more day
+  while Today already announced the new one.
 
 ### 4.2 Today
 

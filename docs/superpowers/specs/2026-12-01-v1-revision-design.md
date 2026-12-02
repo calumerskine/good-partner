@@ -499,6 +499,31 @@ this is offered Warmth under pressure, which shares 12 of its 20 actions.
 | Identity line | Living situation and time together: "N years", or "N months" under a year |
 | none | "Confirm your email" row for an unconfirmed account |
 
+As drawn in the lab (slice 5), top to bottom: the identity card (the account's address, the
+identity line, the three stat tiles), the confirm row when it applies, the graph, three lines
+(Strongest, Where to grow, Your blind spot), the three settings on the tab itself, then Manage
+subscription for a subscriber and Sign out.
+
+- **The gain** is printed beside its score on the graph, in the success green of the Done card's
+  "42 → 43". Mint stays for things done. The dashed outline and its legend appear only once a
+  score has moved.
+- **Focus** names the dimension the program in hand is built on (the build used the lowest score,
+  which repeated Where to grow). Between two programs it stays on the one just finished.
+- **The three lines follow today's scores.** Strongest and Where to grow read
+  "{dimension} {band}." from the dimension's score bands in the CMS; the blind spot line says
+  whether the dimension named in the quiz is also today's lowest.
+- **Time together** is `relationship_age_months` plus the whole months since sign-up, as in the
+  build: whole years, or months under a year (the build showed nothing under a year).
+- **Morning and evening time** are pieces that open a small sheet; the offers switch is a flat row
+  that rests while notifications are not allowed. On the day the morning time was changed its row
+  reads "From tomorrow morning". Under the settings, "Turn on notifications" for a user who was
+  never asked or said Not now twice, and the build's "Open settings" for one who refused.
+- **Signing out** asks first. For an unconfirmed account the sheet says the account will be lost
+  and its main button is Cancel.
+
+Not drawn, waiting on the owner (traceability §6.6): a way to delete the account, which both
+stores require; a place for the opened letter.
+
 Two bugs are fixed here by finding their cause, not by the redesign. The dimensions staying empty
 after the quiz (#42, #51) and "120 years" both sit in the path from the onboarding answers to the
 profile; each is reproduced on a fresh account first, then fixed, then covered by a check.
@@ -593,3 +618,12 @@ are properly the owner's to confirm.
     day. "At most two a day" is counted per program.
 23. The dashed outline on the stage moments and the program moment is where that program
     started. The Me tab keeps the quiz result as its outline.
+24. The Me tab's settings sit on the tab, not behind a row.
+25. Focus is the dimension the program in hand is built on, not the lowest score.
+26. Strongest, Where to grow and the blind spot line follow today's scores, not the quiz result.
+27. "Turn on notifications" on the Me tab raises the system prompt for a user who has not been
+    asked or has said Not now twice. The confirm row carries "Send the link again".
+28. Signing out of an unconfirmed account warns that the account is lost, and Cancel is the main
+    button.
+29. Call 14 is stated as a floor: the day key is never earlier than the day the morning time was
+    changed, so a time moved earlier also opens tomorrow's action at the new time.

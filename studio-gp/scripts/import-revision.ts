@@ -34,7 +34,8 @@ import {
 import {configRuleFields} from '../schemaTypes/appConfig/rules'
 import {onboardingV1Fields} from '../schemaTypes/onboarding/v1'
 import {paywallOfferFields} from '../schemaTypes/pages/paywall/offer'
-import {profileMeFields} from '../schemaTypes/pages/profile/me'
+import {PROFILE_KEPT, profileMeFields} from '../schemaTypes/pages/profile/me'
+import {profilePage} from '../schemaTypes/pages/profile/profilePage'
 import {todayLoopFields} from '../schemaTypes/pages/today/loop'
 
 // The Studio has no @types/node; this script needs only these two.
@@ -223,7 +224,8 @@ const copyDefs: Record<string, unknown[]> = {
   config: configRuleFields,
   onboardingFlow: onboardingV1Fields,
   todayPage: todayLoopFields,
-  profilePage: profileMeFields,
+  // The Me tab also keeps some of the build's own lines, which were never filled in the dataset.
+  profilePage: [...profileMeFields, ...(profilePage.fields as FieldDef[]).filter((f) => PROFILE_KEPT.includes(f.name))],
   paywallPage: paywallOfferFields,
 }
 for (const id of SINGLETONS) {

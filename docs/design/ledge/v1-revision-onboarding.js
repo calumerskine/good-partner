@@ -117,7 +117,7 @@ function screen(o) {
       sheet: o.sheet === "others" ? sheetR1(P.otherProgramsTitle, `<div class="stack">${others.map((x) => programRowR1({ name: x.name, reason: v.reasonOf(x), act: act("obPick", x.id) })).join("")}</div>`, { close: act("obCloseSheet"), fx: o.fx === "sheet" ? "rise" : "" }) : "" }; }
 
   const A = O.account;
-  return { file: F.account, body: `${top()}${stepHeadR1(A.title, A.body)}<div class="stack g12">${appleBtnR1(A.appleCta, act("obWith"))}${googleBtnR1(A.googleCta, act("obWith"))}${orLineR1(A.divider)}${emailField(o, A.emailPlaceholder, A.emailError)}</div>`,
+  return { file: F.account, body: `${top()}${stepHeadR1(A.title, A.body)}<div class="stack g12">${appleBtnR1(A.appleCta, act("obWith", "apple"))}${googleBtnR1(A.googleCta, act("obWith", "google"))}${orLineR1(A.divider)}${emailField(o, A.emailPlaceholder, A.emailError)}</div>`,
     foot: `${cta(A.emailCta, act("obEmail"))}${links(linkBtn(A.signInLink, act("obSignIn")))}` };
 }
 
@@ -133,7 +133,11 @@ const read = (id, held) => { const el = document.getElementById(id); return el &
 const go = (o, i) => { const a = STEPS[o.i].kind, b = STEPS[i].kind; o.fx = a === "question" && b === "question" ? (i > o.i ? "next" : "back") : "enter"; o.i = i; o.sheet = null; };
 const answersChanged = (o) => { o.analysis = { status: "idle", text: "" }; o.programId = null; };
 /** The account exists: hand over to Today. The run is written only now, on a settled user (design §7). */
-const enrolment = (o) => { const v = derive(o); return { enrol: { programId: v.program.id, living: o.living, rel: o.rel, baseline: v.scores } }; };
+const enrolment = (o, via = "apple") => { const v = derive(o);
+  // What the Me tab needs of the answers: the time together as months, the blind spot named, and how the account was
+  // made. An email account is unconfirmed until its link is opened; Apple and Google hand over an address of their own.
+  const account = via === "email" ? { via, email: o.email, confirmed: false } : { via, email: via === "apple" ? "sam@icloud.com" : "sam@gmail.com", confirmed: true };
+  return { enrol: { programId: v.program.id, living: o.living, rel: o.rel, baseline: v.scores, togetherMonths: L.togetherMonths(o), blind: v.blindspotDimension, account } }; };
 
 const HANDS = {
   obNext: (o) => { const st = STEPS[o.i];
@@ -152,11 +156,11 @@ const HANDS = {
   obOthers: (o) => { o.sheet = "others"; o.fx = "sheet"; },
   obCloseSheet: (o) => { o.sheet = null; },
   obPick: (o, id) => { o.programId = +id; o.sheet = null; o.fx = "enter"; },
-  obWith: (o) => enrolment(o),
+  obWith: (o, via) => enrolment(o, via || "apple"),
   obEmail: (o) => { o.email = read("onbemail", o.email).trim(); o.emailErr = !L.emailOk(o.email); if (o.emailErr) return;
     // An email that already has an account does not go on to Today as a second one: it signs in (design §7).
     if (o.taken) { o.side = "code"; o.existing = true; o.code = ""; o.codeErr = false; return; }
-    return enrolment(o); },
+    return enrolment(o, "email"); },
   obSignIn: (o) => { o.side = "signin"; o.emailErr = false; o.fx = "enter"; },
   obSignInWith: () => ({ signedIn: true }),
   obSendLink: (o) => { o.email = read("onbemail", o.email).trim(); o.emailErr = !L.emailOk(o.email); if (!o.emailErr) { o.side = "code"; o.existing = false; o.code = ""; o.codeErr = false; } },
@@ -260,5 +264,5 @@ function gallery() {
   };
 }
 
-return { start, phone, panel, HANDS, onInput, gallery, derive, analysisFor, PERSONAS, STEPS, idOf };
+return { start, phone, panel, HANDS, onInput, gallery, derive, analysisFor, PERSONAS, STEPS, idOf, filled, enrolment };
 }

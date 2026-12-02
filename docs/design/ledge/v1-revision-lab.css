@@ -89,3 +89,7 @@
 /* a full screen over Today (the paywall, the sealed letter) has no tab bar either; the lab's own notes sit on it flat */
 .r1phone.full .foot { padding-bottom: 22px; }
 .r1phone.full.bare .foot { border-top: 0; }
+/* The Me tab is longer than a screen. In Play it the phone keeps a screen's height and its body scrolls, so the tab
+   bar stays in reach; a still shows the whole tab, except under a sheet, where it is cut to a screen from the foot. */
+.r1phone.live.metab { height: 844px; } .r1phone.live.metab > .body { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.r1phone.still.metab.clip { height: 844px; min-height: 0; } .r1phone.still.metab.clip > .body { flex: 1 1 0; min-height: 0; overflow: hidden; justify-content: flex-end; }

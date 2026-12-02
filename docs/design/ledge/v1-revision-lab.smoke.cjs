@@ -6,14 +6,16 @@
 // and back to Return, a purchase, the sealed letter and action 6; the blocks that wait on a decision; the upgrade;
 // and the users who must never meet one. Then the end of a program: action 20 through the moment and the opened letter
 // to the next-program screen and a second program's first action; the one-shot holder through Upgrade, by either
-// purchase; a lapsed subscriber; the store still loading. It does not look at anything: layout still needs a browser.
+// purchase; a lapsed subscriber; the store still loading. Then the Me tab: a new account made with an email, there and
+// back from Today in every preset, the three settings and what they change on the lock screen, both ways of signing
+// out. It does not look at anything: layout still needs a browser.
 const fs = require('fs'), vm = require('vm'), dir = process.argv[2] ?? __dirname;
 const els = {}; const el = (id) => (els[id] ??= { id, innerHTML: '', textContent: '', value: 'A note from the smoke run.', classList: { toggle() {} } });
 let click;
 const document = { body: { dataset: { theme: 'light', dir: 'v2', type: 'r1' } }, head: { appendChild: (x) => x }, createElement: () => ({}), getElementById: el, querySelector: () => null, querySelectorAll: () => [], addEventListener: (t, f) => { if (t === 'click') click = f; } };
 const ctx = { document, location: { hash: '' }, console, setTimeout: (f) => { ctx.__t = f; return 1; }, clearTimeout: () => {}, setInterval: () => 1, clearInterval: () => {}, Object, Math, Date, JSON, String, Number, Array };
 ctx.globalThis = ctx; vm.createContext(ctx);
-for (const f of ['tokens.js', 'parts.js', 'v1-revision-lab-data.js', 'v1-revision-loop.js', 'v1-revision-onboarding.js', 'v1-revision-offer.js', 'v1-revision-ending.js', 'v1-revision-lab.js']) vm.runInContext(fs.readFileSync(dir + '/' + f, 'utf8'), ctx, { filename: f });
+for (const f of ['tokens.js', 'parts.js', 'v1-revision-lab-data.js', 'v1-revision-loop.js', 'v1-revision-onboarding.js', 'v1-revision-offer.js', 'v1-revision-ending.js', 'v1-revision-me.js', 'v1-revision-lab.js']) vm.runInContext(fs.readFileSync(dir + '/' + f, 'utf8'), ctx, { filename: f });
 const page = el('page').innerHTML, live = () => el('live').innerHTML;
 console.log('page', page.length, 'chars; shots', (page.match(/class="shot"/g) || []).length, '; undefined/NaN in page:', (page.match(/undefined|NaN|\[object/g) || []).length);
 const press = (act, arg) => { const a = { dataset: { act, arg }, disabled: false, closest: (sel) => (sel.includes('#live') ? a : null) }; click({ target: { closest: (sel) => (sel === '[data-act]' ? a : null) } }); const bad = (live() + el('panel').innerHTML).match(/undefined|NaN|\[object/g); if (bad) throw new Error(act + ' rendered ' + bad[0]); };
@@ -140,4 +142,25 @@ press('preset', 15); has('3</b> of 20'); hasNot('of 20 actions');
 press('preset', 0); isAt('onboarding · welcome'); press('obNext'); isAt('onboarding · setup'); press('obPersona', 'thriving'); isAt('onboarding · results');
 press('preset', 1); isAt('today · waiting · action 1'); press('imOnIt'); isAt('today · waiting · action 1 · sheet when'); press('when', 'now'); press('askNo'); isAt('today · active · action 1');
 press('preset', 7); isAt('today · locked · action 6'); press('program'); isAt('today · locked · action 6 · program screen'); press('paywall'); isAt('today · locked · action 6 · program screen · paywall (launch)');
-console.log('smoke: onboarding by hand and for three people, sign-in, a full first day, a swap, Not today, the next morning, the program screen, all presets, action 20, and the paywall (soft, launch, standard, return, upgrade, the waiting blocks, the sealed letter, the users who never meet one), and the end of a program (the moment, the letter opened, the next program, the upgrade, a second run) ran clean');
+// The Me tab (design §13). A new account made with an email: the row to confirm it, nothing gained, the ask not made.
+press('preset', 16); isAt('me'); has('Confirm your email to keep your progress safe'); has('Living together · 6 years'); has('Your six dimensions'); hasNot('Where you started'); hasNot('sp-gain'); hasNot('Manage subscription'); hasNot('Take the quiz'); hasNot('streak');
+press('meResend'); has('Sent to sam@example.com'); press('meOffers'); has('aria-checked="false"'); // offers rest until notifications are allowed
+press('meTurnOn'); has('Would Like to Send'); press('sys', 'allow'); isAt('me'); hasNot('Turn on notifications'); press('meOffers'); has('aria-checked="true"');
+press('tab', 'today'); has('1</b> of 20 actions'); has('data-act="imOnIt"'); // the prompt raised from Me turned no card Active
+press('tab', 'me'); press('meSignOut'); isAt('me · sheet signout'); has('only lives on this phone'); press('close'); press('account', 'email'); hasNot('Confirm your email');
+press('meSignOut'); has('Your progress stays saved to your account.'); press('meSignOutGo'); has('Welcome to The Good Partner');
+// There and back from every preset, whatever the day state. A full screen has no tab bar, so the press does nothing.
+for (let i = 1; i < 19; i++) { press('preset', i); press('tab', 'me'); press('tab', 'today'); press('tab', 'me'); }
+press('preset', 12); press('next'); has('You finished. And it showed.'); press('tab', 'me'); has('You finished. And it showed.');
+// The settings: each changes what is planned, and a new morning time says when it takes over.
+press('preset', 2); has('2</b> of 20'); press('tab', 'me'); isAt('me'); has('<b>1</b>'); has('Actions done'); has('This week'); has('sp-gain'); has('Where you started');
+press('tab', 'today'); has('2</b> of 20'); press('imOnIt'); press('when', 'now'); has('Did it'); press('tab', 'me');
+press('meTime', 'evening'); isAt('me · sheet evening'); has('When should we check in the evening?'); press('stepEvening', 15); press('stepEvening', 15); press('saveEvening'); has('20:30'); panel('20:30 · evening');
+press('meTime', 'morning'); has('When should tomorrow'); for (let i = 0; i < 6; i++) press('stepMorning', -15); press('saveMorning'); has('7:30'); has('From tomorrow morning'); panel('at 7:30'); panel('7:30 · morning');
+press('tab', 'today'); has('Did it'); press('tab', 'me'); press('clock', 60); isAt('me'); // the clock moves under the tab
+press('notif', 'refused'); has('Notifications are turned off for this app.'); has('aria-disabled="true"'); press('meOpenSettings'); hasNot('Notifications are turned off for this app.');
+// A subscriber mid program, and someone in a second program.
+press('preset', 17); has('Long distance · 2 years'); has('Manage subscription'); has('You named Presence. Your lowest score is Expression.'); press('meManage'); isAt('me · sheet manage'); press('close');
+press('preset', 18); has('Living apart · 11 years'); has('<b>22</b>'); has('sp-gain'); hasNot('Manage subscription</button><div class="r1links"></div>');
+if (vm.runInContext('LAB_CONTEXT().state.togetherMonths', ctx) !== 132) throw new Error('the second program: expected the time together to carry over');
+console.log('smoke: onboarding by hand and for three people, sign-in, a full first day, a swap, Not today, the next morning, the program screen, all presets, action 20, and the paywall (soft, launch, standard, return, upgrade, the waiting blocks, the sealed letter, the users who never meet one), and the end of a program (the moment, the letter opened, the next program, the upgrade, a second run), and the Me tab (a new account, every preset, the settings, signing out) ran clean');

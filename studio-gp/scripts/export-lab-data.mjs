@@ -12,13 +12,17 @@ const dataset = process.argv[2] ?? 'revision'
 const OUT = new URL('../../docs/design/ledge/v1-revision-lab-data.js', import.meta.url)
 
 const QUERY = `{
-  "dimensions": *[_id == "config"][0].dimensions[]{ "id": id.current, name },
+  "dimensions": *[_id == "config"][0].dimensions[]{ "id": id.current, name, "bands": scoreBands[]{ min, max, copy } },
   "config": *[_id == "config"][0]{ scoreSteps, formats, "effort": chrome.effortLabels },
   "today": *[_id == "todayPage"][0]{ position, moments, states, whenSheet, swap, feedback, celebrationLines,
     nextCard, locked, programEnd, nextProgram, programScreen, notifications, "flipHint": cardFlipHint, "backHint": cardBackHint, "minutesUnit": minutesUnit },
   "paywall": *[_id == "paywallPage"][0]{ body, variants, sealedLetter, reminders,
     "legal": { "restore": restoreLabel, "terms": termsLabel, "privacy": privacyLabel } },
-  "me": *[_id == "profilePage"][0]{ progress, identity, settings },
+  "me": *[_id == "profilePage"][0]{ progress, identity, settings,
+    "kept": { "living": livingSituationLabels, yearsTogether, yearTogether, "pro": proLabel, "statActions": statActionsLabel, "statFocus": statFocusLabel,
+      chartTitle, "strongest": strengthLabel, "grow": focusLabel, "blindSpot": blindSpotLabel, blindSpotDiffer, blindSpotMatch,
+      "manage": manageSubscriptionLabel, "signOut": signOutLabel, "cancel": signOutCancelLabel,
+      "empty": statEmptyValue, "notificationsOff": reminderDeniedState.heading, "openSettings": reminderDeniedState.cta, "noScores": noScoresState.heading } },
   "programs": *[_type == "program"] | order(programId){ "id": programId, name, "primary": primaryDimension,
     "supporting": supportingDimension, "eligibility": eligibilityCriteria, "minCompleted": minCompletedPrograms,
     "reason": reasonInDifficulty, "next": nextPrograms[]->programId, stages[]{ theme, intent, intensity } },
@@ -48,6 +52,11 @@ for (const key of ['position', 'moments', 'states', 'whenSheet', 'swap', 'feedba
 for (const p of result.programs ?? []) if (p.stages?.length !== 4) problems.push(`program ${p.id} has no stages`)
 for (const key of ['body', 'variants', 'sealedLetter', 'reminders']) if (!result.paywall?.[key]) problems.push(`paywallPage.${key} is empty`)
 for (const key of ['restore', 'terms', 'privacy']) if (!result.paywall?.legal?.[key]) problems.push(`paywallPage has no ${key} label`)
+// The Me tab: its own three groups, the lines of the build it keeps, and a band line for every score a dimension can have.
+for (const key of ['progress', 'identity', 'settings', 'kept']) if (!result.me?.[key]) problems.push(`profilePage.${key} is empty`)
+for (const [key, value] of Object.entries(result.me?.kept ?? {})) if (!value) problems.push(`profilePage has no "${key}" line: run the import`)
+for (const key of ['cohabitants', 'separated', 'ldr']) if (!result.me?.kept?.living?.[key]) problems.push(`profilePage has no label for living "${key}"`)
+for (const d of result.dimensions ?? []) for (const score of [0, 39, 40, 60, 61, 100]) if (!d.bands?.some((b) => score >= b.min && score <= b.max && b.copy)) problems.push(`dimension ${d.id} has no band line for a score of ${score}`)
 // Onboarding: the quiz steps flattened to thirteen cards in order (twelve scored, then the blind spot). The three
 // setup questions and the free text have their own screens, so they leave the list; setup keeps their keys.
 const SETUP_KEYS = ['living_situation', 'relationship_state', 'relationship_age_months']

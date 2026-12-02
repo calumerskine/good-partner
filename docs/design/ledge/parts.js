@@ -325,8 +325,9 @@ const timeStepR1 = (label, { minus = "", plus = "" } = {}) => `<div class="tstep
  * opts: size; labels (names around it); scores (print each score at its point); ghost ({id: score}, the starting
  * point as a dashed outline); step ({ id, from, to }: that point steps outward with a green pulse); draw (animate in);
  * mark ({ id, label }: the one Start here marker, a ring on that point and a flag by its name, FB 3).
+ * gains ({ id: "+6" }: what a score has grown by since the start, beside it in the gain's green, FB 25).
  */
-function spiderR1(dimsList, { size = 300, labels = true, scores = false, ghost = null, step = null, draw = false, mark = null } = {}) {
+function spiderR1(dimsList, { size = 300, labels = true, scores = false, ghost = null, step = null, draw = false, mark = null, gains = null } = {}) {
   const c = size / 2, R = size * (labels ? 0.3 : 0.42), pt = (i, r) => { const a = -Math.PI / 2 + (i * Math.PI) / 3; return [c + r * Math.cos(a), c + r * Math.sin(a)]; };
   const poly = (val) => dimsList.map((d, i) => pt(i, (R * val(d)) / 100).map((n) => n.toFixed(1)).join(",")).join(" ");
   const ring = (f) => dimsList.map((_, i) => pt(i, R * f).join(",")).join(" ");
@@ -336,7 +337,7 @@ function spiderR1(dimsList, { size = 300, labels = true, scores = false, ghost =
   const verts = dimsList.map((d, i) => { const [x, y] = pt(i, (R * d.score) / 100); const moved = step && step.id === d.id;
     return `${moved ? `<circle class="sp-ring" cx="${x}" cy="${y}" r="${dot}" fill="none" stroke="var(--green-ledge)" stroke-width="3"/>` : ""}<circle class="${moved ? "sp-moved" : ""}" cx="${x}" cy="${y}" r="${dot}" fill="${moved ? "var(--green-face)" : `var(--${d.hue}-face)`}" stroke="var(--spider-bg, var(--card))" stroke-width="2" style="transform-origin:${x}px ${y}px"/>`; }).join("");
   const text = !labels ? "" : dimsList.map((d, i) => { const [x, y] = pt(i, R + (scores ? 34 : 26));
-    return `<text x="${x}" y="${y - (scores ? 8 : 0)}" text-anchor="middle" dominant-baseline="middle" style="font:500 12px Gabarito;fill:var(--spider-label, var(--muted))">${d.name}</text>${scores ? `<text ${step && step.id === d.id ? 'class="sp-movedscore" ' : ""}x="${x}" y="${y + 9}" text-anchor="middle" dominant-baseline="middle" style="font:800 15px Gabarito;fill:var(--spider-ink, var(--content))">${d.score}</text>` : ""}`; }).join("");
+    return `<text x="${x}" y="${y - (scores ? 8 : 0)}" text-anchor="middle" dominant-baseline="middle" style="font:500 12px Gabarito;fill:var(--spider-label, var(--muted))">${d.name}</text>${scores ? `<text ${step && step.id === d.id ? 'class="sp-movedscore" ' : ""}x="${x}" y="${y + 9}" text-anchor="middle" dominant-baseline="middle" style="font:800 15px Gabarito;fill:var(--spider-ink, var(--content))">${d.score}${gains?.[d.id] ? `<tspan class="sp-gain" dx="5" style="font:700 13px Gabarito;fill:var(--success)">${gains[d.id]}</tspan>` : ""}</text>` : ""}`; }).join("");
   const flag = !mark ? "" : dimsList.map((d, i) => { if (d.id !== mark.id) return "";
     // The flag sits outside the name: above it on the upper three points, under the score on the lower three.
     const [x, y] = pt(i, R + 34), [vx, vy] = pt(i, (R * d.score) / 100), up = i === 0 || i === 1 || i === 5, w = 30 + mark.label.length * 6.6;
@@ -471,3 +472,21 @@ const lockedRowR1 = ({ name, label }) => `<div class="lockedrow" aria-disabled="
 /** Today, resting on a finished program: the Done card's shape, for the whole program. */
 const finishedCardR1 = ({ program, line, stats }) => `<div class="donecard" role="status"><span class="stampring">${icon("check")}</span>
   <div class="stack g4"><span class="t-meta">${program}</span><span class="t-subhead">${line}</span></div><span class="t-meta donetitle">${stats}</span></div>`;
+
+// ── v1 revision parts: the Me tab (2026-12-02) ───────────────────────────────
+// Design §13. Paper for reading, and who this is as the screen's one navy anchor.
+
+/** Three facts on the identity card. tiles: [{ value (html: a number in <b>, or a token and a name), label, wide }]. */
+const statTilesR1 = (tiles) => `<div class="stats stats-r1">${tiles.map((t) => `<div class="stat ${t.wide ? "wide" : ""}"><span class="statval">${t.value}</span><span>${t.label}</span></div>`).join("")}</div>`;
+/** Who this is: the account, the identity line ("Living together · 6 years"), the plan, and the stat tiles. */
+const identityR1 = ({ account, line = "", pro = "", stats = "" }) => stage(`<div class="hrow" style="gap:14px"><span class="avatar">${icon("pair")}</span><div class="stack g4 grow"><div class="t-subhead ell">${account}</div>${line ? `<span class="t-meta">${line}</span>` : ""}</div>${pro ? `<span class="propill">${pro}</span>` : ""}</div>${stats}`, "navycard mecard");
+/** Something worth knowing that is not an alarm: an email still to confirm. One line, one quiet way to act on it. */
+const quietRowR1 = ({ glyph = "mail", text, link = "", act = "", done = "" }) => `<div class="quietrow"><span class="qicon">${icon(glyph)}</span><div class="stack g4 grow"><span class="t-label">${text}</span>${done ? `<span class="t-meta" role="status">${done}</span>` : link ? `<button class="link" ${act}>${link}</button>` : ""}</div></div>`;
+/** Under the graph: the dashed outline, named. */
+const ghostLegendR1 = (label) => `<span class="ghostlegend t-meta"><i></i>${label}</span>`;
+/** What the scores say, a line each: Strongest, Where to grow, the blind spot. rows: [{ dim, label, line }]. Flat. */
+const insightsR1 = (rows) => `<div class="card-flat insights">${rows.map((r) => `<div class="insight">${tokenX(r.dim, 36)}<div class="stack g4 grow"><span class="t-meta">${r.label}</span><span class="t-label">${r.line}</span></div></div>`).join("")}</div>`;
+/** A setting that opens its own sheet: what it is, what it does, its value now. It presses, so it is a piece. */
+const settingRowR1 = ({ label, sub = "", value = "", act = "" }) => `<button class="ledge soft option hue-gray setrow" ${act}><span class="face"><span class="stack g4 grow"><span class="t-label">${label}</span>${sub ? `<span class="t-meta">${sub}</span>` : ""}</span><span class="setval">${value}</span>${icon("chev")}</span></button>`;
+/** A setting that is on or off. The switch is the control; the row is flat. `off` is when it cannot be changed here. */
+const switchRowR1 = ({ label, on = false, off = false, act = "" }) => `<button class="switchrow ${off ? "inert" : ""}" role="switch" aria-checked="${on}" ${off ? 'aria-disabled="true"' : ""} ${act}><span class="t-label grow">${label}</span><span class="switch ${on ? "" : "off"}"></span></button>`;

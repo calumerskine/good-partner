@@ -169,6 +169,20 @@ All are in the lab's "For Valentin" section, where they can be seen on screen.
 | 24 | May a new program's first action be done on the day action 20 was? | Yes | 6 |
 | 25 | "Your next program is ready." on Upgrade when nothing is left for that user | Headline unchanged; the one-shot line is hidden | 6 |
 
+### 6.6 Raised by the lab's Me tab slice
+
+All are in the lab's "For Valentin" section. 26 is not a matter of taste: a build without it is
+rejected in review.
+
+| # | Question | Default built | Phase |
+| --- | --- | --- | --- |
+| 26 | Deleting an account. Both stores require a way to start it from inside any app that creates accounts. The 26 November build has none and no source mentions it. What is erased, when, and in what words? | Not drawn. Its place is the foot of the Me tab, under Sign out | Before release |
+| 27 | Focus: the program's dimension, or the lowest score as in the build (which repeats Where to grow)? | The program's dimension | 2 |
+| 28 | Do the three lines under the graph follow today's scores or the quiz result? | Today's scores | 2 |
+| 29 | A way back to notifications from the Me tab after two "Not now"s, and "Send the link again" on the confirm row. Neither is in a source | Both drawn, as drafts | 4, 5 |
+| 30 | The card is headed by the account's address, which for Sign in with Apple's hidden email is a relay address. Show how they signed in instead? | The address | 4 |
+| 31 | The no-scores state keeps only its title once "Take the quiz" is gone. Can any account still reach it, and what should it say? | Title only | 2 |
+
 ## 7. Reviewed before handover
 
 A fresh reader was given the three files, the source specs and the repo, and asked what they

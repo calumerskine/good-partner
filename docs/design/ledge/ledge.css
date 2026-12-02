@@ -812,6 +812,25 @@ body[data-theme="dark"] .plancard { outline: 2px solid var(--stage-track); outli
 .nextpick.fx-pick { animation: riseIn 260ms cubic-bezier(.33, 1, .68, 1) both; }
 .lockedrow { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; border-radius: 16px; border: 2px dashed var(--border-strong); color: var(--muted); }
 .lockedrow .rowlock { display: grid; place-items: center; flex: none; } .lockedrow .rowlock svg.i { width: 18px; height: 18px; } .lockedrow .t-label { color: var(--muted); }
+/* The Me tab (design §13). Paper for reading; who this is as the one navy anchor; the graph with what was gained. */
+.stage.navycard.mecard .t-meta { color: var(--stage-muted); } .mecard .t-subhead { color: var(--stage-ink); }
+.stats-r1 { grid-template-columns: auto auto 1fr; }
+.stats-r1 .stat { padding: 12px 10px; min-width: 0; } .stats-r1 .stat > span:last-child { white-space: nowrap; }
+.stats-r1 .statval { display: flex; align-items: center; gap: 6px; min-height: 28px; font: 700 15px/28px Gabarito; color: var(--stage-ink); white-space: nowrap; }
+.stats-r1 .statval b { font: 900 26px/28px Gabarito; } .stats-r1 .statval b.statname { font: 800 15px/28px Gabarito; }
+.quietrow { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--accent-soft); }
+.quietrow .qicon { display: grid; place-items: center; flex: none; width: 20px; height: 20px; color: var(--accent); } .quietrow .qicon svg.i { width: 20px; height: 20px; }
+.quietrow .link { align-self: flex-start; font: 600 14px/20px Gabarito; text-decoration: underline; text-underline-offset: 3px; } .quietrow .t-meta { color: var(--accent); }
+.megraph { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px 16px; }
+.ghostlegend { display: inline-flex; align-items: center; gap: 8px; } .ghostlegend i { width: 22px; border-top: 2px dashed var(--muted); }
+.insights { display: flex; flex-direction: column; gap: 0; padding: 4px 18px; }
+.insight { display: flex; align-items: center; gap: 14px; padding: 14px 0; } .insight + .insight { border-top: 2px solid var(--border); }
+.setrow > .face { min-height: 64px; gap: 10px; text-align: left; } .setrow svg.i { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.setrow .setval { font: 800 17px/22px Gabarito; font-variant-numeric: tabular-nums; color: var(--content); }
+.switchrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 12px 16px; border: 0; border-radius: 16px; background: var(--card); color: var(--content); text-align: left; cursor: pointer; }
+.switchrow.inert { cursor: default; } .switchrow.inert .t-label { color: var(--muted); } .switchrow.inert .switch { opacity: .5; }
+.setnote { display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; }
+.r1sheet .sheetlinks .danger { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) {
   .fx-moment *, .letterback.fx-back .envelope, .openscene.fx-open .notecard, .nextpick.fx-pick { animation: none !important; }
   .fx-moment > .r1confetti, .openscene.fx-open .ghostenv { display: none; }

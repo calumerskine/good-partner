@@ -18,24 +18,15 @@ const clock = (hhmm) => { const [h, m] = hhmm.split(":"); return `${Number(h)}:$
 const clockOf = (ms) => { const d = new Date(ms); return `${d.getUTCHours()}:${pad(d.getUTCMinutes())}`; };
 
 // ── §4.1 Day key ─────────────────────────────────────────────────────────
-/** Which morning time is in force: a new one starts tomorrow, so today is never dealt twice. */
-function morningInForce(now, s) {
-  if (s.morningPrev && s.morningChangedOn && keyOf(now - minutesOf(s.morningPrev) * MIN) === s.morningChangedOn) return s.morningPrev;
-  return s.morning;
-}
-/** The day `now` belongs to. A day runs from one morning time to the next; the first day is never short. */
+/** The day `now` belongs to. A day runs from one morning time to the next, and two floors keep it from moving back
+ *  under the user. The first day is never short: the key is never earlier than the day the run started. And a new
+ *  morning time starts tomorrow: the key is never earlier than the day the time was changed, so moving 9:00 to 16:00
+ *  at three in the afternoon cannot turn today back into yesterday and deal a second card. */
 function dayKey(now, s, enrolledOn) {
-  const key = keyOf(now - minutesOf(morningInForce(now, s)) * MIN);
-  return enrolledOn && key < enrolledOn ? enrolledOn : key;
+  return [keyOf(now - minutesOf(s.morning) * MIN), s.morningChangedOn, enrolledOn].filter(Boolean).sort().at(-1);
 }
-/** When the current day ends and the next card opens. */
-function nextMorning(now, s, enrolledOn) {
-  const key = dayKey(now, s, enrolledOn);
-  let at = msOfKey(addDays(key, 1)) + minutesOf(morningInForce(now, s)) * MIN;
-  // A morning time changed today takes over tomorrow and can move the boundary: walk to where the day really turns.
-  while (dayKey(at, s, enrolledOn) === key) at += MIN;
-  return at;
-}
+/** When the current day ends and the next card opens: the morning time on the next date, always the time now set. */
+const nextMorning = (now, s, enrolledOn) => msOfKey(addDays(dayKey(now, s, enrolledOn), 1)) + minutesOf(s.morning) * MIN;
 
 // ── §4.5 Profile key ─────────────────────────────────────────────────────
 function profileKey(living, state, hasSequence) {
@@ -327,12 +318,48 @@ function nextPrograms({ programs, state, scores, completedIds = [], after = [] }
 /** How many of a program's 20 actions the user has already done, in any earlier run. */
 const repeats = (sequenceIds, doneIds) => sequenceIds.filter((id) => doneIds.includes(id)).length;
 
+// ── The Me tab (design §13) ──────────────────────────────────────────────
+/** What each score has gained since the quiz (FB 25). A dimension that has not moved is left out: nothing is
+ *  shown at zero, and a score never goes down. */
+const gains = (scores, baseline) => Object.fromEntries(Object.keys(scores).filter((d) => scores[d] > baseline[d]).map((d) => [d, scores[d] - baseline[d]]));
+/** Whole calendar months from one day key to a later one. */
+const monthsBetween = (fromKey, toKey) => { const [y1, m1, d1] = fromKey.split("-").map(Number), [y2, m2, d2] = toKey.split("-").map(Number); return Math.max(0, (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0)); };
+/** Time together for the identity line: whole years, or months under a year. `months` is what the setup screen
+ *  stored, and it is always months (read as years it was the build's "120 years"); it grows with the calendar from
+ *  the day it was given. Null when it was never given. */
+function together({ months, sinceKey, nowKey }) {
+  if (!Number.isFinite(months) || months < 1) return null;
+  const total = months + (sinceKey && nowKey ? monthsBetween(sinceKey, nowKey) : 0);
+  return total < 12 ? { n: total, unit: total === 1 ? "month" : "months" } : { n: Math.floor(total / 12), unit: total < 24 ? "year" : "years" };
+}
+/** Where to grow: the lowest score. A tie goes to the config order, as Strongest does. */
+const lowest = (scores, order) => order.filter((d) => d in scores).sort((a, b) => scores[a] - scores[b] || order.indexOf(a) - order.indexOf(b))[0] ?? null;
+/** The blind spot the user named in the quiz, against today's scores: it either is the lowest score or it is not.
+ *  A tie with the lowest counts as a match, so it never reads as a mismatch. Null when none was named. */
+function blindSpotFact(picked, scores, order) {
+  if (!picked || !(picked in scores)) return null;
+  const low = lowest(scores, order);
+  return scores[picked] === scores[low] ? { kind: "match", picked, lowest: picked } : { kind: "differ", picked, lowest: low };
+}
+/** The line of the band a score falls in (Config, Dimensions), or null where the bands leave a gap. */
+const bandOf = (bands, score) => (bands ?? []).find((b) => score >= b.min && score <= b.max) ?? null;
+/** A setting's clock time stepped by `delta` minutes, round the clock. It steps over `avoid`: the evening check
+ *  cannot sit on the minute the day starts. */
+function stepClock(hhmm, delta, avoid = null) {
+  const step = (t) => { const m = (((minutesOf(t) + delta) % 1440) + 1440) % 1440; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
+  const next = step(hhmm);
+  return next === avoid ? step(next) : next;
+}
+/** The "Confirm your email" row: only an account made with an email whose link has not been opened. */
+const needsConfirm = (account) => !!account && account.via === "email" && !account.confirmed;
+
 const LOOP = {
   DAY, MIN, minutesOf, keyOf, msOfKey, addDays, mondayOf, clock, clockOf,
-  dayKey, nextMorning, morningInForce, profileKey, resolveAccess, openedOn, today, position, daysTaken, scores,
+  dayKey, nextMorning, profileKey, resolveAccess, openedOn, today, position, daysTaken, scores,
   celebrationLine, swapTarget, laterOptions, notificationPlan, canRemindLater,
   paywallVariant, paywallBlocks, softOfferDue, afterPurchase, letterOk,
   canStart, programEndStep, nextPrograms, repeats,
+  gains, monthsBetween, together, lowest, blindSpotFact, bandOf, stepClock, needsConfirm,
   onboardingSteps, leftCount, stepTogether, togetherMonths, setupComplete, scoreDimension, quizScores,
   rankPrograms, programReason, startHere, strongest, analysisAccepts, analysisFallback, emailOk,
 };

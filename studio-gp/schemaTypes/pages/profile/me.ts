@@ -12,16 +12,31 @@ export const profileMeFields = [
     copy('statThisWeekLabel', 'This week', 'The stat tile that replaces Day streak.'),
     copy('statThisWeekValue', '{n} of {target}', 'Variables: {n}, {target}'),
     copy('baselineLegend', 'Where you started', 'DRAFT. Legend for the ghost outline on the spider graph.'),
+    copy('insightLine', '{dimension} {band}.', 'DRAFT. How Strongest and Where to grow read: the dimension, then the line of its score band (Config, Dimensions). Variables: {dimension}, {band}'),
   ]),
   section('identity', 'Identity Line', G, [
     copy('monthsTogether', '{n} months', 'Under a year. Variable: {n}'),
     copy('monthTogether', '{n} month', 'Exactly one month.'),
     copy('confirmEmail', 'Confirm your email to keep your progress safe', 'A quiet row while the account is unconfirmed.'),
+    copy('confirmResend', 'Send the link again', 'DRAFT. On that row, for a user who lost the first email.'),
+    copy('confirmSent', 'Sent to {email}', 'DRAFT. The line that answers it. Variable: {email}'),
+    copy('signOutTitle', 'Sign out?', "The build's line. Title of the sheet before signing out."),
+    copy('signOutBody', 'Your progress stays saved to your account.', "The build's line. Under the title, for a confirmed account."),
     copy('signOutUnconfirmed', 'This account only lives on this phone until you confirm your email. Sign out and it is gone.', 'DRAFT. The warning before an unconfirmed account signs out.'),
   ]),
   section('settings', 'Settings', G, [
+    copy('title', 'Notifications', 'DRAFT. Heads the three settings.'),
     copy('morningTime', 'Morning time', 'DRAFT. When the next action opens, and the morning notification.'),
+    copy('morningSub', 'When your next action opens', 'DRAFT. Under Morning time.'),
+    copy('morningFromTomorrow', 'From tomorrow morning', 'DRAFT. Under Morning time on the day it was changed: a new time never moves a day already started.'),
     copy('eveningTime', 'Evening time', 'DRAFT. The evening check, only on a day you started something.'),
+    copy('eveningSub', 'Only on a day you started something', 'DRAFT. Under Evening time.'),
+    copy('eveningTitle', 'When should we check in the evening?', 'DRAFT. Title of the sheet that sets the evening time.'),
     copy('offers', 'Tell me about offers', 'The switch that mirrors the tick at the notification ask.'),
+    copy('turnOn', 'Turn on notifications', 'DRAFT. Under the settings while the user has not been asked, or said Not now twice. Raises the system prompt.'),
   ]),
 ]
+
+/** Lines of the 26 November build that the Me tab keeps as they are. They are older fields of this
+ *  page that were never filled in the dataset: the import seeds them from their own initial values. */
+export const PROFILE_KEPT = ['yearsTogether', 'yearTogether', 'blindSpotLabel', 'blindSpotDiffer', 'blindSpotMatch', 'signOutLabel', 'signOutCancelLabel']
