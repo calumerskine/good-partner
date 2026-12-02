@@ -17,12 +17,19 @@ A shareable Next.js site for **Ledge**, the Good Partner design system.
 | `/` | `src/app/page.tsx` |
 | `/system`, `/effects` | `docs/design/ledge/{index,effects}.html` |
 | `/docs/...` | the markdown listed in `src/content.json` |
+| `/api/feedback` | `src/app/api/feedback/route.ts` |
 
 ```sh
 npm install
 npm run dev        # http://localhost:3000
 npm run build && npm start
 ```
+
+**Lab feedback.** A lab page with `data-lab` on its `<body>` takes pinned notes
+(`docs/design/ledge/lab-feedback.js`). They go through `src/app/api/feedback/route.ts` to a private Vercel
+Blob store, one JSON document per lab, and `scripts/feedback.mjs` pulls them into `docs/lab-feedback/`.
+`FEEDBACK_KEY` gates it (see `.env.example`); with no Blob credentials locally, notes go to `.feedback/`.
+The whole pipeline is in `docs/lab-feedback/README.md`. `npm run check` runs its checks.
 
 **Hosting.** The page routes use Next rewrites, so this needs a Node host (`next start`) or Vercel, not a
 static export. On Vercel, set the project's Root Directory to `design-gp`. The build reads `../docs`,

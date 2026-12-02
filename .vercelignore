@@ -12,3 +12,6 @@
 /design-gp/public/ledge
 /design-gp/*.tsbuildinfo
 .DS_Store
+/design-gp/.feedback
+/design-gp/.env*
+!/design-gp/.env.example
