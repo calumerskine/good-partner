@@ -162,7 +162,7 @@ Both are gone on purpose (Q1), so neither comes back behind a switch.
 | Field in `todayPage`, `position` | Was read by | Now |
 | --- | --- | --- |
 | `actionNumber` ("{n} of {total}") | The big number on Today, and the line under the title of a done action's sheet | Stays, for the sheet. Its description no longer says "the big number on Today" |
-| `actionNumberFirst` ("{n} of {total} actions") | The first Today only | Retired: the field is removed from the schema. The value already in `revision` is left where it is, unread |
+| `actionNumberFirst` ("{n} of {total} actions") | The first Today only | Retired: the field is removed from the schema and the import unsets its value in `revision` (a value with no field shows in the Studio as unknown) |
 | `weeklyCount` ("{n} of {target} this week") | The chip on Today | Retired the same way. The Me tab's "This week" tile has its own words and is untouched |
 
 The weekly target itself (five a week) is still a rule: it drives the Me tab's tile and the intro
@@ -210,7 +210,9 @@ has not read its words:
 The lab has no model. Its analyses stay as they are built now: written by hand, one fixed text
 per persona, marked as stubs. They do not follow the answers a viewer picks in Play it, so "built
 from the answers" is a rule for the app's function and its prompt and cannot be checked in the
-lab. What the lab does check is the text itself: `analysisAccepts` takes the text and the list of
+lab. As built, a text shows only for a result with the same strongest dimension and the same
+Start here as the persona it was written for; any other answers get the fallback sentence, so the
+text never contradicts the graph beside it. What the lab does check is the text itself: `analysisAccepts` takes the text and the list of
 program names. New stubs, for the builder to start from:
 
 - **Thriving** (Reliability high, Start here on Curiosity): "You follow through, and it shows:
@@ -406,7 +408,7 @@ UTC, on Calum's word. Q2 and Q5 went as one reply on `c_91f243040f`; Q4 went as 
 | Q3 | `c_5a3d304781` | "Now that Results no longer explains the program, is the card under its name just the one reason line, or do you want a sentence describing each program there too? That is 8 lines to write." | "No just the reason line for the selected program. If I open another program, I want to read that program's reason line" | The reason only. `program.summary` is not added (§3) |
 | Q4 | `c_4698325856`, `c_208c228ce8` | "Tighter line: 'These questions shape your relationship profile across six dimensions and highlight the areas to work on.' And the six descriptions are your core loop definitions, Curiosity without 'Love Maps'. OK as they are, or reword?" | "OK" to the line. "Let's use those for now" to the six | The line is final. The six are in use and his to reword later (§5) |
 | Q5 | `c_91f243040f` | "The fallback when the model fails can no longer name the program: 'Your strongest area is {top}. {dimension} is where you have the most room to grow.' OK?" | "OK" (one answer to the reply that held Q2 and Q5) | `results.analysisFallback` is final. The strained fallback was not quoted to him and stays DRAFT (§2.1) |
-| Q6 | `c_64b2959e4a` | "Which browser and device showed the mirrored card? Safari?" | **Not answered yet** | Nothing waits on it: the turn is rebuilt for every browser and checked in Safari (§8) |
+| Q6 | `c_64b2959e4a` | "Which browser and device showed the mirrored card? Safari?" | **Not answered yet** | Nothing waits on it: the turn is rebuilt for every browser, and is to be checked in Safari before its thread closes (§8) |
 
 **For Calum.** All three answered on 2026-12-02.
 
@@ -439,7 +441,7 @@ Day states, First time (both take the new header), and Results.
 | §2 Analysis | The three stubs, the Results notes panel; `analysisAccepts`, `analysisFallback` in `v1-revision-loop.js` with checks | `results.analysisFallback`, `analysisFallbackInDifficulty` | Design §7 Results; data-model §3.9 | 4 |
 | §3 Reason card | The program screen's locked form in `v1-revision-onboarding.js` | None | Design §9 | 4 |
 | §4 Sheet colours | The other-programs sheet in onboarding and in `v1-revision-ending.js`; a coloured row in `parts.js` | None | Design §9, §12; the handover's rule on dimension colour | 4, 6 |
-| §5 Intro | The intro screen; a selecting token in `parts.js` | `intro.body`; new `config.dimensions[].description` | Design §7 step 3 | 4 |
+| §5 Intro | The intro screen; a selecting token in `parts.js` | `intro.body`; `config.dimensions[].description`, a field that existed and was empty | Design §7 step 3 | 4 |
 | §6 Typing | The stepper in `parts.js`; a pure `parseClock` and the bounds in `v1-revision-loop.js` with checks | None | Design §7 step 2, §10.2, §13 | 4, 5 |
 | §7 Welcome | `welcomeRingR1`, `.wring`; the title's break | `welcome.title` becomes two lines | Design §7 step 1 | 4 |
 | §8 Flip | `.flip` in `ledge.css`, the card's still | None | None | Note for 3 |
@@ -466,8 +468,8 @@ months; tomorrow's card only in Done; the tiles' numbers and states for actions 
 5. The corner piece is decoration and never changes.
 6. Stage 2's tiles read 6 to 10.
 7. Closed loses tomorrow's card too, and so does a card dealt by One more today.
-8. A copy field with no reader left is taken out of the schema, and its value in `revision` is
-   left alone (§1.7).
+8. A copy field with no reader left is taken out of the schema, and the import unsets its value
+   in `revision` (§1.7).
 9. The analysis keeps its limits (two or three sentences, under 60 words) and is refused if it
    names a program.
 10. The program's reason card carries the dimension token and is on the locked form only.
@@ -477,11 +479,13 @@ months; tomorrow's card only in Done; the tiles' numbers and states for actions 
     entering a number everywhere. Easy to swap for the wheel if he prefers it once he has tried it.
 14. The mirrored card is fixed without waiting to learn the browser.
 15. Typed times are on the 24-hour clock, with no AM and PM control.
-16. The lab's analyses stay fixed per persona; only the app's are built from the answers.
+16. The lab's analyses stay fixed per persona; only the app's are built from the answers. Answers
+    that give another strength or another Start here than the persona's get the fallback.
 
 ## Status
 
-Specified, with his answers written in. Five questions are answered and one (Q6) is open. All
+Built on 2026-12-02, with his answers written in, and not deployed. Five questions are answered
+and one (Q6) is open; the rebuilt turn was checked in Chrome and not yet in Safari. All
 twelve threads stay open: a thread is closed when he can see the change on the deployed lab, and
 `c_cf162c5d18` ("Love this") when the new Today is up and Done is still as he liked it.
 

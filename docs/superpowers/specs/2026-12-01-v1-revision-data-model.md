@@ -243,10 +243,15 @@ second (design §7), so a guest discarded on an identity conflict never has a ru
 ### 3.9 Edge function `results-analysis`
 
 The repo's first server code. Authenticated callers only (a guest session counts). Input: the six
-scores, state, living situation, free text, program name, primary dimension, top dimension.
-Output: `{ text }`. It calls Claude Haiku (`claude-haiku-5-5`) with the rules in
+scores, state, living situation, free text, the 13 answers (each question, the answer picked and
+its dimension), the blind spot picked, time together, primary dimension and top dimension
+(feedback round 2). The answers already live in SQLite until the account step; they now also go to
+the function under the guest session, and nothing new is stored on the server. The program name
+is not an input: the text is about the person and never names a program. Output: `{ text }`. It calls Claude Haiku (`claude-haiku-5-5`) with the rules in
 `S/specs/onboarding-spec.md` step 6 as the system prompt, rejects any output over 60 words or
-containing an em dash or a digit, and returns the fallback string in that case. The API key is a
+containing an em dash, a digit, the word "program" or any program name, and returns the fallback
+string in that case. Neither fallback line (`results.analysisFallback`,
+`results.analysisFallbackInDifficulty`) names the program. The API key is a
 function secret and never an `EXPO_PUBLIC_*` variable. The free text is not logged.
 
 ---
@@ -314,7 +319,7 @@ Completing a carried card is what "back after a gap" means.
 | --- | --- |
 | N of 20 | The slot of the card on screen: the open card's, or on a Done card the one just done. So the Done card for action 5 reads "5 of 20", not 6 |
 | Stage | `ceil(N / 5)`, so it is the stage of the card on screen |
-| Stage dots | Five. Filled for each done action in that stage; the open card's dot is marked as current, not filled. At "2 of 20" with one action done: one filled, one current, three empty |
+| Stage tiles | Five, numbered by the action's place in the program. Mint for each done action in that stage; the open card's tile is current, not mint. At "2 of 20" with one action done: one mint, one current, three later |
 | This week | completions with `day_key` on or after this week's Monday, across runs, shown "of 5" and not capped |
 | Days taken | `day_key` of slot 20 minus the enrolment day key, plus 1 |
 

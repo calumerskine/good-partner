@@ -203,6 +203,33 @@ export const ELIGIBILITY = {
 
 /** The state reason for a strained user (FB 2). Program 7 has no line of its own yet and borrows
  *  program 2's (traceability §6.2, item 14). Only filled where the CMS has none. */
+/** What each dimension is, in one line: the owner's definitions from the core loop doc ("What it measures"), with
+ *  "Love Maps" cut from Curiosity. He said to use them for now (lab feedback round 2, Q4). They fill
+ *  `config.dimensions[].description` where it is empty, so an editor's rewording is kept. */
+export const DIMENSION_DESCRIPTIONS = {
+  presence: 'Being truly there, physically and mentally. Turning toward rather than away.',
+  expression: 'Saying it: love, gratitude and admiration made explicit.',
+  initiative: 'Taking ownership without being asked: anticipating, deciding, carrying the mental load.',
+  resilience: 'Navigating conflict and staying emotionally accessible under pressure.',
+  curiosity: 'Continuing to know a partner who keeps changing.',
+  reliability: 'Consistency between what is said and what is done.',
+}
+
+/** Wording the owner has since replaced. A field that still holds one of these lines is moved to the schema's new
+ *  one; anything else there is an editor's change and is kept. Keyed by document id and path. */
+export const SUPERSEDED = {
+  'onboardingFlow.welcome.title': ['Welcome to The Good Partner'],
+  'onboardingFlow.intro.body': ['These questions will help shape your relationship profile and what areas to work on'],
+  'onboardingFlow.results.analysisFallback': ['Your strongest area is {top}. {program} starts with {dimension}, where you have the most room to grow.'],
+  'onboardingFlow.results.analysisFallbackInDifficulty': ['{reason} Your strongest area is {top}.'],
+}
+
+/** Copy fields with no reader left, by document id. They leave the schema and the dataset together, so the Studio
+ *  shows no unknown field. Round 2: Today no longer shows the action number or the weekly count. */
+export const RETIRED = {
+  todayPage: ['position.actionNumberFirst', 'position.weeklyCount'],
+}
+
 export const REASON_IN_DIFFICULTY = {
   2: 'Things are hard right now, so we start by steadying you.',
   7: 'Things are hard right now, so we start by steadying you.',

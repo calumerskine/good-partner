@@ -103,18 +103,31 @@ test("today: action 20 ends the run", () => {
   assert.equal(L.daysTaken(r), 20);
 });
 
-test("position: the number and the dots belong to the card on screen", () => {
-  const key = "2026-12-02";
-  // "2 of 20" with one action done: one filled, one current, three empty.
-  const p = L.position({ view: L.today({ run: run(1), days: {}, key, access: open }), run: run(1), key });
-  assert.deepEqual([p.n, p.stage, p.dots], [2, 1, ["done", "current", "empty", "empty", "empty"]]);
-  // The Done card for action 5 reads 5 of 20, stage 1, all five filled.
-  const r5 = run(5), k5 = "2026-12-05";
-  const d = L.position({ view: L.today({ run: r5, days: {}, key: k5, access: open }), run: r5, key: k5 });
-  assert.deepEqual([d.n, d.stage, d.dots], [5, 1, ["done", "done", "done", "done", "done"]]);
-  // Action 6 is stage 2's first dot.
-  const p6 = L.position({ view: L.today({ run: r5, days: {}, key: "2026-12-06", access: open }), run: r5, key: "2026-12-06" });
-  assert.deepEqual([p6.n, p6.stage, p6.dots[0]], [6, 2, "current"]);
+test("position: the stage and its tiles belong to the card on screen", () => {
+  const key = "2026-12-02", states = (p) => p.tiles.map((t) => t.state), numbers = (p) => p.tiles.map((t) => t.n);
+  const pos = (r, k, view = L.today({ run: r, days: {}, key: k, access: open })) => L.position({ view, run: r, key: k });
+  // Action 1, nothing done: stage 1, tiles 1 to 5, the first current.
+  const p1 = pos(run(0), "2026-12-01");
+  assert.deepEqual([p1.stage, numbers(p1), states(p1)], [1, [1, 2, 3, 4, 5], ["current", "later", "later", "later", "later"]]);
+  // Action 2 with one done: one mint, one current, three later.
+  const p = pos(run(1), key);
+  assert.deepEqual([p.n, p.stage, states(p)], [2, 1, ["done", "current", "later", "later", "later"]]);
+  // The Done card for action 5 keeps stage 1: five mint tiles, and none current until the next card is dealt.
+  const r5 = run(5), d = pos(r5, "2026-12-05");
+  assert.deepEqual([d.n, d.stage, states(d)], [5, 1, ["done", "done", "done", "done", "done"]]);
+  // Action 6 is stage 2's first tile, and stage 2 reads 6 to 10 (FB 8).
+  const p6 = pos(r5, "2026-12-06");
+  assert.deepEqual([p6.n, p6.stage, numbers(p6), states(p6)], [6, 2, [6, 7, 8, 9, 10], ["current", "later", "later", "later", "later"]]);
+  // Locked at action 6: the finished stage, all done, above the locked card.
+  const l6 = pos(r5, "2026-12-06", L.today({ run: r5, days: {}, key: "2026-12-06", access: () => "locked" }));
+  assert.deepEqual([l6.stage, numbers(l6), states(l6)], [1, [1, 2, 3, 4, 5], ["done", "done", "done", "done", "done"]]);
+  // A closed day leaves no mark: the card's tile stays current.
+  const closed = pos(run(1), key, L.today({ run: run(1), days: { [key]: { state: "closed" } }, key, access: open }));
+  assert.deepEqual(states(closed), ["done", "current", "later", "later", "later"]);
+  // Action 20: stage 4, tiles 16 to 20, the last current; done and the morning after, five mint.
+  const r19 = run(19), p20 = pos(r19, "2026-12-20");
+  assert.deepEqual([p20.stage, numbers(p20), states(p20)], [4, [16, 17, 18, 19, 20], ["done", "done", "done", "done", "current"]]);
+  for (const k of ["2026-12-20", "2026-12-21"]) assert.deepEqual([pos(run(20), k).stage, states(pos(run(20), k))], [4, ["done", "done", "done", "done", "done"]]);
 });
 test("position: this week counts from Monday and never goes down within the week", () => {
   // 1 Dec 2026 is a Tuesday. Five done Tue to Sat; the next Monday starts at zero.
@@ -336,7 +349,7 @@ const PROGRAMS = [P(1, "presence", "initiative", BOTH), P(2, "resilience", "pres
   P(5, "curiosity", "expression", BOTH), P(6, "reliability", "initiative", BOTH), P(7, "resilience", "expression", HARD, 0, STEADY), P(8, "curiosity", "reliability", ["thriving"], 2)];
 const SC = { presence: 60, expression: 41, initiative: 55, resilience: 30, curiosity: 41, reliability: 70 };
 const COPY = { scoreReason: "Built around {dimension}, where you have the most room to grow.", otherReason: "Built around {dimension}.",
-  analysisFallback: "Your strongest area is {top}. {program} starts with {dimension}, where you have the most room to grow.", analysisFallbackInDifficulty: "{reason} Your strongest area is {top}." };
+  analysisFallback: "Your strongest area is {top}. {dimension} is where you have the most room to grow.", analysisFallbackInDifficulty: "Things are hard right now. Your strongest area is {top}." };
 const nameOf = (d) => d[0].toUpperCase() + d.slice(1);
 const rank = (state, scores = SC, completedIds = []) => L.rankPrograms({ programs: PROGRAMS, state, scores, completedIds });
 
@@ -388,20 +401,27 @@ test("the strength named first is never the dimension the program works on", () 
 });
 
 test("the analysis: what is accepted from the model, and the fallback", () => {
-  const ok = "Your program starts with Curiosity, where you have the most room to grow. Reliability is already a strength. Small questions, asked daily, will close the gap.";
-  assert.equal(L.analysisAccepts(ok), true);
+  const ok = "You follow through, and it shows. Where your answers get quieter is the asking. Small questions, asked daily, will close the gap.";
+  const NAMES = PROGRAMS.map((p) => p.name);
+  assert.equal(L.analysisAccepts(ok), true); assert.equal(L.analysisAccepts(ok, NAMES), true);
+  // Results is about the person: nothing about the program, by name or by the word (feedback round 2).
+  assert.equal(L.analysisAccepts("Your program starts with Curiosity. Reliability is already a strength.", NAMES), false);
+  assert.equal(L.analysisAccepts("We have picked the right Programme for you. Reliability is already a strength.", NAMES), false);
+  assert.equal(L.analysisAccepts("Program E is built around Curiosity. Reliability is already a strength.", NAMES), false);
+  assert.equal(L.analysisAccepts("You would do well with program e. Reliability is already a strength.".replace("program e", "PROGRAM E"), NAMES), false);
+  assert.equal(L.analysisAccepts("Staying curious suits you. Reliability is already a strength.", ["Staying curious"]), false); // a name with no "program" in it
   assert.equal(L.analysisAccepts("One sentence is not enough."), false);
   assert.equal(L.analysisAccepts("One. Two. Three. Four."), false);
   assert.equal(L.analysisAccepts("Your Curiosity score is 41. That is the place to start."), false); // the graph carries the numbers
   assert.equal(L.analysisAccepts("Curiosity is low — start there. Reliability is a strength."), false);
   assert.equal(L.analysisAccepts(`${"word ".repeat(59)}end. Two.`), false); // 61 words
   assert.equal(L.analysisAccepts(""), false);
-  const fb = (state, program) => L.analysisFallback({ state, program, copy: COPY, top: "Reliability", dimension: nameOf(program.primary) });
-  assert.equal(fb("thriving", PROGRAMS[4]), "Your strongest area is Reliability. Program E starts with Curiosity, where you have the most room to grow.");
-  // Strained: it leads with the state reason and claims nothing about a score (FB 3).
-  assert.equal(fb("strained", PROGRAMS[1]), `${STEADY} Your strongest area is Reliability.`);
-  // Both fallbacks pass the rules they stand in for.
-  assert.ok(L.analysisAccepts(fb("thriving", PROGRAMS[4])) && L.analysisAccepts(fb("strained", PROGRAMS[1])));
+  const fb = (state, program) => L.analysisFallback({ state, copy: COPY, top: "Reliability", dimension: nameOf(program.primary) });
+  assert.equal(fb("thriving", PROGRAMS[4]), "Your strongest area is Reliability. Curiosity is where you have the most room to grow.");
+  // Strained: it opens by saying things are hard and claims nothing about a score (FB 3).
+  assert.equal(fb("strained", PROGRAMS[1]), "Things are hard right now. Your strongest area is Reliability.");
+  // Both fallbacks pass the rules they stand in for, the new one included: neither names a program.
+  assert.ok(L.analysisAccepts(fb("thriving", PROGRAMS[4]), NAMES) && L.analysisAccepts(fb("strained", PROGRAMS[1]), NAMES));
 });
 
 test("email: enough of an address to send a link to", () => {
@@ -550,6 +570,37 @@ test("the band a score falls in", () => {
   const bands = [{ min: 0, max: 39, copy: "low" }, { min: 40, max: 60, copy: "mid" }, { min: 61, max: 100, copy: "high" }];
   assert.equal(L.bandOf(bands, 39).copy, "low"); assert.equal(L.bandOf(bands, 40).copy, "mid"); assert.equal(L.bandOf(bands, 100).copy, "high");
   assert.equal(L.bandOf(undefined, 50), null); assert.equal(L.bandOf(bands, 101), null);
+});
+test("typing a number into a stepper: digits, two at most, held to the bounds", () => {
+  const type = (t, f, v) => L.typeTogether(t, f, v, 70);
+  assert.deepEqual(type({ years: 2, months: 3 }, "years", "12"), { years: 12, months: 3 });
+  assert.deepEqual(type({ years: 2, months: 3 }, "years", "99"), { years: 70, months: 3 }); // never past the limit
+  assert.deepEqual(type({ years: 2, months: 3 }, "years", "123"), { years: 12, months: 3 }); // the third digit is not taken
+  assert.deepEqual(type({ years: 2, months: 3 }, "months", "40"), { years: 2, months: 11 }); // months do not roll into years
+  assert.deepEqual(type({ years: 2, months: 3 }, "months", "0"), { years: 2, months: 0 });
+  assert.deepEqual(type({ years: 2, months: 3 }, "years", ""), { years: 2, months: 3 }); // left empty: what it held
+  assert.deepEqual(type({ years: 2, months: 3 }, "years", "x"), { years: 2, months: 3 });
+  assert.deepEqual(type({ years: 2, months: 3 }, "years", "07"), { years: 7, months: 3 });
+});
+test("typing a time: an hour, or an hour and minutes, on the 24-hour clock", () => {
+  assert.equal(L.parseClock("7"), "07:00"); assert.equal(L.parseClock("19"), "19:00"); assert.equal(L.parseClock("0"), "00:00");
+  assert.equal(L.parseClock("730"), "07:30"); assert.equal(L.parseClock("1830"), "18:30"); assert.equal(L.parseClock("7:30"), "07:30"); assert.equal(L.parseClock("0005"), "00:05");
+  assert.equal(L.parseClock("24"), null); assert.equal(L.parseClock("2400"), null); assert.equal(L.parseClock("760"), null); assert.equal(L.parseClock("1260"), null);
+  assert.equal(L.parseClock(""), null); assert.equal(L.parseClock("12345"), null); assert.equal(L.parseClock("abc"), null);
+  // A setting's time: one that does not exist puts the old one back, and so does the other setting's minute.
+  assert.equal(L.typedClock("730", "09:00"), "07:30");
+  assert.equal(L.typedClock("2575", "09:00"), "09:00");
+  assert.equal(L.typedClock("", "09:00"), "09:00");
+  assert.equal(L.typedClock("2000", "09:00", "20:00"), "09:00"); // the morning time cannot sit on the evening check
+  assert.equal(L.typedClock("2015", "20:00", "09:00"), "20:15");
+  // Later today's own time: the next time the clock reads it, and never past the sheet's limit.
+  const now = Date.parse("2026-03-02T14:10:00Z"), end = Date.parse("2026-03-03T08:45:00Z"), held = Date.parse("2026-03-02T16:00:00Z");
+  const later = (typed) => L.typedLater({ typed, held, now, end });
+  assert.equal(later("1830"), Date.parse("2026-03-02T18:30:00Z"));
+  assert.equal(later("7"), Date.parse("2026-03-03T07:00:00Z")); // already gone today: tomorrow's
+  assert.equal(later("9"), held); // tomorrow at 9:00 is past the next morning time
+  assert.equal(later("1200"), held); // noon has gone, and tomorrow's is past the limit
+  assert.equal(later("2599"), held); assert.equal(later(""), held);
 });
 test("a setting's time steps round the clock and over the other one", () => {
   assert.equal(L.stepClock("09:00", 15), "09:15");

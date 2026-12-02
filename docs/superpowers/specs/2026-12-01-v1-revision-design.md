@@ -26,7 +26,9 @@ Four consequences drive almost every change:
 1. **Actions, not days.** Progress is "2 of 20" in four stages. Days exist only on the calendar.
 2. **Saying you did it is separate from saying you will.** "I'm on it", then "Did it".
 3. **Value before money.** Quiz, results and stage 1 are free. The first paid thing is action 6.
-4. **Program, stage, action.** Dimensions step back to Results, the Me tab and the card's back.
+4. **Program, stage, action.** Dimensions step back to Results, the Me tab, the card's back and
+   the sheets where a program is chosen, where each row takes its program's dimension colour
+   (feedback round 2).
 
 ## 2. Goals, non-goals, anti-goals
 
@@ -129,10 +131,10 @@ variants are retuned in `ThemedText`, which stays the only file that names a fon
 
 | Role | Variant | Becomes | Used for |
 | --- | --- | --- | --- |
-| Display | `numeral` | 44/48 Black (was 64) | The action number on Today, nowhere else |
+| Today title | `todayTitle` (new) | 26/32 ExtraBold | The stage title on Today, nowhere else. Replaces Display, retired with the action number it was for (feedback round 2) |
 | Screen title | `display` | 32/38 ExtraBold (was 40) | One per screen |
-| Section title | `subhead` | 20/26 ExtraBold (was SemiBold) | Stage theme, action title, "Done for today" |
-| Eyebrow | `overline` | 14/20 Medium, muted by default (was SemiBold) | Program name above Today, "Your program" |
+| Section title | `subhead` | 20/26 ExtraBold (was SemiBold) | Stage theme (everywhere but the stage title on Today), action title, "Done for today" |
+| Eyebrow | `overline` | 14/20 Medium, muted by default (was SemiBold) | "Your program" above the program screen's title |
 | Body | `body` | 16/24 Regular, unchanged | Stage intent, descriptions, Why this works |
 | Meta | `meta` (new) | 13/18 Medium, muted by default | "4 stages · 20 actions", "5 min · On your own", tile captions |
 
@@ -152,9 +154,9 @@ screen") is the specification; this section records what changes in the build.
 
 | Step | Was | Becomes |
 | --- | --- | --- |
-| 1. Welcome | `welcomeStep`, abstract field | New tagline. The six dimension tokens sit on the six points of the graph's hexagon around the logo, on the night ground, replacing `WelcomeField`'s shapes. The ring draws and the tokens land once on arrival; nothing loops (feedback round 1, 2026-12-02: the drifting glyphs were dropped) |
-| 2. Setup | Three `QuizCardScreen`s | New `setupStep`: three inputs on one screen. Living situation and state are single-select rows; time together is two steppers, years 0 to 70 and months 0 to 11, stored as months. Continue activates when all three are set |
-| 3. Intro | Preamble of the first round | Unchanged in content. The "4-6 minutes" chip is a CMS field |
+| 1. Welcome | `welcomeStep`, abstract field | New tagline. The six dimension tokens sit on the six points of the graph's hexagon around the logo, on the night ground, replacing `WelcomeField`'s shapes. The ring draws and the tokens land once on arrival; nothing loops (feedback round 1, 2026-12-02: the drifting glyphs were dropped). The logo is drawn at 75% of its size, and the text is centred on three lines: "Welcome to", "The Good Partner", then the tagline (feedback round 2) |
+| 2. Setup | Three `QuizCardScreen`s | New `setupStep`: three inputs on one screen. Living situation and state are single-select rows; time together is two steppers, years 0 to 70 and months 0 to 11, stored as months. The number in a stepper can be tapped and typed on the number pad: two digits, held to 0 to 70 years and 0 to 11 months, and an empty field goes back to what it held; the minus and plus stay (feedback round 2). Continue activates when all three are set |
+| 3. Intro | Preamble of the first round | The body line is "These questions shape your relationship profile across six dimensions and highlight the areas to work on." The six dimension tokens select (Presence selected on open) and one line under them describes the one picked, from `config.dimensions[].description`. It asks nothing, and Continue is live from the start (feedback round 2). The "4-6 minutes" chip is a CMS field |
 | 4. Questions | Six rounds of two, then the blind spot | Thirteen plain card screens, one question each. Continue activates on a pick; the 350 ms auto-advance goes. The round plate, the hand of two and the six-socket tray go |
 | 5. Free text | The sealed note | A lined field, Continue once something is typed, Skip otherwise. No envelope here |
 | 6. Results | Score rows with bars, two Start here stars | The spider graph with each starting score printed at its point, one Start here marker, and the analysis |
@@ -174,16 +176,20 @@ thirteen times in a row. The reward motion is kept where something is earned: th
 on Results, the card being dealt on first arrival at Today.
 
 **Results.** The Start here marker sits on the recommended program's primary dimension, always.
-The analysis is two or three sentences from the edge function (data-model §3.9). The screen
-shows the graph at once and the analysis in a skeleton; after 4 seconds or on any error the
-fallback sentence from the spec takes its place. The text shown is cached with the local answers
+The analysis is two or three sentences from the edge function (data-model §3.9), about the person
+and built from their 13 answers as well as the scores (feedback round 2). It never names the
+program, never uses the word "program" and makes no recommendation: the program's reason belongs on
+the next screen. A strained user's analysis still opens by saying things are hard. The screen
+shows the graph at once and the analysis in a skeleton; after 4 seconds or on any error, or when
+the text names a program, a fallback line takes its place. Neither fallback names the program. The text shown is cached with the local answers
 so a resumed onboarding does not ask again.
 
 **Matching.** Data-model §4.6. A strained user is offered programs 2 and 7 and the reason is the
 state. Everyone else is ranked by their lowest score on each program's primary dimension and the
 reason is that one score. The reason never cites a dimension the program does not work on. "See
 other programs" lists the rest of the user's eligible programs, each with its own one reason;
-picking one replaces the program on the screen.
+picking one replaces the program on the screen. Each row is a Ledge piece in its program's primary
+dimension colour (§9).
 
 **Account and the guest session.**
 
@@ -215,19 +221,21 @@ Enrolment happens at the end of the account step. It computes the profile key, r
 
 ### 8.1 Layout
 
-Top to bottom: the program name as an eyebrow with "3 of 5 this week" opposite; the action number
-in Display; the stage line with five dots; the action card; one main button; quiet text links;
-tomorrow's card.
+Top to bottom, in every state (feedback round 2, from Valentin's drawing): the program name as a
+white pill top left, which is the only way to the program screen from Today; a decorative lavender
+corner piece top right, which does nothing; the stage ("Stage 1 · Stabilise") as the screen's
+title in the Today title style; the stage intent; five numbered tiles for that stage; the action
+card; one main button; quiet text links. Tomorrow's card shows in the Done state only.
 
 | Was | Becomes |
 | --- | --- |
-| `DayNumeral` ("Day" + number) | "2 of 20": the number of the card on screen, so a Done card keeps its own number. "1 of 20 actions" the first time only |
-| `StreakPiece` | The weekly count. Resets on Monday, never shown as lost |
-| `WeekTrack` (five tiles, caption, board pill) | The stage line: "Stage 1 · Stabilise" and five dots. Done actions are filled and the open card's dot is marked as current. The eyebrow and the stage line both open the program screen |
+| `DayNumeral` ("Day" + number) | Gone from Today, on purpose. The action number ("2 of 20", and "1 of 20 actions" the first time) stays on the done action's sheet |
+| `StreakPiece` | Gone from Today, on purpose. The weekly count ("3 of 5") lives only on the Me tab. It resets on Monday and is never shown as lost |
+| `WeekTrack` (five tiles, caption, board pill) | The stage title and five numbered tiles. A tile carries its action's number in the program, so stage 2 reads 6 to 10. Done is mint with a tick and opens that action's sheet; current is the accent with a ring; later is grey and inert. The tiles are the program screen's tile, drawn as pieces with a ledge on Today and flat when later on the program screen. The pill is the only way to the program screen |
 | Card front with dimension token and name | No dimension on the front. Title, description, the meta row (minutes, moment, three bars), and the flip hint |
 | Card back | Unchanged: Why this works, the dimension, sources |
 | "Why this one" citing a score | The stage's intent line |
-| `TomorrowCard` with dimension | "Next · tomorrow at 9:00", the stage line (the next stage's if it changes), the meta row. Tapping the time opens the morning-time picker |
+| `TomorrowCard` with dimension | In the Done state only: "Next · tomorrow at 9:00", the stage line (the next stage's if it changes), the meta row. Tapping the time opens the morning time |
 
 ### 8.2 States
 
@@ -253,7 +261,7 @@ table. What each control does:
    "Add a note" beneath, skippable. The answer and note update the completion row.
 3. The sheet closes onto the **Done** card: the celebration line (data-model §4.8), "Done for
    today", and a small spider on which the action's point steps outward and its number counts up
-   in green ("42 → 43"). The stage dot fills.
+   in green ("42 → 43"). The card's tile turns mint.
 4. **One more today** is the main button when allowed (data-model §4.2). It keeps the card-draw
    motion and deals the next action in Waiting. If that card is not done it is tomorrow's.
 
@@ -262,7 +270,7 @@ with the `stageEnd` line. This reuses the week-end celebration's place in the di
 20, §12.
 
 The old per-action celebration screen (the plaque, "How did that feel?") is removed. The reward
-for an ordinary action is on Today itself: stamp, dot, score. Once a day is a moment that earns
+for an ordinary action is on Today itself: stamp, tile, score. Once a day is a moment that earns
 its show, and it now plays where the user already is.
 
 ### 8.4 Swaps
@@ -283,24 +291,29 @@ no One more: there is no open action. Routing is in §11.4.
 
 ### 8.6 First time
 
-The normal layout with three differences: the intro line above the card, "1 of 20 actions", and
-the notification sheet at the first "I'm on it". The card is dealt onto Today as the screen
-arrives; the blocks rise in reading order as they do now.
+The normal layout with two differences: the intro line above the card, and the notification sheet
+at the first "I'm on it". Stage 1's tiles show 1 as current. The card is dealt onto Today as the
+screen arrives; the blocks rise in reading order as they do now.
 
 ## 9. The program screen
 
 One component in two forms, replacing the onboarding preview (`ProgramHero`, `MiniTrack`,
 `WeekPath`), the board, the week sheet and the diary.
 
-- **Title:** the program name. **Eyebrow:** "Your program".
+- **Title:** the program name. **Eyebrow:** "Your program". On Today the program name is a pill
+  that opens this screen (§8.1).
 - **Four stage rows**, the same row everywhere: "Stage N · Theme", the intent, five numbered
   tiles.
-- **Locked form (onboarding step 7):** the one reason under the title; the meta line "4 stages ·
+- **Locked form (onboarding step 7):** the one reason, in its own white rounded card under the
+  title with the program's primary dimension token on its left, and nothing else in the card (a
+  program opened from "See other programs" shows its own reason there); the meta line "4 stages ·
   20 actions · 5 a week, days off whenever you need them"; stage 1 open and stages 2 to 4 locked
   but readable, with the intensity word beside the bars; the free block from the spec; "Start
-  this program" and "See other programs". No price.
+  this program" and "See other programs". No price. In the other-programs sheet each row is a
+  Ledge piece in its program's primary dimension colour, in that set's ink, in ranking order; the
+  recommended program stays the one navy card (feedback round 2).
 - **Live form (the `board` region):** done tiles filled, the current tile marked, later tiles
-  numbered and inert. For a user without access, stages 2 to 4 carry the lock and "Continue my
+  numbered, flat and inert. For a user without access, stages 2 to 4 carry the lock and "Continue my
   program".
 - **A done tile** opens the action sheet (today's `KeptDaySheet`): the action, the Feedback
   given, "Your note" with edit, Why this works. This is the only place past actions are read.
@@ -342,9 +355,16 @@ every state change, as `syncReminders` does now.
 ### 10.2 The ask
 
 At the first "I'm on it", after Now or Later today is picked and before the card turns Active:
-the time sheet with the picker at 9:00 and the unticked "Also tell me about offers". "Remind me
+the time sheet with the stepper at 9:00 and the unticked "Also tell me about offers". "Remind me
 at 9:00" stores the time and raises the system prompt. "Not now" is offered once more at the next
 "I'm on it" and then never.
+
+The number in a clock stepper can be tapped and typed on the number pad, on this sheet, on Later
+today's Custom and on the Me tab's two time sheets (feedback round 2). One or two digits are an
+hour ("7" is 7:00); three or four are an hour and minutes ("1830" is 18:30). Times are on the
+24-hour clock, as everywhere in the app, with no AM and PM control. A time that does not exist, or
+that falls outside the sheet's own limits, puts the old time back. The minus and plus stay, and the
+button follows what was typed ("Remind me at 7:30").
 
 The morning time decides when a day starts whether or not notifications are allowed, and a
 change to it takes effect from the next morning (data-model §4.1). Later today with
@@ -487,7 +507,9 @@ At action 20, in order:
    - **Subscriber:** the next-program screen. It asks the state again (the check-in's first
      question), and shows one recommended program as the screen's one navy card: name, one reason,
      the four stages with their intensity bars. The others are behind "See other programs", each
-     with its one reason; a program not open yet is listed last, flat, with how many more to finish.
+     with its one reason, each row a Ledge piece in its program's primary dimension colour with
+     that set's ink (feedback round 2); a program not open yet is listed last, flat and grey, with
+     how many more to finish.
      The ranking is data-model §4.6. The state answered is saved when a program is started, not
      before. The check-in's second and third questions have no defined effect yet and are not built.
    - **Everyone else:** the `upgrade` variant with the recommended program and its reason, in the
@@ -539,7 +561,7 @@ subscription for a subscriber and Sign out.
   whether the dimension named in the quiz is also today's lowest.
 - **Time together** is `relationship_age_months` plus the whole months since sign-up, as in the
   build: whole years, or months under a year (the build showed nothing under a year).
-- **Morning and evening time** are pieces that open a small sheet; the offers switch is a flat row
+- **Morning and evening time** are pieces that open a small sheet whose clock can be typed (§10.2); the offers switch is a flat row
   that rests while notifications are not allowed. On the day the morning time was changed its row
   reads "From tomorrow morning". Under the settings, "Turn on notifications" for a user who was
   never asked or said Not now twice, and the build's "Open settings" for one who refused.
@@ -631,8 +653,9 @@ are properly the owner's to confirm.
     paywall.
 14. A new morning time applies from the next morning, and a run's first day lasts until the
     first morning boundary on a later date.
-15. The number and stage on Today are those of the card on screen, so a Done card reads "5 of
-    20" and not 6.
+15. The stage title and tiles on Today are those of the card on screen, so a Done card for action 5
+    keeps stage 1 and five mint tiles until the next card is dealt. The action number is not on
+    Today (feedback round 2).
 16. When two notifications are already set for a day, a One more today card gets none.
 17. A lapsed subscriber who finishes a program sees the upgrade variant.
 18. CMS work happens in a `revision` dataset until release.

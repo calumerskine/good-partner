@@ -12,7 +12,14 @@ export const onboardingV1Group = {name: G, title: 'v1: Onboarding'}
 
 export const onboardingV1Fields = [
   section('welcome', 'Welcome', G, [
-    copy('title', 'Welcome to The Good Partner'),
+    defineField({
+      name: 'title',
+      type: 'text',
+      rows: 2,
+      initialValue: 'Welcome to\nThe Good Partner',
+      description: 'Two lines, centred, with the tagline as the third (lab feedback round 2). The line break is kept as typed.',
+      validation: (rule) => rule.required(),
+    }),
     copy('tagline', 'Your daily guide to being a better partner', 'Replaces "Your secret weapon" (FB 27).'),
     copy('cta', 'Get started'),
     copy('signInLink', 'Already have an account? Sign in'),
@@ -22,7 +29,11 @@ export const onboardingV1Fields = [
 
   section('intro', 'Intro', G, [
     copy('title', 'Let\'s get to know you better'),
-    copy('body', 'These questions will help shape your relationship profile and what areas to work on'),
+    copy(
+      'body',
+      'These questions shape your relationship profile across six dimensions and highlight the areas to work on.',
+      'The owner\'s line, tightened and approved (lab feedback round 2). Under it the six dimensions can be picked, each showing its description from Config, Dimensions.',
+    ),
     copy('timeChip', '4-6 minutes', 'Open: to time again on the shorter flow.'),
     copy('noteChip', 'No wrong answers'),
     copy('cta', 'Continue'),
@@ -53,13 +64,13 @@ export const onboardingV1Fields = [
     copy('cta', 'See your program'),
     copy(
       'analysisFallback',
-      'Your strongest area is {top}. {program} starts with {dimension}, where you have the most room to grow.',
-      'Shown when the analysis fails or is slow. Variables: {top}, {program}, {dimension}',
+      'Your strongest area is {top}. {dimension} is where you have the most room to grow.',
+      'Shown when the analysis fails or is slow. Like the analysis, it never names the program (lab feedback round 2). Variables: {top}, {dimension}',
     ),
     copy(
       'analysisFallbackInDifficulty',
-      '{reason} Your strongest area is {top}.',
-      'DRAFT. The fallback for a strained user, whose program is picked by the state and not by a score. {reason} is the program\'s own reason. Variables: {reason}, {top}',
+      'Things are hard right now. Your strongest area is {top}.',
+      'DRAFT. The fallback for a strained user: it opens by saying things are hard, and leaves the program\'s reason to the next screen. Variable: {top}',
     ),
     defineField({
       name: 'analysisTimeout',

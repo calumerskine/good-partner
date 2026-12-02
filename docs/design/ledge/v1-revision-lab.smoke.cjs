@@ -26,23 +26,32 @@ const has = (t) => { if (!live().includes(t)) throw new Error('expected on scree
 const hasNot = (t) => { if (live().includes(t)) throw new Error('not expected on screen: ' + t); };
 const type = (id, v) => { el(id).value = v; };
 const wait = () => { const f = ctx.__t; if (!f) throw new Error('nothing was scheduled'); ctx.__t = null; f(); };
-const firstAction = () => { has('1</b> of 20 actions'); press('imOnIt'); press('when', 'now'); press('askNo'); has("You're on it"); };
+const firstAction = () => { has("Action 1 of 20, today's"); press('imOnIt'); press('when', 'now'); press('askNo'); has("You're on it"); };
 const D = vm.runInContext('R1_DATA', ctx), Q = D.onboarding.questions;
 
 // Onboarding by hand: a strained user, living apart, who picks the other program they are offered.
-has('Welcome to The Good Partner'); has('Your daily guide to being a better partner'); hasNot(' left</span>');
+has('Welcome to<br>The Good Partner'); has('Your daily guide to being a better partner'); hasNot(' left</span>');
 press('obNext'); has('First, the two of you'); has('15 left'); press('obNext'); has('First, the two of you'); // Continue waits for all three
 press('obLiving', 'separated'); press('obRel', 'strained'); press('obNext'); has('First, the two of you');
-for (let i = 0; i < 75; i++) press('obStep', 'years:1'); has('<b class="t-display">70</b>'); for (let i = 0; i < 14; i++) press('obStep', 'months:1'); has('<b class="t-display">11</b>');
-press('obNext'); has('get to know you better'); has('14 left'); press('obNext');
+for (let i = 0; i < 75; i++) press('obStep', 'years:1'); has('value="70"'); for (let i = 0; i < 14; i++) press('obStep', 'months:1'); has('value="11"');
+// The same two numbers, typed (feedback round 2): held to the same bounds, and left empty they stay as they were.
+has('inputmode="numeric"'); press('obType', 'years|12'); has('value="12"'); press('obType', 'years|99'); has('value="70"'); press('obType', 'years|'); has('value="70"');
+press('obType', 'months|40'); has('value="11"'); press('obType', 'months|4'); has('value="4"'); press('obType', 'months|11');
+press('obNext'); has('get to know you better'); has('six dimensions and highlight the areas to work on'); has('14 left');
+// The intro's six pieces select, Presence first, and one line describes the one picked. It asks nothing.
+const about = (id) => D.dimensions.find((d) => d.id === id).description;
+has('role="radiogroup"'); has(about('presence')); hasNot(about('curiosity')); press('obDim', 'curiosity'); has(about('curiosity')); hasNot(about('presence')); has('14 left'); press('obNext');
 Q.forEach((q, i) => { has(q.title.slice(0, 30).replace(/'/g, "'")); has(`${13 - i} left`); press('obNext'); has(`${13 - i} left`); // no answer, no move
   press('obAnswer', q.isBlindSpot ? 'initiative' : q.options[i % 2].value); press('obNext'); });
 has('What would a better relationship look like for you?'); hasNot(' left</span>'); has('Skip');
 type('onbtext', '   '); press('obNext'); has('What would a better relationship'); type('onbtext', 'Talking without it turning into a fight.'); press('obNext');
-has("Here's what we found".replace("'", '&#39;').replace('&#39;', "'")); has('Start here'); has('aria-busy'); wait(); has('Things are hard right now, so we start by steadying you.'); hasNot('aria-busy');
-press('obNext'); has('Your program'); has('Stage 1 is free: your first 5 actions.'); has('Things are hard right now'); has('Vulnerable'); hasNot('Built around');
+has("Here's what we found".replace("'", '&#39;').replace('&#39;', "'")); has('Start here'); has('aria-busy'); wait(); hasNot('aria-busy');
+// Results is about the person (feedback round 2): a strained user's still opens by saying things are hard, and
+// nothing on the screen names a program or gives its reason. That is the next screen's, in a card of its own.
+has('Things are hard right now'); hasNot('so we start by steadying you'); for (const p of D.programs) hasNot(p.name);
+press('obNext'); has('Your program'); has('Stage 1 is free: your first 5 actions.'); has('class="card-flat reasoncard"'); has('Things are hard right now, so we start by steadying you.'); has('Vulnerable'); hasNot('Built around');
 const first = /class="t-display">([^<]+)</.exec(live())[1], other = first === 'Getting through this' ? 'Warmth under pressure' : 'Getting through this';
-press('obOthers'); has('Other programs'); has(other); press('obPick', D.programs.find((p) => p.name === other).id); has(`class="t-display">${other}<`);
+press('obOthers'); has('Other programs'); has(other); has('progrow dimrow dim-'); press('obPick', D.programs.find((p) => p.name === other).id); has(`class="t-display">${other}<`); has('class="card-flat reasoncard"');
 press('obBack'); has('Start here'); hasNot('aria-busy'); press('obNext'); has(other); // back to Results does not ask for the analysis again
 press('obNext'); has('Create your account'); type('onbemail', 'sam@'); press('obEmail'); has('Enter a valid email address.');
 press('obTaken', 'yes'); type('onbemail', 'sam@example.com'); press('obEmail'); has('already has an account'); type('onbcode', '000000'); press('obCode'); has("didn't match".replace("'", '&#39;').replace('&#39;', "'"));
@@ -50,27 +59,36 @@ press('obBack'); has('Create your account'); press('obTaken', 'no'); press('obEm
 if (!el('panel').innerHTML.includes('profile <code>separated</code>')) throw new Error('the run did not follow the answers: expected the separated profile');
 
 // The three people of "Answer for me", each from Welcome to an Active first action.
-for (const [who, program, profile, reason] of [['thriving', 'Staying curious', 'canonical', 'Built around Curiosity, where you have the most room to grow.'],
-  ['drifting', 'Saying it out loud', 'ldr-drifting', 'Built around Expression, where you have the most room to grow.'], ['strained', 'Getting through this', 'separated', 'Things are hard right now, so we start by steadying you.']]) {
-  press('preset', 0); has('Welcome to The Good Partner'); press('obPersona', who); has('Start here'); wait(); has(program);
+for (const [who, program, profile, reason, analysis] of [['thriving', 'Staying curious', 'canonical', 'Built around Curiosity, where you have the most room to grow.', 'You follow through, and it shows'],
+  ['drifting', 'Saying it out loud', 'ldr-drifting', 'Built around Expression, where you have the most room to grow.', 'You are still curious about them'], ['strained', 'Getting through this', 'separated', 'Things are hard right now, so we start by steadying you.', 'Things are hard right now, and your answers say']]) {
+  press('preset', 0); has('Welcome to<br>The Good Partner'); press('obPersona', who); has('Start here'); wait(); has(analysis); hasNot(program); hasNot(reason);
   press('obMode', 'slow'); has('aria-busy'); wait(); has('Your strongest area is'); press('obMode', 'ok');
   press('obNext'); has(`class="t-display">${program}<`); has(reason); press('obNext'); press('obWith'); has(program); firstAction();
   if (!el('panel').innerHTML.includes(`profile <code>${profile}</code>`)) throw new Error(`${who}: expected profile ${profile}`);
 }
 // Signing in from Welcome opens the account that exists.
-press('preset', 0); press('obSignIn'); has('Sign in with Apple'); type('onbemail', 'sam@example.com'); press('obSendLink'); has('Check your email'); type('onbcode', '407 112'); press('obCode'); has('4</b> of 20');
+press('preset', 0); press('obSignIn'); has('Sign in with Apple'); type('onbemail', 'sam@example.com'); press('obSendLink'); has('Check your email'); type('onbcode', '407 112'); press('obCode'); has("Action 4 of 20, today's");
 
-press('preset', 1); has('1</b> of 20 actions'); has('One action a day, 5 days a week');
+press('preset', 1); has("Action 1 of 20, today's"); has('One action a day, 5 days a week');
 press('imOnIt'); has('When will you do it?'); press('when', 'now'); has('When should tomorrow'); press('askYes'); has('Would Like to Send'); press('sys', 'allow'); has("You're on it".replace("'", '&#39;').replace('&#39;', "'"));
 press('didIt'); has('How do you feel now?'); press('fb', 'lighter'); has('First one, done.'); has('Done for today'); has('One more today');
 const where = () => vm.runInContext('LAB_CONTEXT()', ctx).label, isAt = (t) => { if (where() !== t) throw new Error(`LAB_CONTEXT: expected "${t}", got "${where()}"`); };
 // The soft offer rises on its own, once: screen 1 at the action 6 price, with its own way out.
 wait(); has("That's one. Want the whole program?"); has('Not now, keep going for free'); has('Early access pricing'); has('<b>$34.99</b> / year'); hasNot('{'); isAt('today · done · action 1 · paywall (soft)');
 press('closeOffer'); has('First one, done.');
-press('oneMore'); has('2</b> of 20'); press('imOnIt'); press('when', 'later'); has('Tonight at 9pm'); press('close');
+press('oneMore'); has("Action 2 of 20, today's"); press('imOnIt'); press('when', 'later'); has('Tonight at 9pm');
+// Later today's own time, typed on the 24-hour clock: a time that does not exist puts the old one back.
+press('later', 'custom'); has('data-typed="typeLater"'); press('typeLater', '2130'); has('value="21:30"'); has('Remind me at 21:30'); press('typeLater', '2575'); has('value="21:30"'); press('step', -15); has('value="21:15"'); press('close');
 press('swap'); press('reason', 'not_for_us'); press('swapGo'); has('1 swap left in this program.');
 press('notToday'); has("That's what days off are for."); has('Back tomorrow'); press('didIt'); press('fbSkip');
-press('clockTo', String(Date.UTC(2026, 11, 2, 9, 5))); has('3</b> of 20'); press('program'); has('Your program'); press('tile', 1); has('Why this works'); press('close'); press('back');
+press('clockTo', String(Date.UTC(2026, 11, 2, 9, 5))); has("Action 3 of 20, today's"); press('program'); has('Your program'); press('tile', 1); has('Why this works'); press('close'); press('back');
+// The header as the owner drew it (round 2): the stage as the title and its five tiles; no action number, no weekly
+// count; tomorrow's card in Done and in no other state; a done tile opens its action, and a note from there returns.
+press('preset', 2); has('class="t-today"'); has("Action 2 of 20, today's"); has('Action 1 of 20, done'); hasNot('</b> of 20'); hasNot('this week'); hasNot('class="nextcard"');
+press('tile', 1); isAt('today · waiting · action 2 · sheet action'); press('note', 1); press('saveNote', 1); isAt('today · waiting · action 2 · sheet action'); press('close');
+press('imOnIt'); press('when', 'now'); hasNot('class="nextcard"'); press('didIt'); press('fbSkip'); has('class="nextcard"'); has('Action 2 of 20, done'); hasNot('aria-current="step"');
+press('oneMore'); has("Action 3 of 20, today's"); hasNot('class="nextcard"'); press('notToday'); has("Action 3 of 20, today's"); hasNot('class="nextcard"'); // a day off leaves no mark
+press('preset', 7); has('Action 5 of 20, done'); hasNot('aria-current="step"'); has('Continue my program'); // locked: the finished stage, five mint tiles
 for (let i = 1; i < 16; i++) { press('preset', i); press('program'); press('back'); }
 
 // A free user: the stage moment, the paywall on One more today, away, back the next day to Return, a purchase, the
@@ -88,16 +106,16 @@ press('paywall'); has('You came back.'); has('That says something.'); has('Your 
 press('buy', 'premium'); has('What keeps you going?'); has('Only you can see this.'); has('Seal it'); has('Skip'); isAt('today · waiting · action 6 · sealed letter');
 type('letterfield', '   '); press('seal'); has('What keeps you going?'); // nothing written, nothing sealed
 type('letterfield', 'Because the good days are worth it.'); press('seal'); has('Opens at action 20'); hasNot('Seal it'); isAt('today · waiting · action 6 · sealed letter · sealed');
-wait(); has('6</b> of 20'); has("I'm on it".replace("'", '&#39;').replace('&#39;', "'")); hasNot('Opens at action 20');
+wait(); has("Action 6 of 20, today's"); has("I'm on it".replace("'", '&#39;').replace('&#39;', "'")); hasNot('Opens at action 20');
 if (!el('panel').innerHTML.includes('The sealed letter: sealed')) throw new Error('the letter was not kept');
 // Bought on One more today: the letter can be skipped, and the action the tap asked for is dealt.
-press('preset', 6); press('didIt'); press('fbSkip'); press('oneMore'); press('buy', 'oneshot'); has('What keeps you going?'); press('skipLetter'); has('6</b> of 20'); has("I'm on it".replace("'", '&#39;').replace('&#39;', "'"));
+press('preset', 6); press('didIt'); press('fbSkip'); press('oneMore'); press('buy', 'oneshot'); has('What keeps you going?'); press('skipLetter'); has("Action 6 of 20, today's"); has("I'm on it".replace("'", '&#39;').replace('&#39;', "'"));
 // Bought at the soft offer: back on action 1's Done card, and no paywall at action 6.
 press('preset', 10); wait(); has("That's one. Want the whole program?"); press('buy', 'premium'); press('skipLetter'); has('First one, done.'); has('One more today');
 // Someone who has paid never meets a paywall they should not: no soft offer after action 1, no gate at action 6.
 for (const ent of ['oneshot', 'premium']) {
   press('preset', 1); press('ent', ent); press('imOnIt'); press('when', 'now'); press('askNo'); ctx.__t = null; press('didIt'); press('fbSkip'); if (ctx.__t) throw new Error(`${ent}: a soft offer was scheduled`);
-  press('preset', 6); press('ent', ent); press('didIt'); press('fbSkip'); press('oneMore'); has('6</b> of 20'); hasNot('Continue my program');
+  press('preset', 6); press('ent', ent); press('didIt'); press('fbSkip'); press('oneMore'); has("Action 6 of 20, today's"); hasNot('Continue my program');
 }
 // The upgrade: a finished program bought on its own. The sum shows only once the store has the credit package.
 press('preset', 12); has('Choose your next program'); press('next'); has('You finished. And it showed.'); has('Your next program is ready.'); has('This program, unlocked immediately'); has('Or continue one program at a time: $14.99');
@@ -106,7 +124,7 @@ press('offerHas', 'upgrade'); has("You've already put $14.99 in. Upgrade to full
 press('buy', 'premium'); hasNot('What keeps you going?'); // asked when the one program was bought: never again
 has('Your next program'); has('After Getting through this'); isAt('today · complete · action 20 · next program (strained)'); // the subscription opens the next-program screen
 press('closeNext'); has('Choose your next program'); press('next'); hasNot('You finished.'); has('Your next program'); // a subscriber is not sent to a paywall again
-press('preset', 7); has('Continue my program'); press('paywall'); has('Keep going.'); press('buy', 'premium'); press('skipLetter'); has('6</b> of 20');
+press('preset', 7); has('Continue my program'); press('paywall'); has('Keep going.'); press('buy', 'premium'); press('skipLetter'); has("Action 6 of 20, today's");
 
 // The end of a program, for a subscriber who sealed a letter: the moment, the letter, the next program, a second run.
 const panel = (t) => { if (!el('panel').innerHTML.includes(t)) throw new Error('expected beside the phone: ' + t); };
@@ -121,26 +139,26 @@ panel('What comes next'); panel('12 of 20'); // the repeats are counted for the 
 press('nextRel', 'drifting'); has('where you have the most room to grow.'); has('See other programs'); hasNot('Things are hard right now'); isAt('today · done · action 20 · next program (drifting)');
 const recommended = /class="t-subhead">([^<]+)</.exec(live())[1];
 press('nextOthers'); has('Other programs'); has('Warmth under pressure'); hasNot('Unlocks after'); isAt('today · done · action 20 · next program (drifting) · sheet others');
-press('nextPick', 7); has('Warmth under pressure'); has('Built around Resilience.'); press('nextOthers'); has(recommended); press('close');
+has('progrow dimrow dim-'); press('nextPick', 7); has('Warmth under pressure'); has('Built around Resilience.'); press('nextOthers'); has(recommended); press('close');
 press('closeNext'); has('Choose your next program'); has('20 actions in 20 days'); has('class="tabbar"'); // Today rests on the finished program
 press('next'); has('Your next program'); hasNot('Open your letter'); hasNot('Stabilise'); // the moment and the letter are behind them
-press('nextRel', 'drifting'); press('startNext'); has('1</b> of 20'); hasNot('of 20 actions'); hasNot('One action a day, 5 days a week'); has(recommended); has('7 of 5 this week'); // Sunday: the seven actions since Monday still count, across programs and uncapped
+press('nextRel', 'drifting'); press('startNext'); has("Action 1 of 20, today's"); hasNot('One action a day, 5 days a week'); has(recommended); hasNot('this week'); press('tab', 'me'); has('<b>7</b> of 5'); press('tab', 'today'); // Sunday: the seven actions since Monday still count, across programs and uncapped
 panel('Programs finished before this one: Getting through this (20 days)'); panel('profile <code>drifting</code>'); panel('<b>2</b>swaps left'); isAt('today · waiting · action 1');
-press('imOnIt'); press('when', 'now'); has("You're on it"); press('didIt'); press('fbSkip'); has('First one, done.'); has('8 of 5 this week'); hasNot('What keeps you going?'); ctx.__t = null; // no letter, no soft offer, no ask the second time
+press('imOnIt'); press('when', 'now'); has("You're on it"); press('didIt'); press('fbSkip'); has('First one, done.'); press('tab', 'me'); has('<b>8</b> of 5'); press('tab', 'today'); hasNot('What keeps you going?'); ctx.__t = null; // no letter, no soft offer, no ask the second time
 // Someone who bought the program on its own and skipped the letter: the moment, then Upgrade, with no letter between.
 press('preset', 13); press('didIt'); press('fbSkip'); has('20 of 20. You showed up the whole way.'); has('Expression'); press('endNext'); has('You finished. And it showed.'); hasNot('Opens at action 20');
 has('Or continue one program at a time: $14.99'); isAt('today · done · action 20 · paywall (upgrade)');
 press('closeOffer'); has('Choose your next program'); press('next'); has('You finished. And it showed.'); // the button reopens the same place
-press('buy', 'premium'); hasNot('What keeps you going?'); has('After Saying it out loud'); has('Your next program'); press('startNext'); has('1</b> of 20'); has("I'm on it"); panel('Programs finished before this one: Saying it out loud');
+press('buy', 'premium'); hasNot('What keeps you going?'); has('After Saying it out loud'); has('Your next program'); press('startNext'); has("Action 1 of 20, today's"); has("I'm on it"); panel('Programs finished before this one: Saying it out loud');
 // The one-shot line buys the recommended program, which starts at once. Its stage 2 is open; nothing else is.
-press('preset', 12); press('next'); press('buy', 'oneshot'); hasNot('Your next program'); hasNot('What keeps you going?'); has('1</b> of 20'); has('Warmth under pressure'); panel('Programs finished before this one: Getting through this');
+press('preset', 12); press('next'); press('buy', 'oneshot'); hasNot('Your next program'); hasNot('What keeps you going?'); has("Action 1 of 20, today's"); has('Warmth under pressure'); panel('Programs finished before this one: Getting through this');
 if (vm.runInContext('LAB_CONTEXT().state.access', ctx) !== 'oneshot') throw new Error('one program bought: expected the one-shot access');
 // A subscriber whose subscription has lapsed meets Upgrade, without the sum. While the store is unknown, nothing opens.
 press('preset', 12); press('ent', 'free'); press('offerHas', 'upgrade'); press('next'); has('You finished. And it showed.'); hasNot("You've already put");
 press('preset', 14); has('Choose your next program'); press('ent', 'loading'); has('aria-disabled="true"'); press('next'); has('Choose your next program'); hasNot('Your next program</h3>');
 press('ent', 'premium'); press('next'); has('After Showing up fully'); press('nextOthers'); has('Unlocks after 1 more program'); press('close'); press('closeNext');
 press('showEnd', 'moment'); has('Daily anchors'); press('showEnd', 'next'); has('Your relationship now');
-press('preset', 15); has('3</b> of 20'); hasNot('of 20 actions');
+press('preset', 15); has("Action 3 of 20, today's");
 // What lab-feedback.js records with a note pinned to the live phone: the state in words.
 press('preset', 0); isAt('onboarding · welcome'); press('obNext'); isAt('onboarding · setup'); press('obPersona', 'thriving'); isAt('onboarding · results');
 press('preset', 1); isAt('today · waiting · action 1'); press('imOnIt'); isAt('today · waiting · action 1 · sheet when'); press('when', 'now'); press('askNo'); isAt('today · active · action 1');
@@ -149,17 +167,19 @@ press('preset', 7); isAt('today · locked · action 6'); press('program'); isAt(
 press('preset', 16); isAt('me'); has('Confirm your email to keep your progress safe'); has('Living together · 6 years'); has('Your six dimensions'); hasNot('Where you started'); hasNot('sp-gain'); hasNot('Manage subscription'); hasNot('Take the quiz'); hasNot('streak');
 press('meResend'); has('Sent to sam@example.com'); press('meOffers'); has('aria-checked="false"'); // offers rest until notifications are allowed
 press('meTurnOn'); has('Would Like to Send'); press('sys', 'allow'); isAt('me'); hasNot('Turn on notifications'); press('meOffers'); has('aria-checked="true"');
-press('tab', 'today'); has('1</b> of 20 actions'); has('data-act="imOnIt"'); // the prompt raised from Me turned no card Active
+press('tab', 'today'); has("Action 1 of 20, today's"); has('data-act="imOnIt"'); // the prompt raised from Me turned no card Active
 press('tab', 'me'); press('meSignOut'); isAt('me · sheet signout'); has('only lives on this phone'); press('close'); press('account', 'email'); hasNot('Confirm your email');
-press('meSignOut'); has('Your progress stays saved to your account.'); press('meSignOutGo'); has('Welcome to The Good Partner');
+press('meSignOut'); has('Your progress stays saved to your account.'); press('meSignOutGo'); has('Welcome to<br>The Good Partner');
 // There and back from every preset, whatever the day state. A full screen has no tab bar, so the press does nothing.
 for (let i = 1; i < 19; i++) { press('preset', i); press('tab', 'me'); press('tab', 'today'); press('tab', 'me'); }
 press('preset', 12); press('next'); has('You finished. And it showed.'); press('tab', 'me'); has('You finished. And it showed.');
 // The settings: each changes what is planned, and a new morning time says when it takes over.
-press('preset', 2); has('2</b> of 20'); press('tab', 'me'); isAt('me'); has('<b>1</b>'); has('Actions done'); has('This week'); has('sp-gain'); has('Where you started');
-press('tab', 'today'); has('2</b> of 20'); press('imOnIt'); press('when', 'now'); has('Did it'); press('tab', 'me');
-press('meTime', 'evening'); isAt('me · sheet evening'); has('When should we check in the evening?'); press('stepEvening', 15); press('stepEvening', 15); press('saveEvening'); has('20:30'); panel('20:30 · Evening');
-press('meTime', 'morning'); has('When should tomorrow'); for (let i = 0; i < 6; i++) press('stepMorning', -15); press('saveMorning'); has('7:30'); has('From tomorrow morning'); panel('at 7:30'); panel('7:30 · Morning');
+press('preset', 2); has("Action 2 of 20, today's"); press('tab', 'me'); isAt('me'); has('<b>1</b>'); has('Actions done'); has('This week'); has('sp-gain'); has('Where you started');
+press('tab', 'today'); has("Action 2 of 20, today's"); press('imOnIt'); press('when', 'now'); has('Did it'); press('tab', 'me');
+press('meTime', 'evening'); isAt('me · sheet evening'); has('When should we check in the evening?');
+press('typeEvening', '2130'); has('value="21:30"'); press('typeEvening', '2575'); has('value="21:30"'); press('typeEvening', '900'); has('value="21:30"'); press('typeEvening', '20'); has('value="20:00"'); // never on the morning time
+press('stepEvening', 15); press('stepEvening', 15); press('saveEvening'); has('20:30'); panel('20:30 · Evening');
+press('meTime', 'morning'); has('When should tomorrow'); press('typeMorning', '645'); has('value="6:45"'); press('typeMorning', '2030'); has('value="6:45"'); press('typeMorning', '9'); has('value="9:00"'); for (let i = 0; i < 6; i++) press('stepMorning', -15); press('saveMorning'); has('7:30'); has('From tomorrow morning'); panel('at 7:30'); panel('7:30 · Morning');
 press('tab', 'today'); has('Did it'); press('tab', 'me'); press('clock', 60); isAt('me'); // the clock moves under the tab
 press('notif', 'refused'); has('Notifications are turned off for this app.'); has('aria-disabled="true"'); press('meOpenSettings'); hasNot('Notifications are turned off for this app.');
 // A subscriber mid program, and someone in a second program.

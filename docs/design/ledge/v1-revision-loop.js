@@ -87,16 +87,19 @@ function today({ run, days, key, access }) {
 }
 
 // ── §4.3 Position and counts ─────────────────────────────────────────────
-/** N of 20 is the card on screen, so a Done card keeps its own number. Five dots for that card's stage. */
+/** The stage on Today is the stage of the card on screen, so a Done card keeps its own. `tiles` are that stage's five
+ *  actions, numbered as in the program (stage 2 is 6 to 10): done, current (the open card) or later. A Done card
+ *  leaves no tile current until the next card is dealt; a locked or finished user sees the finished stage, all done
+ *  (feedback round 2, §1.2). */
 function position({ view, run, key, target = 5, earlier = [] }) {
   const done = run.completions.length;
   const n = view.kind === "card" || view.kind === "done" ? view.slot : view.kind === "locked" ? view.doneSlot : Math.min(20, Math.max(1, done));
   const stage = Math.ceil(n / 5), first = (stage - 1) * 5 + 1;
   const open = view.kind === "card" ? view.slot : 0;
-  const dots = Array.from({ length: 5 }, (_, i) => (first + i <= done ? "done" : first + i === open ? "current" : "empty"));
+  const tiles = Array.from({ length: 5 }, (_, i) => ({ n: first + i, state: first + i <= done ? "done" : first + i === open ? "current" : "later" }));
   const monday = mondayOf(key);
   // This week counts across runs: an action done on Monday still counts after a new program starts on Thursday.
-  return { n, stage, dots, thisWeek: [...earlier, ...run.completions].filter((c) => c.dayKey >= monday).length, target, daysTaken: null };
+  return { n, stage, tiles, thisWeek: [...earlier, ...run.completions].filter((c) => c.dayKey >= monday).length, target, daysTaken: null };
 }
 /** "20 actions in {days} days": the only place days are counted. */
 const daysTaken = (run) => { const last = run.completions.find((c) => c.slot === 20); return last ? (msOfKey(last.dayKey) - msOfKey(run.enrolledOn)) / DAY + 1 : null; };
@@ -292,17 +295,21 @@ function strongest(scores, order, except = null) {
 }
 
 // ── The results analysis (data-model §3.9) ───────────────────────────────
-/** What is accepted from the model: two or three sentences, under 60 words, no em dash, no digit. Anything else is
- *  replaced by the fallback, so the rules of the spec hold whatever the model writes. */
-function analysisAccepts(text) {
-  const t = String(text ?? "").trim();
+/** What is accepted from the model: two or three sentences, under 60 words, no em dash, no digit, and nothing about
+ *  the program: none of the program names, and not the word itself. Results is about the person and their answers;
+ *  the program and its reason are the next screen's (feedback round 2, §2). Anything else is replaced by the
+ *  fallback, so the rules hold whatever the model writes. */
+function analysisAccepts(text, programNames = []) {
+  const t = String(text ?? "").trim(), low = t.toLowerCase();
   const words = t.split(/\s+/).filter(Boolean).length, sentences = (t.match(/[.!?]+(?=\s|$)/g) ?? []).length;
-  return !!t && words < 60 && sentences >= 2 && sentences <= 3 && !/[—\d]/.test(t);
+  const namesIt = /\bprogram/.test(low) || programNames.some((n) => n && low.includes(String(n).toLowerCase()));
+  return !!t && words < 60 && sentences >= 2 && sentences <= 3 && !/[—\d]/.test(t) && !namesIt;
 }
-/** The fixed text when generation fails or is slow. A strained user's leads with the state reason (FB 3). */
-function analysisFallback({ state, program, copy, top, dimension }) {
-  const tpl = state === "strained" && program.reason ? copy.analysisFallbackInDifficulty : copy.analysisFallback;
-  const vars = { reason: program.reason, top, program: program.name, dimension };
+/** The fixed text when generation fails or is slow. It never names the program either. A strained user's opens by
+ *  saying things are hard (FB 3), and claims nothing about a score. */
+function analysisFallback({ state, copy, top, dimension }) {
+  const tpl = state === "strained" ? copy.analysisFallbackInDifficulty : copy.analysisFallback;
+  const vars = { top, dimension };
   return tpl.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
 }
 /** Enough of an address to send a link to. The server is the real check. */
@@ -395,6 +402,41 @@ function stepClock(hhmm, delta, avoid = null) {
   const next = step(hhmm);
   return next === avoid ? step(next) : next;
 }
+// ── Typing a number into a stepper (feedback round 2, §6) ────────────────
+/** Digits typed in place of a stepper's number: two at most. Left empty, the field keeps what it held; otherwise the
+ *  value is held to 0..max. */
+function typedNumber(typed, held, max) {
+  const digits = String(typed ?? "").replace(/\D/g, "").slice(0, 2);
+  return digits ? Math.min(max, Number(digits)) : held;
+}
+/** Time together, typed: years 0 to maxYears, months 0 to 11. Months do not roll over into years. */
+function typeTogether({ years, months }, field, typed, maxYears = 70) {
+  return field === "years" ? { years: typedNumber(typed, years, maxYears), months } : { years, months: typedNumber(typed, months, 11) };
+}
+/** A time typed on the number pad, on the 24-hour clock the app writes everywhere: one or two digits are an hour
+ *  ("7" is 07:00), three or four an hour and minutes ("730" is 07:30, "1830" is 18:30). Null for a time that does
+ *  not exist. There is no AM and PM: "7" on the evening sheet is seven in the morning. */
+function parseClock(typed) {
+  const d = String(typed ?? "").replace(/\D/g, "");
+  if (!d || d.length > 4) return null;
+  const h = Number(d.length <= 2 ? d : d.slice(0, -2)), m = d.length <= 2 ? 0 : Number(d.slice(-2));
+  return h > 23 || m > 59 ? null : `${pad(h)}:${pad(m)}`;
+}
+/** A setting's time, typed. A time that does not exist puts the old one back, and so does `avoid`: the evening check
+ *  cannot sit on the minute the day starts, typed or stepped. */
+function typedClock(typed, held, avoid = null) {
+  const t = parseClock(typed);
+  return !t || t === avoid ? held : t;
+}
+/** Later today's own time, typed: the next time the clock reads it. It is kept only if that is no later than `end`
+ *  (the sheet's own limit: a reminder cannot pass the next morning time); otherwise the old time stays. */
+function typedLater({ typed, held, now, end }) {
+  const t = parseClock(typed);
+  if (!t) return held;
+  let at = msOfKey(keyOf(now)) + minutesOf(t) * MIN;
+  if (at <= now) at += DAY;
+  return at > end ? held : at;
+}
 /** The "Confirm your email" row: only an account made with an email whose link has not been opened. */
 const needsConfirm = (account) => !!account && account.via === "email" && !account.confirmed;
 
@@ -406,6 +448,7 @@ const LOOP = {
   paywallVariant, paywallBlocks, softOfferDue, afterPurchase, letterOk,
   canStart, programEndStep, nextPrograms, repeats,
   gains, monthsBetween, together, lowest, blindSpotFact, bandOf, stepClock, needsConfirm,
+  typedNumber, typeTogether, parseClock, typedClock, typedLater,
   onboardingSteps, leftCount, stepTogether, togetherMonths, setupComplete, scoreDimension, quizScores,
   rankPrograms, programReason, startHere, strongest, analysisAccepts, analysisFallback, emailOk,
 };

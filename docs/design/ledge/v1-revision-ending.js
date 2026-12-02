@@ -57,7 +57,7 @@ function next(s, d) {
 /** Behind "See other programs": the others open to this state, each with its one reason, then the ones still locked. */
 function othersSheet(s, d) {
   const o = offer(s, d);
-  const rows = o.others.map((x) => programRowR1({ name: x.name, reason: o.reasonOf(x), act: act("nextPick", x.id) })).join("");
+  const rows = o.others.map((x) => programRowR1({ name: x.name, reason: o.reasonOf(x), act: act("nextPick", x.id), dim: dimById(x.primary) })).join("");
   const locked = o.locked.map(({ program, toGo }) => lockedRowR1({ name: program.name, label: toGo === 1 ? N.lockedLabelOne : fmt(N.lockedLabelOther, { count: toGo }) })).join("");
   return sheetR1(P.otherProgramsTitle, `<div class="stack">${rows}${locked}</div>`, { close: act("close"), fx: s.ui.fx === "sheet" ? "rise" : "" });
 }

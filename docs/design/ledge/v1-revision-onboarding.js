@@ -5,7 +5,7 @@
 // As in the Today half, nothing is typed here that the CMS holds: the thirteen questions, their scores, the programs
 // and every line of copy come from v1-revision-lab-data.js (`R.onboarding`). The count, the scoring, the ranking and
 // the reason are LOOP's (v1-revision-loop.js). The one thing written here is the analysis, which the app gets from a
-// model: ANALYSIS below is a stand-in that follows the spec's rules, and is marked as one wherever it shows.
+// model: ANALYSIS below is three hand-written stand-ins that follow the rules, one per filled-in person.
 
 function R1_ONBOARDING(K) {
 const { R, C, L, fmt, act, esc, mainBtn, linkBtn, pick, tag, later, presets } = K;
@@ -18,7 +18,8 @@ const F = { welcome: "onboarding/steps/welcome-step.tsx", setup: "onboarding/ste
   program: "program/program-screen.tsx (locked form)", account: "onboarding/steps/account-creation-step.tsx", signin: "onboarding/sign-in.tsx (new)" };
 
 // ── the person going through it ──────────────────────────────────────────
-const fresh = (o = {}) => ({ i: 0, side: null, existing: false, living: null, rel: null, years: 0, months: 0, answers: {}, text: "",
+// dim: the dimension picked on the intro. typing: a stepper drawn mid-edit, for one still.
+const fresh = (o = {}) => ({ i: 0, side: null, existing: false, living: null, rel: null, years: 0, months: 0, dim: DIMS[0].id, typing: null, answers: {}, text: "",
   analysis: { status: "idle", text: "" }, mode: "ok", programId: null, sheet: null, email: "", emailErr: false, taken: false, code: "", codeErr: false, fx: null, ...o });
 const start = (o) => ({ onb: fresh({ fx: "enter", ...o }) });
 
@@ -33,20 +34,27 @@ function derive(o) {
   return { scores, blindspotDimension, complete, ranked, recommended, program, reasonOf, top, profile, start: L.startHere(ranked) };
 }
 
-// The analysis is written by a model in the app (data-model §3.9) and no prompt exists yet. These three follow the
-// spec's rules so the screen can be judged with real-looking text: two or three sentences, under 60 words, opening
-// with the reason for the program, a strength named before the area to work on, no score, no em dash.
+// The analysis is written by a model in the app (data-model §3.9) from the 13 answers themselves, and no prompt exists
+// yet. The lab has no model, so these are written by hand, one per filled-in person below (feedback round 2, §2.2).
+// They follow the rules so the screen can be judged with real-looking text: about the person, a strength before the
+// area to work on, a pattern across answers and never a question quoted back, two or three sentences, under 60
+// words, no score, no em dash. And never the program: not its name, not the word, not its reason.
 const ANALYSIS = {
-  thriving: "{program} is built around {dimension}, where you have the most room to grow. {top} is already a real strength, so you are building on solid ground. A few minutes a day is enough to bring {dimension} up beside it.",
-  drifting: "{program} starts with {dimension}, where you have the most room to grow. {top} is a strength you already have, and a good place to work from. Small things done on purpose are how the distance closes.",
-  strained: "{reason} {top} is still a strength of yours, even now. {program} begins small, with one steady action a day.",
+  thriving: "You follow through, and it shows: what you say and what you do line up. Where your answers get quieter is the asking. You know their routines better than what is on their mind lately.",
+  drifting: "You are still curious about them, and that is worth a lot. What has gone quiet is saying things out loud: the thanks, the compliment, the small I love you. It is felt, just not heard.",
+  strained: "Things are hard right now, and your answers say you have kept showing up anyway: you still do what you said you would. What gets harder is staying steady once a conversation turns tense.",
 };
+const PROGRAM_NAMES = R.programs.map((p) => p.name);
+/** Who each text was written for: that person's strength and their Start here. */
+const writtenFor = (k) => (writtenFor[k] ??= (({ top, start }) => ({ top, start }))(derive(fresh(filled(k)))));
 function analysisFor(o, v = derive(o)) {
-  const p = v.recommended, vars = { program: p.name, dimension: nameOf(p.primary), top: nameOf(v.top), reason: p.reason };
-  const fallback = L.analysisFallback({ state: o.rel, program: p, copy: O.results, top: vars.top, dimension: vars.dimension });
-  const written = fmt(ANALYSIS[o.rel], vars);
+  const fallback = L.analysisFallback({ state: o.rel, copy: O.results, top: nameOf(v.top), dimension: nameOf(v.recommended.primary) });
+  // A hand-written text is only true of the person it was written for. Answers picked by hand in Play it that give
+  // another strength or another Start here get the fallback sentence, which is built from their own result.
+  const mine = writtenFor(o.rel), stub = v.top === mine.top && v.start === mine.start;
+  const written = stub ? ANALYSIS[o.rel] : fallback;
   // The app keeps what the model wrote only if it passes the rules; otherwise the fallback takes its place.
-  return { written: L.analysisAccepts(written) ? written : fallback, fallback };
+  return { written: L.analysisAccepts(written, PROGRAM_NAMES) ? written : fallback, fallback, stub };
 }
 /** Arriving on Results: the graph at once, the analysis in a skeleton, then the text or the fallback. */
 function toResults(o) {
@@ -77,13 +85,16 @@ function screen(o) {
 
   if (st.kind === "welcome") { const W = O.welcome;
     return { file: F.welcome, cls: "stagephone",
-      body: stage(`<div class="wart w-glow"><i class="wglow a"></i><i class="wglow b"></i><i class="wglow c"></i>${welcomeRingR1({ cls: o.fx === "enter" ? "fx-in" : "" })}<img class="wlogo" src="logo.png" alt="" width="216" height="216"></div>
-        <div class="stack g12"><div class="t-display">${W.title}</div><div class="t-body muted">${W.tagline}</div></div>`),
+      // The logo is three quarters of its first size; the ring keeps its own, so there is more air between them. The
+      // title's two lines and the tagline are centred under it (feedback round 2, §7).
+      body: stage(`<div class="wart w-glow"><i class="wglow a"></i><i class="wglow b"></i><i class="wglow c"></i>${welcomeRingR1({ cls: o.fx === "enter" ? "fx-in" : "" })}<img class="wlogo" src="logo.png" alt="" width="162" height="162"></div>
+        <div class="stack g12 wcopy"><div class="t-display">${W.title.split("\n").map(esc).join("<br>")}</div><div class="t-body muted">${W.tagline}</div></div>`),
       foot: `${mainBtn(W.cta, act("obNext"))}<div class="center" style="padding-top:6px"><button class="link" ${act("obSignIn")}>${W.signInLink}</button></div>` }; }
 
   if (st.kind === "setup") { const S = O.setup, set = L.togetherMonths(o) > 0;
-    const num = (field, unit, max) => numStepR1({ value: o[field], unit, minus: `${act("obStep", `${field}:-1`)} data-hold`, plus: `${act("obStep", `${field}:1`)} data-hold`, atMin: o[field] <= 0, atMax: o[field] >= max }).replace('class="numstep"', `class="numstep ${set ? "" : "unset"}"`);
-    return { file: F.setup, body: `${top()}${stepHeadR1(S.title, S.subtitle)}
+    const num = (field, unit, max) => numStepR1({ value: o[field], unit, minus: `${act("obStep", `${field}:-1`)} data-hold`, plus: `${act("obStep", `${field}:1`)} data-hold`, atMin: o[field] <= 0, atMax: o[field] >= max,
+      typed: `data-typed="obType" data-arg="${field}"`, focus: o.typing === field, cls: set ? "" : "unset" });
+    return { file: F.setup, cls: o.typing ? "kbd" : "", pre: o.typing ? numpad() : "", body: `${top()}${stepHeadR1(S.title, S.subtitle)}
         ${segR1(S.livingLabel, LIVING.map((k) => ({ label: S.livingOptions[k], selected: o.living === k, act: act("obLiving", k) })))}
         ${segR1(S.stateLabel, STATES.map((k) => ({ label: S.stateOptions[k], selected: o.rel === k, act: act("obRel", k) })))}
         <div class="stack g8"><span class="t-overline">${S.timeLabel}</span><div class="steppair">${num("years", S.yearsUnit, S.maxYears)}${num("months", S.monthsUnit, 11)}</div></div>`,
@@ -92,7 +103,7 @@ function screen(o) {
   if (st.kind === "intro") { const I = O.intro;
     return { file: F.quiz, body: `${top()}${stepHeadR1(I.title, I.body)}
         <div class="wrap" style="gap:14px"><span class="metax">${icon("clock")}${I.timeChip}</span><span class="metax">${icon("check")}${I.noteChip}</span></div>
-        <div class="card-flat sixgrid">${DIMS.map((d) => `<span>${tokenX(d, 44)}${nameOf(d.id)}</span>`).join("")}</div>`, foot: cta(I.cta, act("obNext")) }; }
+        ${dimPickerR1({ dims: DIMS.map((d) => ({ ...d, ...R.dimensions.find((x) => x.id === d.id) })), selected: o.dim, act: (id) => act("obDim", id), fx: o.fx === "dim" ? "fx-swap" : "" })}`, foot: cta(I.cta, act("obNext")) }; }
 
   if (st.kind === "question") { const q = QUESTIONS[st.index], picked = o.answers[q.key];
     const options = q.options.map((x) => pick(x.label, picked === x.value, `${act("obAnswer", x.value)} role="radio" aria-checked="${picked === x.value}"`)).join("");
@@ -111,15 +122,19 @@ function screen(o) {
     const rows = p.stages.map((s, i) => stageRowR1({ label: fmt(R.config.formats.stageLine, { n: i + 1, theme: s.theme }), intent: s.intent, intensity: s.intensity, word: R.config.effort[s.intensity],
       tiles: Array.from({ length: 5 }, (_, j) => ({ n: i * 5 + j + 1, state: "later" })), locked: i > 0, cls: "preview" })).join("");
     const others = v.ranked.filter((x) => x.id !== p.id);
-    return { file: F.program, body: `${top()}<div class="stack"><span class="t-overline">${P.eyebrow}</span><h3 class="t-display">${p.name}</h3><p class="t-body">${v.reasonOf(p)}</p><span class="t-meta">${fmt(P.meta, { stages: p.stages.length, actions: p.stages.length * 5 })}</span></div>
+    return { file: F.program, body: `${top()}<div class="stack g12"><div class="stack g4"><span class="t-overline">${P.eyebrow}</span><h3 class="t-display">${p.name}</h3></div>${reasonCardR1({ dim: dimById(p.primary), reason: v.reasonOf(p) })}<span class="t-meta">${fmt(P.meta, { stages: p.stages.length, actions: p.stages.length * 5 })}</span></div>
         <div class="stack" style="gap:20px">${rows}</div>`,
       foot: `${freeBlockR1(P.freeBlock)}${cta(P.startCta, act("obNext"))}${others.length ? links(linkBtn(P.otherProgramsCta, act("obOthers"))) : ""}`,
-      sheet: o.sheet === "others" ? sheetR1(P.otherProgramsTitle, `<div class="stack">${others.map((x) => programRowR1({ name: x.name, reason: v.reasonOf(x), act: act("obPick", x.id) })).join("")}</div>`, { close: act("obCloseSheet"), fx: o.fx === "sheet" ? "rise" : "" }) : "" }; }
+      sheet: o.sheet === "others" ? sheetR1(P.otherProgramsTitle, `<div class="stack">${others.map((x) => programRowR1({ name: x.name, reason: v.reasonOf(x), act: act("obPick", x.id), dim: dimById(x.primary) })).join("")}</div>`, { close: act("obCloseSheet"), fx: o.fx === "sheet" ? "rise" : "" }) : "" }; }
 
   const A = O.account;
   return { file: F.account, body: `${top()}${stepHeadR1(A.title, A.body)}<div class="stack g12">${appleBtnR1(A.appleCta, act("obWith", "apple"))}${googleBtnR1(A.googleCta, act("obWith", "google"))}${orLineR1(A.divider)}${emailField(o, A.emailPlaceholder, A.emailError)}</div>`,
     foot: `${cta(A.emailCta, act("obEmail"))}${links(linkBtn(A.signInLink, act("obSignIn")))}` };
 }
+
+/** A drawing of the system's number pad under its Done bar, for the one still that shows a number being typed. In
+ *  the app the pad is the system's; it has no return key, which is why the bar is there. */
+const numpad = () => `<div class="syskbd" aria-hidden="true"><div class="kbdbar"><b>Done</b></div><div class="kbdkeys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].map((k) => `<span class="${k === "" ? "none" : k === "⌫" ? "fn" : ""}">${k}</span>`).join("")}</div></div>`;
 
 const idOf = (o) => (o.side ? `sign-in.${o.side === "code" ? "code" : "start"}` : STEPS[o.i].kind === "question" ? `question ${STEPS[o.i].index + 1} of ${QUESTIONS.length}` : STEPS[o.i].kind);
 function phone(o, { id = `${idOf(o)} (live)`, live = false } = {}) {
@@ -152,6 +167,9 @@ const HANDS = {
   obLiving: (o, v) => { o.living = v; answersChanged(o); },
   obRel: (o, v) => { o.rel = v; answersChanged(o); },
   obStep: (o, arg) => { const [field, delta] = arg.split(":"); Object.assign(o, L.stepTogether(o, field, +delta, O.setup.maxYears)); },
+  // A number typed in place of the stepper's (round 2, §6): held to the same bounds, and left empty it changes nothing.
+  obType: (o, arg) => { const [field, typed] = arg.split("|"); Object.assign(o, L.typeTogether(o, field, typed, O.setup.maxYears)); },
+  obDim: (o, id) => { o.dim = id; o.fx = "dim"; },
   obAnswer: (o, v) => { o.answers[STEPS[o.i].key] = v; answersChanged(o); },
   obOthers: (o) => { o.sheet = "others"; o.fx = "sheet"; },
   obCloseSheet: (o) => { o.sheet = null; },
@@ -177,6 +195,7 @@ function onInput(o, el) {
   const btn = () => document.querySelector("#live .foot .ledge.btn");
   if (el.id === "onbtext") { o.text = el.value; btn()?.classList.toggle("disabled", !o.text.trim()); document.getElementById("onbskip")?.classList.toggle("gone", !!o.text.trim()); }
   if (el.id === "onbemail") o.email = el.value;
+  if (el.dataset?.typed === "obType") el.value = el.value.replace(/\D/g, "").slice(0, 2); // digits only, two at most; committed on leaving the field
   if (el.id === "onbcode") { el.value = o.code = el.value.replace(/\D/g, "").slice(0, 6); btn()?.classList.toggle("disabled", o.code.length !== 6); }
 }
 
@@ -233,6 +252,7 @@ function gallery() {
       shot("changed", "welcome", fresh()),
       shot("new", "setup · nothing set", fresh({ i: indexOf("setup") })),
       shot("new", "setup · all three set", at("setup", "drifting")),
+      shot("new", "setup · typing the years", at("setup", "drifting", { years: 12, months: 0, typing: "years" })),
       shot("changed", "intro", at("intro", "drifting")),
     ].join(""),
     quiz: [

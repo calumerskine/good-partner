@@ -29,9 +29,11 @@ Before you start:
 1. Pull the notes pinned to the lab (`node design-gp/scripts/feedback.mjs pull v1-revision`) and follow
    `docs/lab-feedback/README.md`. Apply them first. Round 1
    (`docs/superpowers/specs/2026-12-02-v1-revision-feedback-round-1.md`) is closed. **Round 2
-   (`…-feedback-round-2.md`) is specified and not built:** twelve notes from Valentin and his
-   drawing of Today. He has answered five of the six questions asked back; which browser showed
-   the mirrored card is still open.
+   (`…-feedback-round-2.md`) is built and not deployed** (see "Round 2 as built"): twelve notes
+   from Valentin and his drawing of Today. All twelve threads are still open, because a thread
+   closes only when he can see the change on the deployed lab. He has answered five of the six
+   questions asked back; which browser showed the mirrored card is still open, and the rebuilt
+   turn has not been looked at in Safari.
 2. Slice 3 was built without Valentin's paywall mockup, `tgp_paywalls.html`, which is not in the repo.
    The anatomy is the paywall doc's table. If the mockup turns up, compare the stills against it.
 
@@ -146,7 +148,7 @@ How the lab is put together:
 
 | Command | From | Covers |
 | --- | --- | --- |
-| `node --test docs/design/ledge/v1-revision-loop.check.mjs` | repo root | The rules (51) |
+| `node --test docs/design/ledge/v1-revision-loop.check.mjs` | repo root | The rules (53) |
 | `node docs/design/ledge/v1-revision-lab.smoke.cjs` | repo root | The lab against a stub DOM: onboarding by hand and for a thriving, a drifting and a strained user to an Active first action; sign-in; a full day; every preset; action 20; the soft offer, the paywall on One more today, away and back to Return, a purchase, the sealed letter and action 6; the waiting blocks; the upgrade; a one-shot holder and a subscriber meeting no paywall; then action 20 through the moment and the opened letter to the next-program screen and a second program's first action, the one-shot holder through Upgrade by either purchase, a lapsed subscriber, the store still loading; then the Me tab: a new account made with an email, there and back from every preset, the three settings and what they change beside the phone, the system prompt raised from the tab, both ways of signing out; then notifications: fourteen mornings set ahead and the plan run dry, a free user walked by the clock through days 1, 3, 7 and 30 and what a tap on each opens, the price notice with its tick, its date and its switch, a purchase, a refusal, a lapsed subscriber, and the nine lock screens and five strips on the page. No "undefined" on screen |
 | `node --test scripts/revision-sources.check.mjs` | `studio-gp/` | The import's parsers |
 | `npx tsc --noEmit -p .` and `npx sanity schema validate` | `studio-gp/` | Schema |
@@ -243,6 +245,66 @@ How the lab is put together:
 - **Not built:** the long-absence taper (open in the Today spec), a title line, and anything for
   a lapsed subscriber or a user between two programs: all four are questions for the owner.
 
+## Round 2 as built
+
+Valentin's second round (`docs/superpowers/specs/2026-12-02-v1-revision-feedback-round-2.md`),
+with his answers. Built on 2026-12-02, not deployed.
+
+- **Today is his drawing, in every state** (`todayHeadR1`, `stageTilesR1`, `todayCornerR1`): the
+  program name as a white pill, a lavender corner piece, the stage as the title in a new role
+  (`t-today`, 26/32), its intent, five numbered tiles. Done is mint and opens that action's sheet,
+  today's is ringed, later ones are grey. All five are pieces on Today; on the program screen the
+  later ones stay flat. `LOOP.position` returns `tiles`, not `dots`.
+- **Gone from Today, on his word:** the action number, "1 of 20 actions", the weekly count and the
+  five dots. `actionNumber`, `stageLine`, `stageDots` and `weeklyCount` left `parts.js`. Only the
+  pill opens the program screen. Tomorrow's card shows in Done only.
+- **Results is about the person.** `LOOP.analysisAccepts(text, programNames)` refuses a program's
+  name and the word "program"; neither fallback names one. The three hand-written texts are in
+  `ANALYSIS` in `v1-revision-onboarding.js`, one per person of "Answer for me".
+- **The reason has its own card** on the program screen's locked form (`reasonCardR1`), with the
+  program's dimension token. A program picked from the sheet shows its own reason.
+- **"Other programs" rows are in their dimension's colours** (`programRowR1` with `dim`), in
+  onboarding and after action 20. Locked rows stay flat and grey.
+- **The intro's six tokens select** (`dimPickerR1`), Presence first, with one line about the one
+  picked. Continue is live throughout.
+- **Numbers and times can be typed.** `numStepR1` and `timeStepR1` hold a real field. The rules are
+  pure and checked: `LOOP.typedNumber`, `typeTogether`, `parseClock`, `typedClock`, `typedLater`.
+  A typed field commits on leaving it or on Enter (`data-typed`, the `change` listener in
+  `v1-revision-lab.js`); typing never re-renders the phone.
+- **Welcome:** the logo at 162px (75%), the title on two lines and the tagline, centred.
+- **The card's turn** no longer relies on `backface-visibility`: at rest one face is drawn with no
+  3D and the other is `visibility: hidden`; they swap edge on (`.r1card .flip` in `ledge.css`).
+  The design system's own `.flip` is unchanged.
+
+**In Sanity (`revision` only):** `welcome.title` is a two-line text field; `intro.body` and the two
+analysis fallbacks have new wording; the six `config.dimensions[].description` are filled (the
+field existed and was empty); `position.actionNumberFirst` and `position.weeklyCount` are out of
+the schema and unset from the dataset. Two tables in `revision-sources.mjs` make that possible
+without breaking "the import never overwrites": `SUPERSEDED` (a seeded line is replaced only where
+the dataset still holds the old default) and `RETIRED` (fields the import unsets).
+
+**Where the build differs from the round's text:**
+
+- A hand-written analysis shows only for a result with the same strongest dimension and the same
+  Start here as the person it was written for. Other answers picked in Play it get the fallback.
+  The round said one fixed text per state; a fixed text would claim a strength the graph beside it
+  contradicts.
+- The retired copy is unset from `revision`, not left unread. A value with no field shows in the
+  Studio as an unknown field.
+- One still draws the system's number pad (`setup · typing the years`), styled in
+  `v1-revision-lab.css` because it is the system's and not Ledge's.
+
+**Not done:**
+
+- **Not deployed, no thread replied to or resolved.** Both wait for Calum's word. After a deploy:
+  reply and resolve per `docs/lab-feedback/README.md`, then pull and commit the record.
+- **Not looked at in Safari.** The turn was checked in Chrome only. It was rebuilt so that it does
+  not depend on the behaviour that failed, but nobody has seen it in the browser that failed.
+- **The strained fallback is still a draft** ("Things are hard right now. Your strongest area is
+  {top}."). It was not quoted to him.
+- **The app's analysis prompt** does not exist. "Built from the 13 answers" is a rule for it and
+  cannot be checked in the lab.
+
 ## After the lab
 
 1. Pull the pinned notes (`node design-gp/scripts/feedback.mjs pull v1-revision`) and run a
@@ -256,7 +318,8 @@ How the lab is put together:
 - The main button is pinned in the phone's foot. So is the program screen's free block.
 - A "toast" in the spec is a line that rises in place (`noticeR1`). Ledge has no floating toast.
 - No dimension, and no dimension colour, in the daily flow or on a quiz question. Dimensions
-  appear on Welcome's ring, the intro, Results, the Me tab and the card's back.
+  appear on Welcome's ring, the intro, Results, the Me tab, the card's back, the reason card on
+  the program screen's locked form, and the rows of the two "Other programs" sheets (round 2).
 - "Conversation" reads "Together" on the meta row. Intensity is three bars; the word appears only
   on the onboarding form of the program screen.
 - One reason per recommendation, and it only claims "the most room to grow" where that is true.

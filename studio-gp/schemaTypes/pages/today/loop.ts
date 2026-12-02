@@ -10,14 +10,12 @@ export const todayLoopGroup = {name: G, title: 'v1: Daily Loop'}
 
 export const todayLoopFields = [
   section('position', 'Where You Are', G, [
-    copy('actionNumber', '{n} of {total}', 'The big number on Today. Variables: {n}, {total}'),
-    copy('actionNumberFirst', '{n} of {total} actions', 'The first time only, so the unit is clear once.'),
-    copy('weeklyCount', '{n} of {target} this week', 'Top right, in place of the streak. Resets on Monday.'),
+    copy('actionNumber', '{n} of {total}', 'Under the title of a done action\'s sheet. Today shows no action number (lab feedback round 2). Variables: {n}, {total}'),
     defineField({
       name: 'weeklyTarget',
       type: 'number',
       initialValue: 5,
-      description: 'The "5" in "3 of 5 this week". A target, never a limit.',
+      description: 'The "5" in the Me tab\'s "3 of 5" this week. A target, never a limit.',
       validation: (rule) => rule.required().integer().min(1).max(7),
     }),
     copy('firstTimeIntro', 'One action a day, 5 days a week. Take a day off whenever you need.', 'Above the card on the first Today.'),

@@ -561,7 +561,7 @@ body[data-dir="v2"] .srow { grid-template-columns: 28px 112px 1fr 28px; }
    off in the lab; it then replaces the v2 type lines above and the attribute goes. */
 
 /* Type: FB 9's six roles are the whole content scale (design §6). One family. */
-body[data-type="r1"] .t-numeral { font: 900 44px/48px Gabarito; letter-spacing: -1.5px; }                 /* Display: the action number, nowhere else */
+/* Display (44/48 Black) is retired: its one use was the action number on Today, which feedback round 2 removed. */
 body[data-type="r1"] .t-display { font: 800 32px/38px Gabarito; letter-spacing: -.6px; }                   /* Screen title: one per screen */
 body[data-type="r1"] .t-subhead { font: 800 20px/26px Gabarito; letter-spacing: -.2px; }                   /* Section title */
 body[data-type="r1"] .t-overline { font: 500 14px/20px Gabarito; letter-spacing: 0; text-transform: none; color: var(--muted); } /* Eyebrow */
@@ -571,20 +571,32 @@ body[data-type="r1"] .t-body { font: 400 16px/24px Gabarito; }                  
 body[data-type="r1"] .t-heading { font: 800 20px/26px Gabarito; letter-spacing: -.2px; }
 body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
 
-/* Position: eyebrow and weekly count, the number, the stage line */
-.r1top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.eyelink { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; min-width: 0; }
-.eyelink svg.i { width: 14px; height: 14px; color: var(--muted); }
-.wkcount { flex: none; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
-.r1num { color: var(--muted); } .r1num b { font-weight: 900; color: var(--content); }
-.stageline { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 0; border: 0; background: none; color: var(--content); text-align: left; cursor: pointer; }
+/* Position on Today (feedback round 2, the owner's drawing): the program as a pill, the stage as the title, and the
+   stage's five tiles. The action number, the weekly count and the dots are gone. */
+.t-today { margin: 0; font: 800 26px/32px Gabarito; letter-spacing: -.4px; }                                /* Today title: the stage, on Today only */
+.r1head { display: flex; flex-direction: column; gap: 14px; }
+.progpill { --r: 18px; --facebg: var(--card); --slab: var(--card-ledge); --faceborder: var(--card-ledge); width: auto; max-width: calc(100% - 92px); align-self: flex-start; }
+.progpill > .face { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 12px 8px 16px; font: 700 16px/22px Gabarito; color: var(--content); }
+.progpill svg.i { width: 16px; height: 16px; flex: none; }
+/* The corner piece: a lavender piece cut off by the top right corner of the screen. It sits under the content. */
+.r1corner { position: absolute; top: -46px; right: -52px; width: 172px; height: 150px; border-radius: 26px; background: color-mix(in srgb, var(--indigo-face) 38%, var(--canvas)); box-shadow: 0 9px 0 color-mix(in srgb, var(--indigo-face) 72%, var(--canvas)); transform: rotate(-11deg); pointer-events: none; }
+/* Today's tiles are the program screen's, a size up, and every one is a piece. Only a done one presses. */
+.wt.lg .tile-piece { --r: 16px; --depth: 6px; } .wt.lg .tile-piece > .face { height: 54px; font-size: 22px; }
+.wt.lg .tile-piece.inert { cursor: default; } .wt.lg .tile-piece.inert:active > .face { transform: none; }
+.wt.lg .tile-piece.later { --facebg: var(--canvas-subtle); --slab: var(--card-ledge); --faceborder: var(--card-ledge); --facefg: var(--muted); }
+.wt.lg .tile-piece.later > .face { color: var(--muted); font-weight: 800; }
+.wt.lg .tile-piece.today { border-radius: var(--r); box-shadow: 0 0 0 3px var(--canvas), 0 0 0 6px var(--indigo-face); }
+.wt.lg .tile-piece.today > .face { box-shadow: inset 0 3px 0 rgb(255 255 255 / .22); }
+.wt.lg > .skel { height: 60px; }
+/* Did it: the tile turns mint and its tick lands with the stamp on the card, once. */
+.wt .tile-piece.just { animation: pop 420ms cubic-bezier(.3, 1.9, .5, 1) both; } .wt .tile-piece.just svg.i { animation: dropIn 360ms cubic-bezier(.3, 1.6, .5, 1) 140ms both; }
+/* Arriving on Today: the header rises in reading order, the five tiles as one block. Seen every day, so it is short. */
+.r1head.fx-arrive > * { animation: riseIn 240ms cubic-bezier(.33, 1, .68, 1) both; }
+.r1head.fx-arrive > :nth-child(2) { animation-delay: 50ms; } .r1head.fx-arrive > :nth-child(3) { animation-delay: 100ms; }
 .sdots { display: inline-flex; align-items: center; gap: 7px; flex: none; }
 .sdots i { width: 14px; height: 14px; border-radius: 999px; background: var(--track); }
 .sdots i.done { background: var(--green-face); box-shadow: inset 0 -3px 0 var(--green-ledge); }
 .sdots i.current { background: var(--card); border: 4px solid var(--indigo-face); }
-.sdots i.just { animation: pop 420ms cubic-bezier(.3, 1.9, .5, 1) both; }
-.r1head { display: flex; flex-direction: column; gap: 6px; }
-.r1head .intent { margin-top: 2px; }
 
 /* The meta row and the bars */
 .metarow { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -595,6 +607,15 @@ body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
 /* The action card: no dimension on the front, so the corner figure is the brand's, not a dimension's */
 .dealt-navy .afig.plain { background: var(--indigo-face); }
 .r1card .cbody { gap: 12px; }
+/* The turn (feedback round 2, §8). The shared flip turns the whole card half way round and trusts the browser to hide
+   the face pointing away, which Safari does not always do: the front then shows through, mirrored. This card never
+   relies on that. At rest one face is drawn, with no 3D on it, and the other is not drawn at all. In a turn the
+   showing face goes edge on, the two swap there, and the other comes round from the edge. */
+.r1card .flip, .r1card.flipped .flip { perspective: 1400px; transform: none; transform-style: flat; transition: none; }
+.r1card .flip > .card-piece { backface-visibility: visible; -webkit-backface-visibility: visible; }
+.r1card .flip > .front, .r1card.flipped .flip > .back { transform: none; visibility: visible; transition: transform 300ms cubic-bezier(.3, 1.35, .5, 1) 240ms, visibility 0s linear 240ms; }
+.r1card .flip > .back { transform: rotateY(-90deg); visibility: hidden; transition: transform 240ms cubic-bezier(.5, 0, .9, .5), visibility 0s linear 240ms; }
+.r1card.flipped .flip > .front { transform: rotateY(90deg); visibility: hidden; transition: transform 240ms cubic-bezier(.5, 0, .9, .5), visibility 0s linear 240ms; }
 .r1card .altfoot { align-items: flex-end; gap: 10px; }
 .r1card .fliphint { flex: none; }
 .r1card .onit { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 8px; border-radius: 999px; background: var(--indigo-face); color: #fff; font: 700 13px/18px Gabarito; }
@@ -653,6 +674,12 @@ body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
 .r1sheet .sheetlinks { display: flex; justify-content: center; gap: 22px; }
 .r1sheet .notefield { min-height: 104px; background: repeating-linear-gradient(var(--card) 0 31px, var(--border) 31px 33px); line-height: 33px; padding-top: 4px; }
 .tstep { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 6px 0; } .tstep .iconbtn { background: var(--canvas-subtle); } .tstep .t-display { min-width: 108px; text-align: center; font-variant-numeric: tabular-nums; }
+/* A stepper's number can be tapped and typed (feedback round 2). At rest the field reads as the number it replaced. */
+.clockinput, input.numinput { box-sizing: content-box; margin: 0; padding: 2px 6px; border: 0; border-radius: 12px; outline: 0; background: none; color: inherit; text-align: center; font-variant-numeric: tabular-nums; cursor: text; }
+.tstep .clockinput { width: 108px; min-width: 0; } input.numinput { width: 52px; }
+.clockinput:focus, input.numinput:focus { box-shadow: 0 0 0 2px var(--indigo-face); }
+.clockinput::selection, input.numinput::selection, .numinput mark { background: var(--accent-soft); color: inherit; }
+.numstep.typing { border-color: var(--indigo-face); } .numinput mark { padding: 0 4px; border-radius: 6px; }
 
 /* The program screen's stage row */
 .stagerow { display: flex; flex-direction: column; gap: 10px; }
@@ -662,8 +689,9 @@ body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
 .stagerow .ebars { font: 500 13px/18px Gabarito; }
 
 @media (prefers-reduced-motion: reduce) {
-  .r1card.fx-deal, .r1card.fx-swap, .donecard.fx-stamp, .donecard.fx-stamp .stampring, .fx-step *, .spider-r1.sp-draw .sp-shape, .r1sheet.rise, .notice, .sdots i.just { animation: none !important; }
+  .r1card.fx-deal, .r1card.fx-swap, .donecard.fx-stamp, .donecard.fx-stamp .stampring, .fx-step *, .spider-r1.sp-draw .sp-shape, .r1sheet.rise, .notice, .wt .tile-piece.just, .wt .tile-piece.just svg.i, .r1head.fx-arrive > * { animation: none !important; }
   .spider-r1 .sp-ring { display: none; }
+  .r1card .flip > .card-piece, .r1card.flipped .flip > .card-piece, .dimpick .tok { transition: none; } .dimline.fx-swap > * { animation: none; }
 }
 .r1card .front .cbody > .t-subhead { padding-right: 44px; }   /* the title clears the corner figure */
 
@@ -672,6 +700,7 @@ body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
 .leftcount { padding: 5px 12px; border-radius: 999px; background: var(--canvas-subtle); font-variant-numeric: tabular-nums; }
 /* Welcome: the six dimensions as tokens on the six points of the graph, around the logo. It arrives once and rests. */
 .wart:has(.wring) { margin: 10px 0 14px; }
+.wcopy { text-align: center; }
 .wring { position: absolute; z-index: 1; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); pointer-events: none; }
 .wring > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .wring polygon { fill: none; stroke: rgb(187 207 255 / .3); stroke-width: 2; stroke-linejoin: round; stroke-dasharray: 1; }
@@ -688,10 +717,20 @@ body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
 .segopt .segtick svg.i { width: 11px; height: 11px; }
 .segopt.selected .segtick { display: grid; }
 .steppair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* The intro: the six dimensions as pieces that select, and one line about the one picked (feedback round 2). */
+.dimpicker { display: flex; flex-direction: column; gap: 16px; }
+.dimpick { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 2px 0 0; border: 0; background: none; color: var(--muted); font: 600 14px/18px Gabarito; cursor: pointer; }
+.dimpick .tok { box-shadow: 0 4px 0 var(--d-ledge); transition: transform 180ms cubic-bezier(.3, 1.9, .5, 1), box-shadow 120ms ease-out; }
+.dimpick.selected { color: var(--content); font-weight: 800; }
+.dimpick.selected .tok { transform: translateY(4px); box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--content); }
+.dimline { display: flex; flex-direction: column; gap: 4px; min-height: 104px; padding-top: 16px; border-top: 2px solid var(--border); }
+.dimline .t-label { font: 700 16px/22px Gabarito; } .dimline p { margin: 0; }
+.dimline.fx-swap > * { animation: fadeUp 160ms ease-out both; }
+@keyframes fadeUp { from { opacity: 0; } to { opacity: 1; } }
 .numstep { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 10px; border-radius: 20px; background: var(--card); border: 2px solid var(--card-ledge); }
 .numstep .iconbtn { background: var(--canvas-subtle); } .numstep .iconbtn:disabled { opacity: .35; cursor: default; }
 .numstep .numval { display: flex; flex-direction: column; align-items: center; min-width: 0; } .numstep .numval b { font-variant-numeric: tabular-nums; }
-.numstep.unset .numval b { color: var(--muted); }
+.numstep.unset .numval .numinput { color: var(--muted); }
 /* The questions: one plain card. The swap is a short cross-slide, since it is seen thirteen times in a row. */
 .r1q { padding: 22px 18px 18px; } .r1q .option > .face { min-height: 52px; }
 .r1q.fx-next { animation: qNext 180ms cubic-bezier(.33, 1, .68, 1) both; } .r1q.fx-back { animation: qBack 180ms cubic-bezier(.33, 1, .68, 1) both; }
@@ -709,6 +748,13 @@ body[data-dir="v2"] .linedfield { background: repeating-linear-gradient(var(--ca
 .stagerow.preview.locked p { opacity: 1; }
 .freeblock { padding: 10px 14px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font: 600 14px/20px Gabarito; text-align: center; }
 .progrow > .face { min-height: 64px; gap: 10px; text-align: left; } .progrow svg.i { width: 18px; height: 18px; flex: none; color: var(--muted); }
+/* The program's one reason, in a card of its own, with the dimension it is built on (feedback round 2). */
+.reasoncard { display: flex; align-items: center; gap: 14px; padding: 14px 16px; } .reasoncard p { margin: 0; }
+/* A program row in its dimension's colours: the face, its deep edge, and its own ink for everything that sits on it
+   (every pair is 4.5:1 or better, tokens.js). Only on the two sheets where a program is chosen. */
+.option.dimrow { --facebg: var(--d-face); --slab: var(--d-ledge); --faceborder: var(--d-ledge); --facefg: var(--d-second-ink); }
+.dimrow > .face { gap: 14px; } .dimrow .t-label { font: 700 16px/22px Gabarito; } .dimrow .t-meta, .dimrow svg.i { color: var(--d-second-ink); }
+.dimrow > .face > svg.i:first-child { width: 26px; height: 26px; }
 /* Account and sign-in */
 .orline { display: flex; align-items: center; gap: 12px; } .orline i { flex: 1; height: 2px; background: var(--border); }
 .codefield { text-align: center; font: 800 28px/36px Gabarito; letter-spacing: 10px; font-variant-numeric: tabular-nums; padding-left: 24px; }

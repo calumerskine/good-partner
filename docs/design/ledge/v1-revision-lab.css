@@ -86,6 +86,18 @@
 /* onboarding in this lab: no tab bar under the foot, and the Skip link keeps its room when it hides */
 .r1phone.onb .foot { padding-bottom: 22px; }
 .r1phone .r1links.gone { visibility: hidden; }
+/* A still is looked at, not typed into. */
+.r1phone.still input, .r1phone.still textarea { pointer-events: none; }
+/* The system's number pad and its Done bar, drawn for one still (feedback round 2, §6). It is the system's, so its
+   styles are here and not in ledge.css. The screen has scrolled so the row being typed in stays above it. */
+.r1phone.kbd > .body { transform: translateY(-108px); } .r1phone.kbd > .foot { visibility: hidden; }
+.syskbd { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; background: #D1D4DB; color: #000; font: 400 25px/1 -apple-system, system-ui, sans-serif; }
+.syskbd .kbdbar { display: flex; justify-content: flex-end; padding: 11px 16px; background: #F0F1F3; border-top: 1px solid #C4C7CE; font-size: 17px; } .syskbd .kbdbar b { font-weight: 600; color: #007AFF; }
+.syskbd .kbdkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 6px; padding: 7px 6px 40px; }
+.syskbd .kbdkeys span { display: grid; place-items: center; height: 46px; border-radius: 5px; background: #fff; box-shadow: 0 1px 0 #898A8D; }
+.syskbd .kbdkeys span.none, .syskbd .kbdkeys span.fn { background: none; box-shadow: none; } .syskbd .kbdkeys span.fn { font-size: 22px; }
+body[data-theme="dark"] .syskbd { background: #2B2B2D; color: #fff; } body[data-theme="dark"] .syskbd .kbdbar { background: #3A3A3C; border-top-color: #48484A; } body[data-theme="dark"] .syskbd .kbdbar b { color: #0A84FF; }
+body[data-theme="dark"] .syskbd .kbdkeys span { background: #6B6B6D; box-shadow: 0 1px 0 #1C1C1E; } body[data-theme="dark"] .syskbd .kbdkeys span.none, body[data-theme="dark"] .syskbd .kbdkeys span.fn { background: none; box-shadow: none; }
 /* a full screen over Today (the paywall, the sealed letter) has no tab bar either; the lab's own notes sit on it flat */
 .r1phone.full .foot { padding-bottom: 22px; }
 .r1phone.full.bare .foot { border-top: 0; }

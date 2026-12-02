@@ -78,7 +78,7 @@ function body(s, d) {
 function sheet(s) {
   const u = s.ui, close = act("close");
   if (u.sheet === "evening") { const t = u.pickTime ?? s.settings.evening;
-    return sheetR1(S.eveningTitle, `${timeStepR1(L.clock(t), { minus: act("stepEvening", -15), plus: act("stepEvening", 15) })}${mainBtn(C.feedback.noteSave, act("saveEvening"))}`, { close }); }
+    return sheetR1(S.eveningTitle, `${timeStepR1(L.clock(t), { minus: act("stepEvening", -15), plus: act("stepEvening", 15), typed: 'data-typed="typeEvening"' })}${mainBtn(C.feedback.noteSave, act("saveEvening"))}`, { close }); }
   if (u.sheet === "signout") {
     // An account whose email was never confirmed lives on this phone only: signing out discards it. The safe way out
     // is then the main button, and Sign out is the quiet one, in the colour of something that cannot be undone.

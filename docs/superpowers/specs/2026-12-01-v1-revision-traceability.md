@@ -107,6 +107,8 @@ The feedback doc wins, and within it the newest item.
 | Abandoned program | Core loop §0: earns nothing | Core loop §9: actions stay credited, bonus lost. Not built either way |
 | Program 7 straight after 2 | Core loop §8.2 forbids it; §10.1 step 1 recommends it; step 4 would drop it | Step 4 (drop programs sharing 10 or more actions) is marked unvalidated and is not built |
 | Focus question, gender, duration bands | Core loop §4 | Not in the onboarding spec; not built |
+| Action number and weekly count on Today | FB 8 ("2 of 20", "3 of 5 this week"), FB 14 ("Today shows the action number"), FB 9 (Display is for the number) | Feedback round 2: Valentin's drawing, confirmed gone on purpose. Five numbered tiles carry the position; the weekly count lives on the Me tab. D §6, §8.1 |
+| What the analysis says | FB 19, onboarding spec step 6: opens with the reason for the program | Feedback round 2, confirmed: about the person and their 13 answers, never names the program. A strained user's still opens by saying things are hard. D §7, M §3.9 |
 
 ## 6. Decisions that are the owner's
 

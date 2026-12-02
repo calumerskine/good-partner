@@ -63,7 +63,7 @@ function beginRun(s) {
   // afterBuy: what the purchase resumes; nextRel and pick: the state answered and the program picked on the next-program screen.
   // view: "today", "program" or "me". resent and empty are the Me tab's: the confirmation link sent again, and the
   // still-only state with no scores to read.
-  s.ui = { view: s.ui?.view === "me" ? "me" : "today", resent: false, empty: false, sheet: null, arg: null, flipped: false, notice: null, fx: null, pending: null, reason: null, noteOpen: false, pickTime: null, screen: null, variant: null, afterBuy: null, nextRel: null, pick: null };
+  s.ui = { view: s.ui?.view === "me" ? "me" : "today", resent: false, empty: false, sheet: null, arg: null, flipped: false, notice: null, fx: null, pending: null, reason: null, noteOpen: false, noteFrom: null, pickTime: null, screen: null, variant: null, afterBuy: null, nextRel: null, pick: null };
   return s;
 }
 function enrol(s) {
@@ -213,20 +213,19 @@ const choice = (label, attrs, sub = "") => `<button class="ledge soft option hue
 const pick = (label, sel, attrs, kind = "radio") => `<button class="ledge soft option hue-gray ${sel ? "selected" : ""}" ${attrs}><span class="face"><span class="marker ${kind === "check" ? "box" : ""}">${icon("check")}</span><span class="t-label">${label}</span></span></button>`;
 const stub = (text) => `<div class="stubnote">${tag("stub")}<span>${text}</span></div>`;
 const scoredDims = (scores) => DIMS.map((d) => ({ ...d, score: scores[d.id] }));
-const numberHtml = (n, first) => fmt(first ? C.position.actionNumberFirst : C.position.actionNumber, { n: `<b>${n}</b>`, total: 20 });
 const feedbackOf = (a) => (a.f === "reaction" ? { q: C.feedback.reactionQuestion, opts: C.feedback.reactionOptions, prompt: C.feedback.notePromptReaction } : { q: C.feedback.feelingQuestion, opts: C.feedback.feelingOptions, prompt: C.feedback.notePromptFeeling });
 
 // ── Today ────────────────────────────────────────────────────────────────
-function head(s, d, { first = false } = {}) {
-  const p = programOf(s), st = d.pos.stage, just = s.ui.fx === "step" || s.ui.fx === "stamp";
-  const dots = stageDots(d.pos.dots).replace(/class="done"(?!.*class="done")/, `class="done ${just ? "just" : ""}"`);
-  return `<div class="r1top"><button class="eyelink t-overline" ${act("program")}><span class="ell">${p.name}</span>${icon("chev")}</button>${weeklyCount(fmt(C.position.weeklyCount, { n: d.pos.thisWeek, target: d.pos.target }))}</div>
-    <div class="r1head">${actionNumber(numberHtml(d.pos.n, first))}
-      <button class="stageline" ${act("program")}><span class="t-subhead">${stageLabel(s, st)}</span>${dots}</button>
-      <p class="t-body muted intent">${stageOf(s, st).intent}</p></div>`;
+// The header is the same in every state (feedback round 2, §1): the program as a pill, the stage as the title, and
+// the stage's five tiles. The pill is the one way to the program screen; a done tile opens that action's sheet.
+function head(s, d) {
+  const st = d.pos.stage, u = s.ui;
+  return todayHeadR1({ program: programOf(s).name, programAct: act("program"), title: stageLabel(s, st), intent: stageOf(s, st).intent,
+    tiles: d.pos.tiles.map((t) => ({ ...t, act: act("tile", t.n) })), just: u.fx === "step" || u.fx === "stamp", fx: u.fx === "deal" ? "fx-arrive" : "" });
 }
+/** Tomorrow's card. Shown once today's action is done, and in no other state (round 2, §1.5). */
 function nextCard(s, d) {
-  const slot = d.view.kind === "done" ? d.view.nextSlot : d.view.slot + 1;
+  const slot = d.view.nextSlot;
   if (!slot || slot > 20) return "";
   const a = s.run.sequence[slot - 1];
   const time = `<u>${L.clock(s.settings.morning)}</u>`;
@@ -237,7 +236,8 @@ const cardCopy = () => ({ flip: C.flipHint, back: C.backHint, badge: C.states.ac
 function todayBody(s, d = derive(s)) {
   const v = d.view, u = s.ui;
   const notice = u.notice ? noticeR1(u.notice) : "";
-  if (v.kind === "pending") return { foot: "", body: `<div class="stack g16 pulse">${skel("46%", 20, 8)}${skel("52%", 48, 12)}${skel("70%", 26, 8)}</div><div class="pulse">${skel("100%", 300, 20)}</div><div class="pulse">${skel("100%", 56, 24)}</div>` };
+  // The store has not answered: the header's shapes (a pill, a title, five tiles), a card and a button.
+  if (v.kind === "pending") return { pre: todayCornerR1(), foot: "", body: `<div class="r1head pulse">${skel("52%", 46, 16)}<div class="stack g8">${skel("64%", 30, 8)}${skel("92%", 20, 8)}</div><div class="wt lg">${skel("100%", 60, 16).repeat(5)}</div></div><div class="pulse">${skel("100%", 300, 20)}</div><div class="pulse">${skel("100%", 56, 24)}</div>` };
 
   if (v.kind === "card") {
     const a = s.run.sequence[v.slot - 1], first = v.slot === 1 && !s.flags.imOnIt;
@@ -249,7 +249,7 @@ function todayBody(s, d = derive(s)) {
     const controls = v.state === "waiting" ? `${mainBtn(C.states.imOnIt, act("imOnIt"))}<div class="r1links">${linkBtn(C.states.notToday, act("notToday"))}${swapLink}</div>`
       : v.state === "active" ? `${mainBtn(C.states.didIt, act("didIt"), "green")}<div class="r1links">${linkBtn(C.states.remindMe, act("remind"))}${linkBtn(C.states.notToday, act("notToday"))}${swapLink}</div>`
       : `<div class="r1links">${linkBtn(C.states.didItAfterAll, act("didIt"))}</div>`;
-    return { body: `${head(s, d, { first })}${above ? `<p class="aboveline">${above}</p>` : ""}${card}${nextCard(s, d)}`, foot: `${notice}${controls}` };
+    return { pre: todayCornerR1(), body: `${head(s, d)}${above ? `<p class="aboveline">${above}</p>` : ""}${card}`, foot: `${notice}${controls}` };
   }
 
   if (v.kind === "done") {
@@ -262,13 +262,13 @@ function todayBody(s, d = derive(s)) {
           <div class="stack g4"><span class="t-meta">${dim.name}</span><span class="delta"><span class="was">${c.from}</span><span class="arrow">→</span><span class="now">${to}</span></span></div></div>`;
     const note = c.note ? `<div class="card-flat stack g4 notecardlet"><div class="between"><span class="t-meta">${C.feedback.yourNote}</span><button class="link" ${act("note")}>Edit</button></div><p class="t-body">${esc(c.note)}</p></div>` : "";
     const more = v.canOneMore ? mainBtn(C.states.oneMoreToday, act("oneMore")) : "";
-    return { body: `${head(s, d)}${doneCardR1(a, { line: c.line, status: C.states.doneStatus, fx: u.fx === "stamp" ? "fx-stamp" : "" })}${reward}${note}${nextCard(s, d)}`,
+    return { pre: todayCornerR1(), body: `${head(s, d)}${doneCardR1(a, { line: c.line, status: C.states.doneStatus, fx: u.fx === "stamp" ? "fx-stamp" : "" })}${reward}${note}${nextCard(s, d)}`,
       foot: `${notice}${more}${c.note ? "" : `<div class="r1links">${linkBtn(C.feedback.addNote, act("note"))}</div>`}` };
   }
 
   if (v.kind === "locked") {
     const st = Math.ceil(v.slot / 5);
-    return { body: `${head(s, d)}${lockedCardR1({ stage: stageLabel(s, st), intent: stageOf(s, st).intent, cta: C.locked.cta, act: act("paywall") })}`, foot: notice };
+    return { pre: todayCornerR1(), body: `${head(s, d)}${lockedCardR1({ stage: stageLabel(s, st), intent: stageOf(s, st).intent, cta: C.locked.cta, act: act("paywall") })}`, foot: notice };
   }
 
   return restBody(s, d, notice);
@@ -277,7 +277,7 @@ function todayBody(s, d = derive(s)) {
  *  is started (design §12). Its one button goes on from wherever the ending was left; it waits while the store has
  *  not answered, since what it opens depends on what the user holds. */
 function restBody(s, d, notice) {
-  return { body: `${head(s, d)}${finishedCardR1({ program: programOf(s).name, line: C.celebrationLines.programEnd[0], stats: ENDING.statsOf(s) })}
+  return { pre: todayCornerR1(), body: `${head(s, d)}${finishedCardR1({ program: programOf(s).name, line: C.celebrationLines.programEnd[0], stats: ENDING.statsOf(s) })}
     <div class="stagemoment">${spiderR1(scoredDims(d.scores), { size: 290, scores: true, ghost: s.run.startScores })}</div>`,
     foot: `${notice}${ctaBtn(C.locked.nextProgramCta, act("next"), d.end.step !== "pending")}` };
 }
@@ -299,6 +299,8 @@ function programBody(s, d = derive(s)) {
 // ── sheets ───────────────────────────────────────────────────────────────
 function sheetFor(s, d = derive(s)) {
   const u = s.ui, close = act("close");
+  // A button that names the time on the stepper above it follows the time as it is typed (round 2, §6).
+  const follow = `data-follow="${esc(C.notifications.askCta)}"`;
   if (!u.sheet) return "";
   const mine = ME.sheet(s);
   if (mine) return mine;
@@ -314,14 +316,14 @@ function sheetFor(s, d = derive(s)) {
   }
   if (u.sheet === "custom") {
     const t = u.pickTime;
-    return sheetR1(C.whenSheet.custom, `${timeStepR1(L.clockOf(t), { minus: act("step", -15), plus: act("step", 15) })}${mainBtn(fmt(C.notifications.askCta, { time: L.clockOf(t) }), act("later", t))}`, { close, sub: dateOf(t) === dateOf(s.now) ? "" : "Tomorrow, before your next action opens" });
+    return sheetR1(C.whenSheet.custom, `${timeStepR1(L.clockOf(t), { minus: act("step", -15), plus: act("step", 15), typed: 'data-typed="typeLater"' })}${mainBtn(fmt(C.notifications.askCta, { time: L.clockOf(t) }), `${act("laterGo")} ${follow}`)}`, { close, sub: dateOf(t) === dateOf(s.now) ? "" : "Tomorrow, before your next action opens" });
   }
   if (u.sheet === "ask" || u.sheet === "morning") {
     const t = u.pickTime ?? s.settings.morning, asking = u.sheet === "ask";
-    const cta = asking || s.notif === "allowed" ? fmt(C.notifications.askCta, { time: L.clock(t) }) : C.feedback.noteSave;
-    return sheetR1(C.notifications.askTitle, `${timeStepR1(L.clock(t), { minus: act("stepMorning", -15), plus: act("stepMorning", 15) })}
+    const named = asking || s.notif === "allowed", cta = named ? fmt(C.notifications.askCta, { time: L.clock(t) }) : C.feedback.noteSave;
+    return sheetR1(C.notifications.askTitle, `${timeStepR1(L.clock(t), { minus: act("stepMorning", -15), plus: act("stepMorning", 15), typed: 'data-typed="typeMorning"' })}
       ${asking ? `${pick(C.notifications.askOffers, s.offers, act("offers"), "check")}<p class="t-meta center">${C.notifications.permissionLine}</p>` : ""}
-      ${mainBtn(cta, act(asking ? "askYes" : "saveMorning"))}${asking ? `<div class="r1links sheetlinks">${linkBtn(C.notifications.askNotNow, act("askNo"))}</div>` : ""}`, { close: asking ? "" : close });
+      ${mainBtn(cta, `${act(asking ? "askYes" : "saveMorning")} ${named ? follow : ""}`)}${asking ? `<div class="r1links sheetlinks">${linkBtn(C.notifications.askNotNow, act("askNo"))}</div>` : ""}`, { close: asking ? "" : close });
   }
   if (u.sheet === "system")
     return `<div class="sheet-scrim"></div><div class="sysprompt" role="alertdialog"><b>“The Good Partner” Would Like to Send You Notifications</b><p>Notifications may include alerts, sounds and icon badges. These can be configured in Settings.</p>
@@ -375,13 +377,14 @@ function phoneHtml(s, id, file, { live = false } = {}) {
   const d = derive(s);
   // A full screen (the paywall, the sealed letter, what follows action 20) covers Today and its tab bar.
   const me = s.ui.view === "me";
-  const full = s.ui.screen ? fullOf(s).screen(s, d) : null, { body, foot } = full ?? (s.ui.view === "program" ? programBody(s, d) : me ? ME.body(s, d) : todayBody(s, d));
+  const full = s.ui.screen ? fullOf(s).screen(s, d) : null, { body, foot, pre = "" } = full ?? (s.ui.view === "program" ? programBody(s, d) : me ? ME.body(s, d) : todayBody(s, d));
   return `<div class="shot" id="s-${id.replace(/[^a-z0-9]+/gi, "-")}"><header><b>${id}</b><small>${full ? full.file : file}</small></header>
-    <div class="phone ${full ? full.cls : "tabs"} r1phone ${live ? "live" : "still"} ${me && !full ? `metab ${s.ui.sheet ? "clip" : ""}` : ""}">${sheetFor(s, d)}<div class="body ${full?.mid ? "mid" : ""}">${body}</div>${foot ? `<div class="foot">${foot}</div>` : ""}${full ? "" : tabs(me ? "me" : "today")}</div></div>`;
+    <div class="phone ${full ? full.cls : "tabs"} r1phone ${live ? "live" : "still"} ${me && !full ? `metab ${s.ui.sheet ? "clip" : ""}` : ""}">${pre}${sheetFor(s, d)}<div class="body ${full?.mid ? "mid" : ""}">${body}</div>${foot ? `<div class="foot">${foot}</div>` : ""}${full ? "" : tabs(me ? "me" : "today")}</div></div>`;
 }
 const T = "scenes/home/today-region.tsx", B = "scenes/home/board-region.tsx";
 
 function renderLive() {
+  unrendered = false;
   if (sim.onb) {
     document.getElementById("live").innerHTML = ONB.phone(sim.onb, { live: true });
     document.getElementById("panel").innerHTML = ONB.panel(sim.onb);
@@ -448,7 +451,7 @@ function nextTable(s, d) {
 }
 const PRESETS = [
   ["Onboarding, from Welcome", "A new user. Answer as you like, or use Answer for me; the program and the profile follow the answers.", () => ONB.start()],
-  ["First time on Today", "Onboarding just ended, 19:40. One intro line, “1 of 20 actions”, the ask at the first “I’m on it”.", () => newSim()],
+  ["First time on Today", "Onboarding just ended, 19:40. One intro line, and the ask at the first “I’m on it”.", () => newSim()],
   ["2 of 20, morning", "Action 1 done yesterday. Notifications allowed.", () => scenario({ done: 1, notif: "allowed" })],
   ["On it, with a reminder", "Active, reminder at 18:30. Move the clock to see it arrive.", () => scenario({ done: 2, state: "active", remind: "18:30", notif: "allowed" })],
   ["Carried over", "Two days away. The same action waits; completing it earns the back-after-a-gap line.", () => scenario({ done: 2, gap: 2, notif: "allowed" })],
@@ -633,6 +636,12 @@ const HANDS = {
   later: (v) => { if (v === "custom") { sim.ui.pickTime = Math.ceil((sim.now + 30 * L.MIN) / (15 * L.MIN)) * 15 * L.MIN; sim.ui.sheet = "custom"; } else proceed(+v); },
   step: (m) => { const end = L.nextMorning(sim.now, sim.settings, sim.run.enrolledOn) - 15 * L.MIN; sim.ui.pickTime = Math.min(end, Math.max(Math.ceil((sim.now + L.MIN) / (15 * L.MIN)) * 15 * L.MIN, sim.ui.pickTime + m * L.MIN)); },
   stepMorning: (m) => { sim.ui.pickTime = L.stepClock(sim.ui.pickTime ?? sim.settings.morning, +m, sim.settings.evening); },
+  // A time typed in place of the stepper's (round 2, §6), on the 24-hour clock. One that does not exist, or that the
+  // sheet's own limits refuse, puts the old time back.
+  typeMorning: (v) => { sim.ui.pickTime = L.typedClock(v, sim.ui.pickTime ?? sim.settings.morning, sim.settings.evening); },
+  typeEvening: (v) => { sim.ui.pickTime = L.typedClock(v, sim.ui.pickTime ?? sim.settings.evening, sim.settings.morning); },
+  typeLater: (v) => { sim.ui.pickTime = L.typedLater({ typed: v, held: sim.ui.pickTime, now: sim.now, end: L.nextMorning(sim.now, sim.settings, sim.run.enrolledOn) - 15 * L.MIN }); },
+  laterGo: () => proceed(sim.ui.pickTime),
   offers: () => { sim.offers = !sim.offers; },
   askYes: () => { setMorning(sim, sim.ui.pickTime); sim.ui.sheet = "system"; },
   askNo: () => { sim.asks++; finishAsk(); },
@@ -644,8 +653,9 @@ const HANDS = {
   fb: (v) => { sim.run.completions.at(-1).feedback = v; if (!sim.ui.noteOpen) afterFeedback(); },
   fbSkip: () => afterFeedback(),
   openNote: () => { sim.ui.noteOpen = true; },
-  note: (slot) => { sim.ui.sheet = "note"; sim.ui.arg = slot ? +slot : sim.run.completions.at(-1).slot; },
-  saveNote: (slot) => { const c = sim.run.completions.find((x) => x.slot === +slot); c.note = document.getElementById("notefield")?.value.trim() ?? ""; if (sim.ui.sheet === "feedback") afterFeedback(); else { sim.ui.sheet = sim.ui.view === "program" ? "action" : null; sim.ui.arg = +slot; } },
+  // A note opened from a done action's sheet (the program screen, or a done tile on Today) goes back to that sheet.
+  note: (slot) => { sim.ui.noteFrom = sim.ui.sheet === "action" ? "action" : null; sim.ui.sheet = "note"; sim.ui.arg = slot ? +slot : sim.run.completions.at(-1).slot; },
+  saveNote: (slot) => { const c = sim.run.completions.find((x) => x.slot === +slot); c.note = document.getElementById("notefield")?.value.trim() ?? ""; if (sim.ui.sheet === "feedback") afterFeedback(); else { sim.ui.sheet = sim.ui.noteFrom; sim.ui.arg = +slot; } },
   oneMore: () => { if (derive(sim).view.opensPaywall) { sim.ui.afterBuy = "oneMore"; return openPaywall(); } pullOneMore(sim); sim.ui.fx = "deal"; sim.ui.notice = null; },
   notToday: () => { sim.ui.notice = null; notToday(sim); },
   notTodayQuiet: () => notToday(sim, { quiet: true }),
@@ -732,9 +742,24 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("input", (e) => { if (!e.target.closest?.("#live")) return;
   if (sim.onb) return ONB.onInput(sim.onb, e.target);
+  // A clock being typed: digits only, and the button that names the time follows it.
+  if (e.target.dataset.typed) { e.target.value = e.target.value.replace(/[^\d:]/g, "").slice(0, 5);
+    const t = L.parseClock(e.target.value), btn = document.querySelector("#live .r1sheet [data-follow]");
+    if (t && btn) btn.querySelector(".face > span").textContent = fmt(btn.dataset.follow, { time: L.clock(t) });
+    return; }
   // Typing never re-renders the phone (the caret would be lost): it moves the state, the count and the one button.
   if (e.target.id === "letterfield") { sim.letter.text = e.target.value; document.getElementById("lettercount").textContent = `${e.target.value.length} / ${OFFER.limit}`;
     document.querySelector("#live .foot .ledge.btn")?.classList.toggle("disabled", !L.letterOk(e.target.value, OFFER.limit)); } });
+// A number typed into a stepper (round 2, §6) is committed when the field is left or Enter is pressed. Left by
+// pressing another control, that press does the rendering: rendering here would take the control from under it.
+let pressing = false, unrendered = false;
+document.addEventListener("pointerdown", (e) => { pressing = !!e.target.closest?.("#live [data-act], #panel [data-act]"); }, true);
+document.addEventListener("change", (e) => { const f = e.target.closest?.("#live [data-typed]"); if (!f) return;
+  run(f.dataset.typed, f.dataset.arg ? `${f.dataset.arg}|${f.value}` : f.value);
+  if (pressing) unrendered = true; else renderLive(); });
+for (const up of ["pointerup", "pointercancel"]) document.addEventListener(up, () => { pressing = false; setTimeout(() => { if (unrendered) renderLive(); }, 0); });
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("#live [data-typed]")) e.target.blur(); });
+document.addEventListener("focusin", (e) => { if (e.target.matches?.("#live [data-typed]")) e.target.select(); });
 // A stepper held down runs, as the app's will: the lab's stand-in for twenty taps to reach twenty years.
 let hold = 0;
 document.addEventListener("pointerdown", (e) => { const a = e.target.closest?.("#live [data-hold]"); clearInterval(hold); if (!a) return;
@@ -858,7 +883,7 @@ function gallery() {
 
 // ── the page ─────────────────────────────────────────────────────────────
 const TYPE_R1 = [
-  ["Display", "t-numeral", "numeral", "44 / 48 · Black", "64 / 60", "2 of 20", "The action number on Today, nowhere else"],
+  ["Today title", "t-today", "today (new)", "26 / 32 · ExtraBold", "none", "Stage 1 · Stabilise", "The stage on Today, nowhere else. It takes the place of Display"],
   ["Screen title", "t-display", "display", "32 / 38 · ExtraBold", "40 / 44", "Getting through this", "One per screen"],
   ["Section title", "t-subhead", "subhead", "20 / 26 · ExtraBold", "20 / 26 · SemiBold", "Stage 1 · Stabilise", "Stage theme, action title, Done for today"],
   ["Eyebrow", "t-overline", "overline", "14 / 20 · Medium · muted", "14 / 20 · SemiBold", "Your program", "Program name above Today, “Your program”"],
@@ -876,7 +901,7 @@ function renderLab() {
   <div class="lab-pitch"><h1>v1 revision lab: onboarding, the Today loop, the paywall, the end of a program, the Me tab and notifications</h1>
     <p>What the 1 December revision does to the app, playable before any of it is built. <b>A program is 20 actions, done at the user's own pace, and nothing is ever lost or failed.</b> Onboarding gets a new user to the first of them with no payment and no commitment ritual on the way. On Today, saying you will is separate from saying you did: “${C.states.imOnIt}”, then “${C.states.didIt}”. Stage 1 is free, and the first thing anyone pays for is action 6.</p></div>
   <div class="lab-cols">
-    <div class="panel"><h3>In the lab so far</h3>${list(["<b>Notifications</b> (new in this round): all eight on the lock screen, when each arrives and what a tap opens, the purchase sequence for someone who does not pay, and five phones over five weeks", "<b>The Me tab</b>: who this is, the graph with what each score has gained, what the scores say, the three settings and the account", "<b>The end of a program</b>: the program moment at action 20, the sealed letter opened, the next program for a subscriber and the upgrade for everyone else, and the first action of a second program", "<b>The paywall and the sealed letter</b>: the five variants, when each one shows, what a purchase does, and the letter that follows it", "<b>Onboarding</b>: Welcome, the setup screen, the 13 questions and their count, the free text, Results, the program screen in its locked form, the account and sign-in", "<b>The Today loop</b>: every day state and its sheets, the Feedback, the Done card, One more today, swaps, the locked card, the program screen (live form)", "The six text styles and the new parts, in the design system"])}</div>
+    <div class="panel"><h3>In the lab so far</h3>${list(["<b>Your second round of notes</b> (new in this round): Today's header as you drew it, Results about the person and not the program, the reason in a card of its own, the other programs in their colours, the intro's six pieces that select, numbers and times you can type, Welcome centred, and the card's turn rebuilt", "<b>Notifications</b>: all eight on the lock screen, when each arrives and what a tap opens, the purchase sequence for someone who does not pay, and five phones over five weeks", "<b>The Me tab</b>: who this is, the graph with what each score has gained, what the scores say, the three settings and the account", "<b>The end of a program</b>: the program moment at action 20, the sealed letter opened, the next program for a subscriber and the upgrade for everyone else, and the first action of a second program", "<b>The paywall and the sealed letter</b>: the five variants, when each one shows, what a purchase does, and the letter that follows it", "<b>Onboarding</b>: Welcome, the setup screen, the 13 questions and their count, the free text, Results, the program screen in its locked form, the account and sign-in", "<b>The Today loop</b>: every day state and its sheets, the Feedback, the Done card, One more today, swaps, the locked card, the program screen (live form)", "The six text styles and the new parts, in the design system"])}</div>
     <div class="panel"><h3>How to read it</h3>${list([`<b>Play it</b> is one phone running the real rules on the real content: the 13 questions and their scores, all 107 actions, the 45 sequences and the copy are read from the CMS (<code>${R.dataset}</code>).`, `${tag("new")} a screen or state the build does not have. ${tag("changed")} one that changes. ${tag("stub")} a later slice, shown only so the flow can be played.`, "The phones under Play it are still: the same renderer, frozen in one state each."])}</div>
     <div class="panel"><h3>After the lab</h3>${list(["This is the last slice. Once the lab is agreed the work moves to the app, phase by phase: the Today loop first, then the paywall, onboarding and notifications.", "Notes pinned to anything here go into the next round."])}</div>
   </div>
@@ -884,19 +909,19 @@ function renderLab() {
   ${sec("play", "Play it", "one user, the real rules", "Press the phone as a user would, from Welcome to the first action, on through the days, past action 20 and into a second program. The tab bar opens the Me tab on the same user at any point. The panel on the right holds what a user cannot do: answer the whole quiz at once, make the analysis slow, and, once on Today, move the clock to see a notification arrive on the lock screen beside the phone, tap it, or let the next morning open the next action.", `<div class="simgrid"><div id="live"></div><div id="panel"></div></div>`)}
 
   ${sec("ob-start", "Welcome, setup, intro", "onboarding steps 1 to 3", `Onboarding is eleven steps, each with one main button, and about four minutes. It asks for less than the build did and shows value before it asks for anything. The three setup questions share one screen, and from there to the last question a count top right says what is left. Replaces #1 to #5.`, `<div class="flow">${ob.start}</div>
-    <div class="lab-notes"><div class="panel"><h4>What changed</h4>${list([`<b>Welcome.</b> The tagline is “${O.welcome.tagline}”. The background is built from the six dimension glyphs in their own colours, so the first screen already shows what the app works on.`, "<b>Setup.</b> Living situation, state and time together are one screen. Each choice is three pieces side by side, so all three inputs fit without scrolling and it is plain why Continue is not live yet.", `<b>Time together</b> is two steppers. Years stop at ${O.setup.maxYears} and months at 11, and the value is stored as months: the Me tab cannot read “120 years” again.`, "<b>The count</b> is one rule over the list of screens: 15 on Setup (the intro, 13 questions and the free text), 1 on the last question, hidden on the free text. It replaces the six dots that never filled and the “6 left” that was wrong.", "<b>The intro</b> keeps its content. Its “4-6 minutes” is a CMS field, to time again on the shorter flow."])}</div>
-      <div class="panel"><h4>Lab stand-ins</h4>${list(["The glyphs drift and come and go on the live phone, about two thirds of them showing at a time. The still phone shows them all at rest, which is also its Reduce Motion form.", "Hold a stepper down in Play it and it runs, as it will in the app."])}</div></div>`)}
+    <div class="lab-notes"><div class="panel"><h4>What changed</h4>${list([`<b>Welcome.</b> The tagline is “${O.welcome.tagline}”. The background is built from the six dimension glyphs in their own colours, so the first screen already shows what the app works on. The logo is three quarters of its first size, and the three lines are centred under it.`, "<b>Setup.</b> Living situation, state and time together are one screen. Each choice is three pieces side by side, so all three inputs fit without scrolling and it is plain why Continue is not live yet.", `<b>Time together</b> is two steppers, and either number can be tapped and typed. Years stop at ${O.setup.maxYears} and months at 11, and the value is stored as months: the Me tab cannot read “120 years” again.`, "<b>The count</b> is one rule over the list of screens: 15 on Setup (the intro, 13 questions and the free text), 1 on the last question, hidden on the free text. It replaces the six dots that never filled and the “6 left” that was wrong.", "<b>The intro</b> is where the six words can be learned. Its six pieces select, Presence first, and one line under them describes the one picked. It asks nothing: Continue is live from the start. Its “4-6 minutes” is a CMS field, to time again on the shorter flow."])}</div>
+      <div class="panel"><h4>Lab stand-ins</h4>${list(["The glyphs drift and come and go on the live phone, about two thirds of them showing at a time. The still phone shows them all at rest, which is also its Reduce Motion form.", "Hold a stepper down in Play it and it runs, as it will in the app.", "The number pad in “typing the years” is a drawing of the system's. In Play it, tap a number and type with your own keyboard; on a phone the number pad opens."])}</div></div>`)}
 
   ${sec("ob-quiz", "The questions and the free text", "steps 4 and 5", `Thirteen questions, one plain card each. Continue goes live on a pick and nothing moves until it is pressed. The round plate, the hand of two cards and the tray of six sockets are gone, and so is the envelope: the sealed letter moves to after payment. Replaces #6 to #20.`, `<div class="flow">${ob.quiz}</div>
     <div class="lab-notes"><div class="panel"><h4>What changed</h4>${list(["<b>No auto-advance.</b> The build moved on 350 ms after a tap. Now an answer can be changed before Continue.", "<b>The swap between questions</b> is a short cross-slide and nothing else: it is seen thirteen times in a row. Motion is kept for where something is earned, the graph drawing on Results and the card dealt on Today.", "<b>No dimension on a question.</b> Dimensions appear on the intro, on Results, on the Me tab and on the back of an action card.", `<b>The free text</b> is a lined field. “${O.freeText.skip}” shows while it is empty; once something is typed Continue is live and Skip steps aside. It feeds the analysis and is shown nowhere else.`])}</div>
       <div class="panel"><h4>The 13th question</h4>${list(["The blind spot has six answers, one per dimension. It is the last card and counts as “1 left”.", "It still takes 15 off that dimension's starting score, as the build does. See For Valentin."])}</div></div>`)}
 
-  ${sec("ob-results", "Results", "step 6", `“${O.results.title}”: the same spider graph as the Me tab, with each starting score printed at its point. This is the baseline every later change is measured from. One Start here marker, always on the recommended program's primary dimension, and the analysis under it. The bars and the second star are gone. Replaces #20 and #21.`, `<div class="flow">${ob.results}</div>
-    <div class="lab-notes"><div class="panel"><h4>The analysis</h4>${list(["The graph shows at once and the analysis arrives in a skeleton. “See your program” is live throughout: the user is never held.", `After ${O.results.analysisTimeout} seconds, or on any error, the fallback sentence takes its place. The seconds are a CMS field.`, "Whatever the model writes is checked before it is shown: two or three sentences, under 60 words, no number, no em dash. Anything else is replaced by the fallback.", `${tag("stub")} The three texts here are written by hand to the spec's rules, one per state. The app's are written by the model from the scores, the state, the living situation and the free text.`])}</div>
-      <div class="panel"><h4>One reason, one marker</h4>${list(["A strained user's program is picked by the state, so Results leads with the state and Start here sits on what that program works on.", "Everyone else: Start here is the lowest score among the dimensions their programs are built on.", "The strength named first is never the dimension the program works on, so a flat profile cannot read as “strong and weak in the same thing”."])}</div></div>`)}
+  ${sec("ob-results", "Results", "step 6", `“${O.results.title}”: the same spider graph as the Me tab, with each starting score printed at its point. This is the baseline every later change is measured from. One Start here marker, always on the recommended program's primary dimension, and the analysis under it: about the person and their answers, never about the program. The bars and the second star are gone. Replaces #20 and #21.`, `<div class="flow">${ob.results}</div>
+    <div class="lab-notes"><div class="panel"><h4>The analysis</h4>${list(["The graph shows at once and the analysis arrives in a skeleton. “See your program” is live throughout: the user is never held.", `After ${O.results.analysisTimeout} seconds, or on any error, the fallback sentence takes its place. The seconds are a CMS field.`, "Whatever the model writes is checked before it is shown: two or three sentences, under 60 words, no number, no em dash, no program's name and not the word “program”. Anything else is replaced by the fallback, which names no program either.", `${tag("stub")} The three texts here are written by hand, one for each person of “Answer for me”. The app's are written by the model from the 13 answers, the blind spot picked, the scores, the state, the living situation, the time together and the free text. Answers picked by hand in Play it that give another strength or another Start here get the fallback sentence: a hand-written text is only true of the person it was written for.`])}</div>
+      <div class="panel"><h4>About the person, one marker</h4>${list(["Results says what the answers show: a strength first, then where there is room, as a pattern across answers and never a question quoted back. It names no program and recommends nothing. The program and its reason are the next screen's.", "A strained user's still opens by saying things are hard, and Start here sits on what their program works on.", "Everyone else: Start here is the lowest score among the dimensions their programs are built on.", "The strength named first is never the dimension the program works on, so a flat profile cannot read as “strong and weak in the same thing”."])}</div></div>`)}
 
-  ${sec("ob-program", "The program screen, locked form", "step 7", `One recommended program, shown on the same screen the user will live on later: “${P0.eyebrow}” as an eyebrow, the name as the title, its one reason, and the four stage rows. Stage 1 is open; stages 2 to 4 are locked but readable, and only here does the intensity carry its word. No price and no offer. Replaces #22 to #24 and #27.`, `<div class="flow">${ob.program}</div>
-    <div class="lab-notes"><div class="panel"><h4>What changed</h4>${list(["<b>One program.</b> The “Or start with” card is a text link, “See other programs”, for a user who rejects the recommendation. It lists the programs open to their state, each with its own one reason; picking one replaces the program on the screen.", "<b>The reason never cites a dimension the program does not work on.</b> It is the state for a strained user and the program's primary dimension for everyone else.", "<b>The free block</b> replaces “Ready to commit?” and the trial timeline. It is pinned with the button: under four stage rows it fell below the fold.", "<b>The vertical timeline is gone.</b> The four rows are the ones on Today's program screen, so there is one component to learn."])}</div>
+  ${sec("ob-program", "The program screen, locked form", "step 7", `One recommended program, shown on the same screen the user will live on later: “${P0.eyebrow}” as an eyebrow, the name as the title, its one reason in a card of its own, and the four stage rows. Stage 1 is open; stages 2 to 4 are locked but readable, and only here does the intensity carry its word. No price and no offer. Replaces #22 to #24 and #27.`, `<div class="flow">${ob.program}</div>
+    <div class="lab-notes"><div class="panel"><h4>What changed</h4>${list(["<b>One program.</b> The “Or start with” card is a text link, “See other programs”, for a user who rejects the recommendation. It lists the programs open to their state, each in the colour of the dimension it is built on and with its own one reason; the order is still the ranking. Picking one replaces the program on the screen, reason and all.", "<b>The reason has a card of its own</b> under the title, with the program's dimension beside it. It is the first place the program is explained, now that Results is about the person. Nothing else goes in the card.", "<b>The reason never cites a dimension the program does not work on.</b> It is the state for a strained user and the program's primary dimension for everyone else.", "<b>The free block</b> replaces “Ready to commit?” and the trial timeline. It is pinned with the button: under four stage rows it fell below the fold.", "<b>The vertical timeline is gone.</b> The four rows are the ones on Today's program screen, so there is one component to learn."])}</div>
       <div class="panel"><h4>Who is offered what</h4>${list(["Strained: Getting through this, or Warmth under pressure.", "Thriving: the five everyday programs, ranked by the lowest score on each one's primary dimension.", "Drifting: all seven, ranked the same way.", "The table beside the live phone shows the ranking for whoever is playing."])}</div></div>`)}
 
   ${sec("ob-account", "Account and sign-in", "step 8", `“${O.account.title}” comes after the program, and everything answered before it carries over. Apple, Google, or an email: no password. Entering an email creates the account and goes straight on to Today; the emailed link confirms the address later. Steps 9 to 11 (the first Today, the notification time and the soft offer) are under First time below. Replaces #25 and #26.`, `<div class="flow">${ob.account}</div>
@@ -904,12 +929,12 @@ function renderLab() {
       <div class="panel"><h4>Lab stand-ins</h4>${list(["Apple and Google go straight through here. In the app each raises its system sheet.", "In Play it any six digits sign in, and 000000 shows the error."])}</div></div>`)}
 
   ${sec("states", "Day states", "four states, one main button each", `Every day moves through Waiting, Active, Done or Closed, and the next morning always starts fresh with the same action or the next one. One main button per state; everything else is a quiet text link. Replaces #28, #30, #33 and #34.`, `<div class="flow">${g.states}</div>
-    <div class="lab-notes"><div class="panel"><h4>What changed on the screen</h4>${list(["<b>The number</b> is the action's, “2 of 20”, never a day. It belongs to the card on screen, so a Done card keeps its own number.", "<b>The stage line</b> and five dots replace the week track and its tiles. Done is filled, the open card is ringed.", "<b>“3 of 5 this week”</b> replaces the streak. It resets on Monday and is never shown as lost.", "<b>No dimension on the front of the card.</b> The corner figure is lavender, not a dimension's colour: a colour that changed from day to day would expose the mix the copy no longer explains. The dimension is on the back.", "<b>The line under the stage</b> is the stage's intent. It replaces “Why this one”, which cited a score.", "<b>Tomorrow's card</b> says when, which stage, how long and with whom. Never the action."])}</div>
+    <div class="lab-notes"><div class="panel"><h4>What changed on the screen</h4>${list(["<b>The stage is the title.</b> Under it, its intent and five numbered tiles for that stage: done is mint with a tick and opens that action's sheet, today's is ringed, later ones are grey. Stage 2 reads 6 to 10. They belong to the card on screen, so a Done card keeps its own tile.", "<b>The program's name is a pill,</b> top left, and the one way from Today to the program screen. The lavender piece in the corner is decoration and never changes.", "<b>No action number and no weekly count on Today,</b> as drawn. “2 of 20” is on a done action's sheet and “3 of 5” on the Me tab. Nothing on Today is counted, and nothing is shown as lost.", "<b>No dimension on the front of the card.</b> The corner figure is lavender, not a dimension's colour: a colour that changed from day to day would expose the mix the copy no longer explains. The dimension is on the back.", "<b>The line under the stage</b> is the stage's intent. It replaces “Why this one”, which cited a score.", "<b>Tomorrow's card</b> says when, which stage, how long and with whom. Never the action. It shows only once today's is done."])}</div>
       <div class="panel"><h4>Closed and carried over</h4>${list(["“Not today” closes the day. The card lies flat: no slab, nothing to press but “I did it after all”.", "A card left Waiting or Active when the next morning passes is simply yesterday's. It returns with one neutral line and no notification mentions it.", "Nothing here is red, struck through or counted down."])}</div></div>`)}
 
-  ${sec("first", "First time, and the ask", "onboarding steps 9 to 11: the commit screen is gone", `The user lands on the real Today. Three differences: one intro line above the card, “1 of 20 actions” so the unit is clear once, and the notification ask at the first “${C.states.imOnIt}”, after Now or Later today is picked and before the card turns Active. Replaces #27 and #28.`, `<div class="flow">${g.first}</div>
+  ${sec("first", "First time, and the ask", "onboarding steps 9 to 11: the commit screen is gone", `The user lands on the real Today. Two differences: one intro line above the card, and the notification ask at the first “${C.states.imOnIt}”, after Now or Later today is picked and before the card turns Active. Replaces #27 and #28.`, `<div class="flow">${g.first}</div>
     <div class="lab-notes"><div class="panel"><h4>The ask</h4>${list(["The time picked is when a day starts, whether or not notifications are allowed.", "“Not now” is offered once more at the next “I’m on it”, then never. The system prompt only comes after a yes.", "A choice under Later today is hidden once its time has passed or falls after the next morning."])}</div>
-      <div class="panel"><h4>Lab stand-ins</h4>${list(["The time is stepped in quarter hours here; the app uses the platform's wheel.", "The system prompt is a drawing. In Play it, both of its answers work."])}</div></div>`)}
+      <div class="panel"><h4>Lab stand-ins</h4>${list(["In Play it, tap the time and type it on the 24-hour clock: “730” is 7:30, “1830” is 18:30. A time that does not exist puts the old one back, and the button follows what is typed.", "The system prompt is a drawing. In Play it, both of its answers work."])}</div></div>`)}
 
   ${sec("after", "After Did it", "the Feedback, then Done", `The stamp lands and the completion is written. The Feedback rises: one question chosen by the action, one tap, a note if wanted. It closes onto the Done card: the celebration line, the stage dot filling, and the score stepping outward. At the end of a stage the small graph gives way to the full one. Replaces #33 to #39.`, `<div class="flow">${g.after}</div>
     <div class="lab-notes"><div class="panel"><h4>One more today</h4>${list(["It deals the next action of the program, in Waiting, and it counts. Once a day.", "Not offered when the next action is vulnerable.", "If the pulled card is not done it is simply tomorrow's.", "After action 5, for a user without access, it opens the paywall. The paywall never covers “Stage 1, done.”"])}</div>
@@ -975,7 +1000,7 @@ function renderLab() {
         `<b>“${ME_COPY.kept.manage}”</b> shows only to a subscriber, as in the build.`,
         "<b>No scores</b> can only happen to an account older than the revision that never finished the quiz. It keeps the build's state, without its button.",
       ])}<h4>Lab stand-ins</h4>${list([
-        "The times are stepped in quarter hours; the app uses the platform's wheel.",
+        "The times are stepped in quarter hours, or tapped and typed as on the notification ask.",
         `“${ME_COPY.kept.openSettings}” stands for the trip to the system's settings and back with notifications turned on. Sign out goes back to Welcome. The subscription screen is the store's and is not drawn.`,
         "The address on the card is made up. “Account” beside the live phone switches between Apple or Google, an email not yet confirmed, and one that is.",
       ])}</div></div>`)}
@@ -994,9 +1019,22 @@ function renderLab() {
   ${sec("type", "Text styles and parts", "what changed in the design system for this", `FB 9's six roles become the whole content scale, in one family. They are in <code>ledge.css</code> behind <code>body[data-type="r1"]</code>, which this page sets and the system page does not yet: sign them off here and the attribute goes. The parts are in <code>parts.js</code> under “v1 revision parts”.`, `<div class="lab-notes"><div class="panel"><table class="lab-t typet"><tr><th>Role</th><th>Becomes</th><th>Was</th><th>Looks like</th><th>Used for</th></tr>
       ${TYPE_R1.map(([role, cls, , now, was, sample, use]) => `<tr><td>${role}</td><td>${now}</td><td>${was}</td><td><span class="${cls}">${sample}</span></td><td>${use}</td></tr>`).join("")}</table>
       <p class="nf-why">Heading (24) and caption (14 regular) are retired. Until every screen is converted they fall to Section title and Meta, so nothing renders in a seventh style.</p></div>
-      <div class="panel"><h4>New parts</h4>${list(["<code>actionNumber</code>, <code>stageLine</code>, <code>stageDots</code>, <code>weeklyCount</code>: position", "<code>metaRow</code>, <code>effortBars</code>: “5 min · On your own” and the bars, with no word", "<code>actionCardR1</code>: waiting, active, closed; no dimension on the front", "<code>doneCardR1</code>: the card, stamped", "<code>spiderR1</code>: one chart, with printed scores, the starting outline and a stepping point", "<code>lockedCardR1</code>, <code>nextCardR1</code>, <code>stageRowR1</code>", "<code>sheetR1</code>, <code>noticeR1</code>, <code>timeStepR1</code>", "<code>offerHeadR1</code>, <code>programChipR1</code>, <code>planCardR1</code>, <code>oneShotR1</code>, <code>baselineR1</code>, <code>mathsBoxR1</code>, <code>quoteR1</code>, <code>buyCaptionR1</code>: the paywall", "<code>noteCardR1</code>, <code>envelopeR1</code>: the sealed letter", "<code>welcomeRingR1</code>: the six dimensions around the logo", "<code>programMomentR1</code>, <code>stageSealsR1</code>, <code>bonusR1</code>, <code>confettiR1</code>: the program moment", "<code>letterBackR1</code>, <code>letterOpenR1</code>: the letter at action 20", "<code>nextPickR1</code>, <code>lockedRowR1</code>, <code>finishedCardR1</code>: the next program and Today's finished state", "<code>identityR1</code>, <code>statTilesR1</code>, <code>quietRowR1</code>, <code>ghostLegendR1</code>, <code>insightsR1</code>, <code>settingRowR1</code>, <code>switchRowR1</code>, and gains on <code>spiderR1</code>: the Me tab"])}</div></div>`)}
+      <div class="panel"><h4>New parts</h4>${list(["<code>todayHeadR1</code>, <code>stageTilesR1</code>, <code>todayCornerR1</code>: Today's header, as drawn", "<code>dimPickerR1</code>, <code>reasonCardR1</code>, a coloured <code>programRowR1</code>, and typing on <code>numStepR1</code> and <code>timeStepR1</code>: the second round of notes", "<code>metaRow</code>, <code>effortBars</code>: “5 min · On your own” and the bars, with no word", "<code>actionCardR1</code>: waiting, active, closed; no dimension on the front", "<code>doneCardR1</code>: the card, stamped", "<code>spiderR1</code>: one chart, with printed scores, the starting outline and a stepping point", "<code>lockedCardR1</code>, <code>nextCardR1</code>, <code>stageRowR1</code>", "<code>sheetR1</code>, <code>noticeR1</code>, <code>timeStepR1</code>", "<code>offerHeadR1</code>, <code>programChipR1</code>, <code>planCardR1</code>, <code>oneShotR1</code>, <code>baselineR1</code>, <code>mathsBoxR1</code>, <code>quoteR1</code>, <code>buyCaptionR1</code>: the paywall", "<code>noteCardR1</code>, <code>envelopeR1</code>: the sealed letter", "<code>welcomeRingR1</code>: the six dimensions around the logo", "<code>programMomentR1</code>, <code>stageSealsR1</code>, <code>bonusR1</code>, <code>confettiR1</code>: the program moment", "<code>letterBackR1</code>, <code>letterOpenR1</code>: the letter at action 20", "<code>nextPickR1</code>, <code>lockedRowR1</code>, <code>finishedCardR1</code>: the next program and Today's finished state", "<code>identityR1</code>, <code>statTilesR1</code>, <code>quietRowR1</code>, <code>ghostLegendR1</code>, <code>insightsR1</code>, <code>settingRowR1</code>, <code>switchRowR1</code>, and gains on <code>spiderR1</code>: the Me tab"])}</div></div>`)}
 
-  ${sec("open", "For Valentin", "what each slice had to decide or draft", "Each of these is a default built so the work is not blocked. The copy drafts are fields in the CMS, so changing one needs no build.", `<div class="lab-notes"><div class="panel"><h4>Notifications: decide by looking</h4>${list([
+  ${sec("open", "For Valentin", "what each slice had to decide or draft", "Each of these is a default built so the work is not blocked. The copy drafts are fields in the CMS, so changing one needs no build.", `<div class="lab-notes"><div class="panel"><h4>Your second round: built as you answered</h4>${list([
+      "<b>Today is your drawing, in every state.</b> You drew one; Waiting, Active, Done, Closed, the locked card and a day off all take the same header. “2 of 20” and “3 of 5 this week” are off Today, as you confirmed.",
+      "<b>Only the pill opens the program screen.</b> The stage title no longer presses. A done tile opens that action's sheet, with its “2 of 20” and its note.",
+      "<b>Tomorrow's card shows in Done only.</b> A day closed with “Not today” loses it too.",
+      "<b>Results never mentions the program.</b> The check that guards the model's text now refuses any program's name and the word itself.",
+      "<b>A row in “Other programs” takes its dimension's full colour,</b> not a tint. Locked programs stay grey and the recommended one stays the navy card.",
+      "<b>A time is typed on the 24-hour clock.</b> There is no AM and PM: “7” on the evening sheet is seven in the morning. If you would sooner have the system's wheel, it is an easy swap.",
+      "<b>The card's turn is rebuilt</b> so one face is drawn at a time. It no longer depends on the browser hiding the other, which is what showed mirrored. Which browser you saw it in is still worth knowing.",
+    ])}</div><div class="panel"><h4>Your second round: copy</h4>${list([
+      `<b>Approved:</b> “${O.intro.body}” and “${fmt(O.results.analysisFallback, { top: "Reliability", dimension: "Curiosity" })}”`,
+      `${tag("draft")} <b>The strained fallback</b> was not in the question you answered: “${fmt(O.results.analysisFallbackInDifficulty, { top: "Reliability" })}”`,
+      "<b>The six dimension lines</b> on the intro are your core loop definitions, in use “for now” as you said. They are six fields in the CMS, under Config, Dimensions.",
+      "<b>The three analyses</b> on Results are hand-written stand-ins for the model. They show the kind of text, not the text.",
+    ])}</div></div><div class="lab-notes"><div class="panel"><h4>Notifications: decide by looking</h4>${list([
       "<b>Each one is a single line under the app's name.</b> The build's reminder had a title and a body. Your specs give one line each, so there is no title to write.",
       `<b>The evening check carries its two answers</b> behind a long press. “${C.notifications.eveningDidIt}” opens the Feedback. “${C.notifications.eveningNotToday}” closes the day and never opens the app.`,
       `<b>How often the phone speaks.</b> The five strips are the place to judge it: ${M5[0]} in five weeks for a subscriber acting six days a week, ${M5[1]} for someone who stops, ${M5[2]} for someone who does not pay.`,

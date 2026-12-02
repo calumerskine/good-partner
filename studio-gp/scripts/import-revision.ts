@@ -15,7 +15,10 @@
  * - Sequences: 45 `programSequence` documents, one per program and profile, each slot with its
  *   backup and alternate.
  * - Copy: every v1 field the schema defines is filled where it is empty. Decided copy that
- *   replaces an old line (the welcome tagline, the free-text question) is set outright.
+ *   replaces an old line (the welcome tagline, the free-text question) is set outright. A line the
+ *   owner has since reworded (`SUPERSEDED`) moves to the new wording only where the dataset still
+ *   holds the old one. A field with no reader left (`RETIRED`) is removed. Each dimension's
+ *   description is filled where it is empty.
  * - Em dashes: every one in the dataset is replaced from a hand-written table and listed below.
  *
  * It refuses `production` unless ALLOW_PRODUCTION=1: the 26 November build reads that dataset.
@@ -24,11 +27,14 @@
 import {getCliClient} from 'sanity/cli'
 import {readSources} from './revision-read.mjs'
 import {
+  DIMENSION_DESCRIPTIONS,
   ELIGIBILITY,
   EM_DASH_FIXES,
   REASON_IN_DIFFICULTY,
   RENAMES,
+  RETIRED,
   stringsOf,
+  SUPERSEDED,
   titleKey,
 } from './revision-sources.mjs'
 import {configRuleFields} from '../schemaTypes/appConfig/rules'
@@ -114,15 +120,27 @@ const seedOf = (def: FieldDef): unknown =>
   def.type === 'object' && def.fields
     ? Object.fromEntries(def.fields.map((f) => [f.name, seedOf(f)]).filter(([, v]) => v !== undefined))
     : def.initialValue
-/** Fill what is missing and keep everything an editor has already written. */
-const fill = (have: unknown, seed: unknown): unknown =>
-  have === undefined || have === null
+const superseded = SUPERSEDED as Record<string, string[]>
+/** Fill what is missing and keep everything an editor has already written. The one exception is a line the owner
+ *  has since reworded: where the dataset still holds his old wording, it takes the new one. */
+const fill = (have: unknown, seed: unknown, path: string): unknown =>
+  have === undefined || have === null || (typeof have === 'string' && superseded[path]?.includes(have))
     ? seed
     : isObj(have) && isObj(seed)
-      ? {...have, ...Object.fromEntries(Object.entries(seed).map(([k, v]) => [k, fill(have[k], v)]))}
+      ? {...have, ...Object.fromEntries(Object.entries(seed).map(([k, v]) => [k, fill(have[k], v, `${path}.${k}`)]))}
       : have
 const seeded = (doc: Doc, defs: unknown[]): Doc =>
-  ({...doc, ...Object.fromEntries((defs as FieldDef[]).map((d) => [d.name, fill(doc[d.name], seedOf(d))]))}) as Doc
+  ({...doc, ...Object.fromEntries((defs as FieldDef[]).map((d) => [d.name, fill(doc[d.name], seedOf(d), `${doc._id}.${d.name}`)]))}) as Doc
+/** The document without the fields that no longer have a reader. */
+const withoutRetired = (doc: Doc): Doc => {
+  const out = structuredClone(doc) as Obj
+  for (const path of (RETIRED as Record<string, string[]>)[doc._id] ?? []) {
+    const keys = path.split('.'), last = keys.pop()!
+    const parent = keys.reduce<unknown>((o, k) => (isObj(o) ? o[k] : undefined), out)
+    if (isObj(parent)) delete parent[last]
+  }
+  return out as Doc
+}
 
 // --- actions -----------------------------------------------------------------
 
@@ -232,6 +250,17 @@ for (const id of SINGLETONS) {
   if (!one(id)) continue
   let doc = withoutEmDashes(one(id), id)
   if (copyDefs[id]) doc = seeded(doc, copyDefs[id])
+  doc = withoutRetired(doc)
+  if (id === 'config') {
+    // One line per dimension, for the intro (lab feedback round 2). An editor's own line is kept.
+    type Dim = Obj & {id?: {current?: string}; description?: string}
+    const dims = ((doc.dimensions as Dim[] | undefined) ?? []).map((d) => {
+      const line = (DIMENSION_DESCRIPTIONS as Record<string, string>)[d.id?.current ?? '']
+      if (!line) errors.push(`config: no description for dimension "${d.id?.current}"`)
+      return d.description?.trim() ? d : {...d, description: line}
+    })
+    doc = {...doc, dimensions: dims}
+  }
   if (id === 'onboardingFlow') {
     // Decided copy that replaces a line the 26 November build shows (FB 27, onboarding spec step 5).
     type Step = Obj & {_type: string; questions?: (Obj & {isOpenText?: boolean})[]}

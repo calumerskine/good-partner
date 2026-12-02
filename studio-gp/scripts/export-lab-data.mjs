@@ -12,7 +12,7 @@ const dataset = process.argv[2] ?? 'revision'
 const OUT = new URL('../../docs/design/ledge/v1-revision-lab-data.js', import.meta.url)
 
 const QUERY = `{
-  "dimensions": *[_id == "config"][0].dimensions[]{ "id": id.current, name, "bands": scoreBands[]{ min, max, copy } },
+  "dimensions": *[_id == "config"][0].dimensions[]{ "id": id.current, name, description, "bands": scoreBands[]{ min, max, copy } },
   "config": *[_id == "config"][0]{ scoreSteps, formats, "effort": chrome.effortLabels },
   "today": *[_id == "todayPage"][0]{ position, moments, states, whenSheet, swap, feedback, celebrationLines,
     nextCard, locked, programEnd, nextProgram, programScreen, notifications, "flipHint": cardFlipHint, "backHint": cardBackHint, "minutesUnit": minutesUnit },
@@ -56,6 +56,7 @@ for (const key of ['restore', 'terms', 'privacy']) if (!result.paywall?.legal?.[
 for (const key of ['progress', 'identity', 'settings', 'kept']) if (!result.me?.[key]) problems.push(`profilePage.${key} is empty`)
 for (const [key, value] of Object.entries(result.me?.kept ?? {})) if (!value) problems.push(`profilePage has no "${key}" line: run the import`)
 for (const key of ['cohabitants', 'separated', 'ldr']) if (!result.me?.kept?.living?.[key]) problems.push(`profilePage has no label for living "${key}"`)
+for (const d of result.dimensions ?? []) if (!d.description) problems.push(`dimension ${d.id} has no description: run the import`)
 for (const d of result.dimensions ?? []) for (const score of [0, 39, 40, 60, 61, 100]) if (!d.bands?.some((b) => score >= b.min && score <= b.max && b.copy)) problems.push(`dimension ${d.id} has no band line for a score of ${score}`)
 // Onboarding: the quiz steps flattened to thirteen cards in order (twelve scored, then the blind spot). The three
 // setup questions and the free text have their own screens, so they leave the list; setup keeps their keys.
