@@ -3,7 +3,7 @@
   "pages": [
     { "src": "docs/design/ledge/index.html", "href": "/system", "title": "Design system", "blurb": "Foundations, primitives and every screen, light and dark, in all six dimensions." },
     { "src": "docs/design/ledge/effects.html", "href": "/effects", "title": "Effects", "blurb": "Every motion and haptic at its timing. Play, replay, scrub." },
-    { "src": "docs/design/ledge/v1-revision-lab.html", "href": "/lab/v1-revision", "title": "v1 revision lab", "blurb": "Temporary. The 1 December revision before it is built: onboarding, the Today loop, the paywall and the sealed letter, playable on the real content and rules." },
+    { "src": "docs/design/ledge/v1-revision-lab.html", "href": "/lab/v1-revision", "title": "v1 revision lab", "blurb": "Temporary. The 1 December revision before it is built: onboarding, the Today loop, the paywall, the end of a program, the Me tab and every notification, playable on the real content and rules." },
     { "src": "docs/design/ledge/next-program-lab.html", "href": "/lab/next-program", "title": "Next program lab", "blurb": "Temporary. The screens and flows the next-program and locks plan adds, with the offer computed live." },
     { "src": "docs/design/ledge/inner-app-lab.html", "href": "/lab/inner-app", "title": "Inner app lab", "blurb": "Temporary. Nine ways to bulk out the app after onboarding, from the product-gaps review, with the side deck live." },
     { "src": "docs/design/ledge/onboarding-arrivals-lab.html", "href": "/lab/onboarding-arrivals", "title": "Onboarding arrivals lab", "blurb": "Temporary. No deck before program selection: three ways a quiz card can arrive instead, playable side by side, and the deck's debut." }

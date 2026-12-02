@@ -1,9 +1,9 @@
 ---
 name: v1-revision-lab
-description: Handover for the v1 revision lab after its fifth slice (the Me tab, 2026-12-02; the Today loop, onboarding, the paywall and the end of a program came first). What exists in Sanity and the design system, how the lab is built and checked, and the brief for the last slice (notifications in full). Read before touching docs/design/ledge/v1-revision-*, the `revision` dataset or studio-gp/scripts/import-revision.ts.
+description: Handover for the v1 revision lab, complete after its sixth slice (notifications, 2026-12-02; the Today loop, onboarding, the paywall, the end of a program and the Me tab came first). What exists in Sanity and the design system, how the lab is built and checked, each slice as built, and what comes after the lab. Read before touching docs/design/ledge/v1-revision-*, the `revision` dataset or studio-gp/scripts/import-revision.ts.
 ---
 
-# v1 revision lab: handover after slice 5
+# v1 revision lab: handover after slice 6
 
 ## What this is for
 
@@ -18,8 +18,11 @@ in the CMS, then the lab slice by slice, then the app.
 | 2. Onboarding | Done, deployed |
 | 3. The paywall and the sealed letter | Done, deployed 2026-12-02 |
 | 4. The end of a program | Done, deployed 2026-12-02 |
-| 5. The Me tab | Done and committed. **Not deployed**: the live site shows slices 1 to 4 |
-| 6. Notifications in full | **Yours** |
+| 5. The Me tab | Done, deployed 2026-12-02 |
+| 6. Notifications in full | Done and committed. **Not deployed**: the live site shows slices 1 to 5 |
+
+The lab is complete. What is left is the owner's answers (the lab's "For Valentin" section and
+traceability §6) and then the app, phase by phase (design §15).
 
 Before you start:
 
@@ -31,15 +34,15 @@ Before you start:
 
 ## Read first, in this order
 
-1. `docs/superpowers/specs/2026-12-01-v1-revision-design.md`: the design. §13 is the Me tab, §6
-   the text styles it leans on, §12 the end of a program as built.
+1. `docs/superpowers/specs/2026-12-01-v1-revision-design.md`: the design. §10 is notifications,
+   §13 the Me tab, §6 the text styles, §12 the end of a program as built, §15 the build order.
 2. `docs/product/specs/feedback.txt`: every decision. **It wins any conflict**, newest item first.
-   Search it for the Me tab, the profile and the settings.
+   Item 26 is the purchase sequence; items 15 and 22 the daily three and the ask.
 3. `docs/product/specs/onboarding-spec.md`: Results. The Me tab's graph is the same graph.
 4. `docs/superpowers/specs/2026-12-01-v1-revision-data-model.md` §3 (the profile's columns), §4.4
    (scores) and `2026-12-01-v1-revision-traceability.md` §3 (bugs #42, #51 and "120 years") and §6.
 5. `docs/design/ledge/handover.md`: the design system's rules.
-6. Then open the lab and play it from Welcome past action 20, and skim the four lab files.
+6. Then open the lab and play it from Welcome past action 20, and skim the lab's files.
 
 Nothing under "Open" in a spec gets built as decided. It gets a default the owner can change in
 the CMS, and a line in the lab's "For Valentin" section.
@@ -82,7 +85,8 @@ start of its description.
 | `v1-revision-offer.js` | The paywall and the sealed letter: `R1_OFFER(K)`, called once by the lab. Returns the two full screens (`screen(s, d)`), `nextProgram`, and `STORE`, the stand-in prices. The routing and the purchase stay in `v1-revision-lab.js` |
 | `v1-revision-ending.js` | The end of a program: `R1_ENDING(K)`, called once by the lab. Returns the four full screens that follow action 20 (`moment`, `letterBack`, `letterOpen`, `next`), the other-programs sheet and `offer(s, d)`: who the next-program screen offers this user. The routing, the purchases and the second run stay in `v1-revision-lab.js` |
 | `v1-revision-me.js` | The Me tab: `R1_ME(K)`, called once by the lab. Returns the tab's `body(s, d)`, its sheets (`sheet(s)`: the evening time, sign out, the subscription stub) and `facts(s, d)`. The tab bar, the hands that change a setting and what signing out does stay in `v1-revision-lab.js` |
-| `v1-revision-loop.js` | The rules as pure functions (`LOOP`). The daily loop (data-model §4); onboarding's: `onboardingSteps`, `leftCount`, `stepTogether`, `setupComplete`, `quizScores`, `rankPrograms`, `programReason`, `startHere`, `strongest`, `analysisAccepts`, `analysisFallback`, `emailOk`; the paywall's: `paywallVariant`, `paywallBlocks`, `softOfferDue`, `afterPurchase`, `letterOk`; the ending's: `canStart`, `programEndStep`, `nextPrograms`, `repeats`; and the Me tab's: `gains`, `monthsBetween`, `together`, `lowest`, `blindSpotFact`, `bandOf`, `stepClock`, `needsConfirm`. Loaded as a script by the lab and required by Node in its check |
+| `v1-revision-notifications.js` | Notifications: `R1_NOTIFY(K)`, called once by the lab. Returns the lock-screen still (`lockShot`), the table of all eight (`table`), the five-week strips (`calendar`) and the banner of the panel beside the live phone (`banner`), with each one's words (`textOf`). The planner, the clock, the months it draws and what a tap does stay in `v1-revision-lab.js`. A lock screen is the system's, so its styles are in the lab's CSS, not `ledge.css` |
+| `v1-revision-loop.js` | The rules as pure functions (`LOOP`). Notifications: `notificationPlan`, `sequenceAnchor`, `purchaseSequence`, `notificationOpens`. The daily loop (data-model §4); onboarding's: `onboardingSteps`, `leftCount`, `stepTogether`, `setupComplete`, `quizScores`, `rankPrograms`, `programReason`, `startHere`, `strongest`, `analysisAccepts`, `analysisFallback`, `emailOk`; the paywall's: `paywallVariant`, `paywallBlocks`, `softOfferDue`, `afterPurchase`, `letterOk`; the ending's: `canStart`, `programEndStep`, `nextPrograms`, `repeats`; and the Me tab's: `gains`, `monthsBetween`, `together`, `lowest`, `blindSpotFact`, `bandOf`, `stepClock`, `needsConfirm`. Loaded as a script by the lab and required by Node in its check |
 | `v1-revision-lab-data.js` | **Generated** from `revision`. Never edit it |
 | `parts.js`, sections "v1 revision parts" | The new shared components. They take copy as arguments |
 | `lab-feedback.js`, `.css` | **Not the lab's:** the shared note-pinning layer (`docs/lab-feedback/README.md`). It reads `globalThis.LAB_CONTEXT`, which `v1-revision-lab.js` sets: keep its labels true when you add a view or a sheet (the smoke run asserts them) |
@@ -125,6 +129,12 @@ How the lab is put together:
   letter, the next-program screen, the upgrade, or straight into a program already bought.
   "Choose your next program", both Continue buttons and `resume()` after a purchase all call it.
   `startNext(s, programId, rel)` begins the next run.
+- Notifications: `derive(s).plan` is what the app would set now. `s.planned` is what the device
+  holds: the plan as it stood the last time the app was used. Every user action clears it and
+  `run()` clears it after any press except a clock move or a preset, so moving the clock is the
+  phone in a pocket and a user who stays away runs the plan dry. `advance(s, to)` delivers from
+  it into `s.outbox`. `paidBefore(s)` stands for the store's purchase history. `month()` runs a
+  scripted user for five weeks for the strips; `unpaid()` and `away()` are the two new people.
 - The live phone and the still gallery use the same renderers. Only elements inside `#live` and
   `#panel` act on a click. A one-off effect is a class set through `fx` and cleared after the
   render. `later(ms, fn)` is for what happens on its own (the analysis arriving).
@@ -133,8 +143,8 @@ How the lab is put together:
 
 | Command | From | Covers |
 | --- | --- | --- |
-| `node --test docs/design/ledge/v1-revision-loop.check.mjs` | repo root | The rules (45) |
-| `node docs/design/ledge/v1-revision-lab.smoke.cjs` | repo root | The lab against a stub DOM: onboarding by hand and for a thriving, a drifting and a strained user to an Active first action; sign-in; a full day; every preset; action 20; the soft offer, the paywall on One more today, away and back to Return, a purchase, the sealed letter and action 6; the waiting blocks; the upgrade; a one-shot holder and a subscriber meeting no paywall; then action 20 through the moment and the opened letter to the next-program screen and a second program's first action, the one-shot holder through Upgrade by either purchase, a lapsed subscriber, the store still loading; then the Me tab: a new account made with an email, there and back from every preset, the three settings and what they change beside the phone, the system prompt raised from the tab, both ways of signing out. No "undefined" on screen |
+| `node --test docs/design/ledge/v1-revision-loop.check.mjs` | repo root | The rules (51) |
+| `node docs/design/ledge/v1-revision-lab.smoke.cjs` | repo root | The lab against a stub DOM: onboarding by hand and for a thriving, a drifting and a strained user to an Active first action; sign-in; a full day; every preset; action 20; the soft offer, the paywall on One more today, away and back to Return, a purchase, the sealed letter and action 6; the waiting blocks; the upgrade; a one-shot holder and a subscriber meeting no paywall; then action 20 through the moment and the opened letter to the next-program screen and a second program's first action, the one-shot holder through Upgrade by either purchase, a lapsed subscriber, the store still loading; then the Me tab: a new account made with an email, there and back from every preset, the three settings and what they change beside the phone, the system prompt raised from the tab, both ways of signing out; then notifications: fourteen mornings set ahead and the plan run dry, a free user walked by the clock through days 1, 3, 7 and 30 and what a tap on each opens, the price notice with its tick, its date and its switch, a purchase, a refusal, a lapsed subscriber, and the nine lock screens and five strips on the page. No "undefined" on screen |
 | `node --test scripts/revision-sources.check.mjs` | `studio-gp/` | The import's parsers |
 | `npx tsc --noEmit -p .` and `npx sanity schema validate` | `studio-gp/` | Schema |
 | `npm run check:content` | `good-partner/` | The dataset, now with the onboarding copy and the shape of the quiz. **8 failures are expected**: they fail on production too and are old fields the revision retires (`deckLabel`, `deckA11yLabel`, `doneTodayBody`, `finaleBookCaption`, three `bridgeStep` fields, `quizMessages`). Anything else is yours |
@@ -210,34 +220,35 @@ How the lab is put together:
   place for the opened letter; the two app bugs behind this tab (#42/#51 and "120 years"), which
   are phase 2 work in the app.
 
-## Slice 6: notifications in full
+## Slice 6 as built
 
-### Goal
+- **Eight notifications, each a still on a lock screen** at the minute it arrives, with who gets
+  it and what a tap opens: the daily three (and the evening one held down, with its two answers),
+  days 1, 3, 7 and 30, and the price notice. The lock screen is a drawing of iOS in the system's
+  type, the same in both themes but for its wallpaper and material.
+- **Five phones over five weeks** (`calendar`): a subscriber acting six days a week, someone who
+  stops after three actions, someone who finishes stage 1 and does not pay, the same with offers
+  ticked, and one who buys on day 3. Each strip is the real planner run on a scripted user.
+- **The planner now sets everything ahead:** fourteen mornings, or the purchase sequence for
+  someone locked out who has never bought (design §10.3, data-model §4.9).
+- **Decided against this slice's first brief:** the offers switch gates only the price notice.
+  FB 26 sends the four reminders to everyone who allowed notifications, and it wins.
+- **Play it:** the lock screen sits under the clock, with "Next notification", "+1 week" and
+  "Tap it" on the newest delivered one. "Offers" and "Launch ends" are the two new switches;
+  the store holds no end date as it will ship, so no price notice goes out by default.
+- **No copy was added.** The eight lines were already in the CMS. Nothing changed in Sanity.
+- **Not built:** the long-absence taper (open in the Today spec), a title line, and anything for
+  a lapsed subscriber or a user between two programs: all four are questions for the owner.
 
-Valentin can see every notification the app will ever send, on the lock screen, for the users
-who get them: the daily three as they are now, and the purchase sequence for someone who met the
-paywall and did not buy (design §10.3), with what each one opens.
+## After the lab
 
-### What is already there
+1. Pull the pinned notes (`node design-gp/scripts/feedback.mjs pull v1-revision`) and run a
+   round as `docs/lab-feedback/README.md` describes.
+2. Get the owner's answers to traceability §6. The ones that block a phase are marked there.
+3. Build in the app in the order of design §15. Each `LOOP` function becomes a module with its
+   check; `v1-revision-loop.check.mjs` is the list of cases to carry over.
 
-- **The daily three** are `LOOP.notificationPlan`, drawn in the lock screen panel beside the live
-  phone. The Me tab's settings change that plan at once.
-- **The purchase sequence** is not planned anywhere. The lock screen panel marks where it goes; its
-  copy is `R.paywall.reminders`. It counts from the day action 5 was done (design §17, call 13).
-- **The offers switch** (`s.offers`) is set at the ask and on the Me tab. Nothing reads it yet: it
-  is what allows the sequence.
-- **The ask** is offered twice, then never; "Turn on notifications" on the Me tab is the way back.
-
-### Decisions you will meet
-
-- **Where the slice lives:** the plan is a rule, so most of it is `LOOP` with checks. What Valentin
-  looks at is lock screens over days, not app screens.
-- **What stops the sequence:** a purchase, the offers switch turned off, notifications refused.
-- **Two a day at most** (design §17, call 16): what gives way on a day with a morning, an evening
-  and an offer.
-- **What a tap opens:** Return, or the paywall, and on which variant.
-
-### Design calls made so far that you should keep to
+## Design calls made so far that you should keep to
 
 - The main button is pinned in the phone's foot. So is the program screen's free block.
 - A "toast" in the spec is a line that rises in place (`noticeR1`). Ledge has no floating toast.
@@ -258,7 +269,7 @@ paywall and did not buy (design §10.3), with what each one opens.
 - A block that waits on a decision is off until its content exists, with a panel switch to judge it.
 - Pick the visual direction yourself. Ask Calum only about facts he holds.
 
-### Traps
+## Traps
 
 - `body[data-dir="v2"] .ledge.static.hue-gray > .face` repaints a static grey piece as a white
   card. A navy piece that must not press cannot use `.static`: `.plancard` is a plain block.
@@ -286,10 +297,16 @@ paywall and did not buy (design §10.3), with what each one opens.
   tab bar. `beginRun` keeps `ui.view` when it is `"me"`, so a preset can open on the Me tab.
 - `HANDS.sys` only finishes the ask when one is pending (`ui.pending`): the system prompt is also
   raised from the Me tab, where nothing is waiting to go Active.
+- A scenario clears the lock screen but keeps the purchase reminders already delivered: each goes
+  out once, and the planner reads `s.outbox` to know which have.
+- A preset must not be followed by a re-plan (`CLOCK_ONLY` in `run`), or "Sixteen days away"
+  would open with fourteen fresh mornings.
+- The lock-screen stills take their time and date from a real plan (`due(s, type)` in
+  `gallery`). Change a scenario's dates and the stills and the smoke run's dates move with it.
 - `good-partner/.env.local`, `design-gp/.env.local` and `.vercel/` are gitignored copies. A fresh
   worktree will not have them.
 
-### The loop for each change
+## The loop for each change
 
 1. Schema field (if copy), then from `studio-gp/`:
    `APPLY=1 npx sanity exec scripts/import-revision.ts --with-user-token` (run it without `APPLY`
@@ -314,17 +331,8 @@ paywall and did not buy (design §10.3), with what each one opens.
      real browser.
 5. Add what you decided or drafted to the lab's "For Valentin" section.
 
-### Done means
-
-- Every notification has a still on a lock screen, with the day it arrives and what it opens, in
-  light and dark.
-- In Play it, moving the clock past a purchase reminder shows it arrive, and a purchase or the
-  offers switch stops the rest.
-- All checks pass, with the same eight expected content failures and no others.
-- Committed on `feat/v1-revision`. Deploy only when Calum asks:
-  `cd design-gp && npm run build`, then `vercel deploy --prod --yes` from the worktree root.
-
-After that the lab is complete and the work moves to the app, phase by phase (design §15).
+Deploy only when Calum asks: `cd design-gp && npm run build`, then `vercel deploy --prod --yes`
+from the worktree root.
 
 ## Open with the owner
 
@@ -350,3 +358,10 @@ From slice 5, traceability §6.6 has six. One is not a matter of taste and is wo
 **the app has no way to delete an account, and both stores require one.** The rest are rules:
 what Focus names, whether the three lines follow today's scores, the way back to notifications,
 the relay address on the card, and what the no-scores state says without its button.
+
+From slice 6, traceability §6.7 has seven. One is a review risk and worth raising before the
+notifications build: **the four purchase reminders go to every user with notifications on, and
+each opens a paywall**, which guideline 4.5.4 may count as marketing without an opt-in. The rest
+are rules: a lapsed subscriber and a user between two programs hear nothing, where the price
+notice goes when its morning is taken, the evening check minutes after "I'm on it", the same
+morning line fourteen days running, and no title line.

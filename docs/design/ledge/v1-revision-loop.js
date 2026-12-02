@@ -1,6 +1,6 @@
 // The v1 revision's rules as pure functions: the daily loop (docs/superpowers/specs/2026-12-01-v1-revision-data-model.md §4),
-// onboarding's count, scoring, ranking and analysis rules (design §7), the paywall's routing (design §11) and what
-// follows action 20 (design §12), written once so the lab plays the real rules and not a drawing of them. No DOM and no clock in here: every
+// onboarding's count, scoring, ranking and analysis rules (design §7), every notification and when it goes out
+// (design §10), the paywall's routing (design §11) and what follows action 20 (design §12), written once so the lab plays the real rules and not a drawing of them. No DOM and no clock in here: every
 // function takes what it needs. `v1-revision-loop.check.mjs` runs it under Node; the lab loads it as a script.
 // Times are epoch milliseconds read as the device's local wall clock (the lab keeps them in UTC, so a key is a
 // plain date). When the app builds this for real, each function below becomes one module with its own check.
@@ -146,12 +146,21 @@ function laterOptions({ now, settings, enrolledOn, sheet }) {
   ].filter((o) => o.at > now && o.at < end);
 }
 
-// ── Notifications (design §10.1) ─────────────────────────────────────────
+// ── Notifications (design §10) ───────────────────────────────────────────
+/** How many mornings ahead are set (design §10.1): someone who stops opening the app hears nothing after these. */
+const MORNINGS = 14;
+/** The purchase sequence (FB 26): the mornings of these days after the day stage 1 was finished, then silence. */
+const SEQUENCE = [["day1", 1], ["day3", 3], ["day7", 7], ["day30", 30]];
+/** The price notice goes out this many days before launch pricing ends, or on the first free morning after that. */
+const NOTICE_LEADS = [3, 2, 1];
+
 /**
- * What is scheduled on the device from `now` on, rebuilt on every state change. Local only, so it can react to
- * nothing the device does not already know. sentToday: how many were already delivered on this day key.
+ * Everything scheduled on the device from `now` on, rebuilt whenever the app runs. Local only, so it can react to
+ * nothing the device does not already know, and it has to hold for a user who never opens the app again.
+ * sentToday: how many were already delivered on this day key. lock: null, or what `purchaseSequence` needs when
+ * this user has finished stage 1 and has never bought anything.
  */
-function notificationPlan({ now, key, view, row, settings, enrolledOn, allowed, sentToday = 0 }) {
+function notificationPlan({ now, key, view, row, settings, enrolledOn, allowed, sentToday = 0, mornings = MORNINGS, lock = null }) {
   if (!allowed) return [];
   const out = [];
   const active = view.kind === "card" && view.state === "active";
@@ -159,12 +168,46 @@ function notificationPlan({ now, key, view, row, settings, enrolledOn, allowed, 
   const evening = msOfKey(keyOf(now)) + minutesOf(settings.evening) * MIN;
   if (active && !row?.remindAt && evening > now && evening < nextMorning(now, settings, enrolledOn)) out.push({ type: "evening", at: evening, key });
   // At most two a day, counted from what was scheduled: a local notification cannot report that it fired.
-  const today = out.sort((a, b) => a.at - b.at).slice(0, Math.max(0, 2 - sentToday));
+  const plan = out.sort((a, b) => a.at - b.at).slice(0, Math.max(0, 2 - sentToday));
   // The morning one goes out on every day a card will be open: not while locked out, not once the run is complete.
+  // The same card is still open on a day nobody came, so an absent user gets `mornings` of them and then nothing.
   const cardTomorrow = view.kind === "card" || (view.kind === "done" && !view.final && !view.opensPaywall);
-  if (cardTomorrow) today.push({ type: "morning", at: nextMorning(now, settings, enrolledOn), key: addDays(key, 1) });
-  return today;
+  const first = nextMorning(now, settings, enrolledOn);
+  if (cardTomorrow) for (let i = 0; i < mornings; i++) plan.push({ type: "morning", at: first + i * DAY, key: addDays(key, i + 1) });
+  // Locked out without ever having paid: the daily three have stopped, and the purchase sequence stands in.
+  else if (lock) plan.push(...purchaseSequence({ now, settings, ...lock }));
+  return plan;
 }
+/** The day the purchase sequence counts from: the day action 5 was done by someone who has never bought anything
+ *  and is now locked out of action 6. Read from the completions, so it needs no stored date (design §10.3).
+ *  Null for everyone else: a subscriber, a one-shot holder, and a subscriber who has lapsed ("stops for good"). */
+function sequenceAnchor({ view, completions, everPurchased }) {
+  const lockedOut = view.kind === "locked" || (view.kind === "done" && !!view.opensPaywall);
+  if (!lockedOut || everPurchased) return null;
+  return completions.find((c) => c.slot === 5)?.dayKey ?? null;
+}
+/**
+ * FB 26. One a day at most, at the morning time, never in the evening. The four reminders go to everyone who
+ * allowed notifications; the price notice only to someone who ticked offers, only while launch pricing is the
+ * active price, and only if its end date is known. sent: the types already delivered, each of which goes out once.
+ * The notice wants the morning three days before the end; when a reminder already has that morning, or it has
+ * passed, it takes the next free one that is still before the end.
+ */
+function purchaseSequence({ now, anchorKey, settings, offers = false, launch = false, launchEnds = null, sent = [] }) {
+  const morningOf = (key) => msOfKey(key) + minutesOf(settings.morning) * MIN;
+  const steps = SEQUENCE.map(([type, n]) => ({ type, key: addDays(anchorKey, n) }));
+  const out = steps.filter((n) => !sent.includes(n.type)).map((n) => ({ ...n, at: morningOf(n.key) })).filter((n) => n.at > now);
+  if (offers && launch && launchEnds && !sent.includes("launchEnding")) {
+    const taken = steps.map((n) => n.key);
+    const key = NOTICE_LEADS.map((lead) => addDays(launchEnds, -lead)).find((k) => k > anchorKey && !taken.includes(k) && morningOf(k) > now);
+    if (key) out.push({ type: "launchEnding", key, at: morningOf(key), date: launchEnds });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+/** What a tap on a notification opens (Today spec, Notifications v2; FB 26's table). The evening one also carries
+ *  two actions: Did it opens the Feedback, Not today closes the day without opening the app. */
+const NOTIFICATION_OPENS = { morning: "today", reminder: "today", evening: "today", day1: "paywall", day3: "return", day7: "return", day30: "return", launchEnding: "paywall" };
+const notificationOpens = (type) => NOTIFICATION_OPENS[type] ?? "today";
 /** Whether a pulled card may offer "Later today": only while fewer than two are set for the day. */
 const canRemindLater = ({ sentToday, scheduledToday }) => sentToday + scheduledToday < 2;
 
@@ -267,11 +310,13 @@ const emailOk = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s ?? "").trim
 
 // ── The paywall and the sealed letter (design §11) ───────────────────────
 /** Which of the five variants a showing is. trigger: "soft" (after action 1's Done state has played), "gate" (Today
- *  would deal a locked action, or the locked card's button) or "finished" (a completed program and no subscription).
+ *  would deal a locked action, or the locked card's button), "finished" (a completed program and no subscription) or
+ *  "reminder" (a tap on the purchase reminder of day 3, 7 or 30, which FB 26 sends to Return whatever was seen).
  *  firstSeenOn is the day key the gate was first shown on; the soft offer never stamps it. */
 function paywallVariant({ trigger, launch, firstSeenOn = null, key }) {
   if (trigger === "soft") return "soft";
   if (trigger === "finished") return "upgrade";
+  if (trigger === "reminder") return "return";
   if (firstSeenOn && firstSeenOn !== key) return "return";
   return launch ? "launch" : "standard";
 }
@@ -357,6 +402,7 @@ const LOOP = {
   DAY, MIN, minutesOf, keyOf, msOfKey, addDays, mondayOf, clock, clockOf,
   dayKey, nextMorning, profileKey, resolveAccess, openedOn, today, position, daysTaken, scores,
   celebrationLine, swapTarget, laterOptions, notificationPlan, canRemindLater,
+  MORNINGS, SEQUENCE, sequenceAnchor, purchaseSequence, notificationOpens,
   paywallVariant, paywallBlocks, softOfferDue, afterPurchase, letterOk,
   canStart, programEndStep, nextPrograms, repeats,
   gains, monthsBetween, together, lowest, blindSpotFact, bandOf, stepClock, needsConfirm,

@@ -170,7 +170,8 @@ test("later today: a choice is hidden once its time has passed or falls after th
 
 test("notifications: what the day's state schedules", () => {
   const key = "2026-12-02", now = at("2026-12-02T10:00");
-  const plan = (view, row, extra = {}) => L.notificationPlan({ now, key, view, row, settings: S, allowed: true, ...extra }).map((n) => n.type);
+  // One morning ahead is enough to read the day's own rules; the window has its own check below.
+  const plan = (view, row, extra = {}) => L.notificationPlan({ now, key, view, row, settings: S, allowed: true, mornings: 1, ...extra }).map((n) => n.type);
   const card = (state) => ({ kind: "card", slot: 2, state });
   // Waiting: nothing today (no guilt trip), tomorrow's morning only.
   assert.deepEqual(plan(card("waiting"), { state: "waiting" }), ["morning"]);
@@ -188,6 +189,93 @@ test("notifications: what the day's state schedules", () => {
   assert.deepEqual(plan({ kind: "done", slot: 5, opensPaywall: true }, {}), []);
   assert.deepEqual(plan({ kind: "done", slot: 20, final: true }, {}), []);
   assert.deepEqual(L.notificationPlan({ now, key, view: card("active"), row: { state: "active" }, settings: S, allowed: false }), []);
+});
+
+test("notifications: fourteen mornings are set ahead, then nothing", () => {
+  const key = "2026-12-02", now = at("2026-12-02T10:00");
+  const plan = L.notificationPlan({ now, key, view: { kind: "card", slot: 3, state: "waiting" }, row: { state: "waiting" }, settings: S, allowed: true });
+  assert.equal(plan.length, 14);
+  assert.ok(plan.every((n) => n.type === "morning"));
+  // One each morning from tomorrow, each on its own day key: someone who never comes back hears the last on the 16th.
+  assert.deepEqual([plan[0].at, plan[0].key], [at("2026-12-03T09:00"), "2026-12-03"]);
+  assert.deepEqual([plan[13].at, plan[13].key], [at("2026-12-16T09:00"), "2026-12-16"]);
+  assert.equal(new Set(plan.map((n) => n.key)).size, 14);
+  // Before the morning time the day key is still yesterday's, and the first one is this morning's.
+  const early = L.notificationPlan({ now: at("2026-12-03T07:30"), key: "2026-12-02", view: { kind: "done", slot: 2 }, row: {}, settings: S, allowed: true });
+  assert.equal(early[0].at, at("2026-12-03T09:00"));
+});
+
+test("purchase sequence: who it is for, and the day it counts from", () => {
+  const completions = run(5).completions; // action 5 on 5 December
+  const locked = { kind: "locked", slot: 6, doneSlot: 5 }, justDone = { kind: "done", slot: 5, opensPaywall: true };
+  assert.equal(L.sequenceAnchor({ view: locked, completions, everPurchased: false }), "2026-12-05");
+  // It is planned the moment action 5 lands, so it reaches someone who never opens the app again.
+  assert.equal(L.sequenceAnchor({ view: justDone, completions, everPurchased: false }), "2026-12-05");
+  // Not while a card is open, and never for someone who has paid before: a lapsed subscriber gets silence.
+  assert.equal(L.sequenceAnchor({ view: { kind: "card", slot: 5, state: "waiting" }, completions: run(4).completions, everPurchased: false }), null);
+  assert.equal(L.sequenceAnchor({ view: { kind: "locked", slot: 12, doneSlot: 11 }, completions: run(11).completions, everPurchased: true }), null);
+  assert.equal(L.sequenceAnchor({ view: { kind: "complete" }, completions: run(20).completions, everPurchased: true }), null);
+});
+
+test("purchase sequence: the mornings of days 1, 3, 7 and 30, each once", () => {
+  const base = { anchorKey: "2026-12-05", settings: S };
+  const seq = (o) => L.purchaseSequence({ ...base, ...o }).map((n) => [n.type, n.key]);
+  assert.deepEqual(seq({ now: at("2026-12-05T14:00") }), [["day1", "2026-12-06"], ["day3", "2026-12-08"], ["day7", "2026-12-12"], ["day30", "2027-01-04"]]);
+  // Always at the morning time now set, never in the evening.
+  assert.ok(L.purchaseSequence({ ...base, now: at("2026-12-05T14:00"), settings: { morning: "07:15", evening: "20:00" } }).every((n) => L.clockOf(n.at) === "7:15"));
+  // What has gone out does not go out again, and what has passed is not sent late.
+  assert.deepEqual(seq({ now: at("2026-12-08T09:30"), sent: ["day1", "day3"] }).map(([t]) => t), ["day7", "day30"]);
+  assert.deepEqual(seq({ now: at("2026-12-08T09:30") }).map(([t]) => t), ["day7", "day30"]);
+  // A morning time moved later on the day one went out does not send it twice.
+  assert.deepEqual(L.purchaseSequence({ ...base, now: at("2026-12-08T10:00"), settings: { morning: "16:00", evening: "20:00" }, sent: ["day1", "day3"] }).map((n) => n.type), ["day7", "day30"]);
+  // After day 30: silence.
+  assert.deepEqual(seq({ now: at("2027-01-04T09:01") }), []);
+});
+
+test("purchase sequence: the price notice needs the tick, launch pricing and a date", () => {
+  const base = { anchorKey: "2026-12-05", settings: S, now: at("2026-12-05T14:00"), offers: true, launch: true };
+  const notice = (o) => L.purchaseSequence({ ...base, ...o }).find((n) => n.type === "launchEnding");
+  // Three days before the end, at the morning time, carrying the date for its copy.
+  assert.deepEqual(notice({ launchEnds: "2026-12-20" }), { type: "launchEnding", key: "2026-12-17", at: at("2026-12-17T09:00"), date: "2026-12-20" });
+  // Not without the tick, not once the price is the standard one, not without a date, not twice.
+  assert.equal(notice({ launchEnds: "2026-12-20", offers: false }), undefined);
+  assert.equal(notice({ launchEnds: "2026-12-20", launch: false }), undefined);
+  assert.equal(notice({ launchEnds: null }), undefined);
+  assert.equal(notice({ launchEnds: "2026-12-20", sent: ["launchEnding"] }), undefined);
+  // One a day at most: day 7 has the morning of the 12th, so the notice takes the 13th.
+  assert.equal(notice({ launchEnds: "2026-12-15" }).key, "2026-12-13");
+  // Its morning already gone (the lock was met two days before the end, and day 1 has the next): no notice.
+  assert.equal(notice({ launchEnds: "2026-12-07" }), undefined);
+  // Met three days before: that morning has passed and day 1 has the next, so it goes out the day before the end.
+  assert.equal(notice({ launchEnds: "2026-12-08" }).key, "2026-12-07");
+  // It can come after the last reminder: the only one that does.
+  assert.equal(notice({ launchEnds: "2027-02-01", sent: ["day1", "day3", "day7", "day30"], now: at("2027-01-10T12:00") }).key, "2027-01-29");
+  // Never two on one morning, whatever the date.
+  for (let d = 1; d <= 40; d++) { const keys = L.purchaseSequence({ ...base, launchEnds: L.addDays("2026-12-05", d) }).map((n) => n.key); assert.equal(new Set(keys).size, keys.length); }
+});
+
+test("notifications: the sequence stands where the mornings were, and counts toward the day's two", () => {
+  const lock = { anchorKey: "2026-12-05", offers: false, launch: true, launchEnds: null, sent: [] };
+  const args = { now: at("2026-12-05T14:00"), key: "2026-12-05", row: {}, settings: S, allowed: true };
+  const types = (o) => L.notificationPlan({ ...args, ...o }).map((n) => n.type);
+  // Action 5 just done by a free user: no morning tomorrow; day 1 is in its place, at the same minute.
+  const plan = L.notificationPlan({ ...args, view: { kind: "done", slot: 5, opensPaywall: true }, lock });
+  assert.deepEqual(plan.map((n) => n.type), ["day1", "day3", "day7", "day30"]);
+  assert.equal(plan[0].at, at("2026-12-06T09:00"));
+  // No lock handed over (someone who paid before): nothing. Notifications refused: nothing.
+  assert.deepEqual(types({ view: { kind: "locked", slot: 6 }, lock: null }), []);
+  assert.deepEqual(types({ view: { kind: "locked", slot: 6 }, lock, allowed: false }), []);
+  // A card is open again (they bought): the lock is ignored and the mornings are back.
+  assert.deepEqual(types({ view: { kind: "card", slot: 6, state: "waiting" }, lock, mornings: 2 }), ["morning", "morning"]);
+});
+
+test("notifications: what a tap opens", () => {
+  assert.deepEqual(["morning", "reminder", "evening"].map(L.notificationOpens), ["today", "today", "today"]);
+  assert.deepEqual(["day1", "day3", "day7", "day30", "launchEnding"].map(L.notificationOpens), ["paywall", "return", "return", "return", "paywall"]);
+  // Day 3, 7 and 30 open Return even for someone who has never seen the paywall; day 1 follows the usual rule.
+  assert.equal(L.paywallVariant({ trigger: "reminder", launch: true, firstSeenOn: null, key: "2026-12-08" }), "return");
+  assert.equal(L.paywallVariant({ trigger: "gate", launch: true, firstSeenOn: null, key: "2026-12-06" }), "launch");
+  assert.equal(L.paywallVariant({ trigger: "gate", launch: true, firstSeenOn: "2026-12-05", key: "2026-12-06" }), "return");
 });
 
 // ── Onboarding (design §7) ───────────────────────────────────────────────

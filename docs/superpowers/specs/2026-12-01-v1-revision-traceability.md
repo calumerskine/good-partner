@@ -183,6 +183,20 @@ rejected in review.
 | 30 | The card is headed by the account's address, which for Sign in with Apple's hidden email is a relay address. Show how they signed in instead? | The address | 4 |
 | 31 | The no-scores state keeps only its title once "Take the quiz" is gone. Can any account still reach it, and what should it say? | Title only | 2 |
 
+### 6.7 Raised by the lab's notifications slice
+
+All are in the lab's "For Valentin" section. 32 is a review risk, not a matter of taste.
+
+| # | Question | Default built | Phase |
+| --- | --- | --- | --- |
+| 32 | The four purchase reminders go to everyone who allowed notifications, and each opens a paywall. Guideline 4.5.4 wants an opt-in for marketing notifications. Send all five only to users who ticked offers? | As FB 26: only the price notice needs the tick | 5 |
+| 33 | A subscriber who lapses mid-program: locked out, so no daily three. Any notification at all? | None: "stops for good on purchase" read as anyone who has ever bought | 5 |
+| 34 | Between two programs nothing is sent, however long the user waits to start the next | Nothing | 5 |
+| 35 | The price notice: gives way to a reminder (next free morning before the end, or not sent), can follow day 30, and is not sent to a user still in stage 1 who ticked offers | As described | 5 |
+| 36 | The evening check can arrive minutes after "I'm on it" when that is said just before the evening time. A floor? | None, as the Today spec is written | 5 |
+| 37 | Long absence (already question 19): the same morning line on 14 days running, then silence. The proposed last line "Your program is still here" is not in the CMS | 14 daily, then silence | 5 |
+| 38 | A notification is one line under the app's name. A title line? | No title | 5 |
+
 ## 7. Reviewed before handover
 
 A fresh reader was given the three files, the source specs and the repo, and asked what they

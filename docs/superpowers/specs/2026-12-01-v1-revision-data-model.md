@@ -152,7 +152,7 @@ One new migration reshapes the schema. Tables not listed are unchanged.
 | `offers_opt_in` | New, boolean, default false. |
 | `notification_asks` | New, smallint, default 0. The time sheet is offered while this is below 2 and permission is not granted. |
 | `soft_offer_seen_at` | New. The soft offer shows only while null. |
-| `paywall_first_seen_at` | New. Picks the Return variant. It does not anchor the purchase reminders, which must reach a user who never reopens the app (design §10.3). |
+| `paywall_first_seen_at` | New. Picks the Return variant. It does not anchor the purchase reminders, which must reach a user who never reopens the app (design §10.3). A tap on the day 3, 7 or 30 reminder that is the first sight of the paywall stamps it with the day action 5 was done, not today, so the rest of that day stays on Return. |
 | `subscription_status` | Check becomes `free`, `paid`. Still a client-written mirror for analytics, never the gate. |
 
 ### 3.2 `user_programs`
@@ -396,6 +396,27 @@ For 5 and 6, drop any line among the user's last five `celebration_line` values 
 the rest.
 
 ---
+
+### 4.9 Notification plan
+
+One pure function, `notificationPlan`, returns everything to set on the device from now on; it
+runs on every open and every state change and replaces what was set (design §10). Its inputs are
+all on the device: the day's row, the completions, the three settings, permission, and the
+store's answer.
+
+- **Today:** a reminder at `remind_at` while the card is Active, or the evening check when none
+  is set. At most `2 - sentToday` of them, where `sentToday` counts what was already set for this
+  day key and has passed.
+- **Ahead:** a morning notification on each of the next 14 days, when a card will be open.
+- **Locked out, never bought:** the purchase sequence instead. Its anchor is the `day_key` of the
+  completion in slot 5, read from `user_action_completions`. "Never bought" is the store's
+  purchase history, not `subscription_status`. Days 1, 3, 7 and 30 at `morning_time`; the price
+  notice when `offers_opt_in`, the launch offering is current and its metadata has `launchEnds`.
+- **Sent once.** The device keeps the list it last set (type and time). A purchase reminder whose
+  time has passed is never set again. Nothing here needs a column.
+
+The rules and their checks are `notificationPlan`, `sequenceAnchor`, `purchaseSequence` and
+`notificationOpens` in `docs/design/ledge/v1-revision-loop.js`.
 
 ## 5. Checks
 

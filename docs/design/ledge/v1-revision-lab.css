@@ -93,3 +93,51 @@
    bar stays in reach; a still shows the whole tab, except under a sheet, where it is cut to a screen from the foot. */
 .r1phone.live.metab { height: 844px; } .r1phone.live.metab > .body { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .r1phone.still.metab.clip { height: 844px; min-height: 0; } .r1phone.still.metab.clip > .body { flex: 1 1 0; min-height: 0; overflow: hidden; justify-content: flex-end; }
+
+/* ── notifications: the system's lock screen, drawn. It is not the app's, so its type is the system's and its
+   colours are fixed: a wallpaper and the system's banner material, one pair for light and one for dark. ── */
+.lockphone { position: relative; width: 390px; height: 450px; border-radius: 44px; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 46px 9px 12px; color: #fff; outline: 1px solid var(--border-strong);
+  font-family: -apple-system, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; background: linear-gradient(168deg, #7F97BE 0%, #A99BC8 46%, #E0B2A0 100%); }
+body[data-theme="dark"] .lockphone { background: linear-gradient(168deg, #0B1020 0%, #1B1A38 52%, #3B2441 100%); }
+.lockphone.held { height: 550px; }
+.lk-date { font-size: 20px; line-height: 24px; font-weight: 600; opacity: .94; }
+.lk-clock { font-size: 92px; line-height: 96px; font-weight: 700; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+.lk-stack { margin-top: auto; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.lk-note { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 10px; align-items: center; padding: 12px 14px 13px; border-radius: 24px; background: rgb(246 246 248 / .82); color: #000; }
+.lk-icon { width: 38px; height: 38px; border-radius: 9px; background: #fff; display: grid; place-items: center; } .lk-icon img { width: 28px; height: 28px; display: block; }
+.lk-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .lk-row b { font-size: 15px; line-height: 20px; font-weight: 600; } .lk-row span { font-size: 13px; line-height: 18px; opacity: .5; }
+.lk-note p { font-size: 15px; line-height: 20px; }
+.lk-actions { align-self: center; width: 250px; border-radius: 14px; overflow: hidden; background: rgb(246 246 248 / .82); color: #000; display: flex; flex-direction: column; }
+.lk-actions span { padding: 11px 16px; font-size: 17px; line-height: 22px; } .lk-actions span + span { border-top: 1px solid rgb(60 60 67 / .2); }
+body[data-theme="dark"] .lk-note, body[data-theme="dark"] .lk-actions { background: rgb(44 44 48 / .78); color: #fff; }
+body[data-theme="dark"] .lk-actions span + span { border-top-color: rgb(235 235 245 / .2); } body[data-theme="dark"] .lk-icon { background: #1C1C1E; }
+.lk-bar { width: 134px; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .9); margin-top: 16px; flex: none; }
+.lockshot > header small { font: 500 12px/16px Gabarito; }
+.lk-opens { font: 500 13px/18px Gabarito; color: var(--muted); padding: 0 6px; } .lk-opens b { color: var(--content); font-weight: 700; }
+
+/* five weeks of one phone: a strip a person, a cell a day */
+.cal { display: flex; flex-direction: column; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 13px/18px Gabarito; color: var(--muted); margin-bottom: 4px; } .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-strip { display: grid; grid-template-columns: 236px minmax(1190px, 1fr); gap: 14px; align-items: stretch; min-width: 1440px; padding: 12px 14px; border-radius: 20px; background: var(--canvas); outline: 1px solid var(--border-strong); }
+.cal-who { display: flex; flex-direction: column; gap: 2px; font: 500 13px/18px Gabarito; color: var(--muted); } .cal-who b { font: 800 16px/22px Gabarito; color: var(--content); }
+.cal-who .cal-n { margin-top: auto; font-weight: 700; color: var(--content); }
+.cal-days { display: grid; grid-template-columns: repeat(35, minmax(0, 1fr)); }
+.cal-day { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 0 0; border-left: 1px solid transparent; }
+.cal-day.wk { border-left-color: var(--border-strong); }
+.cal-date { display: flex; flex-direction: column; align-items: center; font: 500 10px/12px Gabarito; color: var(--muted); text-transform: uppercase; } .cal-date b { font: 700 12px/16px Gabarito; font-variant-numeric: tabular-nums; }
+.cal-day.has .cal-date b { color: var(--content); }
+.cal-in { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; height: 42px; }
+.cal-did { height: 16px; display: flex; align-items: center; border-top: 1px solid var(--border); align-self: stretch; justify-content: center; }
+.cal-chip { font: 700 10px/20px Gabarito; font-style: normal; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; text-align: center; box-sizing: border-box; }
+.cal-chip.morning { background: var(--indigo-face); color: var(--indigo-on); }
+.cal-chip.reminder { outline: 2px solid var(--indigo-face); outline-offset: -2px; color: var(--content); }
+.cal-chip.evening { background: var(--canvas-subtle); outline: 1.5px solid var(--border-strong); outline-offset: -1.5px; color: var(--content); }
+.cal-chip.seq { background: var(--content); color: var(--canvas); }
+.cal-chip.price { outline: 1.5px dashed var(--content); outline-offset: -1.5px; color: var(--content); }
+.cal i.did, .cal i.paid, .cal i.lock { font: 700 11px/14px Gabarito; font-style: normal; } .cal i.did { color: var(--success); }
+.cal i.paid { font-size: 9px; letter-spacing: .3px; text-transform: uppercase; color: var(--content); }
+.lab-notes.wide { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); }
+.nf-all td:nth-child(2) { font-weight: 600; } .nf-all tr.seq:nth-child(5) td { border-top: 2px solid var(--border-strong); }
+@media (max-width: 1000px) { .lab-notes.wide { grid-template-columns: 1fr; } }
+
+.cal-did { gap: 3px; }

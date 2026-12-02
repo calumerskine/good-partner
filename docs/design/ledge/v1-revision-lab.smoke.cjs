@@ -8,14 +8,17 @@
 // to the next-program screen and a second program's first action; the one-shot holder through Upgrade, by either
 // purchase; a lapsed subscriber; the store still loading. Then the Me tab: a new account made with an email, there and
 // back from Today in every preset, the three settings and what they change on the lock screen, both ways of signing
-// out. It does not look at anything: layout still needs a browser.
+// out. Then notifications: fourteen mornings set ahead and what running them dry looks like; a free user who finishes
+// stage 1 and is walked through days 1, 3, 7 and 30 by the clock, what a tap on each opens, the price notice with
+// its tick, its date and its switch, and what a purchase or a refusal stops. It does not look at anything: layout
+// still needs a browser.
 const fs = require('fs'), vm = require('vm'), dir = process.argv[2] ?? __dirname;
 const els = {}; const el = (id) => (els[id] ??= { id, innerHTML: '', textContent: '', value: 'A note from the smoke run.', classList: { toggle() {} } });
 let click;
 const document = { body: { dataset: { theme: 'light', dir: 'v2', type: 'r1' } }, head: { appendChild: (x) => x }, createElement: () => ({}), getElementById: el, querySelector: () => null, querySelectorAll: () => [], addEventListener: (t, f) => { if (t === 'click') click = f; } };
 const ctx = { document, location: { hash: '' }, console, setTimeout: (f) => { ctx.__t = f; return 1; }, clearTimeout: () => {}, setInterval: () => 1, clearInterval: () => {}, Object, Math, Date, JSON, String, Number, Array };
 ctx.globalThis = ctx; vm.createContext(ctx);
-for (const f of ['tokens.js', 'parts.js', 'v1-revision-lab-data.js', 'v1-revision-loop.js', 'v1-revision-onboarding.js', 'v1-revision-offer.js', 'v1-revision-ending.js', 'v1-revision-me.js', 'v1-revision-lab.js']) vm.runInContext(fs.readFileSync(dir + '/' + f, 'utf8'), ctx, { filename: f });
+for (const f of ['tokens.js', 'parts.js', 'v1-revision-lab-data.js', 'v1-revision-loop.js', 'v1-revision-onboarding.js', 'v1-revision-offer.js', 'v1-revision-ending.js', 'v1-revision-me.js', 'v1-revision-notifications.js', 'v1-revision-lab.js']) vm.runInContext(fs.readFileSync(dir + '/' + f, 'utf8'), ctx, { filename: f });
 const page = el('page').innerHTML, live = () => el('live').innerHTML;
 console.log('page', page.length, 'chars; shots', (page.match(/class="shot"/g) || []).length, '; undefined/NaN in page:', (page.match(/undefined|NaN|\[object/g) || []).length);
 const press = (act, arg) => { const a = { dataset: { act, arg }, disabled: false, closest: (sel) => (sel.includes('#live') ? a : null) }; click({ target: { closest: (sel) => (sel === '[data-act]' ? a : null) } }); const bad = (live() + el('panel').innerHTML).match(/undefined|NaN|\[object/g); if (bad) throw new Error(act + ' rendered ' + bad[0]); };
@@ -155,12 +158,49 @@ press('preset', 12); press('next'); has('You finished. And it showed.'); press('
 // The settings: each changes what is planned, and a new morning time says when it takes over.
 press('preset', 2); has('2</b> of 20'); press('tab', 'me'); isAt('me'); has('<b>1</b>'); has('Actions done'); has('This week'); has('sp-gain'); has('Where you started');
 press('tab', 'today'); has('2</b> of 20'); press('imOnIt'); press('when', 'now'); has('Did it'); press('tab', 'me');
-press('meTime', 'evening'); isAt('me · sheet evening'); has('When should we check in the evening?'); press('stepEvening', 15); press('stepEvening', 15); press('saveEvening'); has('20:30'); panel('20:30 · evening');
-press('meTime', 'morning'); has('When should tomorrow'); for (let i = 0; i < 6; i++) press('stepMorning', -15); press('saveMorning'); has('7:30'); has('From tomorrow morning'); panel('at 7:30'); panel('7:30 · morning');
+press('meTime', 'evening'); isAt('me · sheet evening'); has('When should we check in the evening?'); press('stepEvening', 15); press('stepEvening', 15); press('saveEvening'); has('20:30'); panel('20:30 · Evening');
+press('meTime', 'morning'); has('When should tomorrow'); for (let i = 0; i < 6; i++) press('stepMorning', -15); press('saveMorning'); has('7:30'); has('From tomorrow morning'); panel('at 7:30'); panel('7:30 · Morning');
 press('tab', 'today'); has('Did it'); press('tab', 'me'); press('clock', 60); isAt('me'); // the clock moves under the tab
 press('notif', 'refused'); has('Notifications are turned off for this app.'); has('aria-disabled="true"'); press('meOpenSettings'); hasNot('Notifications are turned off for this app.');
 // A subscriber mid program, and someone in a second program.
 press('preset', 17); has('Long distance · 2 years'); has('Manage subscription'); has('You named Presence. Your lowest score is Expression.'); press('meManage'); isAt('me · sheet manage'); press('close');
 press('preset', 18); has('Living apart · 11 years'); has('<b>22</b>'); has('sp-gain'); hasNot('Manage subscription</button><div class="r1links"></div>');
 if (vm.runInContext('LAB_CONTEXT().state.togetherMonths', ctx) !== 132) throw new Error('the second program: expected the time together to carry over');
-console.log('smoke: onboarding by hand and for three people, sign-in, a full first day, a swap, Not today, the next morning, the program screen, all presets, action 20, and the paywall (soft, launch, standard, return, upgrade, the waiting blocks, the sealed letter, the users who never meet one), and the end of a program (the moment, the letter opened, the next program, the upgrade, a second run), and the Me tab (a new account, every preset, the settings, signing out) ran clean');
+// Notifications. Fourteen mornings are set ahead; the clock alone never plans again, a press on the phone does.
+const panelNot = (t) => { if (el('panel').innerHTML.includes(t)) throw new Error('not expected beside the phone: ' + t); };
+const count = (t) => el('panel').innerHTML.split(t).length - 1;
+const UTC = (d, h, mi, mo = 11, y = 2026) => String(Date.UTC(y, mo, d, h, mi));
+press('preset', 2); panel('Scheduled · Thu 3 Dec 9:00 · Morning · opens Today'); panel('And 10 more mornings, the last on Wed 16 Dec.');
+press('preset', 21); isAt('today · waiting · action 4'); panel('Delivered · Fri 18 Dec 9:00 · Morning'); panel('Nothing left on the device.'); panelNot('Scheduled ·');
+press('tapNote', 'morning'); isAt('today · waiting · action 4'); panel('Scheduled · Mon 21 Dec 9:00 · Morning'); panelNot('Nothing left on the device.');
+// Someone who finishes stage 1 and does not pay: the daily three stop the same day, and four mornings stand in.
+press('preset', 19); isAt('today · done · action 5'); panel('The daily three stopped on Sat 5 Dec'); panelNot('· Morning ·'); panel('No price notice: offers are not ticked.');
+for (const [day, date] of [['Day 1', 'Sun 6 Dec'], ['Day 3', 'Tue 8 Dec'], ['Day 7', 'Sat 12 Dec'], ['Day 30, the last', 'Mon 4 Jan']]) panel(`Scheduled · ${date} 9:00 · ${day}`);
+if (count('Scheduled ·') !== 4) throw new Error('the purchase sequence is four reminders, found ' + count('Scheduled ·'));
+// Day 1 arrives where the morning one would have; its tap is a first sight of the paywall, so Launch.
+press('clockTo', UTC(6, 9, 5)); panel('Delivered · Sun 6 Dec 9:00 · Day 1 · opens the paywall'); panel('Stage 2 is ready when you are.'); isAt('today · locked · action 6');
+press('tapNote', 'day1'); isAt('today · locked · action 6 · paywall (launch)'); press('closeOffer');
+// Day 3 opens Return, and the two do not come again.
+press('clockTo', UTC(8, 9, 5)); panel('Delivered · Tue 8 Dec 9:00 · Day 3 · opens Return'); panel('Your progress is saved. Nothing resets.'); if (count('Scheduled ·') !== 2) throw new Error('two reminders should be left after day 3');
+press('tapNote', 'day3'); isAt('today · locked · action 6 · paywall (return)'); has('You came back.'); press('closeOffer');
+// Ticked, on launch pricing, with a date: the price notice, three mornings before the end. Any of the three missing, and it goes.
+press('offersTo', 'yes'); panel('No price notice: the store holds no end date'); press('launchEnds', 12); panel('Ends on 20 December.'); panel('Scheduled · Thu 17 Dec 9:00 · Price notice · opens the paywall'); panel('Early access pricing ends on 20 December.');
+press('meOffers'); panelNot('Price notice ·'); press('meOffers'); panel('Price notice ·'); press('launch', 'no'); panelNot('Price notice ·'); press('launch', 'yes'); panel('Price notice ·');
+// One a day: an end on the 15th would put it on day 7's morning, so it takes the next.
+press('launchEnds', 7); panel('Ends on 15 December.'); panel('Scheduled · Sat 12 Dec 9:00 · Day 7'); panel('Scheduled · Sun 13 Dec 9:00 · Price notice'); press('launchEnds', 12);
+// Refused: nothing. Allowed again: what is left, not what has gone.
+press('notif', 'refused'); panelNot('Scheduled ·'); press('notif', 'allowed'); panel('Scheduled · Sat 12 Dec 9:00 · Day 7'); panelNot('Scheduled · Sun 6 Dec');
+// Day 7's tap, then a purchase: the sequence ends for good, the letter is asked, and the mornings are back.
+press('clockTo', UTC(12, 9, 5)); press('tapNote', 'day7'); isAt('today · locked · action 6 · paywall (return)'); has('You came back.'); press('buy', 'premium'); has('What keeps you going?'); press('skipLetter');
+isAt('today · waiting · action 6'); panelNot('Day 30'); panelNot('Price notice ·'); panel('Scheduled · Sun 13 Dec 9:00 · Morning'); panel('1 of at most 2 delivered for this day.');
+// The reminder that brought them back was the day's first: a reminder for action 6 makes two, and a pulled card gets none.
+press('imOnIt'); press('when', 'later'); press('later', UTC(12, 18, 30)); has('Reminder at 18:30'); panel('Scheduled · Sat 12 Dec 18:30 · Remind me');
+press('clockTo', UTC(12, 18, 35)); panel('2 of at most 2 delivered for this day.'); press('didIt'); press('fbSkip'); press('oneMore'); press('imOnIt'); has("You're on it"); hasNot('Later today');
+// Day 30 is the last, for someone who never comes back; after it the device holds nothing.
+press('preset', 19); press('clockTo', UTC(4, 9, 5, 0, 2027)); panel('Delivered · Mon 4 Jan 9:00 · Day 30, the last · opens Return'); panel('Still thinking about it?'); panelNot('Scheduled ·');
+// With offers ticked from the start, the notice is the fourth of five; and a lapsed subscriber gets none of it.
+press('preset', 20); if (count('Scheduled ·') !== 4) throw new Error('four are shown, the fifth is counted'); panel('Scheduled · Thu 17 Dec 9:00 · Price notice') ; panel('And 1 more after these, the last on Mon 4 Jan.');
+press('preset', 8); press('ent', 'free'); isAt('today · locked · action 12'); panel('Locked out after having paid once: nothing is sent.'); panelNot('Scheduled ·');
+if (!page.includes('id="s-notification-day-30"') || !page.includes('id="s-notification-evening-held-down"') || (page.match(/class="shot lockshot"/g) || []).length !== 9) throw new Error('the nine lock screens are not all on the page');
+if ((page.match(/class="cal-strip"/g) || []).length !== 5) throw new Error('the five strips are not all on the page');
+console.log('smoke: onboarding by hand and for three people, sign-in, a full first day, a swap, Not today, the next morning, the program screen, all presets, action 20, and the paywall (soft, launch, standard, return, upgrade, the waiting blocks, the sealed letter, the users who never meet one), and the end of a program (the moment, the letter opened, the next program, the upgrade, a second run), and the Me tab (a new account, every preset, the settings, signing out), and notifications (fourteen mornings and running dry, the purchase sequence by the clock, each tap, the price notice, a purchase, a refusal, a lapsed subscriber) ran clean');

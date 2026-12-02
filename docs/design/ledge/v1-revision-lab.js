@@ -3,15 +3,16 @@
 // once the revision ships and its screens move into screens-v2.js. v1-revision-loop.js outlives it: those rules
 // become the app's modules.
 //
-// Five slices so far. Onboarding (design §7; the owner's docs/product/specs/onboarding-spec.md) is in
+// Six slices. Onboarding (design §7; the owner's docs/product/specs/onboarding-spec.md) is in
 // v1-revision-onboarding.js, the paywall and the sealed letter (design §11; paywall-and-pricing.md) are in
 // v1-revision-offer.js, the end of a program (design §12; core loop doc §10) is in v1-revision-ending.js, and the Me tab
 // (design §13) is in v1-revision-me.js: this file calls each once and hands it the helpers they share. The Today loop (design §8 and §9;
 // docs/product/specs/today-spec.md) is here, with the routing into the paywall, what a purchase does, what follows
 // action 20 and the start of a second program. One simulated user runs through all of it: Play it starts at Welcome,
 // hands over to Today when the account step ends, and goes on into a second program; the tab bar opens the Me tab on
-// the same user at any point. Notifications in full are a later slice; where the flow touches them the lab shows a
-// marked stub.
+// the same user at any point. Notifications (design §10) are drawn by v1-revision-notifications.js: the planner runs
+// here, on that same user, and what it has set on the device is frozen between two uses of the app (`s.planned`), so
+// moving the clock is the phone in a pocket and a press on it is the app running again.
 //
 // Nothing here is typed by hand that the CMS holds: actions, sequences, swaps, stage themes and every line of copy
 // come from v1-revision-lab-data.js, exported from the Sanity `revision` dataset. The rules are LOOP
@@ -57,7 +58,7 @@ function beginRun(s) {
   // momentSeen: the program moment has played (it replays from the event queue if the app was killed in front of it).
   s.run = { programId: s.programId, enrolledOn: L.keyOf(s.now), sequence: entries.map((e) => R.actions[e[0]]), entries, swapped: {}, swapsUsed: 0, swapLog: [], completions: [], lines: [], momentSeen: false };
   s.run.startScores = scoresOf(s); // where this program starts: the dashed outline on its stage moments and its end
-  s.days = {};
+  s.days = {}; s.planned = null;
   // screen: a full screen over Today (the paywall, the letter, the four that follow action 20); variant: which paywall;
   // afterBuy: what the purchase resumes; nextRel and pick: the state answered and the program picked on the next-program screen.
   // view: "today", "program" or "me". resent and empty are the Me tab's: the confirmation link sent again, and the
@@ -67,7 +68,7 @@ function beginRun(s) {
 }
 function enrol(s) {
   s.baseline ??= baselineFor(programOf(s)); // onboarding hands over the quiz's own scores
-  s.history = []; s.outbox = [];
+  s.history = []; s.outbox = []; s.launchEnds ??= null; // launchEnds: the date in the store offering's metadata, when there is one
   // For the Me tab: the day the account was made, and the blind spot named in the quiz (onboarding hands over its own).
   s.joinedOn = L.keyOf(s.now); if (s.blind === undefined) s.blind = programOf(s).primary;
   s.owned ??= s.ent === "oneshot" ? [s.programId] : []; // programs bought on their own: program_1 to program_8
@@ -104,6 +105,9 @@ const newSim = (o = {}) => enrol({ programId: 2, living: "cohabitants", rel: "st
 // The access word is the panel's switch; `owned` is the list a one-shot holder holds, since the next program can be
 // bought on its own too.
 const entitlementsOf = (s) => ({ loading: s.ent === "loading", premium: s.ent === "premium", programs: s.ent === "oneshot" ? s.owned : [] });
+/** Whether this user has ever bought anything: the app reads it from the store's purchase history. Here it follows
+ *  from where they are, since nobody gets past action 5 or into a second program without paying. */
+const paidBefore = (s) => s.ent === "premium" || s.ent === "oneshot" || s.owned.length > 0 || s.run.completions.length > 5 || s.history.length > 0;
 function derive(s) {
   const key = L.dayKey(s.now, s.settings, s.run.enrolledOn);
   const entitlements = entitlementsOf(s);
@@ -117,8 +121,11 @@ function derive(s) {
   const canStart = (id) => L.canStart({ programId: id, priorRuns: s.history.length + 1, entitlements });
   const row = s.days[key] ?? { state: "waiting" };
   const sentToday = s.outbox.filter((n) => n.key === key).length;
-  const plan = L.notificationPlan({ now: s.now, key, view, row, settings: s.settings, enrolledOn: s.run.enrolledOn, allowed: s.notif === "allowed", sentToday });
-  return { key, view, pos, scores, beforeBonus, end, canStart, row, access, plan, sentToday };
+  // Locked out without ever having paid: the purchase sequence, counted from the day action 5 was done (design §10.3).
+  const anchorKey = L.sequenceAnchor({ view, completions: s.run.completions, everPurchased: paidBefore(s) });
+  const lock = anchorKey ? { anchorKey, offers: s.offers, launch: s.launch, launchEnds: s.launchEnds, sent: s.outbox.map((n) => n.type) } : null;
+  const plan = L.notificationPlan({ now: s.now, key, view, row, settings: s.settings, enrolledOn: s.run.enrolledOn, allowed: s.notif === "allowed", sentToday, lock });
+  return { key, view, pos, scores, beforeBonus, end, canStart, row, access, plan, sentToday, lock };
 }
 const rowOf = (s, key) => (s.days[key] ??= { state: "waiting" });
 
@@ -130,24 +137,24 @@ function complete(s) {
   const { line, pool } = L.celebrationLine({ slot: v.slot, carried: v.carried, action: a, pools: C.celebrationLines, recent: s.run.lines, noRepeat: C.celebrationLines.noRepeatWithin, pick: s.pick });
   s.run.completions.push({ slot: v.slot, dayKey: d.key, at: s.now, dimension: a.d, feedback: null, note: "", line, pool, carried: v.carried, from: d.scores[a.d] });
   s.run.lines.push(line);
-  rowOf(s, d.key).remindAt = null;
+  rowOf(s, d.key).remindAt = null; s.planned = null;
 }
 function goActive(s, at) {
   const d = derive(s), row = rowOf(s, d.key);
   row.state = "active";
   row.remindAt = at && s.notif === "allowed" ? at : null;
-  s.flags.imOnIt = true;
+  s.flags.imOnIt = true; s.planned = null;
   if (at && s.notif !== "allowed") s.ui.notice = C.states.notificationsOff;
 }
 function notToday(s, { quiet = false } = {}) {
   const d = derive(s), row = rowOf(s, d.key);
-  row.state = "closed"; row.remindAt = null;
+  row.state = "closed"; row.remindAt = null; s.planned = null;
   if (!s.flags.notToday && !quiet) s.ui.notice = C.states.firstNotToday;
   s.flags.notToday = true;
 }
 function pullOneMore(s) {
   const d = derive(s);
-  s.days[d.key] = { ...rowOf(s, d.key), state: "waiting", oneMore: true, remindAt: null };
+  s.days[d.key] = { ...rowOf(s, d.key), state: "waiting", oneMore: true, remindAt: null }; s.planned = null;
 }
 function swap(s, reason) {
   const d = derive(s), slot = d.view.slot, [, b, x] = s.run.entries[slot - 1];
@@ -157,22 +164,24 @@ function swap(s, reason) {
   s.run.swapLog.push({ slot, from: s.run.sequence[slot - 1].t, to: R.actions.find((a) => a.id === target).t, reason, profile: s.profile });
   s.run.sequence[slot - 1] = R.actions.find((a) => a.id === target);
   s.run.swapped[slot] = true; s.run.swapsUsed++;
-  const row = rowOf(s, d.key); row.state = "waiting"; row.remindAt = null;
+  const row = rowOf(s, d.key); row.state = "waiting"; row.remindAt = null; s.planned = null;
   return true;
 }
 const swapsLeft = (s) => C.swap.perProgram - s.run.swapsUsed;
-/** Move the clock, delivering what was scheduled on the way. The plan is rebuilt at every morning, as on open. */
+/** What the device holds: the plan as it stood the last time the app ran. Everything the user does in the app
+ *  clears it (`s.planned = null`) and it is made again; the clock alone never does, because a local notification
+ *  is set ahead and nothing rebuilds it while the app is closed. */
+const plannedOf = (s) => (s.planned ??= derive(s).plan);
+/** Move the clock with the app closed, delivering what was set on the way. A user who stays away runs the plan dry. */
 function advance(s, to) {
-  for (let guard = 0; guard < 60 && s.now < to; guard++) {
-    const d = derive(s), end = L.nextMorning(s.now, s.settings, s.run.enrolledOn), stop = Math.min(to, end);
-    for (const n of d.plan) if (n.at > s.now && n.at <= stop) s.outbox.push(n);
-    s.now = stop;
-  }
+  if (to <= s.now) return;
+  for (const n of plannedOf(s)) if (n.at > s.now && n.at <= to) s.outbox.push(n);
+  s.now = to;
 }
 function setMorning(s, time) {
   if (time === s.settings.morning) return;
   const key = L.dayKey(s.now, s.settings, s.run.enrolledOn);
-  s.settings = { ...s.settings, morningChangedOn: key, morning: time };
+  s.settings = { ...s.settings, morningChangedOn: key, morning: time }; s.planned = null;
 }
 
 /** A user some way into the program: `done` actions, one a day, then today as described. */
@@ -187,7 +196,9 @@ function scenario({ done = 0, today = 0, state = "waiting", remind = null, gap =
   if (state === "active") { s.notif = remind ? "allowed" : s.notif; goActive(s, remind ? L.msOfKey(L.keyOf(s.now)) + L.minutesOf(remind) * L.MIN : null); s.ui.notice = null; }
   if (state === "closed") { notToday(s, { quiet: true }); }
   if (done || today) s.flags.imOnIt = true;
-  s.outbox = []; Object.assign(s.ui, ui);
+  // A scenario starts with a clean lock screen, except the purchase reminders: each goes out once, so the ones
+  // already delivered are part of who this user is.
+  s.outbox = s.outbox.filter((n) => NOTIFY.isSequence(n.type)); s.planned = null; Object.assign(s.ui, ui);
   return s;
 }
 const feedbackFor = (s, i) => { const a = s.run.sequence[s.run.completions.at(-1).slot - 1]; const opts = a.f === "reaction" ? C.feedback.reactionOptions : C.feedback.feelingOptions; return opts[i % opts.length].value; };
@@ -354,6 +365,7 @@ const ONB = R1_ONBOARDING({ R, C, L, fmt, act, esc, mainBtn, linkBtn, pick, tag,
 const OFFER = R1_OFFER({ R, L, fmt, act, esc, mainBtn, ctaBtn, linkBtn, tag, programOf, entitlementsOf, scoredDims, nextList });
 const ENDING = R1_ENDING({ R, C, L, fmt, act, esc, mainBtn, ctaBtn, linkBtn, programOf, scoredDims, nextList, longDate });
 const ME = R1_ME({ R, C, L, fmt, act, esc, mainBtn, linkBtn, stub, programOf, scoredDims });
+const NOTIFY = R1_NOTIFY({ R, C, L, fmt, act, tag, dateOf, longDate });
 const fullOf = (s) => (ENDING.owns(s.ui.screen) ? ENDING : OFFER);
 sim = location.hash.includes("today") ? newSim() : ONB.start();
 // The tab bar is the design system's, with the second tab renamed and both made to press.
@@ -392,22 +404,31 @@ function leaveOnboarding(out) {
 function clockRow(s, d) {
   const end = L.nextMorning(s.now, s.settings, s.run.enrolledOn);
   const eveningAt = L.msOfKey(L.keyOf(s.now)) + L.minutesOf(s.settings.evening) * L.MIN;
-  return `<div class="simclock"><div class="stack g4"><span class="lbl">The phone's clock</span><b>${dateOf(s.now)} · ${hhmm(s.now)}</b><span class="nf-why">Day ${Math.round((L.msOfKey(d.key) - L.msOfKey(s.run.enrolledOn)) / L.DAY) + 1} of the run. The next action opens ${dateOf(end)} at ${L.clockOf(end)}.</span></div>
+  const due = plannedOf(s).find((n) => n.at > s.now);
+  return `<div class="simclock"><div class="stack g4"><span class="lbl">The phone's clock</span><b>${dateOf(s.now)} · ${hhmm(s.now)}</b><span class="nf-why">Day ${Math.round((L.msOfKey(d.key) - L.msOfKey(s.run.enrolledOn)) / L.DAY) + 1} of the run. The next action opens ${dateOf(end)} at ${L.clockOf(end)}. Moving the clock is the phone in a pocket: nothing is planned again until the app is used.</span></div>
     <div class="nf-row"><button class="nf-pill" ${act("clock", 60)}>+1 hour</button><button class="nf-pill" ${act("clock", 180)}>+3 hours</button>
       <button class="nf-pill" ${act("clockTo", eveningAt + 5 * L.MIN)} ${eveningAt + 5 * L.MIN <= s.now || eveningAt >= end ? "disabled" : ""}>To this evening</button>
-      <button class="nf-pill on" ${act("clockTo", end + 5 * L.MIN)}>Next morning</button></div></div>`;
+      <button class="nf-pill on" ${act("clockTo", end + 5 * L.MIN)}>Next morning</button>
+      <button class="nf-pill" ${act("clockTo", (due?.at ?? 0) + 5 * L.MIN)} ${due ? "" : "disabled"}>Next notification</button><button class="nf-pill" ${act("clock", 7 * 1440)}>+1 week</button></div></div>`;
 }
-const NOTE = { morning: C.notifications.morning, reminder: C.notifications.reminder, evening: C.notifications.evening };
+/** The lock screen beside the live phone: what has arrived, and what the device still holds. */
 function lockScreen(s, d) {
   if (s.notif !== "allowed") return `<p class="nf-why">${s.notif === "refused" ? "Notifications are refused: nothing is sent, and the morning time still decides when a day starts." : "Not asked yet. The ask comes at the first “I’m on it”."}</p>`;
-  const sent = s.outbox.filter((n) => n.key === d.key || n.at > s.now - L.DAY).slice(-3);
-  const lastEvening = sent.at(-1)?.type === "evening" && sent.at(-1).key === d.key && d.view.kind === "card" && d.view.state === "active";
-  const banner = (n, when) => `<div class="banner ${when}"><span class="t-meta">${when === "due" ? "Scheduled" : "Delivered"} · ${dateOf(n.at)} ${L.clockOf(n.at)} · ${n.type}</span><b>${NOTE[n.type]}</b>
-    ${n.type === "evening" && when === "sent" && lastEvening && n === sent.at(-1) ? `<span class="nf-row"><button class="nf-pill" ${act("didIt")}>${C.notifications.eveningDidIt}</button><button class="nf-pill" ${act("notTodayQuiet")}>${C.notifications.eveningNotToday}</button></span>` : n.type === "evening" ? `<span class="nf-why">Actions: ${C.notifications.eveningDidIt} · ${C.notifications.eveningNotToday}</span>` : ""}</div>`;
-  const lockedOut = d.view.kind === "locked" || (d.view.kind === "done" && d.view.opensPaywall);
-  return `${sent.map((n) => banner(n, "sent")).join("")}${d.plan.map((n) => banner(n, "due")).join("")}${sent.length + d.plan.length ? "" : `<p class="nf-why">Nothing sent, nothing scheduled.</p>`}
-    ${lockedOut ? `<p class="nf-why">${tag("stub")} The daily three stop here. The purchase sequence that replaces them (the mornings of days 1, 3, 7 and 30) is the notifications slice.</p>` : ""}
-    <p class="nf-why">${d.sentToday} of at most 2 delivered for this day. None of them names the action, the program, the stage or the partner.</p>`;
+  const due = plannedOf(s).filter((n) => n.at > s.now), shown = due.slice(0, 4), rest = due.slice(4);
+  const sent = s.outbox.slice(-3), last = sent.at(-1); // the newest three, each with its date: an old one is still on the lock screen
+  const eveningLive = last?.type === "evening" && last.key === d.key && d.view.kind === "card" && d.view.state === "active";
+  const actions = (n) => (n.type !== "evening" ? "" : n === last && eveningLive ? `<span class="nf-row"><button class="nf-pill" ${act("didIt")}>${C.notifications.eveningDidIt}</button><button class="nf-pill" ${act("notTodayQuiet")}>${C.notifications.eveningNotToday}</button></span>` : `<span class="nf-why">Actions: ${C.notifications.eveningDidIt} · ${C.notifications.eveningNotToday}</span>`);
+  const lockedOut = d.view.kind === "locked" || (d.view.kind === "done" && d.view.opensPaywall), cardOpen = d.view.kind === "card" || (d.view.kind === "done" && !d.view.final && !lockedOut);
+  const notice = !d.lock ? "" : !s.offers ? "No price notice: offers are not ticked." : !s.launch ? "No price notice: the price is already the standard one." : !s.launchEnds ? "No price notice: the store holds no end date for launch pricing." : `The price notice is for an end on ${longDate(L.msOfKey(s.launchEnds))}.`;
+  const why = d.lock ? `The daily three stopped on ${dateOf(L.msOfKey(d.lock.anchorKey))}, the day stage 1 was finished. In their place: the mornings of days 1, 3, 7 and 30, then silence. ${notice} A purchase ends it for good.`
+    : lockedOut ? "Locked out after having paid once: nothing is sent. The purchase sequence is only for someone who has never bought."
+    : d.view.kind === "complete" ? "The program is finished: nothing is sent until the next one starts."
+    : cardOpen && !due.length ? "Nothing left on the device. The plan was made the last time the app was used and held 14 mornings. Any press on the phone uses the app, and it plans again."
+    : "";
+  return `${sent.map((n) => NOTIFY.banner(n, "sent", { tap: n === last, actions: actions(n) })).join("")}${shown.map((n) => NOTIFY.banner(n, "due", { actions: actions(n) })).join("")}
+    ${rest.length ? `<p class="nf-why">And ${rest.length} more ${rest.every((n) => n.type === "morning") ? "mornings" : "after these"}, the last on ${dateOf(rest.at(-1).at)}.</p>` : ""}${sent.length + due.length ? "" : `<p class="nf-why">Nothing sent, nothing scheduled.</p>`}
+    ${why ? `<p class="nf-why">${why}</p>` : ""}
+    <p class="nf-why">${d.sentToday} of at most 2 delivered for this day. None of them names the action, the program, the stage's theme or the partner.</p>`;
 }
 function sequenceTable(s, d) {
   const done = s.run.completions.length;
@@ -445,6 +466,9 @@ const PRESETS = [
   ["The Me tab, a new account", "Straight out of the quiz, with an email not yet confirmed. Nothing gained yet, and notifications not asked.", () => meNew()],
   ["The Me tab, mid program", "12 of 20 in Saying it out loud, a subscriber. The scores have moved; the dashed outline is the quiz result.", () => meMid()],
   ["The Me tab, a second program", "Getting through this is done and its bonus has landed. Focus has moved to the new program.", () => meSecond()],
+  ["Stage 1 done, not paid", "Action 5 done this morning by a free user. The daily three stop here. Press “Next notification” for the mornings of days 1, 3, 7 and 30.", () => unpaid()],
+  ["The same, with offers ticked", "They ticked offers and launch pricing ends on 20 December: the price notice joins the four.", () => unpaid({ offers: true, launchEnds: "2026-12-20" })],
+  ["Sixteen days away", "Three actions done, then the app was not opened again. Fourteen mornings went out; now there is nothing left on the device.", () => away()],
 ];
 const LETTER = "Because when it is good between us, everything else is easier. I want more of those days.";
 /** A letter sealed the day the user paid: the morning action 6 opened. */
@@ -463,6 +487,38 @@ function returning(days = 3, o = {}) { const s = scenario({ done: 5, gap: days, 
  *  the letter was asked, and the moment has played. `ent: "free"` is a subscriber whose subscription has since lapsed:
  *  they got here subscribed, and hold nothing now. */
 function finished({ ent = "premium", ...o } = {}) { const s = scenario({ done: 20, notif: "allowed", ...o, ent: ent === "free" ? "premium" : ent }); s.ent = ent; s.flags.softOffer = true; s.flags.letterAsked = true; s.run.momentSeen = true; advance(s, L.nextMorning(s.now, s.settings, s.run.enrolledOn) + 60 * L.MIN); s.outbox = []; return s; }
+/** A free user on the day they finish stage 1: the Done card of action 5, and the purchase sequence just planned. */
+function unpaid(o = {}) { const s = scenario({ done: 5, today: 1, notif: "allowed", ...o }); s.flags.softOffer = true; return s; }
+/** Someone who did three actions and then left the phone in a drawer: the clock moves, the app is never used. */
+function away(days = 16) { const s = scenario({ done: 3, notif: "allowed" }); advance(s, s.now + days * L.DAY); return s; }
+/** Five weeks of one phone, by the real rules: what arrives each day, and what its owner did. `script` is the user:
+ *  called once a day, it uses the app at hours of its own (`w.at`); the time between is the app closed. */
+function month(title, sub, make, script, days = 35) {
+  const s = make(), start = L.keyOf(s.now), did = {};
+  for (let i = 0; i < days; i++) { const date = L.addDays(start, i);
+    script(s, i, { at: (t) => advance(s, L.msOfKey(date) + L.minutesOf(t) * L.MIN), mark: (k) => (did[date] ??= []).push(k) }); }
+  advance(s, L.msOfKey(L.addDays(start, days)));
+  return { title, sub, days: Array.from({ length: days }, (_, i) => { const date = L.addDays(start, i); return { date, notes: s.outbox.filter((n) => L.keyOf(n.at) === date), did: did[date] ?? [] }; }) };
+}
+/** One day with an action in it: “I’m on it” at `open` (with a reminder, or none), “Did it” at `doAt`. */
+function oneAction(s, w, { open = "09:20", remind = null, doAt = "13:00" } = {}) {
+  w.at(open); if (derive(s).view.kind !== "card") return;
+  goActive(s, remind ? L.msOfKey(L.keyOf(s.now)) + L.minutesOf(remind) * L.MIN : null);
+  w.at(doAt); complete(s); w.mark(s.run.completions.length === 20 ? "end" : "done");
+}
+function months() {
+  const who = (o = {}) => () => newSim({ notif: "allowed", ...o });
+  const stageOne = (s, i, w) => { if (i < 5) oneAction(s, w); };
+  return [
+    month("Six days a week", "A subscriber. Thursdays they ask for a reminder at 18:30; Saturdays they get to it late; Sundays off.", who({ ent: "premium" }),
+      (s, i, w) => { const k = i % 7; if (k !== 5) oneAction(s, w, k === 2 ? { remind: "18:30", doAt: "19:00" } : k === 4 ? { doAt: "21:15" } : {}); }),
+    month("Gone quiet", "Three actions, then the app is never opened again.", who(), (s, i, w) => { if (i < 3) oneAction(s, w); }),
+    month("Stage 1, then nothing", "Finishes stage 1 on the fifth day, does not pay, never opens the app again.", who(), stageOne),
+    month("The same, offers ticked", "Launch pricing ends on 20 December.", who({ offers: true, launchEnds: "2026-12-20" }), stageOne),
+    month("Buys on day 3", "Taps the day 3 reminder, subscribes, and carries on with one action a day.", who(),
+      (s, i, w) => { if (i < 5) return oneAction(s, w); if (i < 7) return; if (i === 7) { w.at("09:10"); s.ent = "premium"; s.flags.letterAsked = true; s.planned = null; w.mark("paid"); } oneAction(s, w, { open: "09:30" }); }),
+  ];
+}
 /** Three people for the Me tab: a new account straight out of the quiz, made with an email; a subscriber mid
  *  program; and someone two actions into a second program. */
 function meNew() { const o = { ...ONB.start().onb, ...ONB.filled("thriving"), email: "sam@example.com" }; const s = newSim(ONB.enrolment(o, "email").enrol); s.ui.view = "me"; return s; }
@@ -476,6 +532,11 @@ function panel(s) {
   return `<div class="panel nf-ctl">
     <h4>Start from</h4>${presetsHtml()}
     ${clockRow(s, d)}
+    <h4>On the lock screen</h4>
+    <div class="nf-row"><span class="lbl">Notifications</span>${[["unasked", "Not asked"], ["allowed", "Allowed"], ["refused", "Refused"]].map(([k, l]) => pill("notif", k, l, s.notif === k)).join("")}</div>
+    <div class="nf-row"><span class="lbl">Offers</span>${pill("offersTo", "no", "Not ticked", !s.offers)}${pill("offersTo", "yes", "Ticked", s.offers)}</div>
+    <div class="nf-row"><span class="lbl">Launch ends</span>${pill("launchEnds", "", "No date", !s.launchEnds)}${[5, 12].map((n) => pill("launchEnds", n, `In ${n} days`, false, !s.launch)).join("")}<span class="nf-why">${!s.launch ? "The price is the standard one." : s.launchEnds ? `Ends on ${longDate(L.msOfKey(s.launchEnds))}.` : "As it will ship: the store holds no date, so no price notice."}</span></div>
+    <div class="lockscreen">${lockScreen(s, d)}</div>
     <div class="readout"><span><b>${state}</b>day state</span><span><b>${s.run.completions.filter((c) => c.dayKey === d.key).length} of 2</b>done today</span><span><b>${swapsLeft(s)}</b>swaps left</span><span><b>${last ? last.pool : "none"}</b>last line's pool</span></div>
     <div class="nf-row"><span class="lbl">Access</span>${ACCESS.map(([k, l]) => pill("ent", k, l, s.ent === k)).join("")}</div>
     <div class="nf-row"><span class="lbl">Pricing</span>${pill("launch", "yes", `Launch (${OFFER.STORE.launch})`, s.launch)}${pill("launch", "no", `Standard (${OFFER.STORE.standard})`, !s.launch)}</div>
@@ -483,9 +544,7 @@ function panel(s) {
     <div class="nf-row"><span class="lbl">Show me</span>${[["soft", "Soft offer"], ["gate", s.launch ? "1 · Launch" : "2 · Standard"], ["return", "3 · Return"], ["finished", "4 · Upgrade"]].map(([k, l]) => pill("showOffer", k, l, s.ui.screen === "paywall" && s.ui.variant === L.paywallVariant({ trigger: k === "return" ? "gate" : k, launch: s.launch, firstSeenOn: k === "return" ? "seen" : null, key: "now" }))).join("")}${pill("showLetter", "", "Sealed letter", s.ui.screen === "letter" || s.ui.screen === "sealed")}</div>
     <div class="nf-row"><span class="lbl">After action 20</span>${[["moment", "Program moment", !d.end], ["letterBack", "The letter, back", !d.end || !s.letter.sealed], ["letterOpen", "The letter, opened", !d.end || !s.letter.sealed], ["next", "Next program", !d.end]].map(([k, l, off]) => pill("showEnd", k, l, s.ui.screen === k, off)).join("")}</div>
     <p class="nf-why">The paywall was ${s.flags.paywallSeenOn ? `first shown on ${dateOf(L.msOfKey(s.flags.paywallSeenOn))}` : "not shown yet"}; the soft offer ${s.flags.softOffer ? "has had its one turn" : "has not been shown"}. The sealed letter: ${s.letter.sealed ? "sealed" : s.flags.letterAsked ? "asked, not written" : "not asked yet"}. “Waiting on” is all off, as it will ship: each switch adds the block that decision unlocks. “Show me” opens a screen on this user without changing what they have seen. “After action 20” needs a finished program${d.end ? "" : ": start from Action 20 next"}.${s.history.length ? ` Programs finished before this one: ${s.history.map((h) => `${programById(h.programId).name} (${h.days} days)`).join(", ")}.` : ""}</p>
-    <div class="nf-row"><span class="lbl">Notifications</span>${[["unasked", "Not asked"], ["allowed", "Allowed"], ["refused", "Refused"]].map(([k, l]) => pill("notif", k, l, s.notif === k)).join("")}</div>
     <div class="nf-row"><span class="lbl">Account</span>${[["apple", "Apple or Google"], ["new", "Email, not confirmed"], ["email", "Email, confirmed"]].map(([k, l]) => pill("account", k, l, (s.account.via === "email" ? (s.account.confirmed ? "email" : "new") : "apple") === k)).join("")}</div>
-    <h4>On the lock screen</h4><div class="lockscreen">${lockScreen(s, d)}</div>
     <h4>Who this is <span class="nf-why">(changing it starts the program again)</span></h4>
     <div class="nf-row"><span class="lbl">Program</span>${R.programs.map((p) => pill("program2", p.id, `${p.id}. ${p.name}`, s.programId === p.id, !p.eligibility.includes(s.rel))).join("")}</div>
     <div class="nf-row"><span class="lbl">They live</span>${LIVING.map(([k, l]) => pill("living", k, l, s.living === k)).join("")}</div>
@@ -504,9 +563,12 @@ function proceed(at) {
 function finishAsk() { const p = sim.ui.pending; sim.ui.pending = null; sim.ui.sheet = null; goActive(sim, p?.at ?? null); }
 /** Open the paywall. Only the gate stamps the first sight of it: the soft offer and the upgrade screen do not. */
 function openPaywall(trigger = "gate") {
-  const key = derive(sim).key, f = sim.flags, u = sim.ui;
+  const d = derive(sim), key = d.key, f = sim.flags, u = sim.ui;
   u.variant = L.paywallVariant({ trigger, launch: sim.launch, firstSeenOn: f.paywallSeenOn, key });
   if (trigger === "gate" && !f.paywallSeenOn) f.paywallSeenOn = key;
+  // A reminder that opens Return on someone who never saw the paywall counts it as seen since the day the lock
+  // began, so "Continue my program" stays on Return for the rest of that day.
+  if (trigger === "reminder" && !f.paywallSeenOn) f.paywallSeenOn = d.lock?.anchorKey ?? key;
   u.sheet = null; u.notice = null; u.screen = "paywall"; u.fx = "screen";
 }
 /** The soft offer rises on its own once the Done state of action 1 has played (design §11.3). */
@@ -550,6 +612,14 @@ const HANDS = {
   rel: (v) => { const ok = R.programs.find((p) => p.id === sim.programId).eligibility.includes(v); sim = newSim({ ...kept(), programId: ok ? sim.programId : R.programs.find((p) => p.eligibility.includes(v) && !p.minCompleted).id, rel: v }); },
   ent: (v) => { sim.ent = v; if (v === "oneshot") own(sim.programId); if (v === "free") sim.owned = []; if (v !== "free" && sim.ui.screen === "paywall" && sim.ui.variant !== "upgrade") sim.ui.screen = null; },
   notif: (v) => { sim.notif = v; if (v === "unasked") sim.asks = 0; if (v !== "allowed") for (const k in sim.days) sim.days[k].remindAt = null; },
+  offersTo: (v) => { sim.offers = v === "yes"; },
+  launchEnds: (n) => { sim.launchEnds = n ? L.addDays(L.keyOf(sim.now), +n) : null; },
+  // A tap on the newest notification: Today, or the paywall the sequence's table names (FB 26). Someone who has
+  // bought since is simply taken to Today.
+  tapNote: (type) => { const u = sim.ui, d = derive(sim), to = L.notificationOpens(type); if (u.screen) return;
+    u.sheet = null; u.pending = null; u.noteOpen = false; u.notice = null; u.view = "today";
+    if (to === "today" || !d.lock) { u.fx = "deal"; return; }
+    openPaywall(to === "return" ? "reminder" : "gate"); },
   clock: (m) => { advance(sim, sim.now + m * L.MIN); settle(); },
   clockTo: (t) => { advance(sim, +t); settle(); },
   program: () => { sim.ui.view = "program"; }, back: () => { sim.ui.view = "today"; },
@@ -631,8 +701,9 @@ const HANDS = {
 function settle() { sim.ui.sheet = null; sim.ui.screen = null; sim.ui.afterBuy = null; sim.ui.notice = null; sim.ui.flipped = false; sim.ui.pending = null; sim.ui.fx = "deal"; }
 
 /** One press. Before the account exists the hands are the onboarding half's; "Start from" works in both. */
+const CLOCK_ONLY = ["clock", "clockTo", "preset"]; // these move time or pick a person: the app is not used, so its plan stands
 function run(name, arg) {
-  if (!sim.onb || name === "preset") return HANDS[name]?.(arg);
+  if (!sim.onb || name === "preset") { HANDS[name]?.(arg); if (!sim.onb && !CLOCK_ONLY.includes(name)) sim.planned = null; return; }
   const out = ONB.HANDS[name]?.(sim.onb, arg);
   if (out) leaveOnboarding(out);
 }
@@ -772,7 +843,17 @@ function gallery() {
     shot("changed", "sheet.sign-out", M, meMid({ ui: { sheet: "signout" } })),
     shot("changed", "me · no scores", M, wth(scenario({ ...base, done: 0, ui: { view: "me" } }), (s) => { s.ui.empty = true; })),
   ].join("");
-  return { states, first, after, swaps, locked, paywall, waiting, letter, ending, endings, me, meSettings };
+  // Notifications: each one on the lock screen at the minute it arrives, read off a real user's plan.
+  const due = (s, type) => derive(s).plan.find((n) => n.type === type);
+  const onIt = scenario({ ...base, done: 1, state: "active" }), owes = unpaid({ offers: true, launchEnds: "2026-12-20" });
+  const daily = [
+    NOTIFY.lockShot({ id: "notification · morning", kind: "changed", n: due(scenario({ ...base, done: 1 }), "morning") }),
+    NOTIFY.lockShot({ id: "notification · remind me", n: due(scenario({ ...base, done: 1, state: "active", remind: "18:30" }), "reminder") }),
+    NOTIFY.lockShot({ id: "notification · evening", n: due(onIt, "evening") }),
+    NOTIFY.lockShot({ id: "notification · evening, held down", n: due(onIt, "evening"), expanded: true }),
+  ].join("");
+  const unpaidShots = [["day1", "day 1"], ["day3", "day 3"], ["day7", "day 7"], ["day30", "day 30"], ["launchEnding", "price notice"]].map(([t, l]) => NOTIFY.lockShot({ id: `notification · ${l}`, n: due(owes, t) })).join("");
+  return { states, first, after, swaps, locked, paywall, waiting, letter, ending, endings, me, meSettings, daily, unpaid: unpaidShots };
 }
 
 // ── the page ─────────────────────────────────────────────────────────────
@@ -790,16 +871,17 @@ const sec = (id, title, small, lead, body, kind = "") => `<section class="lab-se
 function renderLab() {
   applyTokens();
   const g = gallery(), ob = ONB.gallery(), O = R.onboarding, PW = R.paywall, SL = PW.sealedLetter, $ = OFFER.STORE;
+  const people = months(), M5 = people.map((p) => p.days.reduce((n, d) => n + d.notes.length, 0)), RM = PW.reminders;
   document.getElementById("page").innerHTML = `
-  <div class="lab-pitch"><h1>v1 revision lab: onboarding, the Today loop, the paywall, the end of a program and the Me tab</h1>
+  <div class="lab-pitch"><h1>v1 revision lab: onboarding, the Today loop, the paywall, the end of a program, the Me tab and notifications</h1>
     <p>What the 1 December revision does to the app, playable before any of it is built. <b>A program is 20 actions, done at the user's own pace, and nothing is ever lost or failed.</b> Onboarding gets a new user to the first of them with no payment and no commitment ritual on the way. On Today, saying you will is separate from saying you did: “${C.states.imOnIt}”, then “${C.states.didIt}”. Stage 1 is free, and the first thing anyone pays for is action 6.</p></div>
   <div class="lab-cols">
-    <div class="panel"><h3>In the lab so far</h3>${list(["<b>The Me tab</b> (new in this round): who this is, the graph with what each score has gained, what the scores say, the three settings and the account", "<b>The end of a program</b>: the program moment at action 20, the sealed letter opened, the next program for a subscriber and the upgrade for everyone else, and the first action of a second program", "<b>The paywall and the sealed letter</b>: the five variants, when each one shows, what a purchase does, and the letter that follows it", "<b>Onboarding</b>: Welcome, the setup screen, the 13 questions and their count, the free text, Results, the program screen in its locked form, the account and sign-in", "<b>The Today loop</b>: every day state and its sheets, the Feedback, the Done card, One more today, swaps, the locked card, the program screen (live form)", "The six text styles and the new parts, in the design system"])}</div>
+    <div class="panel"><h3>In the lab so far</h3>${list(["<b>Notifications</b> (new in this round): all eight on the lock screen, when each arrives and what a tap opens, the purchase sequence for someone who does not pay, and five phones over five weeks", "<b>The Me tab</b>: who this is, the graph with what each score has gained, what the scores say, the three settings and the account", "<b>The end of a program</b>: the program moment at action 20, the sealed letter opened, the next program for a subscriber and the upgrade for everyone else, and the first action of a second program", "<b>The paywall and the sealed letter</b>: the five variants, when each one shows, what a purchase does, and the letter that follows it", "<b>Onboarding</b>: Welcome, the setup screen, the 13 questions and their count, the free text, Results, the program screen in its locked form, the account and sign-in", "<b>The Today loop</b>: every day state and its sheets, the Feedback, the Done card, One more today, swaps, the locked card, the program screen (live form)", "The six text styles and the new parts, in the design system"])}</div>
     <div class="panel"><h3>How to read it</h3>${list([`<b>Play it</b> is one phone running the real rules on the real content: the 13 questions and their scores, all 107 actions, the 45 sequences and the copy are read from the CMS (<code>${R.dataset}</code>).`, `${tag("new")} a screen or state the build does not have. ${tag("changed")} one that changes. ${tag("stub")} a later slice, shown only so the flow can be played.`, "The phones under Play it are still: the same renderer, frozen in one state each."])}</div>
-    <div class="panel"><h3>Later slices</h3>${list(["Notifications in full: the purchase sequence"])}</div>
+    <div class="panel"><h3>After the lab</h3>${list(["This is the last slice. Once the lab is agreed the work moves to the app, phase by phase: the Today loop first, then the paywall, onboarding and notifications.", "Notes pinned to anything here go into the next round."])}</div>
   </div>
 
-  ${sec("play", "Play it", "one user, the real rules", "Press the phone as a user would, from Welcome to the first action, on through the days, past action 20 and into a second program. The tab bar opens the Me tab on the same user at any point. The panel on the right holds what a user cannot do: answer the whole quiz at once, make the analysis slow, and, once on Today, move the clock to see a reminder arrive or the next morning open the next action.", `<div class="simgrid"><div id="live"></div><div id="panel"></div></div>`)}
+  ${sec("play", "Play it", "one user, the real rules", "Press the phone as a user would, from Welcome to the first action, on through the days, past action 20 and into a second program. The tab bar opens the Me tab on the same user at any point. The panel on the right holds what a user cannot do: answer the whole quiz at once, make the analysis slow, and, once on Today, move the clock to see a notification arrive on the lock screen beside the phone, tap it, or let the next morning open the next action.", `<div class="simgrid"><div id="live"></div><div id="panel"></div></div>`)}
 
   ${sec("ob-start", "Welcome, setup, intro", "onboarding steps 1 to 3", `Onboarding is eleven steps, each with one main button, and about four minutes. It asks for less than the build did and shows value before it asks for anything. The three setup questions share one screen, and from there to the last question a count top right says what is left. Replaces #1 to #5.`, `<div class="flow">${ob.start}</div>
     <div class="lab-notes"><div class="panel"><h4>What changed</h4>${list([`<b>Welcome.</b> The tagline is “${O.welcome.tagline}”. The background is built from the six dimension glyphs in their own colours, so the first screen already shows what the app works on.`, "<b>Setup.</b> Living situation, state and time together are one screen. Each choice is three pieces side by side, so all three inputs fit without scrolling and it is plain why Continue is not live yet.", `<b>Time together</b> is two steppers. Years stop at ${O.setup.maxYears} and months at 11, and the value is stored as months: the Me tab cannot read “120 years” again.`, "<b>The count</b> is one rule over the list of screens: 15 on Setup (the intro, 13 questions and the free text), 1 on the last question, hidden on the free text. It replaces the six dots that never filled and the “6 left” that was wrong.", "<b>The intro</b> keeps its content. Its “4-6 minutes” is a CMS field, to time again on the shorter flow."])}</div>
@@ -898,12 +980,45 @@ function renderLab() {
         "The address on the card is made up. “Account” beside the live phone switches between Apple or Google, an email not yet confirmed, and one that is.",
       ])}</div></div>`)}
 
+  ${sec("notify", "Notifications", "every one the app sends, on the lock screen", `Eight notifications, and no others. Three follow the day: one in the morning when an action opens, a reminder at a time the user picked, and an evening check on a day they started something. Five are for someone who finishes stage 1 and does not pay: the daily three stop, and one line arrives on the mornings of days 1, 3, 7 and 30, then nothing. All of them are set on the phone ahead of time, so they reach a user who never opens the app again. None names the action, the program, the stage's theme or the partner. Replaces the build's one daily reminder.`, `
+    <h3 class="lab-sub">The daily three</h3><p class="lead">At most two in a day. A reminder the user asked for replaces the evening check. Nothing is sent in the evening about an action that was never started, and nothing at all about a day that was closed or carried over.</p>
+    <div class="flow">${g.daily}</div>
+    <h3 class="lab-sub">For someone who finishes stage 1 and does not pay</h3><p class="lead">Counted from the day action 5 was done, each at the user's morning time, one a day at most. The four reminders go to everyone who allowed notifications. The price notice goes only to someone who ticked “${C.notifications.askOffers}”, and only if the store holds an end date for launch pricing.</p>
+    <div class="flow">${g.unpaid}</div>
+    <h3 class="lab-sub">Five phones over five weeks</h3><p class="lead">The same rules, run for five people who all start on 1 December. In each day's cell: what arrived, and under it what the person did. A subscriber who acts six days a week hears from the app ${M5[0]} times; someone who stops hears ${M5[1]} mornings and then nothing; someone who does not pay hears ${M5[2]} times in all.</p>
+    ${NOTIFY.calendar(people)}
+    <div class="lab-notes wide"><div class="panel"><h4>All eight</h4>${NOTIFY.table()}</div>
+      <div class="panel"><h4>What stops them</h4>${list(["<b>A purchase</b> ends the purchase sequence for good. The daily three are back with the next action.", "<b>Notifications turned off</b> in the system's settings stop all eight.", `<b>“${ME_COPY.settings.offers}”</b> on the Me tab, switched off, stops only the price notice. The four reminders say nothing about price.`, "<b>Finishing the program</b> stops the mornings until the next one starts.", "<b>Staying away.</b> Fourteen mornings are set ahead each time the app is used. After those, nothing.", "<b>Two a day</b> is counted from what was set for that day, a purchase reminder included. A One more today card dealt after two gets no reminder choice."])}
+        <h4>Lab stand-ins</h4>${list(["The lock screen is a drawing of iOS. On Android the evening's two answers are buttons under the line.", "In Play it the lock screen is the panel beside the phone: “Next notification” moves the clock to it, and “Tap it” opens what it opens.", "“Launch ends” beside the live phone is the date the store's offering will hold. None is set, as it will ship."])}</div></div>`)}
+
   ${sec("type", "Text styles and parts", "what changed in the design system for this", `FB 9's six roles become the whole content scale, in one family. They are in <code>ledge.css</code> behind <code>body[data-type="r1"]</code>, which this page sets and the system page does not yet: sign them off here and the attribute goes. The parts are in <code>parts.js</code> under “v1 revision parts”.`, `<div class="lab-notes"><div class="panel"><table class="lab-t typet"><tr><th>Role</th><th>Becomes</th><th>Was</th><th>Looks like</th><th>Used for</th></tr>
       ${TYPE_R1.map(([role, cls, , now, was, sample, use]) => `<tr><td>${role}</td><td>${now}</td><td>${was}</td><td><span class="${cls}">${sample}</span></td><td>${use}</td></tr>`).join("")}</table>
       <p class="nf-why">Heading (24) and caption (14 regular) are retired. Until every screen is converted they fall to Section title and Meta, so nothing renders in a seventh style.</p></div>
       <div class="panel"><h4>New parts</h4>${list(["<code>actionNumber</code>, <code>stageLine</code>, <code>stageDots</code>, <code>weeklyCount</code>: position", "<code>metaRow</code>, <code>effortBars</code>: “5 min · On your own” and the bars, with no word", "<code>actionCardR1</code>: waiting, active, closed; no dimension on the front", "<code>doneCardR1</code>: the card, stamped", "<code>spiderR1</code>: one chart, with printed scores, the starting outline and a stepping point", "<code>lockedCardR1</code>, <code>nextCardR1</code>, <code>stageRowR1</code>", "<code>sheetR1</code>, <code>noticeR1</code>, <code>timeStepR1</code>", "<code>offerHeadR1</code>, <code>programChipR1</code>, <code>planCardR1</code>, <code>oneShotR1</code>, <code>baselineR1</code>, <code>mathsBoxR1</code>, <code>quoteR1</code>, <code>buyCaptionR1</code>: the paywall", "<code>noteCardR1</code>, <code>envelopeR1</code>: the sealed letter", "<code>welcomeRingR1</code>: the six dimensions around the logo", "<code>programMomentR1</code>, <code>stageSealsR1</code>, <code>bonusR1</code>, <code>confettiR1</code>: the program moment", "<code>letterBackR1</code>, <code>letterOpenR1</code>: the letter at action 20", "<code>nextPickR1</code>, <code>lockedRowR1</code>, <code>finishedCardR1</code>: the next program and Today's finished state", "<code>identityR1</code>, <code>statTilesR1</code>, <code>quietRowR1</code>, <code>ghostLegendR1</code>, <code>insightsR1</code>, <code>settingRowR1</code>, <code>switchRowR1</code>, and gains on <code>spiderR1</code>: the Me tab"])}</div></div>`)}
 
-  ${sec("open", "For Valentin", "what each slice had to decide or draft", "Each of these is a default built so the work is not blocked. The copy drafts are fields in the CMS, so changing one needs no build.", `<div class="lab-notes"><div class="panel"><h4>The Me tab: decide by looking</h4>${list([
+  ${sec("open", "For Valentin", "what each slice had to decide or draft", "Each of these is a default built so the work is not blocked. The copy drafts are fields in the CMS, so changing one needs no build.", `<div class="lab-notes"><div class="panel"><h4>Notifications: decide by looking</h4>${list([
+      "<b>Each one is a single line under the app's name.</b> The build's reminder had a title and a body. Your specs give one line each, so there is no title to write.",
+      `<b>The evening check carries its two answers</b> behind a long press. “${C.notifications.eveningDidIt}” opens the Feedback. “${C.notifications.eveningNotToday}” closes the day and never opens the app.`,
+      `<b>How often the phone speaks.</b> The five strips are the place to judge it: ${M5[0]} in five weeks for a subscriber acting six days a week, ${M5[1]} for someone who stops, ${M5[2]} for someone who does not pay.`,
+    ])}<h4>Notifications: rules that need your yes</h4>${list([
+      `<b>The four reminders go to everyone who allowed notifications,</b> as your item 26 says, and only the price notice needs the tick. But each of the four opens a paywall. App Store guideline 4.5.4 asks for an opt-in before any marketing notification, and a reviewer may read “${RM.day1}” as one. The safe form sends all five only to people who ticked offers: one condition in the planner. Built as you wrote it; worth a decision before the build.`,
+      "<b>A subscriber who lapses mid-program hears nothing.</b> “Stops for good on purchase” is read as: anyone who has ever bought. They are locked out, so the daily three stop as well.",
+      "<b>Between two programs, nothing is sent.</b> Someone who finishes action 20 and does not start the next program gets no notification, however long they wait.",
+      "<b>Days 3, 7 and 30 open Return even for someone who has never seen the paywall</b> (they finished action 5 and did not open the app again). Your table says Return, and “You came back.” is true of the tap.",
+      "<b>The price notice gives way to a reminder.</b> One a day at most: when its morning already has a reminder, or has passed, it goes out on the next free morning before the end, two days before and then one. It can arrive after day 30, the only thing that does.",
+      "<b>The price notice is only for someone already locked out.</b> A user still in stage 1 who ticked offers is not told the price is about to end.",
+      `<b>“${C.notifications.evening}” can come minutes after “${C.states.imOnIt}”.</b> Said at 19:50 with the evening time at ${L.clock(C.notifications.eveningDefault)}, the check arrives ten minutes later. Built as written. A floor, say no check within an hour, is one line in the planner.`,
+      `<b>The morning line is the same every day,</b> also while the same action is still waiting: “${C.notifications.morning}” up to fourteen times for someone who has stopped. See the second strip.`,
+    ])}</div><div class="panel"><h4>Notifications: copy</h4>${list([
+      "No line here is a draft. The daily three are the Today spec's and the five others are your item 26, word for word.",
+      `The price notice writes its date as day and month: “${NOTIFY.textOf({ type: "launchEnding", date: "2026-12-20" })}”`,
+      `<b>“${RM.day7.split(".")[0]}.”</b> is always true: nothing can be done between action 5 and a purchase.`,
+    ])}<h4>Open in your docs, built as a default</h4>${list([
+      "<b>Long absence:</b> a morning notification on each of 14 days, then silence. Your proposal (every other day after 5 closed days, one last “Your program is still here” after 14) needs that last line to exist first.",
+      "<b>The end of launch pricing:</b> an optional date in the store's offering. With no date there is no notice.",
+      "<b>Skipping the morning one on a day the app was already opened three times</b> (optional in your spec): not built. It is set the night before and cannot know.",
+    ])}<h4>Not in this slice</h4>${list(["Sound, the badge on the app's icon and grouping: the system's defaults.", "The build itself: the planner, the evening's two answers and what a tap opens are the notifications phase in the app, each rule with its check."])}</div></div>
+    <div class="lab-notes"><div class="panel"><h4>The Me tab: decide by looking</h4>${list([
       "<b>The settings are on the tab itself,</b> under the graph and the three lines. There is no settings screen to find.",
       "<b>The gain sits beside its score, on the graph.</b> The alternative is a list of six rows under it; the graph alone keeps the screen short and is what Results taught.",
       "<b>The three lines are one flat card,</b> a token and a sentence each. They are read, not pressed.",
@@ -993,7 +1108,7 @@ function renderLab() {
       `<b>The ${$.oneShot} credit:</b> the sum is hidden until both stores are shown to allow it.`,
       "<b>Return's five bullets:</b> kept, as in the mockup.",
       "<b>The one-shot's next program:</b> your proposal, the lowest score, without the check-in questions.",
-      "<b>The end of launch pricing:</b> a switch, not a date. The notice three days before needs a date, and is part of the notifications slice with the rest of the purchase sequence.",
+      "<b>The end of launch pricing:</b> a switch for the price, and an optional date in the store for the notice three days before (see Notifications). With no date, no notice goes out.",
     ])}</div></div>
     <div class="lab-notes"><div class="panel"><h4>Onboarding: decide by looking</h4>${list([
       "<b>Setup is three choices side by side,</b> not three rows each. Rows pushed the steppers below the fold, under a Continue that was off for no visible reason.",

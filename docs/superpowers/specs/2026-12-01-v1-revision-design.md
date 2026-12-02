@@ -334,6 +334,10 @@ every state change, as `syncReminders` does now.
   partner.
 - The 14-day window means a user who stops opening the app hears nothing after two weeks. The
   spec's slower taper is still open and is one change to the planner when decided.
+- **The plan is what the last run of the app set.** Nothing rebuilds it while the app is closed,
+  so every rule here has to hold for a user who never comes back. The lab keeps that plan frozen
+  between two uses of the app, and its five-week strips are run that way.
+- **What a tap opens:** Today, for all three. The evening one's Did it opens the Feedback.
 
 ### 10.2 The ask
 
@@ -357,9 +361,30 @@ first sight of the paywall would leave exactly that user in silence.
 
 From that day the daily three stop. Day 1 is the next morning ("Stage 2 is ready when you are."),
 standing where the ordinary morning notification would have been, then days 3, 7 and 30, each at
-the morning time and each opening the screen the table names. The launch-price notice goes only
-to users who ticked offers, three days before the date in the offering's metadata (§11.2), and
-only if that date exists. A purchase or turning notifications off cancels everything.
+the morning time and each opening the screen the table names. After day 30, silence.
+
+- **Who.** Someone locked out of action 6 who has never bought anything. "Stops for good on
+  purchase" is read as the store's purchase history: a subscriber who lapses mid-program is locked
+  out too, gets no daily three, and gets no sequence either.
+- **The four reminders go to everyone who allowed notifications.** Only the price notice needs
+  "Also tell me about offers" (FB 26). The offers switch therefore stops the notice and nothing
+  else. All four open a paywall, which guideline 4.5.4 may count as marketing: raised with the
+  owner (traceability §6.7, question 32).
+- **The price notice** goes out three mornings before `launchEnds` (§11.2), once, and only while
+  the launch offering is the current one and the date exists. One a day at most: when that
+  morning already has a reminder, or has passed, it takes the next free morning before the end
+  (two days before, then one), and otherwise is not sent. It is the only one that can follow
+  day 30.
+- **What a tap opens.** Day 1 and the price notice open the paywall by the usual rule (§11.4):
+  Launch or Standard at first sight, Return on a later day. Days 3, 7 and 30 open Return whatever
+  has been seen. When that is the first sight, `paywall_first_seen_at` is stamped with the day
+  the lock began, so "Continue my program" stays on Return for the rest of the day.
+- **Each goes out once.** The planner keeps the types it has already set whose time has passed,
+  so a morning time moved later on the day one went out does not send it again.
+- **A reminder counts toward the day's two.** On the day someone buys after one, a reminder for
+  action 6 makes two, and a One more today card gets none.
+- **What stops it.** A purchase, for good. Notifications turned off in the system, along with
+  everything else. Finishing is not possible: nothing can be done between action 5 and paying.
 
 ## 11. Paywall, entitlements and the sealed letter
 
@@ -627,3 +652,14 @@ are properly the owner's to confirm.
     button.
 29. Call 14 is stated as a floor: the day key is never earlier than the day the morning time was
     changed, so a time moved earlier also opens tomorrow's action at the new time.
+30. The four purchase reminders go to everyone who allowed notifications, and the offers switch
+    gates only the price notice. FB 26 says so; an earlier note in the lab's handover had the
+    switch stopping the whole sequence.
+31. The purchase sequence is only for someone who has never bought anything. A lapsed subscriber
+    locked out mid-program hears nothing.
+32. The price notice gives way to a reminder: the next free morning before the end, or not at all.
+    It is sent only to someone already locked out.
+33. Days 3, 7 and 30 open Return even at the first sight of the paywall, and stamp the first sight
+    with the day the lock began.
+34. A purchase reminder counts toward "at most two a day".
+35. Each notification is one line under the app's name. The sources give no title.
