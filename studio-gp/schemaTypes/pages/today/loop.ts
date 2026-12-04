@@ -91,6 +91,8 @@ export const todayLoopFields = [
       ['not_sure', 'Not sure yet'],
     ]),
     copy('skip', 'Skip', 'DRAFT. The Feedback is skippable; the spec names no label.'),
+    copy('editNote', 'Edit', 'DRAFT. On a saved note: the Done card and a done action\'s sheet.'),
+    copy('noAnswer', 'No answer', 'DRAFT. On a done action\'s sheet when the Feedback was skipped.'),
     copy('addNote', 'Add a note', 'In the Feedback sheet and on the Done card.'),
     copy('notePromptReaction', 'What did they say or do?', 'Inside the note field, reaction actions.'),
     copy('notePromptFeeling', 'What\'s going through your mind?', 'Inside the note field, feeling actions.'),
@@ -139,9 +141,10 @@ export const todayLoopFields = [
     copy('programEndStats', '{n} actions in {days} days', 'Under the program-end line. The only place days are counted.'),
   ]),
 
-  section('nextCard', 'Tomorrow\'s Card', G, [
-    copy('label', 'Next · tomorrow at {time}', 'Variable: {time}. Tapping the time opens the morning-time picker.'),
-  ]),
+  section('nextCard', 'Tomorrow\'s Line', G, [
+    copy('label', 'Next · tomorrow at {time}', 'Variable: {time}. One plain line on the page, in Done only. Pressing it opens the morning-time picker.'),
+    copy('a11y', 'Tomorrow\'s action arrives at {time}. Change the time.', 'DRAFT. What a screen reader says for that line. Variable: {time}'),
+  ], 'The one line under Done (lab feedback round 3). It never names the action, the stage or who it is done with.'),
 
   section('locked', 'Locked Stage', G, [
     copy('cta', 'Continue my program', 'Main button on the locked card, and on locked stages of the program screen.'),
@@ -171,6 +174,7 @@ export const todayLoopFields = [
     copy('morning', 'Your next 5 minutes are ready.', 'Never names the action, the program, the stage or the partner.'),
     copy('reminder', 'Here\'s the nudge you asked for.'),
     copy('evening', 'Did you get to it?'),
+    copy('stillHere', 'Your program is still here.', 'DRAFT, from the Today spec\'s own proposal. The last line sent to someone who has not opened the app for two weeks. After it, nothing.'),
     copy('eveningDidIt', 'Did it', 'Notification action.'),
     copy('eveningNotToday', 'Not today', 'Notification action.'),
     clock('morningDefault', '09:00', 'When a day starts, until the user picks their own.'),

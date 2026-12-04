@@ -14,30 +14,32 @@ const { R, C, L, fmt, act, tag, dateOf, longDate } = K;
 const N = C.notifications, P = R.paywall.reminders;
 const APP = "The Good Partner";
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const COPY = { morning: N.morning, reminder: N.reminder, evening: N.evening, day1: P.day1, day3: P.day3, day7: P.day7, day30: P.day30, launchEnding: P.launchEnding };
+const COPY = { morning: N.morning, reminder: N.reminder, evening: N.evening, stillHere: N.stillHere, day1: P.day1, day3: P.day3, day7: P.day7, day30: P.day30, launchEnding: P.launchEnding };
 const SEQUENCE = L.SEQUENCE.map(([type]) => type);
 const isSequence = (type) => SEQUENCE.includes(type) || type === "launchEnding";
 /** The line on the lock screen. Only the price notice has a blank to fill. */
 const textOf = (n) => fmt(COPY[n.type], { date: n.date ? longDate(L.msOfKey(n.date)) : "" });
 
 // The lab's own words for each one: its name, who gets it, and what a tap opens. None of this is app copy.
-const NAME = { morning: "Morning", reminder: "Remind me", evening: "Evening", day1: "Day 1", day3: "Day 3", day7: "Day 7", day30: "Day 30, the last", launchEnding: "Price notice" };
+const NAME = { morning: "Morning", reminder: "Remind me", evening: "Evening", stillHere: "The last line", day1: "Day 1", day3: "Day 3", day7: "Day 7", day30: "Day 30, the last", launchEnding: "Price notice" };
 const WHO = {
   morning: "Everyone with an action open that day",
   reminder: "Whoever picked a time under “Later today”",
-  evening: "Whoever said “I’m on it” and set no reminder",
+  evening: "Whoever said “I’m on it” more than an hour before, and set no reminder",
+  stillHere: "Whoever has not opened the app for two weeks",
   day1: "Finished stage 1, never paid", day3: "Finished stage 1, never paid", day7: "Finished stage 1, never paid", day30: "Finished stage 1, never paid",
   launchEnding: "The same people, only if they ticked offers",
 };
 const WHEN = {
-  morning: "The morning time, on each of the next 14 days an action is open",
+  morning: "The morning time: the next 5 days an action is open, then every other day up to day 13",
+  stillHere: "The fifteenth morning after the app was last used, once. Then nothing",
   reminder: "The time they picked, while the action is still Active",
   evening: "The evening time, on a day the action is still Active",
   day1: "The morning after action 5", day3: "Three mornings after action 5", day7: "Seven mornings after action 5", day30: "Thirty mornings after action 5",
   launchEnding: "Three mornings before launch pricing ends, once",
 };
 const OPENS = {
-  today: { morning: "Today, on the action that has just opened.", reminder: "Today, on the action they said they were on.", evening: `Today. “${N.eveningDidIt}” opens the Feedback; “${N.eveningNotToday}” closes the day without opening the app.` },
+  today: { morning: "Today, on the action that has just opened.", reminder: "Today, on the action they said they were on.", evening: `Today. “${N.eveningDidIt}” opens the Feedback; “${N.eveningNotToday}” closes the day without opening the app.`, stillHere: "Today, on the action that is still waiting." },
   paywall: { day1: "The paywall: Launch or Standard the first time it is seen, Return on any later day.", launchEnding: "The paywall, at the price that is about to end." },
   return: "The paywall as Return: “You came back.”",
 };
@@ -62,7 +64,7 @@ const table = () => `<table class="lab-t nf-all"><tr><th>Notification</th><th>It
 
 // ── five weeks of one phone ──────────────────────────────────────────────
 // A strip is one user: a cell a day, what arrived that day above the line, what they did under it.
-const CHIP = { morning: "M", reminder: "R", evening: "E", day1: "1", day3: "3", day7: "7", day30: "30", launchEnding: "$" };
+const CHIP = { morning: "M", reminder: "R", evening: "E", stillHere: "L", day1: "1", day3: "3", day7: "7", day30: "30", launchEnding: "$" };
 const chip = (type) => `<i class="cal-chip ${isSequence(type) ? (type === "launchEnding" ? "price" : "seq") : type}" title="${NAME[type]}">${CHIP[type]}</i>`;
 const DID = { done: ["did", "✓", "An action done"], two: ["did", "✓✓", "Two actions done"], paid: ["paid", "paid", "Bought"], locked: ["lock", "·", "Locked out"], end: ["did", "20", "Action 20: the program is finished"] };
 function strip({ title, sub, days }) {
@@ -71,7 +73,7 @@ function strip({ title, sub, days }) {
   const total = days.reduce((n, d) => n + d.notes.length, 0);
   return `<div class="cal-strip"><div class="cal-who"><b>${title}</b><span>${sub}</span><span class="cal-n">${total} in five weeks</span></div><div class="cal-days">${cells}</div></div>`;
 }
-const legend = () => `<div class="cal-legend">${[["morning", "Morning"], ["reminder", "Remind me"], ["evening", "Evening"], ["day1", "A purchase reminder, by its day"], ["launchEnding", "The price notice"]].map(([t, l]) => `<span>${chip(t)}${l}</span>`).join("")}<span><i class="did">✓</i>An action done that day</span><span><i class="paid">paid</i>Bought that day</span></div>`;
+const legend = () => `<div class="cal-legend">${[["morning", "Morning"], ["reminder", "Remind me"], ["evening", "Evening"], ["stillHere", "The last line, after two weeks away"], ["day1", "A purchase reminder, by its day"], ["launchEnding", "The price notice"]].map(([t, l]) => `<span>${chip(t)}${l}</span>`).join("")}<span><i class="did">✓</i>An action done that day</span><span><i class="paid">paid</i>Bought that day</span></div>`;
 const calendar = (people) => `<div class="cal">${legend()}${people.map(strip).join("")}</div>`;
 
 // ── beside the live phone ────────────────────────────────────────────────

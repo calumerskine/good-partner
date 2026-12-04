@@ -157,7 +157,7 @@ screen") is the specification; this section records what changes in the build.
 | 1. Welcome | `welcomeStep`, abstract field | New tagline. The six dimension tokens sit on the six points of the graph's hexagon around the logo, on the night ground, replacing `WelcomeField`'s shapes. The ring draws and the tokens land once on arrival; nothing loops (feedback round 1, 2026-12-02: the drifting glyphs were dropped). The logo is drawn at 75% of its size, and the text is centred on three lines: "Welcome to", "The Good Partner", then the tagline (feedback round 2) |
 | 2. Setup | Three `QuizCardScreen`s | New `setupStep`: three inputs on one screen. Living situation and state are single-select rows; time together is two steppers, years 0 to 70 and months 0 to 11, stored as months. The number in a stepper can be tapped and typed on the number pad: two digits, held to 0 to 70 years and 0 to 11 months, and an empty field goes back to what it held; the minus and plus stay (feedback round 2). Continue activates when all three are set |
 | 3. Intro | Preamble of the first round | The body line is "These questions shape your relationship profile across six dimensions and highlight the areas to work on." The six dimension tokens select (Presence selected on open) and one line under them describes the one picked, from `config.dimensions[].description`. It asks nothing, and Continue is live from the start (feedback round 2). The "4-6 minutes" chip is a CMS field |
-| 4. Questions | Six rounds of two, then the blind spot | Thirteen plain card screens, one question each. Continue activates on a pick; the 350 ms auto-advance goes. The round plate, the hand of two and the six-socket tray go |
+| 4. Questions | Six rounds of two, then the blind spot | Thirteen plain card screens, one question each. A pick moves on by itself after 350 ms, as in the 26 November build (feedback round 3: the owner liked the one tap). Continue and Back stay for changing an answer, and with a screen reader nothing moves by itself. The round plate, the hand of two and the six-socket tray go |
 | 5. Free text | The sealed note | A lined field, Continue once something is typed, Skip otherwise. No envelope here |
 | 6. Results | Score rows with bars, two Start here stars | The spider graph with each starting score printed at its point, one Start here marker, and the analysis |
 | 7. Program | "Your program" hero, "Or start with", then a preview with a vertical timeline | One program screen in its locked form (§9) |
@@ -225,7 +225,8 @@ Top to bottom, in every state (feedback round 2, from Valentin's drawing): the p
 white pill top left, which is the only way to the program screen from Today; a decorative lavender
 corner piece top right, which does nothing; the stage ("Stage 1 · Stabilise") as the screen's
 title in the Today title style; the stage intent; five numbered tiles for that stage; the action
-card; one main button; quiet text links. Tomorrow's card shows in the Done state only.
+card; one main button; quiet text links. The Done state alone pins nothing (feedback round 3):
+its buttons follow the score in the page, and one line for tomorrow closes it.
 
 | Was | Becomes |
 | --- | --- |
@@ -235,7 +236,7 @@ card; one main button; quiet text links. Tomorrow's card shows in the Done state
 | Card front with dimension token and name | No dimension on the front. Title, description, the meta row (minutes, moment, three bars), and the flip hint |
 | Card back | Unchanged: Why this works, the dimension, sources |
 | "Why this one" citing a score | The stage's intent line |
-| `TomorrowCard` with dimension | In the Done state only: "Next · tomorrow at 9:00", the stage line (the next stage's if it changes), the meta row. Tapping the time opens the morning time |
+| `TomorrowCard` with dimension | In the Done state only: one line on the page ground, "Next · tomorrow at 9:00", centred, closing the page under the buttons. Pressing it opens the morning time. No card, no stage line and no meta row (feedback round 3, §4) |
 
 ### 8.2 States
 
@@ -255,15 +256,22 @@ table. What each control does:
 
 ### 8.3 After Did it
 
-1. The stamp lands on the card and the completion is written. The write is never optimistic, as
-   now.
-2. **The Feedback** sheet rises: one question chosen by the action's `feedbackType`, one tap,
+1. The completion is written (never optimistically, as now) and Did it plays its beat on the
+   card, about 1.2 s and ended by a tap anywhere (feedback round 3, §3): the card lifts a hair,
+   slams flat and turns mint with a 70 ms hold; the check drops into the stamp; a mint ring and a
+   burst of 24 pieces leave it; the header's tile turns mint; "Done for today" and the day's line
+   rise onto the card. The burst is mint, white and the accent, never a dimension's colour. A
+   second completion the same day plays the short form (no ring, no burst, 600 ms). With Reduce
+   Motion the card is simply mint and the Feedback follows after 400 ms.
+2. **The Feedback** sheet rises when the beat has played: one question chosen by the action's `feedbackType`, one tap,
    "Add a note" beneath, skippable. The answer and note update the completion row.
 3. The sheet closes onto the **Done** card: the celebration line (data-model §4.8), "Done for
    today", and a small spider on which the action's point steps outward and its number counts up
    in green ("42 → 43"). The card's tile turns mint.
-4. **One more today** is the main button when allowed (data-model §4.2). It keeps the card-draw
+4. **One more today** is the main button when allowed (data-model §4.2), in the page under the
+   score and not pinned (feedback round 3, §2), so it covers nothing. It keeps the card-draw
    motion and deals the next action in Waiting. If that card is not done it is tomorrow's.
+   Tomorrow's line closes the page under it.
 
 At slot 5, 10 and 15 the small spider is replaced by the stage moment: the full graph, animated,
 with the `stageEnd` line. This reuses the week-end celebration's place in the director. At slot
@@ -330,9 +338,10 @@ every state change, as `syncReminders` does now.
 
 | Type | Scheduled |
 | --- | --- |
-| Morning | At the morning time on each of the next 14 days on which a card will be open: not while the user is locked out, not once the run is complete |
+| Morning | At the morning time on days 1 to 5 after the app was last used, then on days 7, 9, 11 and 13, while a card will be open: not while the user is locked out, not once the run is complete |
+| The last line | Once, on the fifteenth morning after the app was last used: "Your program is still here." Then nothing |
 | Remind me | Once, at the picked time, while the card is Active |
-| Evening | Once, today at the evening time, while the card is Active with no reminder set. Carries two actions |
+| Evening | Once, today at the evening time, while the card is Active with no reminder set, and not within an hour of "I'm on it". Carries two actions |
 
 - **At most two a day** is enforced by the planner from the times it has scheduled, since a
   local notification cannot report that it fired. Only One more today can reach a third: the
@@ -345,8 +354,10 @@ every state change, as `syncReminders` does now.
   today.
 - **Privacy.** Copy names a time or a moment. Never the action, the program, the stage or the
   partner.
-- The 14-day window means a user who stops opening the app hears nothing after two weeks. The
-  spec's slower taper is still open and is one change to the planner when decided.
+- **A long absence thins out.** The Today spec's own proposal is built (final lab build,
+  2026-12-04): five daily mornings, then every other day, then one last line on the fifteenth
+  morning, then silence. The count starts again each time the app is used. The last line is a
+  draft in the CMS (`todayPage.notifications.stillHere`).
 - **The plan is what the last run of the app set.** Nothing rebuilds it while the app is closed,
   so every rule here has to hold for a user who never comes back. The lab keeps that plan frozen
   between two uses of the app, and its five-week strips are run that way.
@@ -450,7 +461,7 @@ price note and buttons, as the paywall spec's table lists.
 
 | Variant | Shown |
 | --- | --- |
-| `soft` | Once, after the Done state of action 1 has played. "Not now, keep going for free" under the button |
+| `soft` | Once, after 8 s of stillness on action 1's Done card (feedback round 3, §5). Any touch or scroll restarts the wait; One more today or the next morning ends it. It rises over a dimmed Today and slides back down onto it, and counts as shown when it rises. "Not now, keep going for free" under the button. Its program chip reads "All 4 stages are ready for you" |
 | `launch` / `standard` | The first time Today would open action 6 without access |
 | `return` | From the locked card on any later day |
 | `upgrade` | Anyone without `premium` who has finished a program: a one-shot holder, or a subscriber who has lapsed |
@@ -568,8 +579,17 @@ subscription for a subscriber and Sign out.
 - **Signing out** asks first. For an unconfirmed account the sheet says the account will be lost
   and its main button is Cancel.
 
-Not drawn, waiting on the owner (traceability §6.6): a way to delete the account, which both
-stores require; a place for the opened letter.
+Drawn in the final lab build (2026-12-04), each as a recommended default with draft copy in the
+CMS (`profilePage.account`):
+
+- **Delete account** is a quiet link beside Sign out. A sheet says what is erased (the account,
+  the answers, the scores, the notes and the letter, at once and for good); its main button is
+  Cancel and the way on is the quiet red one. A subscriber is told that the store goes on
+  billing and to cancel there first. After it the app is back at Welcome.
+- **The opened letter is kept.** Once opened at action 20, a row under the three lines ("Your
+  letter", with the date it was written) opens it to read again. Before that there is no row.
+- **A hidden email is not shown.** When Sign in with Apple gives a relay address, the card is
+  headed "Signed in with Apple".
 
 Two bugs are fixed here by finding their cause, not by the redesign. The dimensions staying empty
 after the quiz (#42, #51) and "120 years" both sit in the path from the onboarding answers to the
@@ -660,7 +680,8 @@ are properly the owner's to confirm.
 17. A lapsed subscriber who finishes a program sees the upgrade variant.
 18. CMS work happens in a `revision` dataset until release.
 19. The program moment is a full night screen, with the four stage names where the board was.
-20. The sealed letter comes back sealed, is opened by the user, and is shown once.
+20. The sealed letter comes back sealed and is opened by the user. Once opened it is kept on the
+    Me tab (call 38).
 21. Buying the next program on its own starts it at once, with no check-in.
 22. A new program's first action is dealt when the program is started, whatever was done that
     day. "At most two a day" is counted per program.
@@ -686,3 +707,18 @@ are properly the owner's to confirm.
     with the day the lock began.
 34. A purchase reminder counts toward "at most two a day".
 35. Each notification is one line under the app's name. The sources give no title.
+36. Done pins nothing. Its buttons sit in the page under the score, and tomorrow's line closes the
+    page. The owner asked for the buttons at the very bottom; on a phone that hides One more today
+    on every ordinary day, so they follow the score.
+37. Deleting an account erases everything at once, with no waiting period, and does not cancel a
+    store subscription.
+38. The opened letter is kept on the Me tab from the moment it is opened, and never before.
+39. A relay address from Sign in with Apple is replaced by "Signed in with Apple".
+40. A long absence follows the Today spec's proposal: five mornings, four more every other day,
+    one last line on the fifteenth morning, then nothing.
+41. No evening check within 60 minutes of "I'm on it".
+42. The soft offer's chip has its own line; Return's line names the stage that is locked.
+43. Program 7 has its own in-difficulty reason line (a draft), no longer program 2's.
+44. Stage intensity words stay as imported: each is the level most of the stage's five actions
+    carry in the program's main sequence.
+45. Did it celebrates at action 20 as on any other day; the program moment follows the Feedback.

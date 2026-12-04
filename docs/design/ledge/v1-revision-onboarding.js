@@ -145,7 +145,7 @@ function phone(o, { id = `${idOf(o)} (live)`, live = false } = {}) {
 
 // ── the user's hands ─────────────────────────────────────────────────────
 const read = (id, held) => { const el = document.getElementById(id); return el && typeof el.value === "string" ? el.value : held; };
-const go = (o, i) => { const a = STEPS[o.i].kind, b = STEPS[i].kind; o.fx = a === "question" && b === "question" ? (i > o.i ? "next" : "back") : "enter"; o.i = i; o.sheet = null; };
+const go = (o, i) => { const a = STEPS[o.i].kind, b = STEPS[i].kind; o.fx = a === "question" && b === "question" ? (i > o.i ? "next" : "back") : "enter"; o.i = i; o.sheet = null; o.moves = (o.moves ?? 0) + 1; };
 const answersChanged = (o) => { o.analysis = { status: "idle", text: "" }; o.programId = null; };
 /** The account exists: hand over to Today. The run is written only now, on a settled user (design §7). */
 const enrolment = (o, via = "apple") => { const v = derive(o);
@@ -170,7 +170,11 @@ const HANDS = {
   // A number typed in place of the stepper's (round 2, §6): held to the same bounds, and left empty it changes nothing.
   obType: (o, arg) => { const [field, typed] = arg.split("|"); Object.assign(o, L.typeTogether(o, field, typed, O.setup.maxYears)); },
   obDim: (o, id) => { o.dim = id; o.fx = "dim"; },
-  obAnswer: (o, v) => { o.answers[STEPS[o.i].key] = v; answersChanged(o); },
+  // One tap moves on (round 3, §1): the pick shows selected, and 350 ms later the next step arrives, as in the
+  // 26 November build. Once only, and dropped if Back or Continue got there first. Continue stays for an answer
+  // already given, and is the only way on with a screen reader (the lab has none, so it always advances).
+  obAnswer: (o, v) => { const at = o.i, moves = o.moves ?? 0; o.answers[STEPS[at].key] = v; answersChanged(o);
+    if (L.quizAdvances({ step: STEPS[at], screenReader: false })) later(L.QUIZ_ADVANCE, () => { if (o.i === at && (o.moves ?? 0) === moves && !o.side) go(o, at + 1); }); },
   obOthers: (o) => { o.sheet = "others"; o.fx = "sheet"; },
   obCloseSheet: (o) => { o.sheet = null; },
   obPick: (o, id) => { o.programId = +id; o.sheet = null; o.fx = "enter"; },

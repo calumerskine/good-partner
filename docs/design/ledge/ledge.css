@@ -634,8 +634,43 @@ body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
 .donecard .t-meta { color: var(--green-on); opacity: .78; } .donecard .donetitle { border-top: 2px solid rgb(38 44 70 / .16); padding-top: 12px; }
 .donecard .stampring { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: var(--green-on); color: var(--green-face); }
 .donecard .stampring svg.i { width: 24px !important; height: 24px !important; }
-.donecard.fx-stamp { animation: stamp 380ms cubic-bezier(.3, 1.6, .5, 1) both; } .donecard.fx-stamp .stampring { animation: dropIn 360ms cubic-bezier(.3, 1.6, .5, 1) 140ms both; }
-@keyframes stamp { 0% { transform: scale(1.06) translateY(-10px); } 55% { transform: scale(.98) translateY(2px); } 100% { transform: none; } }
+/* Did it: the beat (feedback round 3, §3). Once a day, about 1.2 s, and a tap ends it. The card lifts a hair, slams
+   flat and turns mint with a 70 ms hold; the check drops into the stamp; a ring and a burst leave it; the header's
+   tile turns mint; the line arrives; then the Feedback rises. Every delay is `--at` plus its own time, so one class
+   (.fx-hold) can hold the whole beat part-way for a still. The day's second completion is the short form: the slam,
+   the check and the tile, with no ring and no burst. */
+.donecard.fx-stamp { animation: stampBeat 460ms linear var(--at, 0ms) both; }
+.donecard.fx-stamp .stampring { animation: dropIn 360ms cubic-bezier(.3, 1.6, .5, 1) calc(var(--at, 0ms) + 180ms) both; }
+.donecard.fx-stamp .doneline { animation: riseIn 300ms cubic-bezier(.33, 1, .68, 1) calc(var(--at, 0ms) + 560ms) both; }
+.donecard.fx-stamp .donetitle { animation: spGrow 260ms ease-out calc(var(--at, 0ms) + 620ms) both; }
+.donecard.fx-stamp.short .doneline { animation-delay: calc(var(--at, 0ms) + 300ms); } .donecard.fx-stamp.short .donetitle { animation-delay: calc(var(--at, 0ms) + 360ms); }
+/* What follows the card (the score, a note, tomorrow's line, the buttons) waits for the Feedback to close. */
+.donecard.fx-stamp ~ * { visibility: hidden; }
+.body:has(> .donecard.fx-stamp:not(.fx-hold)) { animation: dip 240ms linear 110ms both; }
+.stampwave { position: absolute; left: 20px; top: 20px; width: 44px; height: 44px; border-radius: 999px; border: 3px solid var(--green-ledge); opacity: 0; pointer-events: none; animation: stampWave 420ms ease-out calc(var(--at, 0ms) + 260ms) forwards; }
+.r1burst { position: absolute; left: 42px; top: 42px; width: 0; height: 0; z-index: 2; pointer-events: none; }
+.r1burst i { position: absolute; left: -3px; top: -5px; width: 6px; height: 10px; border-radius: 2px; opacity: 0; animation: burst 840ms linear calc(var(--at, 0ms) + 260ms) both; }
+/* The header's tile is still today's, ringed, until its own beat: then it turns mint, pops, and takes its tick. */
+.r1head.beat .tile-piece.just { --tile: 340ms; animation: tileWait var(--tile) step-end var(--at, 0ms) backwards, pop 420ms cubic-bezier(.3, 1.9, .5, 1) calc(var(--at, 0ms) + var(--tile)) forwards; }
+.r1head.beat .tile-piece.just svg.i { animation-delay: calc(var(--at, 0ms) + var(--tile) + 140ms); }
+.r1head.beat.short .tile-piece.just { --tile: 240ms; }
+@keyframes tileWait { from, to { --facebg: var(--card); --slab: var(--card-ledge); --faceborder: var(--card-ledge); box-shadow: 0 0 0 3px var(--canvas), 0 0 0 6px var(--indigo-face); border-radius: var(--r); } }
+.fx-hold { --at: -380ms; } .fx-hold, .fx-hold * { animation-play-state: paused !important; }
+@keyframes stampBeat {
+  0% { transform: none; background: var(--stage); border-color: var(--stage); animation-timing-function: ease-out; }
+  19% { transform: scale(1.02) translateY(-3px); background: var(--stage); border-color: var(--stage); animation-timing-function: cubic-bezier(.7, 0, 1, 1); }
+  24% { transform: scale(.965) translateY(3px); background: var(--green-face); border-color: var(--green-ledge); }
+  39% { transform: scale(.965) translateY(3px); animation-timing-function: cubic-bezier(.3, 1.6, .5, 1); }
+  100% { transform: none; }
+}
+@keyframes dip { 0% { transform: none; } 15%, 45% { transform: translateY(3px); } 100% { transform: none; } }
+@keyframes stampWave { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(3.4); } }
+@keyframes burst {
+  0% { opacity: 0; transform: translate(0, 0) scale(.3); animation-timing-function: cubic-bezier(.1, .7, .3, 1); }
+  6% { opacity: 1; }
+  50% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s, 1)); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 60px)) rotate(calc(var(--r) * 1.6)) scale(calc(var(--s, 1) * .9)); }
+}
 
 /* The score moving: the reward for an ordinary action sits on Today itself */
 .scorestrip { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 20px; background: var(--card); }
@@ -654,12 +689,15 @@ body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
 @keyframes spDraw { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .stagemoment { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px 16px; border-radius: 20px; background: var(--card); }
 
-/* Locked stage and tomorrow's card: both lie flat */
+/* The locked stage lies flat */
 .lockcard { display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 20px; background: var(--card); border: 2px solid var(--card-ledge); }
 .lockdisc { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: var(--canvas-subtle); color: var(--muted); } .lockdisc svg.i { width: 22px; height: 22px; }
-.nextcard { display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 16px; border-radius: 20px; border: 2px dashed var(--border-strong); }
-.nextcard .nexttime { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; } .nextcard .nexttime u { color: var(--accent); text-underline-offset: 3px; }
-.nextcard .nextstage { font: 700 16px/22px Gabarito; }
+/* Done only (feedback round 3, §2 and §4). Nothing is pinned: the buttons follow the score in the page, so they cover
+   nothing and scroll with it, and tomorrow is one line on the page ground that closes the page. On a short page that
+   line rests at the bottom of the screen. */
+.r1tail { display: flex; flex-direction: column; gap: 8px; }
+.nextline { align-self: center; margin-top: auto; min-height: 44px; padding: 0 12px; border: 0; background: none; text-align: center; cursor: pointer; }
+.nextline u { color: var(--accent); text-underline-offset: 3px; } .nextline:active { opacity: .6; }
 
 /* Controls under the card: one main button, quiet text links */
 .r1links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; }
@@ -669,7 +707,12 @@ body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
 
 /* Sheets */
 .r1sheet { gap: 16px; max-height: 92%; overflow: auto; } .r1sheet.rise { animation: sheetUp 300ms cubic-bezier(.3, 1.2, .5, 1) both; }
+/* The Feedback rises when the beat of Did it has played: 1.2 s, or 600 ms on the day's second completion. Its scrim
+   arrives with it, so the card is not dimmed while it celebrates. */
+.r1sheet.beat { animation-delay: 1200ms; } .r1sheet.beat.short { animation-delay: 600ms; }
+.sheet-scrim:has(+ .r1sheet.beat) { animation: fadeUp 300ms ease-out 1200ms both; } .sheet-scrim:has(+ .r1sheet.beat.short) { animation-delay: 600ms; }
 @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes appear { from { visibility: hidden; } to { visibility: visible; } }
 .r1sheet .option > .face { min-height: 52px; }
 .r1sheet .sheetlinks { display: flex; justify-content: center; gap: 22px; }
 .r1sheet .notefield { min-height: 104px; background: repeating-linear-gradient(var(--card) 0 31px, var(--border) 31px 33px); line-height: 33px; padding-top: 4px; }
@@ -689,8 +732,10 @@ body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
 .stagerow .ebars { font: 500 13px/18px Gabarito; }
 
 @media (prefers-reduced-motion: reduce) {
-  .r1card.fx-deal, .r1card.fx-swap, .donecard.fx-stamp, .donecard.fx-stamp .stampring, .fx-step *, .spider-r1.sp-draw .sp-shape, .r1sheet.rise, .notice, .wt .tile-piece.just, .wt .tile-piece.just svg.i, .r1head.fx-arrive > * { animation: none !important; }
-  .spider-r1 .sp-ring { display: none; }
+  .r1card.fx-deal, .r1card.fx-swap, .donecard.fx-stamp, .donecard.fx-stamp *, .body:has(> .donecard.fx-stamp), .fx-step *, .spider-r1.sp-draw .sp-shape, .r1sheet.rise, .notice, .wt .tile-piece.just, .wt .tile-piece.just svg.i, .r1head.fx-arrive > * { animation: none !important; }
+  .spider-r1 .sp-ring, .stampwave, .r1burst { display: none; }
+  /* With Reduce Motion the Done card is simply there, and the Feedback follows after 400 ms so the state is seen. */
+  .r1sheet.beat, .sheet-scrim:has(+ .r1sheet.beat) { animation: appear 1ms linear 400ms both !important; }
   .r1card .flip > .card-piece, .r1card.flipped .flip > .card-piece, .dimpick .tok { transition: none; } .dimline.fx-swap > * { animation: none; }
 }
 .r1card .front .cbody > .t-subhead { padding-right: 44px; }   /* the title clears the corner figure */
@@ -764,6 +809,16 @@ body[data-dir="v2"] .linedfield { background: repeating-linear-gradient(var(--ca
 /* The paywall (design §11): one screen, five variants. Paper for reading, and the pitch as its one navy anchor. */
 .fx-screen > .body, .fx-screen > .foot { animation: screenUp 320ms cubic-bezier(.33, 1, .68, 1) both; }
 @keyframes screenUp { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
+/* The soft offer alone is not asked for, so it does not replace Today (feedback round 3, §5): it rises over a dimmed
+   Today, as a sheet does, and slides back down onto the Done card the user was reading. */
+.r1dim { position: absolute; inset: 0; z-index: 2; background: rgb(20 20 20 / .42); }
+.r1over { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; padding-top: 52px; background: var(--canvas); border-radius: 28px 28px 0 0; }
+.r1over > .foot { padding-bottom: 22px; }
+.r1dim.fx-up { animation: fadeUp 420ms ease-out both; } .r1over.fx-up { animation: overUp 420ms cubic-bezier(.33, 1, .68, 1) both; }
+.r1dim.fx-down { animation: fadeUp 300ms ease-in reverse both; } .r1over.fx-down { animation: overDown 300ms cubic-bezier(.5, 0, .9, .6) both; }
+@keyframes overUp { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes overDown { from { transform: none; } to { transform: translateY(100%); visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .r1dim.fx-up, .r1over.fx-up { animation: none !important; } .r1dim.fx-down, .r1over.fx-down { animation: none !important; visibility: hidden; } }
 .offerhead .offersub { color: var(--accent); }
 .progchip { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 20px; background: var(--card); }
 .progchip .t-label, .baseline .t-label { font: 700 16px/22px Gabarito; }

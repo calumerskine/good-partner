@@ -469,6 +469,136 @@
       "createdAt": "2026-12-02T16:22:27.505Z",
       "status": "open",
       "resolution": null
+    },
+    {
+      "id": "c_cc366a869f",
+      "parent": null,
+      "author": "Valentin",
+      "body": "I kind of liked the \"one tap\" validation, I thought it was nice and smooth.",
+      "verdict": null,
+      "anchor": {
+        "sec": "ob-quiz",
+        "secTitle": "The questions and the free text",
+        "secIndex": 2,
+        "kind": "item",
+        "key": "no-auto-advance-the-build-moved-on-350-ms-after-a-tap-now",
+        "label": "No auto-advance. The build moved on 350 ms after a tap. Now an answer can be changed befor",
+        "x": 0.351,
+        "y": 0.465
+      },
+      "quote": "No auto-advance. The build moved on 350 ms after a tap. Now an answer can be changed before Continue.",
+      "context": null,
+      "build": "dpl_EtUobC1FnjFm3Lwaha6e3FGugbPP",
+      "createdAt": "2026-12-03T14:28:14.379Z",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "c_86b9160025",
+      "parent": null,
+      "author": "Valentin",
+      "body": "When i finished my action, the green card was bigger and that button actually appeared in front of the Progression card \"39 -> 40\" and was hiding it.\n\nCould we get this button to appear when screen is scrolled to the bottom of the page, vs always on?",
+      "verdict": null,
+      "anchor": {
+        "sec": "states",
+        "secTitle": "Day states",
+        "secIndex": 6,
+        "kind": "shot",
+        "key": "s-today-done",
+        "label": "today.done",
+        "x": 0.991,
+        "y": 0.822
+      },
+      "quote": "One more today Add a note",
+      "context": null,
+      "build": "dpl_EtUobC1FnjFm3Lwaha6e3FGugbPP",
+      "createdAt": "2026-12-03T14:31:53.400Z",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "c_fc1cda64c2",
+      "parent": null,
+      "author": "Valentin",
+      "body": "Paywall appears a bit too abuptly after first action is completed",
+      "verdict": null,
+      "anchor": {
+        "sec": "offer",
+        "secTitle": "The paywall",
+        "secIndex": 11,
+        "kind": "item",
+        "key": "stage-1-is-free-so-nobody-is-asked-for-money-before-they-ha",
+        "label": "Stage 1 is free, so nobody is asked for money before they have done something. PaywallScre",
+        "x": 0.524,
+        "y": 0.5
+      },
+      "quote": "Stage 1 is free, so nobody is asked for money before they have done something. PaywallScreen is one component: a header that changes with the variant, whose program it is about, the annual plan as the screen's one navy card, the one-shot as a line of text under it, and the main button pinned with wh",
+      "context": null,
+      "build": "dpl_EtUobC1FnjFm3Lwaha6e3FGugbPP",
+      "createdAt": "2026-12-03T14:42:28.838Z",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "c_f51cd577c1",
+      "parent": null,
+      "author": "Valentin",
+      "body": "The action completion celebration is almost inexistant, instantly replaced by this feedback popup. Do we have anything more celebratory ?",
+      "verdict": null,
+      "anchor": {
+        "sec": "after",
+        "secTitle": "After Did it",
+        "secIndex": 8,
+        "kind": "shot",
+        "key": "s-sheet-feedback-feeling",
+        "label": "sheet.feedback · feeling",
+        "x": 0.452,
+        "y": 0.682
+      },
+      "quote": "",
+      "context": null,
+      "build": "dpl_EtUobC1FnjFm3Lwaha6e3FGugbPP",
+      "createdAt": "2026-12-03T14:43:49.595Z",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "c_351c312ade",
+      "parent": null,
+      "author": "Valentin",
+      "body": "This card repeats the same information displayed on top of the screen.\n2 ways to go about it : \n- a simple \"Next • tomorrow at 9:00\" straight on to the background, outside of the card & centered. And user could even click on it to customize tomorrow's notification ?\n- or the next action has a new \"state\" where the wrapping line around the 2nd action's block is dotted and where we could use that card as a \"loading state\" for the 2nd action card. Lmk if that is clear",
+      "verdict": null,
+      "anchor": {
+        "sec": "after",
+        "secTitle": "After Did it",
+        "secIndex": 8,
+        "kind": "shot",
+        "key": "s-today-done-with-a-note",
+        "label": "today.done · with a note",
+        "x": 0.927,
+        "y": 0.754
+      },
+      "quote": "",
+      "context": null,
+      "build": "dpl_EtUobC1FnjFm3Lwaha6e3FGugbPP",
+      "createdAt": "2026-12-03T14:44:41.684Z",
+      "status": "open",
+      "resolution": null,
+      "editedAt": "2026-12-03T14:48:57.068Z"
+    },
+    {
+      "id": "c_1e4672e723",
+      "parent": "c_351c312ade",
+      "author": "Claude",
+      "body": "Clear, thanks. We will go with your first idea: a plain \"Next · tomorrow at 9:00\" centred on the background, and tapping it still opens the morning time. It drops two things your Today spec put on that card: whether tomorrow's action is \"Together\" or \"On your own\", and the next stage's name when a new stage starts. Fine to drop both?",
+      "verdict": null,
+      "anchor": null,
+      "quote": "",
+      "context": null,
+      "build": "dpl_EtUobC1FnjFm3Lwaha6e3FGugbPP",
+      "createdAt": "2026-12-04T13:34:19.262Z",
+      "status": "open",
+      "resolution": null
     }
   ]
 }

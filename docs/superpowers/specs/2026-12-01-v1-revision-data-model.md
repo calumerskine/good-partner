@@ -151,7 +151,7 @@ One new migration reshapes the schema. Tables not listed are unchanged.
 | `evening_time` | New, `time`, default `20:00`. |
 | `offers_opt_in` | New, boolean, default false. |
 | `notification_asks` | New, smallint, default 0. The time sheet is offered while this is below 2 and permission is not granted. |
-| `soft_offer_seen_at` | New. The soft offer shows only while null. |
+| `soft_offer_seen_at` | New. The soft offer shows only while null. Stamped when the offer rises, not when it becomes due (feedback round 3): someone who leaves Today before it rises still gets it. |
 | `paywall_first_seen_at` | New. Picks the Return variant. It does not anchor the purchase reminders, which must reach a user who never reopens the app (design §10.3). A tap on the day 3, 7 or 30 reminder that is the first sight of the paywall stamps it with the day action 5 was done, not today, so the rest of that day stays on Return. |
 | `subscription_status` | Check becomes `free`, `paid`. Still a client-written mirror for analytics, never the gate. |
 
@@ -206,6 +206,7 @@ Primary key `(user_program_id, day_key)`.
 | `state` | `waiting`, `active` or `closed`. |
 | `slot` | The slot that was the open card when the row was last written. |
 | `remind_at` | `timestamptz`, null when no reminder is set. |
+| `on_it_at` | `timestamptz`, null until "I'm on it" is said that day. The evening check is not sent within 60 minutes of it (§4.9). |
 | `closed_by` | `user` or `notification`, null otherwise. |
 | `one_more` | True once One more today has been pulled on this day. |
 
@@ -410,9 +411,12 @@ all on the device: the day's row, the completions, the three settings, permissio
 store's answer.
 
 - **Today:** a reminder at `remind_at` while the card is Active, or the evening check when none
-  is set. At most `2 - sentToday` of them, where `sentToday` counts what was already set for this
+  is set and "I'm on it" was said at least 60 minutes before it (the day row's `on_it_at`, added
+  in the final lab build). At most `2 - sentToday` of them, where `sentToday` counts what was already set for this
   day key and has passed.
-- **Ahead:** a morning notification on each of the next 14 days, when a card will be open.
+- **Ahead:** while a card will be open, a morning notification on days 1 to 5 from now, then on
+  days 7, 9, 11 and 13, and one last line (`stillHere`) on day 15. Then nothing. Every run of the
+  function starts the count again, so only someone who stays away reaches the last line.
 - **Locked out, never bought:** the purchase sequence instead. Its anchor is the `day_key` of the
   completion in slot 5, read from `user_action_completions`. "Never bought" is the store's
   purchase history, not `subscription_status`. Days 1, 3, 7 and 30 at `morning_time`; the price

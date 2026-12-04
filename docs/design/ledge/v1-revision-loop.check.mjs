@@ -204,18 +204,60 @@ test("notifications: what the day's state schedules", () => {
   assert.deepEqual(L.notificationPlan({ now, key, view: card("active"), row: { state: "active" }, settings: S, allowed: false }), []);
 });
 
-test("notifications: fourteen mornings are set ahead, then nothing", () => {
+test("notifications: two weeks are set ahead, thinning out to one last line, then nothing", () => {
   const key = "2026-12-02", now = at("2026-12-02T10:00");
   const plan = L.notificationPlan({ now, key, view: { kind: "card", slot: 3, state: "waiting" }, row: { state: "waiting" }, settings: S, allowed: true });
-  assert.equal(plan.length, 14);
-  assert.ok(plan.every((n) => n.type === "morning"));
-  // One each morning from tomorrow, each on its own day key: someone who never comes back hears the last on the 16th.
-  assert.deepEqual([plan[0].at, plan[0].key], [at("2026-12-03T09:00"), "2026-12-03"]);
-  assert.deepEqual([plan[13].at, plan[13].key], [at("2026-12-16T09:00"), "2026-12-16"]);
-  assert.equal(new Set(plan.map((n) => n.key)).size, 14);
+  // The Today spec's own proposal: daily for five days nobody comes, then every other day, then one last line.
+  assert.deepEqual(plan.map((n) => n.type), [...Array(9).fill("morning"), "stillHere"]);
+  assert.deepEqual(plan.map((n) => n.key.slice(8)), ["03", "04", "05", "06", "07", "09", "11", "13", "15", "17"]);
+  assert.ok(plan.every((n) => L.clockOf(n.at) === "9:00"));
+  assert.equal(L.MORNINGS, 9);
+  assert.equal(L.notificationOpens("stillHere"), "today");
+  // Each on its own day key, so the two-a-day cap counts them like any other.
+  assert.equal(new Set(plan.map((n) => n.key)).size, 10);
   // Before the morning time the day key is still yesterday's, and the first one is this morning's.
   const early = L.notificationPlan({ now: at("2026-12-03T07:30"), key: "2026-12-02", view: { kind: "done", slot: 2 }, row: {}, settings: S, allowed: true });
   assert.equal(early[0].at, at("2026-12-03T09:00"));
+  // The last line belongs to an open card only: locked out or finished, there is none.
+  for (const view of [{ kind: "locked", slot: 6 }, { kind: "done", slot: 20, final: true }])
+    assert.ok(!L.notificationPlan({ now, key, view, row: {}, settings: S, allowed: true }).some((n) => n.type === "stillHere"));
+});
+
+test("notifications: the evening check keeps an hour's distance from “I'm on it”", () => {
+  const key = "2026-12-02", view = { kind: "card", slot: 2, state: "active" };
+  const types = (now, onItAt) => L.notificationPlan({ now: at(now), key, view, row: { state: "active", onItAt: onItAt && at(onItAt) }, settings: S, allowed: true, mornings: 1 }).map((n) => n.type);
+  assert.equal(L.EVENING_FLOOR, 60);
+  assert.deepEqual(types("2026-12-02T19:50", "2026-12-02T19:50"), ["morning"]); // ten minutes before the check: none
+  assert.deepEqual(types("2026-12-02T19:01", "2026-12-02T19:01"), ["morning"]);
+  assert.deepEqual(types("2026-12-02T19:00", "2026-12-02T19:00"), ["evening", "morning"]); // a full hour: asked
+  assert.deepEqual(types("2026-12-02T19:30", "2026-12-02T12:00"), ["evening", "morning"]); // said at noon, planned again later
+  assert.deepEqual(types("2026-12-02T19:30", null), ["evening", "morning"]); // a row from before the rule
+});
+
+test("round 3: one tap moves on, the beat of Did it, and the soft offer's wait", () => {
+  // A pick moves on by itself on a question, and only there; never with a screen reader, where Continue is the way.
+  assert.equal(L.QUIZ_ADVANCE, 350);
+  assert.equal(L.quizAdvances({ step: { kind: "question" } }), true);
+  assert.equal(L.quizAdvances({ step: { kind: "question" }, screenReader: true }), false);
+  assert.equal(L.quizAdvances({ step: { kind: "freeText" } }), false);
+  assert.equal(L.quizAdvances({ step: null }), false);
+  // The day's first completion plays the whole beat; a second the same day plays the short form.
+  assert.equal(L.beatOf(), "full");
+  assert.equal(L.beatOf({ oneMore: true }), "short");
+  assert.deepEqual(L.BEATS, { full: 1200, short: 600 });
+  // The soft offer waits 8 s, and only on action 1's Done card: not on a later one, not on the last, not on a card.
+  assert.equal(L.SOFT_OFFER_WAIT, 8000);
+  assert.equal(L.softOfferWindow({ view: { kind: "done", slot: 1 } }), true);
+  assert.equal(L.softOfferWindow({ view: { kind: "done", slot: 2 } }), false);
+  assert.equal(L.softOfferWindow({ view: { kind: "card", slot: 2, state: "waiting" } }), false);
+  assert.equal(L.softOfferWindow({ view: { kind: "done", slot: 1, final: true } }), false);
+});
+
+test("the Me tab: an address Apple has hidden is not shown", () => {
+  assert.equal(L.hiddenEmail({ via: "apple", email: "x7k2m9qd4f@privaterelay.appleid.com" }), true);
+  assert.equal(L.hiddenEmail({ via: "apple", email: "sam@icloud.com" }), false);
+  assert.equal(L.hiddenEmail({ via: "email", email: "sam@privaterelay.appleid.com" }), false); // typed by hand: theirs
+  assert.equal(L.hiddenEmail(null), false);
 });
 
 test("purchase sequence: who it is for, and the day it counts from", () => {

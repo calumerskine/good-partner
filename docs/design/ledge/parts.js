@@ -283,6 +283,7 @@ const stageTilesR1 = (tiles, { size = "", total = 20, just = false } = {}) => {
  * Today's header, as the owner drew it (feedback round 2): the program as a pill that opens the program screen, the
  * stage as the screen's title, its intent, and the stage's five tiles. No action number and no weekly count.
  * The same in every state of Today. fx "fx-arrive": it rises once, in reading order, the tiles as one block.
+ * fx "beat" (or "beat short"): Did it has just landed, and the newest tile turns mint on the card's beat, not before.
  */
 const todayHeadR1 = ({ program, programAct = "", title, intent, tiles, total = 20, just = false, fx = "" }) => `
   <div class="r1head ${fx}"><button class="ledge soft d-sm hue-gray progpill" ${programAct}><span class="face"><span class="ell">${program}</span>${icon("chev")}</span></button>
@@ -310,10 +311,24 @@ const actionCardR1 = (a, d, { state = "waiting", flipped = false, reminder = "",
       <span class="fliphint t-meta">${icon("flip")}${copy.back}</span></span></span></button>
   </div></div>`;
 
-/** The same card, stamped: it lies flat and turns mint. The celebration line is the reward (FB 14). */
-const doneCardR1 = (a, { line, status, fx = "" } = {}) => `
-  <div class="donecard ${fx}" role="status"><span class="stampring">${icon("check")}</span>
-    <div class="stack g4"><span class="t-meta">${status}</span><span class="t-subhead">${line}</span></div>
+/** The pieces that leave the stamp when Did it lands (feedback round 3, §3): each on its own angle, up and out from
+ *  the stamp ring, then a short drop. Mint, white and the accent, never a dimension's colour: dimension colour stays
+ *  out of the daily flow. Scattered the same every time, like `confettiR1`. They never take a press. */
+const burstR1 = (n = 24) => { const sc = (i, k) => { const x = Math.sin(i * k + k) * 43758.5453; return x - Math.floor(x); };
+  const HUES = ["var(--green-face)", "var(--green-ledge)", "var(--indigo-face)", "var(--green-ledge)", "#FFFFFF", "var(--indigo-face)"];
+  // The stamp sits at the card's left, so the fan opens up and to the right, over the header's tiles and across the
+  // card. A piece that would leave the phone on the left flies a shorter way on the same angle.
+  return `<span class="r1burst" aria-hidden="true">${Array.from({ length: n }, (_, i) => { const a = ((-128 + (i / (n - 1)) * 150 + (sc(i, 12.9898) - .5) * 14) * Math.PI) / 180;
+    let far = 80 + sc(i, 78.233) * 100; if (Math.cos(a) * far < -52) far = -52 / Math.cos(a);
+    return `<i style="--x:${(Math.cos(a) * far).toFixed(0)}px;--y:${(Math.sin(a) * far).toFixed(0)}px;--r:${Math.round(sc(i, 37.719) * 540 - 270)}deg;--s:${(1 + sc(i, 4.1414) * .5).toFixed(2)};background:${HUES[i % HUES.length]}"></i>`; }).join("")}</span>`; };
+/** The same card, stamped: it lies flat and turns mint. The celebration line is the reward (FB 14).
+ *  fx "fx-stamp" plays the beat of Did it once (feedback round 3, §3): the card lifts, slams flat and turns mint, the
+ *  check drops in, a ring and a burst leave the stamp, and the line arrives. beat "short" is the day's second
+ *  completion: the slam and the check, no ring and no burst. hold: every animation of the beat paused part-way,
+ *  for a still. Without fx the card is at rest. */
+const doneCardR1 = (a, { line, status, fx = "", beat = "full", hold = false } = {}) => `
+  <div class="donecard ${fx} ${fx && beat === "short" ? "short" : ""} ${hold ? "fx-hold" : ""}" role="status"><span class="stampring">${icon("check")}</span>${fx === "fx-stamp" && beat === "full" ? `<i class="stampwave" aria-hidden="true"></i>${burstR1()}` : ""}
+    <div class="stack g4 doneline"><span class="t-meta">${status}</span><span class="t-subhead">${line}</span></div>
     <span class="t-meta donetitle">${a.t}</span></div>`;
 
 /** Stage 2 behind the paywall: readable, not openable. One button, no other controls (design §8.5). */
@@ -322,9 +337,10 @@ const lockedCardR1 = ({ stage, intent, cta, act = "" }) => `
     <div class="stack g4"><span class="t-subhead">${stage}</span><span class="t-body muted">${intent}</span></div>
     <button class="ledge solid r-button btn hue-indigo" ${act}><span class="face t-button"><span>${cta}</span></span></button></div>`;
 
-/** Tomorrow's card: when, which stage, how long and with whom. Never the action (it turns over on its day). */
-const nextCardR1 = ({ label, stage, meta, act = "" }) => `
-  <div class="nextcard"><button class="t-meta nexttime" ${act}>${label}</button><span class="nextstage">${stage}</span>${meta}</div>`;
+/** Tomorrow, as one line on the page ground (feedback round 3, §4): when the next action arrives, and nothing about
+ *  the action. No card, no stage, no meta row: the header already says where the user is. It closes the Done page,
+ *  under the buttons. The whole line is one button, 44 pt tall, that opens the morning time. aria: what a screen reader says in place of the short label. */
+const nextLineR1 = ({ label, act = "", aria = "" }) => `<button class="nextline t-meta" ${aria ? `aria-label="${aria}"` : ""} ${act}>${label}</button>`;
 
 /** A bottom sheet in the phone. */
 const sheetR1 = (title, inner, { sub = "", close = "", fx = "rise" } = {}) => `<div class="sheet-scrim" ${close}></div>

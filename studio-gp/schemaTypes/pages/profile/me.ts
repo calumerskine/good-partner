@@ -35,6 +35,15 @@ export const profileMeFields = [
     copy('offers', 'Tell me about offers', 'The switch that mirrors the tick at the notification ask.'),
     copy('turnOn', 'Turn on notifications', 'DRAFT. Under the settings while the user has not been asked, or said Not now twice. Raises the system prompt.'),
   ]),
+  section('account', 'Account', G, [
+    copy('signedInWith', 'Signed in with {provider}', 'DRAFT. Heads the card in place of the address when Apple hides the email behind a relay address. Variable: {provider}'),
+    copy('letterLabel', 'Your letter', 'DRAFT. A row under the three lines, once the sealed letter has been opened at action 20. It opens the letter to read again.'),
+    copy('deleteLink', 'Delete account', 'DRAFT. A quiet link under Sign out. Both stores require a way to delete the account from inside the app.'),
+    copy('deleteTitle', 'Delete your account?', 'DRAFT. Title of the sheet that confirms it.'),
+    copy('deleteBody', 'Your account, your answers, your scores, your notes and your letter are erased for good. This cannot be undone.', 'DRAFT. Under the title: what is erased.'),
+    copy('deleteSubscription', 'This does not cancel your subscription. Cancel it in your App Store or Google Play account first.', 'DRAFT. Shown under it to a subscriber only: the store keeps billing a deleted account.'),
+    copy('deleteCta', 'Delete my account', 'DRAFT. The quiet, red way on. Cancel is the main button.'),
+  ], 'The foot of the Me tab: how the account is named, the opened letter, and deleting the account.'),
 ]
 
 /** Lines of the 26 November build that the Me tab keeps as they are. They are older fields of this

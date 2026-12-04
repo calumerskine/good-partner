@@ -131,6 +131,12 @@ function celebrationLine({ slot, carried, action, pools, recent = [], noRepeat =
   return { pool, line };
 }
 
+// ── Did it: the beat before the Feedback (feedback round 3, §3) ──────────
+/** The first completion of a day gets the full beat; a second one the same day (One more today) the short form:
+ *  a motion seen twice in a day is kept quick. `ms` is when the Feedback rises. */
+const BEATS = { full: 1200, short: 600 };
+const beatOf = ({ oneMore = false } = {}) => (oneMore ? "short" : "full");
+
 // ── Swaps (design §8.4) ──────────────────────────────────────────────────
 /** The slot's backup, or its alternate when an earlier swap already put the backup in the sequence. */
 function swapTarget(entry, sequenceIds) {
@@ -150,8 +156,14 @@ function laterOptions({ now, settings, enrolledOn, sheet }) {
 }
 
 // ── Notifications (design §10) ───────────────────────────────────────────
-/** How many mornings ahead are set (design §10.1): someone who stops opening the app hears nothing after these. */
-const MORNINGS = 14;
+/** The mornings set ahead each time the app is used (design §10.1), counted in days from that use. The Today spec's
+ *  own proposal for a long absence, adopted in the final lab build: daily for the first five days nobody comes, then
+ *  every other day, and on the fifteenth morning one last line ("Your program is still here."). After it, nothing. */
+const MORNING_DAYS = [1, 2, 3, 4, 5, 7, 9, 11, 13], LAST_CALL_DAY = 15;
+const MORNINGS = MORNING_DAYS.length;
+/** The evening check is not sent within this many minutes of "I'm on it": said at 19:50 with the check at 20:00, it
+ *  would ask "Did you get to it?" ten minutes later. */
+const EVENING_FLOOR = 60;
 /** The purchase sequence (FB 26): the mornings of these days after the day stage 1 was finished, then silence. */
 const SEQUENCE = [["day1", 1], ["day3", 3], ["day7", 7], ["day30", 30]];
 /** The price notice goes out this many days before launch pricing ends, or on the first free morning after that. */
@@ -169,14 +181,19 @@ function notificationPlan({ now, key, view, row, settings, enrolledOn, allowed, 
   const active = view.kind === "card" && view.state === "active";
   if (active && row?.remindAt && row.remindAt > now) out.push({ type: "reminder", at: row.remindAt, key });
   const evening = msOfKey(keyOf(now)) + minutesOf(settings.evening) * MIN;
-  if (active && !row?.remindAt && evening > now && evening < nextMorning(now, settings, enrolledOn)) out.push({ type: "evening", at: evening, key });
+  const justSaid = row?.onItAt != null && evening - row.onItAt < EVENING_FLOOR * MIN; // row.onItAt: when "I'm on it" was said
+  if (active && !row?.remindAt && !justSaid && evening > now && evening < nextMorning(now, settings, enrolledOn)) out.push({ type: "evening", at: evening, key });
   // At most two a day, counted from what was scheduled: a local notification cannot report that it fired.
   const plan = out.sort((a, b) => a.at - b.at).slice(0, Math.max(0, 2 - sentToday));
   // The morning one goes out on every day a card will be open: not while locked out, not once the run is complete.
-  // The same card is still open on a day nobody came, so an absent user gets `mornings` of them and then nothing.
+  // The same card is still open on a day nobody came, so an absent user gets them further and further apart, then
+  // the last line, then nothing. `mornings` cuts the list short (for a check); the last line goes with the whole list.
   const cardTomorrow = view.kind === "card" || (view.kind === "done" && !view.final && !view.opensPaywall);
-  const first = nextMorning(now, settings, enrolledOn);
-  if (cardTomorrow) for (let i = 0; i < mornings; i++) plan.push({ type: "morning", at: first + i * DAY, key: addDays(key, i + 1) });
+  const first = nextMorning(now, settings, enrolledOn), on = (type, n) => ({ type, at: first + (n - 1) * DAY, key: addDays(key, n) });
+  if (cardTomorrow) {
+    for (const n of MORNING_DAYS.slice(0, mornings)) plan.push(on("morning", n));
+    if (mornings >= MORNINGS) plan.push(on("stillHere", LAST_CALL_DAY));
+  }
   // Locked out without ever having paid: the daily three have stopped, and the purchase sequence stands in.
   else if (lock) plan.push(...purchaseSequence({ now, settings, ...lock }));
   return plan;
@@ -209,7 +226,7 @@ function purchaseSequence({ now, anchorKey, settings, offers = false, launch = f
 }
 /** What a tap on a notification opens (Today spec, Notifications v2; FB 26's table). The evening one also carries
  *  two actions: Did it opens the Feedback, Not today closes the day without opening the app. */
-const NOTIFICATION_OPENS = { morning: "today", reminder: "today", evening: "today", day1: "paywall", day3: "return", day7: "return", day30: "return", launchEnding: "paywall" };
+const NOTIFICATION_OPENS = { morning: "today", reminder: "today", evening: "today", stillHere: "today", day1: "paywall", day3: "return", day7: "return", day30: "return", launchEnding: "paywall" };
 const notificationOpens = (type) => NOTIFICATION_OPENS[type] ?? "today";
 /** Whether a pulled card may offer "Later today": only while fewer than two are set for the day. */
 const canRemindLater = ({ sentToday, scheduledToday }) => sentToday + scheduledToday < 2;
@@ -227,6 +244,12 @@ function leftCount(steps, index) {
   const first = steps.findIndex((s) => s.kind === "setup"), last = steps.findIndex((s) => s.kind === "text");
   return index < first || index >= last ? 0 : last - index;
 }
+
+/** One tap on a question (feedback round 3, §1): a pick goes on to the next step by itself after QUIZ_ADVANCE
+ *  ms, as the 26 November build did. Only on the thirteen single-pick cards, and never with a screen reader or
+ *  Switch Control on, where nothing moves by itself and Continue is the way on. */
+const QUIZ_ADVANCE = 350;
+const quizAdvances = ({ step, screenReader = false }) => !!step && step.kind === "question" && !screenReader;
 
 /** Time together is stored as months. Years run 0 to maxYears and months 0 to 11: a stepper cannot leave its bounds. */
 function stepTogether({ years, months }, field, delta, maxYears = 70) {
@@ -342,6 +365,12 @@ function paywallBlocks({ variant, launch, offering = {}, quotes = [], holdsOneSh
 }
 /** The soft offer: once, after action 1, to a user who has bought nothing. Never while the store is unknown. */
 const softOfferDue = ({ slot, shown, entitlements: e }) => slot === 1 && !shown && !e.loading && !e.premium && !(e.programs ?? []).length;
+/** How long the soft offer waits on action 1's Done card before it rises, counted from the last touch (feedback
+ *  round 3, §5). It rises only while the user is still, and it counts as shown when it rises, not when it is due. */
+const SOFT_OFFER_WAIT = 8000;
+/** Whether the soft offer may still rise: action 1's Done card is what Today shows. One more today, the next
+ *  morning or a purchase each close the window for good; leaving Today and coming back the same day does not. */
+const softOfferWindow = ({ view }) => view.kind === "done" && view.slot === 1 && !view.final;
 /** What follows any purchase: the sealed letter, once ever. Seal it and Skip both end the asking (design §11.5). */
 const afterPurchase = ({ letterAsked }) => (letterAsked ? "today" : "letter");
 /** Seal it is live once something is written, within the limit. */
@@ -437,6 +466,9 @@ function typedLater({ typed, held, now, end }) {
   if (at <= now) at += DAY;
   return at > end ? held : at;
 }
+/** Sign in with Apple can hide the address behind a relay nobody recognises. The Me tab then says how the user
+ *  signed in, in place of an address that means nothing to them. */
+const hiddenEmail = (account) => !!account && account.via === "apple" && /@privaterelay\.appleid\.com$/i.test(String(account.email ?? ""));
 /** The "Confirm your email" row: only an account made with an email whose link has not been opened. */
 const needsConfirm = (account) => !!account && account.via === "email" && !account.confirmed;
 
@@ -444,10 +476,11 @@ const LOOP = {
   DAY, MIN, minutesOf, keyOf, msOfKey, addDays, mondayOf, clock, clockOf,
   dayKey, nextMorning, profileKey, resolveAccess, openedOn, today, position, daysTaken, scores,
   celebrationLine, swapTarget, laterOptions, notificationPlan, canRemindLater,
-  MORNINGS, SEQUENCE, sequenceAnchor, purchaseSequence, notificationOpens,
-  paywallVariant, paywallBlocks, softOfferDue, afterPurchase, letterOk,
+  MORNINGS, MORNING_DAYS, LAST_CALL_DAY, EVENING_FLOOR, SEQUENCE, sequenceAnchor, purchaseSequence, notificationOpens,
+  paywallVariant, paywallBlocks, softOfferDue, SOFT_OFFER_WAIT, softOfferWindow, afterPurchase, letterOk,
+  BEATS, beatOf, QUIZ_ADVANCE, quizAdvances,
   canStart, programEndStep, nextPrograms, repeats,
-  gains, monthsBetween, together, lowest, blindSpotFact, bandOf, stepClock, needsConfirm,
+  gains, monthsBetween, together, lowest, blindSpotFact, bandOf, stepClock, needsConfirm, hiddenEmail,
   typedNumber, typeTogether, parseClock, typedClock, typedLater,
   onboardingSteps, leftCount, stepTogether, togetherMonths, setupComplete, scoreDimension, quizScores,
   rankPrograms, programReason, startHere, strongest, analysisAccepts, analysisFallback, emailOk,

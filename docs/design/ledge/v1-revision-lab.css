@@ -76,7 +76,6 @@
 .r1phone.still [data-act] { cursor: default; } .r1phone.still [data-act]:active > .face { transform: none; }
 .r1phone .aboveline { font: 600 15px/22px Gabarito; }
 .r1phone .flatpaper, .r1phone .notecardlet { background: var(--canvas); } .r1phone .body > .notecardlet { background: var(--card); }
-.r1sheet.late { animation-delay: 420ms; }
 .stubnote { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; outline: 1.5px dashed var(--border-strong); font: 500 13px/18px Gabarito; color: var(--muted); }
 .sysprompt { position: absolute; z-index: 5; left: 50%; top: 50%; width: 270px; transform: translate(-50%, -50%); border-radius: 14px; background: #F2F2F7; color: #000; font: 400 13px/16px -apple-system, system-ui, sans-serif; text-align: center; overflow: hidden; }
 .sysprompt b { display: block; font-size: 17px; line-height: 22px; font-weight: 600; padding: 18px 16px 4px; } .sysprompt p { padding: 0 16px 18px; }
@@ -143,6 +142,7 @@ body[data-theme="dark"] .lk-actions span + span { border-top-color: rgb(235 235 
 .cal-chip { font: 700 10px/20px Gabarito; font-style: normal; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; text-align: center; box-sizing: border-box; }
 .cal-chip.morning { background: var(--indigo-face); color: var(--indigo-on); }
 .cal-chip.reminder { outline: 2px solid var(--indigo-face); outline-offset: -2px; color: var(--content); }
+.cal-chip.stillHere { outline: 2px dashed var(--indigo-face); outline-offset: -2px; color: var(--content); }
 .cal-chip.evening { background: var(--canvas-subtle); outline: 1.5px solid var(--border-strong); outline-offset: -1.5px; color: var(--content); }
 .cal-chip.seq { background: var(--content); color: var(--canvas); }
 .cal-chip.price { outline: 1.5px dashed var(--content); outline-offset: -1.5px; color: var(--content); }

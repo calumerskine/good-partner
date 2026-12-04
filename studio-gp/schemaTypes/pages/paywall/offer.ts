@@ -18,6 +18,7 @@ const variant = (
 export const paywallOfferFields = [
   section('body', 'Shared Body', G, [
     copy('programChip', 'Stage {n} of 4 is ready for you', 'Under the program name. Variable: {n}'),
+    copy('programChipSoft', 'All 4 stages are ready for you', 'DRAFT. The same line on the soft offer, one action into stage 1, where "Stage 2 is ready" is not yet true.'),
     copy('popularBadge', 'Most popular', 'On the main card, unless the variant has its own badge.'),
     copy('annualPrice', '{annual} / year', 'The main card\'s price. Token: {annual}'),
     lines('bullets', [
@@ -76,7 +77,7 @@ export const paywallOfferFields = [
       variant('return', '3 · Return', 'From the locked card on any later day.', [
         copy('headline', 'You came back.'),
         copy('subhead', 'That says something.'),
-        copy('line', 'Your program is still here. Stage 2 is waiting.'),
+        copy('line', 'Your program is still here. Stage {n} is waiting.', 'Variable: {n}, the stage that is locked. 2 for someone who never paid; later for a subscriber who lapsed mid-program.'),
         copy('baselineTitle', 'Your baseline is saved', 'Beside the small spider graph.'),
         copy('baselineBody', 'Nothing resets. Pick up exactly where you left off.'),
       ]),

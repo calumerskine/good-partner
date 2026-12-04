@@ -136,12 +136,12 @@ Nothing here blocks phases 0 to 2. The phase column is when the default starts t
 | 11 | Removing the weekly check-in and the Me tab's "How it's felt". Not in any source; inferred | Removed | 2, 3 |
 | 12 | Score steps: how much one Did it adds, and the completion bonus | 1 and 5, in the CMS | 3 |
 | 13 | Getting through this, stage 1: backups involve the partner | Accepted as authored | 3 |
-| 14 | Program 7 has no in-difficulty reason line | Uses program 2's line | 4 |
+| 14 | Program 7 has no in-difficulty reason line | Settled 2026-12-04: its own line, a draft in the import ("Things are hard right now, so we keep the warmth going while you work through it.") | 4 |
 | 15 | Quiz answers contain em dashes in the live CMS | The build replaces each with a full stop or comma, punctuation only, and lists the changed lines for the owner to review | 4 |
 | 16 | "4-6 minutes" on the intro | CMS field, unchanged | 4 |
 | 17 | The analysis: model, timeout, language | Haiku, 4 seconds, English | 4 |
 | 18 | Free text: can the user delete it from the Me tab? | Stored on the profile; deleted with the account; no separate control | 4 |
-| 19 | Long absence: slow the morning notification? | 14 daily, then silence | 5 |
+| 19 | Long absence: slow the morning notification? | Settled 2026-12-04 as the Today spec proposes: 5 daily, then every other day to day 13, one last line on day 15, then silence | 5 |
 
 ### 6.3 Not built, waiting on a decision
 
@@ -167,7 +167,7 @@ All are in the lab's "For Valentin" section, where they can be seen on screen.
 | 20 | A strained user who finishes Getting through this has one program open: Warmth under pressure, 12 of whose 20 actions they have just done. Core loop §10.1 step 1 recommends exactly this, while §8.2 accepts the overlap because the two are "never back to back", and step 4, which would drop it, is still to validate | Offered, as step 1 and the ranking give it. The lab's panel counts the repeats for any pair | 6 |
 | 21 | A strained user who has finished both has nothing to start. May a finished program be done again? | Empty state; the state can be answered differently | 6 |
 | 22 | A one-shot holder gets no check-in, so their recommendation uses the state from onboarding | As the gating table says | 6 |
-| 23 | Is the opened letter kept anywhere after it is read? | Shown once | 6 |
+| 23 | Is the opened letter kept anywhere after it is read? | Settled 2026-12-04: kept on the Me tab once opened | 6 |
 | 24 | May a new program's first action be done on the day action 20 was? | Yes | 6 |
 | 25 | "Your next program is ready." on Upgrade when nothing is left for that user | Headline unchanged; the one-shot line is hidden | 6 |
 
@@ -178,12 +178,12 @@ rejected in review.
 
 | # | Question | Default built | Phase |
 | --- | --- | --- | --- |
-| 26 | Deleting an account. Both stores require a way to start it from inside any app that creates accounts. The 26 November build has none and no source mentions it. What is erased, when, and in what words? | Not drawn. Its place is the foot of the Me tab, under Sign out | Before release |
+| 26 | Deleting an account. Both stores require a way to start it from inside any app that creates accounts. The 26 November build has none and no source mentions it. What is erased, when, and in what words? | Settled 2026-12-04: drawn at the foot of the Me tab beside Sign out. Everything is erased at once; a subscriber is told to cancel in the store first. Five draft lines in the CMS | Before release |
 | 27 | Focus: the program's dimension, or the lowest score as in the build (which repeats Where to grow)? | The program's dimension | 2 |
 | 28 | Do the three lines under the graph follow today's scores or the quiz result? | Today's scores | 2 |
 | 29 | A way back to notifications from the Me tab after two "Not now"s, and "Send the link again" on the confirm row. Neither is in a source | Both drawn, as drafts | 4, 5 |
-| 30 | The card is headed by the account's address, which for Sign in with Apple's hidden email is a relay address. Show how they signed in instead? | The address | 4 |
-| 31 | The no-scores state keeps only its title once "Take the quiz" is gone. Can any account still reach it, and what should it say? | Title only | 2 |
+| 30 | The card is headed by the account's address, which for Sign in with Apple's hidden email is a relay address. Show how they signed in instead? | Settled 2026-12-04: "Signed in with Apple" for a relay address, the address otherwise | 4 |
+| 31 | The no-scores state keeps only its title once "Take the quiz" is gone. Can any account still reach it, and what should it say? | Settled 2026-12-04: title only. Every account leaves the quiz with scores, so the state is a safety net | 2 |
 
 ### 6.7 Raised by the lab's notifications slice
 
@@ -191,13 +191,24 @@ All are in the lab's "For Valentin" section. 32 is a review risk, not a matter o
 
 | # | Question | Default built | Phase |
 | --- | --- | --- | --- |
-| 32 | The four purchase reminders go to everyone who allowed notifications, and each opens a paywall. Guideline 4.5.4 wants an opt-in for marketing notifications. Send all five only to users who ticked offers? | As FB 26: only the price notice needs the tick | 5 |
+| 32 | The four purchase reminders go to everyone who allowed notifications, and each opens a paywall. Guideline 4.5.4 wants an opt-in for marketing notifications. Send all five only to users who ticked offers? | As FB 26: only the price notice needs the tick. Kept on 2026-12-04 as the owner's knowing decision; the safe form is one condition in the planner | 5 |
 | 33 | A subscriber who lapses mid-program: locked out, so no daily three. Any notification at all? | None: "stops for good on purchase" read as anyone who has ever bought | 5 |
 | 34 | Between two programs nothing is sent, however long the user waits to start the next | Nothing | 5 |
 | 35 | The price notice: gives way to a reminder (next free morning before the end, or not sent), can follow day 30, and is not sent to a user still in stage 1 who ticked offers | As described | 5 |
-| 36 | The evening check can arrive minutes after "I'm on it" when that is said just before the evening time. A floor? | None, as the Today spec is written | 5 |
-| 37 | Long absence (already question 19): the same morning line on 14 days running, then silence. The proposed last line "Your program is still here" is not in the CMS | 14 daily, then silence | 5 |
+| 36 | The evening check can arrive minutes after "I'm on it" when that is said just before the evening time. A floor? | Settled 2026-12-04: no evening check within 60 minutes of "I'm on it" | 5 |
+| 37 | Long absence (already question 19): the same morning line on 14 days running, then silence. The proposed last line "Your program is still here" is not in the CMS | Settled 2026-12-04 with question 19; the line is now a draft in the CMS | 5 |
 | 38 | A notification is one line under the app's name. A title line? | No title | 5 |
+
+### 6.8 Settled in the final lab build (2026-12-04)
+
+Calum asked for the lab to be brought fully up to date "with everything solved". Every question
+above that changes a screen or a rule now has a built default that we recommend, marked "Settled"
+in its row. Also settled there, with no row of their own: the soft offer's chip reads "All 4
+stages are ready for you"; Return's line names the stage that is locked; the stage intensity
+words stay as imported (each is the level most of its five actions carry); "Edit" and "No answer"
+are CMS fields. What is left is what only the owner can supply: real quotes, a monthly price, the
+refund wording, the date launch pricing ends, the model for the analysis, the 4.5.4 call (row
+32), and his eye on every line marked draft. The lab lists them under "Only you can supply".
 
 ## 7. Reviewed before handover
 
@@ -211,6 +222,6 @@ phase 4: how Supabase reports an email that is already taken when a guest claims
 
 ## 8. Content the import cannot supply
 
-- A `reasonInDifficulty` line for program 7.
+- A `reasonInDifficulty` line for program 7: a draft is now imported, for the owner's eye.
 - Real testimonials.
 - `estimatedMinutes` has no column in the library; 5 is applied to all.

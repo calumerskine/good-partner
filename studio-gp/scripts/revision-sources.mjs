@@ -222,6 +222,8 @@ export const SUPERSEDED = {
   'onboardingFlow.intro.body': ['These questions will help shape your relationship profile and what areas to work on'],
   'onboardingFlow.results.analysisFallback': ['Your strongest area is {top}. {program} starts with {dimension}, where you have the most room to grow.'],
   'onboardingFlow.results.analysisFallbackInDifficulty': ['{reason} Your strongest area is {top}.'],
+  // The final lab build (2026-12-04): Return's line names the stage that is locked, not always stage 2.
+  'paywallPage.variants.return.line': ['Your program is still here. Stage 2 is waiting.'],
 }
 
 /** Copy fields with no reader left, by document id. They leave the schema and the dataset together, so the Studio
@@ -232,5 +234,11 @@ export const RETIRED = {
 
 export const REASON_IN_DIFFICULTY = {
   2: 'Things are hard right now, so we start by steadying you.',
-  7: 'Things are hard right now, so we start by steadying you.',
+  // DRAFT (final lab build, 2026-12-04). Program 7 borrowed program 2's line, which reads wrongly on the
+  // next-program screen: someone who has just finished Getting through this is not starting to be steadied.
+  7: 'Things are hard right now, so we keep the warmth going while you work through it.',
+}
+/** A program's reason that has since been replaced: moved to the new line only where the dataset still holds this. */
+export const REASON_SUPERSEDED = {
+  7: ['Things are hard right now, so we start by steadying you.'],
 }

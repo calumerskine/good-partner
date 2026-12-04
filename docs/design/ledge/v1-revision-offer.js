@@ -43,7 +43,8 @@ function paywall(s, d) {
 
   const about = variant === "return" ? baselineR1({ eyebrow: programOf(s).name, title: v.baselineTitle, body: v.baselineBody, graph: spiderR1(scoredDims(d.scores), { size: 84, labels: false }) })
     : variant === "upgrade" ? (next ? programChipR1({ name: next.program.name, line: next.reason }) : "")
-    : programChipR1({ name: programOf(s).name, line: fmt(B.programChip, { n: stage }), stage });
+    // One action into stage 1, "Stage 2 of 4 is ready" is not yet true: the soft offer has a line of its own.
+    : programChipR1({ name: programOf(s).name, line: variant === "soft" ? B.programChipSoft : fmt(B.programChip, { n: stage }), stage });
   const bullets = variant === "upgrade" ? [V.upgrade.firstBullet, ...B.bullets.slice(1)] : B.bullets;
   const plan = credit ? planCardR1({ badge: B.popularBadge, price: figure(v.price), note: fill(v.priceNote), bullets })
     : planCardR1({ badge: active.badge ?? B.popularBadge, price: figure(B.annualPrice), note: fill(active.priceNote), bullets });
@@ -52,7 +53,7 @@ function paywall(s, d) {
   const other = blocks.otherOptions ? `<div class="r1links">${linkBtn(B.otherOptions, act("otherOptions"))}</div>` : "";
 
   return { file: F.paywall, cls: `full ${u.fx === "screen" ? "fx-screen" : ""}`,
-    body: `${closeTopR1(act("closeOffer"))}${offerHeadR1(v.headline, v.subhead ?? "", v.line ?? "")}${about}${blocks.mathsBox ? mathsBoxR1(fill(v.mathsBox)) : ""}
+    body: `${closeTopR1(act("closeOffer"))}${offerHeadR1(v.headline, v.subhead ?? "", fmt(v.line ?? "", { n: stage }))}${about}${blocks.mathsBox ? mathsBoxR1(fill(v.mathsBox)) : ""}
       ${plan}${oneShot}${proof}${other}${legalRowR1([R.paywall.legal.restore, R.paywall.legal.terms, R.paywall.legal.privacy])}`,
     foot: `${mainBtn(credit ? fill(v.cta) : B.cta, act("buy", "premium"))}${buyCaptionR1([credit ? "" : fill(B.annualPrice), ...B.reassurance])}
       ${blocks.dismiss ? `<div class="r1links">${linkBtn(v.dismiss, act("closeOffer"))}</div>` : ""}` };

@@ -32,6 +32,7 @@ import {
   EM_DASH_FIXES,
   REASON_IN_DIFFICULTY,
   RENAMES,
+  REASON_SUPERSEDED,
   RETIRED,
   stringsOf,
   SUPERSEDED,
@@ -211,7 +212,9 @@ for (const p of programs) {
     })),
     eligibilityCriteria,
     minCompletedPrograms,
-    ...(reason && !p.reasonInDifficulty ? {reasonInDifficulty: reason} : {}),
+    ...(reason && (!p.reasonInDifficulty || (REASON_SUPERSEDED as Record<number, string[]>)[n]?.includes(p.reasonInDifficulty as string))
+      ? {reasonInDifficulty: reason}
+      : {}),
   } as Doc)
 }
 if (programs.length !== 8) errors.push(`${programs.length} programs in ${dataset}, expected 8`)

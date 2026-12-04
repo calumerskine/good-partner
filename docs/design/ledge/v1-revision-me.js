@@ -9,8 +9,8 @@
 // blindSpotFact, bandOf, needsConfirm.
 
 function R1_ME(K) {
-const { R, C, L, fmt, act, esc, mainBtn, linkBtn, stub, programOf, scoredDims } = K;
-const M = R.me, P = M.progress, I = M.identity, S = M.settings, B = M.kept;
+const { R, C, L, fmt, act, esc, mainBtn, linkBtn, stub, programOf, scoredDims, longDate } = K;
+const M = R.me, P = M.progress, I = M.identity, S = M.settings, A = M.account, B = M.kept, SL = R.paywall.sealedLetter;
 const FILE = "scenes/home/profile-region.tsx";
 const ORDER = R.dimensions.map((d) => d.id);
 const bandsOf = (id) => R.dimensions.find((d) => d.id === id).bands;
@@ -35,7 +35,9 @@ function head(s, d, f, { empty = false } = {}) {
     { value: empty ? `<b>${B.empty}</b>` : fmt(P.statThisWeekValue, { n: `<b>${d.pos.thisWeek}</b>`, target: d.pos.target }), label: P.statThisWeekLabel },
     { value: empty ? `<b>${B.empty}</b>` : `${tokenX(focus, 24)}<b class="statname">${focus.name}</b>`, label: B.statFocus, wide: true },
   ]);
-  return identityR1({ account: esc(s.account.email), line: f.line, pro: s.ent === "premium" ? B.pro : "", stats });
+  // An address Apple has hidden is a relay nobody recognises: the card then says how they signed in.
+  const who = L.hiddenEmail(s.account) ? fmt(A.signedInWith, { provider: "Apple" }) : esc(s.account.email);
+  return identityR1({ account: who, line: f.line, pro: s.ent === "premium" ? B.pro : "", stats });
 }
 const confirmRow = (s) => (L.needsConfirm(s.account)
   ? quietRowR1({ text: I.confirmEmail, link: I.confirmResend, act: act("meResend"), done: s.ui.resent ? fmt(I.confirmSent, { email: esc(s.account.email) }) : "" }) : "");
@@ -64,14 +66,19 @@ function settings(s, d) {
     ${settingRowR1({ label: S.eveningTime, sub: S.eveningSub, value: L.clock(s.settings.evening), act: act("meTime", "evening") })}
     ${switchRowR1({ label: S.offers, on: allowed && s.offers, off: !allowed, act: act("meOffers") })}</div>${under}</div>`;
 }
-const account = (s) => `<div class="stack">${s.ent === "premium" ? `<button class="btn-outline t-button" ${act("meManage")}>${B.manage}</button>` : ""}<div class="r1links">${linkBtn(B.signOut, act("meSignOut"))}</div></div>`;
+/** The letter, once it has been opened at action 20: kept here to read again. Before that it is sealed, and there
+ *  is no row: the point of sealing it is not reading it early. */
+const letterDate = (s) => fmt(C.programEnd.letterDate, { date: longDate(s.letter.sealedOn) });
+const letterRow = (s) => (s.letter.sealed && s.letter.opened ? settingRowR1({ label: A.letterLabel, sub: letterDate(s), act: act("meLetter") }) : "");
+// Deleting the account sits beside Sign out, as quiet as it: both stores require a way to do it from inside the app.
+const account = (s) => `<div class="stack">${s.ent === "premium" ? `<button class="btn-outline t-button" ${act("meManage")}>${B.manage}</button>` : ""}<div class="r1links">${linkBtn(B.signOut, act("meSignOut"))}${linkBtn(A.deleteLink, act("meDelete"))}</div></div>`;
 
 function body(s, d) {
   const f = facts(s, d);
   // No scores to read (an account from before the revision that never finished the quiz): the build's state, with no
   // button. There is no quiz to send anyone back to.
   if (s.ui.empty) return { file: FILE, foot: "", body: `${head(s, d, f, { empty: true })}${confirmRow(s)}<div class="card-flat">${stateView("empty", B.noScores, "", "")}</div>${settings(s, d)}${account(s)}` };
-  return { file: FILE, foot: "", body: `${head(s, d, f)}${confirmRow(s)}${graph(s, f)}${insights(f)}${settings(s, d)}${account(s)}` };
+  return { file: FILE, foot: "", body: `${head(s, d, f)}${confirmRow(s)}${graph(s, f)}${insights(f)}${letterRow(s)}${settings(s, d)}${account(s)}` };
 }
 
 /** The sheets only this tab opens. The morning time uses Today's own sheet. */
@@ -85,6 +92,10 @@ function sheet(s) {
     if (L.needsConfirm(s.account)) return sheetR1(I.signOutTitle, `${mainBtn(B.cancel, close)}<div class="r1links sheetlinks"><button class="danger" ${act("meSignOutGo")}>${B.signOut}</button></div>`, { close, sub: I.signOutUnconfirmed });
     return sheetR1(I.signOutTitle, `${mainBtn(B.signOut, act("meSignOutGo"))}<div class="r1links sheetlinks">${linkBtn(B.cancel, close)}</div>`, { close, sub: I.signOutBody });
   }
+  // Deleting cannot be undone, so the safe way out is the main button, as for an unconfirmed account signing out. A
+  // subscriber is told that the store goes on billing: deleting the account does not cancel the subscription.
+  if (u.sheet === "delete") return sheetR1(A.deleteTitle, `${s.ent === "premium" ? `<p class="t-body deletenote">${A.deleteSubscription}</p>` : ""}${mainBtn(B.cancel, close)}<div class="r1links sheetlinks"><button class="danger" ${act("meDeleteGo")}>${A.deleteCta}</button></div>`, { close, sub: A.deleteBody });
+  if (u.sheet === "letter") return sheetR1(SL.title, `<div class="notecard letter read"><p>${esc(s.letter.text)}</p></div><span class="t-meta hrow lettermeta">${icon("lock")}${SL.privacy}</span>`, { close, sub: letterDate(s) });
   if (u.sheet === "manage") return sheetR1(B.manage, stub("The store's own subscription screen opens here (RevenueCat's Customer Center), as in the build. Nothing of it is drawn in the lab."), { close });
   return null;
 }

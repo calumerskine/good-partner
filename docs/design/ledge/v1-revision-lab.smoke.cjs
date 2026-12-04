@@ -8,7 +8,7 @@
 // to the next-program screen and a second program's first action; the one-shot holder through Upgrade, by either
 // purchase; a lapsed subscriber; the store still loading. Then the Me tab: a new account made with an email, there and
 // back from Today in every preset, the three settings and what they change on the lock screen, both ways of signing
-// out. Then notifications: fourteen mornings set ahead and what running them dry looks like; a free user who finishes
+// out. Then notifications: two weeks set ahead, thinning out to one last line, and what running them dry looks like; a free user who finishes
 // stage 1 and is walked through days 1, 3, 7 and 30 by the clock, what a tap on each opens, the price notice with
 // its tick, its date and its switch, and what a purchase or a refusal stops. It does not look at anything: layout
 // still needs a browser.
@@ -25,6 +25,7 @@ const press = (act, arg) => { const a = { dataset: { act, arg }, disabled: false
 const has = (t) => { if (!live().includes(t)) throw new Error('expected on screen: ' + t); };
 const hasNot = (t) => { if (live().includes(t)) throw new Error('not expected on screen: ' + t); };
 const type = (id, v) => { el(id).value = v; };
+const panel = (t) => { if (!el('panel').innerHTML.includes(t)) throw new Error('expected beside the phone: ' + t); };
 const wait = () => { const f = ctx.__t; if (!f) throw new Error('nothing was scheduled'); ctx.__t = null; f(); };
 const firstAction = () => { has("Action 1 of 20, today's"); press('imOnIt'); press('when', 'now'); press('askNo'); has("You're on it"); };
 const D = vm.runInContext('R1_DATA', ctx), Q = D.onboarding.questions;
@@ -42,7 +43,13 @@ press('obNext'); has('get to know you better'); has('six dimensions and highligh
 const about = (id) => D.dimensions.find((d) => d.id === id).description;
 has('role="radiogroup"'); has(about('presence')); hasNot(about('curiosity')); press('obDim', 'curiosity'); has(about('curiosity')); hasNot(about('presence')); has('14 left'); press('obNext');
 Q.forEach((q, i) => { has(q.title.slice(0, 30).replace(/'/g, "'")); has(`${13 - i} left`); press('obNext'); has(`${13 - i} left`); // no answer, no move
-  press('obAnswer', q.isBlindSpot ? 'initiative' : q.options[i % 2].value); press('obNext'); });
+  // One tap moves on (round 3): the pick goes on by itself after 350 ms. Continue inside those 350 ms moves once,
+  // and Back inside them cancels the move: the timer that was set finds the step gone and does nothing.
+  const v = q.isBlindSpot ? 'initiative' : q.options[i % 2].value, next = i < 12 ? `${12 - i} left` : 'What would a better relationship';
+  press('obAnswer', v); has(`${13 - i} left`);
+  if (i % 3 === 0) { wait(); has(next); }
+  else if (i % 3 === 1) { press('obNext'); has(next); wait(); has(next); }
+  else { press('obBack'); const stale = ctx.__t; press('obNext'); has(`${13 - i} left`); stale(); has(`${13 - i} left`); press('obNext'); has(next); } });
 has('What would a better relationship look like for you?'); hasNot(' left</span>'); has('Skip');
 type('onbtext', '   '); press('obNext'); has('What would a better relationship'); type('onbtext', 'Talking without it turning into a fight.'); press('obNext');
 has("Here's what we found".replace("'", '&#39;').replace('&#39;', "'")); has('Start here'); has('aria-busy'); wait(); hasNot('aria-busy');
@@ -84,10 +91,20 @@ press('notToday'); has("That's what days off are for."); has('Back tomorrow'); p
 press('clockTo', String(Date.UTC(2026, 11, 2, 9, 5))); has("Action 3 of 20, today's"); press('program'); has('Your program'); press('tile', 1); has('Why this works'); press('close'); press('back');
 // The header as the owner drew it (round 2): the stage as the title and its five tiles; no action number, no weekly
 // count; tomorrow's card in Done and in no other state; a done tile opens its action, and a note from there returns.
-press('preset', 2); has('class="t-today"'); has("Action 2 of 20, today's"); has('Action 1 of 20, done'); hasNot('</b> of 20'); hasNot('this week'); hasNot('class="nextcard"');
+press('preset', 2); has('class="t-today"'); has("Action 2 of 20, today's"); has('Action 1 of 20, done'); hasNot('</b> of 20'); hasNot('this week'); hasNot('class="nextline');
 press('tile', 1); isAt('today · waiting · action 2 · sheet action'); press('note', 1); press('saveNote', 1); isAt('today · waiting · action 2 · sheet action'); press('close');
-press('imOnIt'); press('when', 'now'); hasNot('class="nextcard"'); press('didIt'); press('fbSkip'); has('class="nextcard"'); has('Action 2 of 20, done'); hasNot('aria-current="step"');
-press('oneMore'); has("Action 3 of 20, today's"); hasNot('class="nextcard"'); press('notToday'); has("Action 3 of 20, today's"); hasNot('class="nextcard"'); // a day off leaves no mark
+press('imOnIt'); press('when', 'now'); hasNot('class="nextline'); press('didIt');
+// Did it plays its beat (round 3): the card stamps with its ring and burst, and the Feedback waits for it.
+has('donecard fx-stamp'); has('class="stampwave"'); has('class="r1burst"'); has('r1sheet rise beat full'); has('r1head beat');
+press('fbSkip'); hasNot('fx-stamp'); has('class="nextline'); has('Next · tomorrow at <u>9:00</u>'); has("Tomorrow's action arrives at 9:00. Change the time."); has('Action 2 of 20, done'); hasNot('aria-current="step"');
+// Done only: nothing is pinned. The buttons follow the score in the page, tomorrow's line closes it, and that line
+// opens the morning time.
+hasNot('class="foot"'); has('class="r1tail"'); if (live().indexOf('class="nextline') < live().indexOf('class="r1tail"')) throw new Error("Done: tomorrow's line closes the page, after the buttons");
+press('time'); has('When should tomorrow'); press('close');
+press('oneMore'); has("Action 3 of 20, today's"); hasNot('class="nextline'); has('class="foot"');
+// The day's second completion plays the short form: the slam and the check, no ring, no burst, the sheet sooner.
+press('imOnIt'); press('when', 'now'); press('didIt'); has('donecard fx-stamp short'); hasNot('class="stampwave"'); hasNot('class="r1burst"'); has('r1sheet rise beat short'); press('fbSkip');
+press('preset', 2); press('imOnIt'); press('when', 'now'); press('didIt'); press('fbSkip'); press('oneMore'); press('notToday'); has("Action 3 of 20, today's"); hasNot('class="nextline'); // a day off leaves no mark
 press('preset', 7); has('Action 5 of 20, done'); hasNot('aria-current="step"'); has('Continue my program'); // locked: the finished stage, five mint tiles
 for (let i = 1; i < 16; i++) { press('preset', i); press('program'); press('back'); }
 
@@ -112,6 +129,17 @@ if (!el('panel').innerHTML.includes('The sealed letter: sealed')) throw new Erro
 press('preset', 6); press('didIt'); press('fbSkip'); press('oneMore'); press('buy', 'oneshot'); has('What keeps you going?'); press('skipLetter'); has("Action 6 of 20, today's"); has("I'm on it".replace("'", '&#39;').replace('&#39;', "'"));
 // Bought at the soft offer: back on action 1's Done card, and no paywall at action 6.
 press('preset', 10); wait(); has("That's one. Want the whole program?"); press('buy', 'premium'); press('skipLetter'); has('First one, done.'); has('One more today');
+// The soft offer (round 3, §5). It waits for stillness on action 1's Done card and counts as shown only when it rises:
+// leaving Today drops the wait and coming back starts it again; it rises over Today, which stays under it with its
+// tab bar, and slides back down onto it. One action into stage 1 its chip does not say stage 2 is ready.
+press('preset', 10); panel('it rises after 8 seconds of stillness'); let soft = ctx.__t; press('tab', 'me'); soft(); isAt('me'); panel('has not been shown');
+press('tab', 'today'); panel('it rises after 8 seconds of stillness'); wait(); has("That's one. Want the whole program?"); has('class="r1over fx-up"'); has('class="r1dim fx-up"'); has('class="tabbar"'); has('First one, done.');
+has('All 4 stages are ready for you'); hasNot('Stage 2 of 4 is ready for you'); panel('has had its one turn'); isAt('today · done · action 1 · paywall (soft)');
+press('closeOffer'); has('class="r1over fx-down"'); has('inert'); isAt('today · done · action 1'); press('tile', 1); hasNot('class="r1over'); press('close'); ctx.__t = null; press('tab', 'me'); press('tab', 'today'); if (ctx.__t) throw new Error('the soft offer has had its turn: it must not be set again');
+// One more today ends its window for good: the wait that was running finds nothing to do, and action 2's Done sets none.
+press('preset', 10); soft = ctx.__t; press('oneMore'); soft(); has("Action 2 of 20, today's"); hasNot("That's one."); press('imOnIt'); press('when', 'now'); ctx.__t = null; press('didIt'); press('fbSkip'); has('Action 2 of 20, done'); if (ctx.__t) throw new Error('action 2 done: no soft offer');
+// A lapsed subscriber who comes back another day: Return names the stage that is locked, not always stage 2.
+press('preset', 8); press('ent', 'free'); press('paywall'); press('closeOffer'); press('clock', 1440); press('paywall'); has('You came back.'); has('Your program is still here. Stage 3 is waiting.'); press('closeOffer');
 // Someone who has paid never meets a paywall they should not: no soft offer after action 1, no gate at action 6.
 for (const ent of ['oneshot', 'premium']) {
   press('preset', 1); press('ent', ent); press('imOnIt'); press('when', 'now'); press('askNo'); ctx.__t = null; press('didIt'); press('fbSkip'); if (ctx.__t) throw new Error(`${ent}: a soft offer was scheduled`);
@@ -127,13 +155,12 @@ press('closeNext'); has('Choose your next program'); press('next'); hasNot('You 
 press('preset', 7); has('Continue my program'); press('paywall'); has('Keep going.'); press('buy', 'premium'); press('skipLetter'); has("Action 6 of 20, today's");
 
 // The end of a program, for a subscriber who sealed a letter: the moment, the letter, the next program, a second run.
-const panel = (t) => { if (!el('panel').innerHTML.includes(t)) throw new Error('expected beside the phone: ' + t); };
 press('preset', 9); press('didIt'); has('class="sheet r1sheet'); press('fbSkip'); has('20 of 20. You showed up the whole way.'); has('20 actions in 20 days');
 for (const stage of ['Stabilise', 'Stay open', 'Repair', 'Rebuild']) has(stage); has('class="sp-moved"'); has('Resilience'); has('Continue'); hasNot('Choose your next program'); hasNot('class="tabbar"');
 isAt('today · done · action 20 · program moment');
 press('endNext'); has('Opens at action 20'); has('Open your letter'); hasNot('Because when it is good'); isAt('today · done · action 20 · sealed letter · back at action 20');
 press('openLetter'); has('You wrote this on 6 December'); has('What keeps you going?'); has('Because when it is good between us'); has('Only you can see this.'); isAt('today · done · action 20 · sealed letter · opened');
-press('endNext'); has('After Getting through this'); has('Your next program'); has('Your relationship now'); has('Warmth under pressure'); has('Things are hard right now, so we start by steadying you.'); has('Start this program');
+press('endNext'); has('After Getting through this'); has('Your next program'); has('Your relationship now'); has('Warmth under pressure'); has('Things are hard right now, so we keep the warmth going while you work through it.'); hasNot('so we start by steadying you'); has('Start this program'); // program 7 has its own reason
 hasNot('See other programs'); hasNot('Built around'); isAt('today · done · action 20 · next program (strained)'); // strained: one program left, and its reason is the state
 panel('What comes next'); panel('12 of 20'); // the repeats are counted for the owner
 press('nextRel', 'drifting'); has('where you have the most room to grow.'); has('See other programs'); hasNot('Things are hard right now'); isAt('today · done · action 20 · next program (drifting)');
@@ -186,13 +213,26 @@ press('notif', 'refused'); has('Notifications are turned off for this app.'); ha
 press('preset', 17); has('Long distance · 2 years'); has('Manage subscription'); has('You named Presence. Your lowest score is Expression.'); press('meManage'); isAt('me · sheet manage'); press('close');
 press('preset', 18); has('Living apart · 11 years'); has('<b>22</b>'); has('sp-gain'); hasNot('Manage subscription</button><div class="r1links"></div>');
 if (vm.runInContext('LAB_CONTEXT().state.togetherMonths', ctx) !== 132) throw new Error('the second program: expected the time together to carry over');
-// Notifications. Fourteen mornings are set ahead; the clock alone never plans again, a press on the phone does.
+// The foot of the Me tab (the final build). The opened letter is kept to read again, and only once it has been opened.
+has('data-act="meLetter"'); has('Your letter'); press('meLetter'); isAt('me · sheet letter'); has('What keeps you going?'); has('Because when it is good between us'); has('Only you can see this.'); press('close');
+press('preset', 17); hasNot('data-act="meLetter"'); // sealed and not yet opened: no way to read it early
+// An address Apple has hidden says how they signed in, in place of a relay nobody recognises.
+press('account', 'relay'); has('Signed in with Apple'); hasNot('privaterelay'); press('account', 'apple'); has('sam@icloud.com');
+// Deleting the account: beside Sign out, confirmed in a sheet whose main button is the way back. A subscriber is told
+// that the store goes on billing; someone who never paid is not.
+has('Delete account'); press('meDelete'); isAt('me · sheet delete'); has('Delete your account?'); has('This cannot be undone.'); has('This does not cancel your subscription.'); has('Delete my account'); press('close'); isAt('me');
+press('preset', 16); press('meDelete'); hasNot('This does not cancel your subscription.'); press('meDeleteGo'); has('Welcome to<br>The Good Partner');
+// The evening check keeps an hour's distance from "I'm on it": said at 19:30 with the check at 20:00, none is sent.
+press('preset', 2); press('clockTo', String(Date.UTC(2026, 11, 2, 19, 30))); press('imOnIt'); press('when', 'now'); has('Did it'); if (el('panel').innerHTML.includes('20:00 · Evening')) throw new Error('an evening check half an hour after “I’m on it”');
+press('preset', 2); press('clockTo', String(Date.UTC(2026, 11, 2, 18, 30))); press('imOnIt'); press('when', 'now'); panel('Wed 2 Dec 20:00 · Evening');
+// Notifications. Two weeks are set ahead: five mornings, four more every other day, then one last line (the Today
+// spec's own proposal for a long absence). The clock alone never plans again, a press on the phone does.
 const panelNot = (t) => { if (el('panel').innerHTML.includes(t)) throw new Error('not expected beside the phone: ' + t); };
 const count = (t) => el('panel').innerHTML.split(t).length - 1;
 const UTC = (d, h, mi, mo = 11, y = 2026) => String(Date.UTC(y, mo, d, h, mi));
-press('preset', 2); panel('Scheduled · Thu 3 Dec 9:00 · Morning · opens Today'); panel('And 10 more mornings, the last on Wed 16 Dec.');
-press('preset', 21); isAt('today · waiting · action 4'); panel('Delivered · Fri 18 Dec 9:00 · Morning'); panel('Nothing left on the device.'); panelNot('Scheduled ·');
-press('tapNote', 'morning'); isAt('today · waiting · action 4'); panel('Scheduled · Mon 21 Dec 9:00 · Morning'); panelNot('Nothing left on the device.');
+press('preset', 2); panel('Scheduled · Thu 3 Dec 9:00 · Morning · opens Today'); panel('And 5 more mornings, further apart, then the last line on Thu 17 Dec.');
+press('preset', 21); isAt('today · waiting · action 4'); panel('Delivered · Thu 17 Dec 9:00 · Morning'); panel('Delivered · Sat 19 Dec 9:00 · The last line · opens Today'); panel('Your program is still here.'); panel('Nothing left on the device.'); panelNot('Scheduled ·');
+press('tapNote', 'stillHere'); isAt('today · waiting · action 4'); panel('Scheduled · Mon 21 Dec 9:00 · Morning'); panelNot('Nothing left on the device.');
 // Someone who finishes stage 1 and does not pay: the daily three stop the same day, and four mornings stand in.
 press('preset', 19); isAt('today · done · action 5'); panel('The daily three stopped on Sat 5 Dec'); panelNot('· Morning ·'); panel('No price notice: offers are not ticked.');
 for (const [day, date] of [['Day 1', 'Sun 6 Dec'], ['Day 3', 'Tue 8 Dec'], ['Day 7', 'Sat 12 Dec'], ['Day 30, the last', 'Mon 4 Jan']]) panel(`Scheduled · ${date} 9:00 · ${day}`);
@@ -221,6 +261,6 @@ press('preset', 19); press('clockTo', UTC(4, 9, 5, 0, 2027)); panel('Delivered �
 // With offers ticked from the start, the notice is the fourth of five; and a lapsed subscriber gets none of it.
 press('preset', 20); if (count('Scheduled ·') !== 4) throw new Error('four are shown, the fifth is counted'); panel('Scheduled · Thu 17 Dec 9:00 · Price notice') ; panel('And 1 more after these, the last on Mon 4 Jan.');
 press('preset', 8); press('ent', 'free'); isAt('today · locked · action 12'); panel('Locked out after having paid once: nothing is sent.'); panelNot('Scheduled ·');
-if (!page.includes('id="s-notification-day-30"') || !page.includes('id="s-notification-evening-held-down"') || (page.match(/class="shot lockshot"/g) || []).length !== 9) throw new Error('the nine lock screens are not all on the page');
+if (!page.includes('id="s-notification-day-30"') || !page.includes('id="s-notification-evening-held-down"') || (page.match(/class="shot lockshot"/g) || []).length !== 10 || !page.includes('id="s-notification-the-last-line"')) throw new Error('the ten lock screens are not all on the page');
 if ((page.match(/class="cal-strip"/g) || []).length !== 5) throw new Error('the five strips are not all on the page');
-console.log('smoke: onboarding by hand and for three people, sign-in, a full first day, a swap, Not today, the next morning, the program screen, all presets, action 20, and the paywall (soft, launch, standard, return, upgrade, the waiting blocks, the sealed letter, the users who never meet one), and the end of a program (the moment, the letter opened, the next program, the upgrade, a second run), and the Me tab (a new account, every preset, the settings, signing out), and notifications (fourteen mornings and running dry, the purchase sequence by the clock, each tap, the price notice, a purchase, a refusal, a lapsed subscriber) ran clean');
+console.log('smoke: onboarding by hand and for three people, sign-in, a full first day, a swap, Not today, the next morning, the program screen, all presets, action 20, and the paywall (soft and how it waits, launch, standard, return, upgrade, the waiting blocks, the sealed letter, the users who never meet one), and the end of a program (the moment, the letter opened, the next program, the upgrade, a second run), and the Me tab (a new account, every preset, the settings, signing out, the kept letter, deleting the account), and notifications (two weeks thinning to one last line and running dry, the purchase sequence by the clock, each tap, the price notice, a purchase, a refusal, a lapsed subscriber) ran clean');
