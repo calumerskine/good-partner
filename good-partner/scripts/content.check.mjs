@@ -17,6 +17,7 @@ import { checkRounds } from '../src/components/onboarding/rounds.ts'
 import { libraryQuery } from '../src/utils/sanity/queries/library.ts'
 import { swapCoverage } from '../src/utils/program/assign-swaps.ts'
 import { normaliseLibrary } from '../src/utils/program/normalise-library.ts'
+import { checkRevision } from './content-revision.mjs'
 
 const RELATIONSHIP_STATES = ['thriving', 'drifting', 'strained']
 const LEGACY_STATES = ['healthy', 'tension', 'crisis']
@@ -433,7 +434,13 @@ for (const step of onboardingFlow?.steps ?? []) {
 }
 check(filled(onboardingFlow?.quizMessages), 'onboardingFlow.quizMessages is empty or half-filled')
 
+// --- the v1 revision's content (stages, sequences, the new copy) ----------------
+
+const revision = await checkRevision(client, check)
+
 // --- report ------------------------------------------------------------------
+
+if (revision.skipped) console.warn(`v1 revision: skipped, ${revision.skipped}\n`)
 
 if (warnings.length) {
   console.warn('swap coverage (misfit/unswappable days):')

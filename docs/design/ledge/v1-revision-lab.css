@@ -1,0 +1,155 @@
+/* v1 revision lab: page furniture only. Every app-side style is in ledge.css ("v1 revision"), so nothing a
+   screen wears is defined here. Delete with the page. The furniture block is the labs' shared one. */
+
+.labbar { padding: 10px 24px; }
+.labbar .back { font: 500 13px/18px Gabarito; color: var(--accent); text-decoration: none; }
+.labbar .ttl { font: 800 18px/22px Gabarito; }
+.labbar .labtag { font: 700 11px/14px Gabarito; letter-spacing: .6px; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; outline: 1.5px dashed var(--border-strong); color: var(--muted); }
+.labbar .jump a { font: 500 13px/18px Gabarito; color: var(--muted); text-decoration: none; padding: 2px 6px; }
+.labbar .jump a:hover { color: var(--accent); }
+.labpage { max-width: 1720px; margin: 0 auto; padding: 0 24px 140px; }
+
+.lab-pitch { padding: 28px 0 4px; display: grid; gap: 12px; }
+.lab-pitch h1 { font: 800 34px/40px Gabarito; letter-spacing: -.5px; }
+.lab-pitch p { font: 500 17px/26px Gabarito; max-width: 900px; }
+.lab-cols { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 18px; }
+.lab-cols .panel { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; font: 400 14px/20px Gabarito; }
+.lab-cols h3 { font: 700 15px/20px Gabarito; }
+.lab-cols ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+.lab-sec { margin-top: 56px; scroll-margin-top: 70px; }
+.lab-sec > header { border-bottom: 2px solid var(--border-strong); padding-bottom: 8px; margin-bottom: 12px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.lab-sec h2 { font: 800 28px/34px Gabarito; }
+.lab-sec h2 small { font: 500 14px/20px Gabarito; color: var(--muted); margin-left: 8px; }
+.lab-sec .lead { max-width: 920px; font: 400 15px/22px Gabarito; margin-bottom: 18px; }
+.lab-sub { font: 800 20px/26px Gabarito; margin: 40px 0 6px; }
+.lab-notes { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); margin-top: 22px; }
+.lab-notes .panel { padding: 16px 18px; font: 400 14px/20px Gabarito; display: flex; flex-direction: column; gap: 8px; }
+.lab-notes h4 { font: 700 14px/20px Gabarito; }
+.lab-notes ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+.lab-notes code, .lab-cols code, .lab-sec .lead code, .nf-why code { font: 12px/16px ui-monospace, Menlo, monospace; background: var(--canvas-subtle); padding: 1px 5px; border-radius: 6px; }
+.lab-t { border-collapse: collapse; font: 400 13px/18px Gabarito; width: 100%; }
+.lab-t th, .lab-t td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--border-strong); }
+.lab-t th { font: 700 11px/14px Gabarito; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+.lab-t td:first-child { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) { .lab-cols, .lab-notes { grid-template-columns: 1fr; } }
+
+.nf-tag { font: 700 11px/14px Gabarito; letter-spacing: .5px; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 1px; white-space: nowrap; }
+.nf-tag.new { background: var(--indigo-face); color: var(--indigo-on); }
+.nf-tag.changed { background: var(--green-soft); color: var(--green-ink); outline: 1.5px solid var(--green-soft-ledge); }
+.nf-tag.stub { background: none; color: var(--muted); outline: 1.5px dashed var(--border-strong); margin-left: 0; }
+.nf-why { font: 500 13px/18px Gabarito; color: var(--muted); }
+.nf-ctl { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.nf-ctl h4 { font: 700 14px/18px Gabarito; margin-top: 4px; }
+.nf-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.nf-row .lbl, .simclock .lbl { font: 700 12px/16px Gabarito; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+.nf-row .lbl { width: 112px; flex: none; }
+.nf-pill { font: 600 13px/18px Gabarito; padding: 5px 12px; border-radius: 999px; border: 2px solid var(--border-strong); background: var(--card); color: var(--content); cursor: pointer; }
+.nf-pill.on { background: var(--indigo-face); border-color: var(--indigo-ledge); color: var(--indigo-on); }
+.nf-pill:disabled { opacity: .4; cursor: default; }
+.nf-presets { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.nf-preset { text-align: left; font: 500 13px/18px Gabarito; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--border-strong); background: var(--card); color: var(--content); cursor: pointer; }
+.nf-preset:hover { border-color: var(--indigo-face); }
+@media (max-width: 1400px) { .nf-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ── play it: the live phone and what a user cannot do ── */
+.simgrid { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 1000px) { .simgrid { grid-template-columns: 1fr; } }
+.simclock { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 16px; border-radius: 16px; background: var(--canvas-subtle); }
+.simclock b { font: 800 22px/26px Gabarito; font-variant-numeric: tabular-nums; }
+.readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.readout span { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--border); font: 500 12px/16px Gabarito; color: var(--muted); }
+.readout b { font: 800 15px/20px Gabarito; color: var(--content); }
+.lockscreen { display: flex; flex-direction: column; gap: 8px; }
+.banner { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 2px solid var(--border); }
+.banner b { font: 700 15px/20px Gabarito; } .banner.due { border-style: dashed; background: none; }
+.seq summary { cursor: pointer; font: 700 14px/20px Gabarito; } .seq table { margin-top: 10px; }
+.seq tr.st td { font: 700 12px/16px Gabarito; color: var(--muted); padding-top: 12px; white-space: normal; }
+.seq tr.isdone td { color: var(--muted); } .seq tr.isdone td:first-child::after { content: " ✓"; color: var(--success); }
+.seq tr.isopen td { background: var(--accent-soft); }
+
+/* ── the phone in this lab ── */
+.r1phone .body { gap: 18px; padding-bottom: 20px; }
+.r1phone .foot { gap: 4px; padding-top: 10px; border-top: 2px solid var(--border); background: var(--canvas); }
+.r1phone .foot .notice { margin-bottom: 6px; }
+.r1phone.live { height: 844px; min-height: 0; } .r1phone.live .body { overflow-y: auto; scrollbar-width: none; }
+.r1phone.live .body::-webkit-scrollbar { display: none; }
+.r1phone.still [data-act] { cursor: default; } .r1phone.still [data-act]:active > .face { transform: none; }
+.r1phone .aboveline { font: 600 15px/22px Gabarito; }
+.r1phone .flatpaper, .r1phone .notecardlet { background: var(--canvas); } .r1phone .body > .notecardlet { background: var(--card); }
+.stubnote { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; outline: 1.5px dashed var(--border-strong); font: 500 13px/18px Gabarito; color: var(--muted); }
+.sysprompt { position: absolute; z-index: 5; left: 50%; top: 50%; width: 270px; transform: translate(-50%, -50%); border-radius: 14px; background: #F2F2F7; color: #000; font: 400 13px/16px -apple-system, system-ui, sans-serif; text-align: center; overflow: hidden; }
+.sysprompt b { display: block; font-size: 17px; line-height: 22px; font-weight: 600; padding: 18px 16px 4px; } .sysprompt p { padding: 0 16px 18px; }
+.sysprompt div { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #C6C6C8; } .sysprompt button { padding: 11px 0; border: 0; background: none; color: #007AFF; font: 400 17px/22px -apple-system, system-ui, sans-serif; cursor: pointer; }
+.sysprompt button + button { border-left: 1px solid #C6C6C8; font-weight: 600; }
+.typet td { vertical-align: middle; } .typet td:nth-child(4) { white-space: nowrap; }
+/* onboarding in this lab: no tab bar under the foot, and the Skip link keeps its room when it hides */
+.r1phone.onb .foot { padding-bottom: 22px; }
+.r1phone .r1links.gone { visibility: hidden; }
+/* A still is looked at, not typed into. */
+.r1phone.still input, .r1phone.still textarea { pointer-events: none; }
+/* The system's number pad and its Done bar, drawn for one still (feedback round 2, §6). It is the system's, so its
+   styles are here and not in ledge.css. The screen has scrolled so the row being typed in stays above it. */
+.r1phone.kbd > .body { transform: translateY(-108px); } .r1phone.kbd > .foot { visibility: hidden; }
+.syskbd { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; background: #D1D4DB; color: #000; font: 400 25px/1 -apple-system, system-ui, sans-serif; }
+.syskbd .kbdbar { display: flex; justify-content: flex-end; padding: 11px 16px; background: #F0F1F3; border-top: 1px solid #C4C7CE; font-size: 17px; } .syskbd .kbdbar b { font-weight: 600; color: #007AFF; }
+.syskbd .kbdkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 6px; padding: 7px 6px 40px; }
+.syskbd .kbdkeys span { display: grid; place-items: center; height: 46px; border-radius: 5px; background: #fff; box-shadow: 0 1px 0 #898A8D; }
+.syskbd .kbdkeys span.none, .syskbd .kbdkeys span.fn { background: none; box-shadow: none; } .syskbd .kbdkeys span.fn { font-size: 22px; }
+body[data-theme="dark"] .syskbd { background: #2B2B2D; color: #fff; } body[data-theme="dark"] .syskbd .kbdbar { background: #3A3A3C; border-top-color: #48484A; } body[data-theme="dark"] .syskbd .kbdbar b { color: #0A84FF; }
+body[data-theme="dark"] .syskbd .kbdkeys span { background: #6B6B6D; box-shadow: 0 1px 0 #1C1C1E; } body[data-theme="dark"] .syskbd .kbdkeys span.none, body[data-theme="dark"] .syskbd .kbdkeys span.fn { background: none; box-shadow: none; }
+/* a full screen over Today (the paywall, the sealed letter) has no tab bar either; the lab's own notes sit on it flat */
+.r1phone.full .foot { padding-bottom: 22px; }
+.r1phone.full.bare .foot { border-top: 0; }
+/* The Me tab is longer than a screen. In Play it the phone keeps a screen's height and its body scrolls, so the tab
+   bar stays in reach; a still shows the whole tab, except under a sheet, where it is cut to a screen from the foot. */
+.r1phone.live.metab { height: 844px; } .r1phone.live.metab > .body { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.r1phone.still.metab.clip { height: 844px; min-height: 0; } .r1phone.still.metab.clip > .body { flex: 1 1 0; min-height: 0; overflow: hidden; justify-content: flex-end; }
+
+/* ── notifications: the system's lock screen, drawn. It is not the app's, so its type is the system's and its
+   colours are fixed: a wallpaper and the system's banner material, one pair for light and one for dark. ── */
+.lockphone { position: relative; width: 390px; height: 450px; border-radius: 44px; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 46px 9px 12px; color: #fff; outline: 1px solid var(--border-strong);
+  font-family: -apple-system, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; background: linear-gradient(168deg, #7F97BE 0%, #A99BC8 46%, #E0B2A0 100%); }
+body[data-theme="dark"] .lockphone { background: linear-gradient(168deg, #0B1020 0%, #1B1A38 52%, #3B2441 100%); }
+.lockphone.held { height: 550px; }
+.lk-date { font-size: 20px; line-height: 24px; font-weight: 600; opacity: .94; }
+.lk-clock { font-size: 92px; line-height: 96px; font-weight: 700; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+.lk-stack { margin-top: auto; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.lk-note { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 10px; align-items: center; padding: 12px 14px 13px; border-radius: 24px; background: rgb(246 246 248 / .82); color: #000; }
+.lk-icon { width: 38px; height: 38px; border-radius: 9px; background: #fff; display: grid; place-items: center; } .lk-icon img { width: 28px; height: 28px; display: block; }
+.lk-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .lk-row b { font-size: 15px; line-height: 20px; font-weight: 600; } .lk-row span { font-size: 13px; line-height: 18px; opacity: .5; }
+.lk-note p { font-size: 15px; line-height: 20px; }
+.lk-actions { align-self: center; width: 250px; border-radius: 14px; overflow: hidden; background: rgb(246 246 248 / .82); color: #000; display: flex; flex-direction: column; }
+.lk-actions span { padding: 11px 16px; font-size: 17px; line-height: 22px; } .lk-actions span + span { border-top: 1px solid rgb(60 60 67 / .2); }
+body[data-theme="dark"] .lk-note, body[data-theme="dark"] .lk-actions { background: rgb(44 44 48 / .78); color: #fff; }
+body[data-theme="dark"] .lk-actions span + span { border-top-color: rgb(235 235 245 / .2); } body[data-theme="dark"] .lk-icon { background: #1C1C1E; }
+.lk-bar { width: 134px; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .9); margin-top: 16px; flex: none; }
+.lockshot > header small { font: 500 12px/16px Gabarito; }
+.lk-opens { font: 500 13px/18px Gabarito; color: var(--muted); padding: 0 6px; } .lk-opens b { color: var(--content); font-weight: 700; }
+
+/* five weeks of one phone: a strip a person, a cell a day */
+.cal { display: flex; flex-direction: column; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 13px/18px Gabarito; color: var(--muted); margin-bottom: 4px; } .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-strip { display: grid; grid-template-columns: 236px minmax(1190px, 1fr); gap: 14px; align-items: stretch; min-width: 1440px; padding: 12px 14px; border-radius: 20px; background: var(--canvas); outline: 1px solid var(--border-strong); }
+.cal-who { display: flex; flex-direction: column; gap: 2px; font: 500 13px/18px Gabarito; color: var(--muted); } .cal-who b { font: 800 16px/22px Gabarito; color: var(--content); }
+.cal-who .cal-n { margin-top: auto; font-weight: 700; color: var(--content); }
+.cal-days { display: grid; grid-template-columns: repeat(35, minmax(0, 1fr)); }
+.cal-day { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 0 0; border-left: 1px solid transparent; }
+.cal-day.wk { border-left-color: var(--border-strong); }
+.cal-date { display: flex; flex-direction: column; align-items: center; font: 500 10px/12px Gabarito; color: var(--muted); text-transform: uppercase; } .cal-date b { font: 700 12px/16px Gabarito; font-variant-numeric: tabular-nums; }
+.cal-day.has .cal-date b { color: var(--content); }
+.cal-in { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; height: 42px; }
+.cal-did { height: 16px; display: flex; align-items: center; border-top: 1px solid var(--border); align-self: stretch; justify-content: center; }
+.cal-chip { font: 700 10px/20px Gabarito; font-style: normal; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; text-align: center; box-sizing: border-box; }
+.cal-chip.morning { background: var(--indigo-face); color: var(--indigo-on); }
+.cal-chip.reminder { outline: 2px solid var(--indigo-face); outline-offset: -2px; color: var(--content); }
+.cal-chip.stillHere { outline: 2px dashed var(--indigo-face); outline-offset: -2px; color: var(--content); }
+.cal-chip.evening { background: var(--canvas-subtle); outline: 1.5px solid var(--border-strong); outline-offset: -1.5px; color: var(--content); }
+.cal-chip.seq { background: var(--content); color: var(--canvas); }
+.cal-chip.price { outline: 1.5px dashed var(--content); outline-offset: -1.5px; color: var(--content); }
+.cal i.did, .cal i.paid, .cal i.lock { font: 700 11px/14px Gabarito; font-style: normal; } .cal i.did { color: var(--success); }
+.cal i.paid { font-size: 9px; letter-spacing: .3px; text-transform: uppercase; color: var(--content); }
+.lab-notes.wide { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); }
+.nf-all td:nth-child(2) { font-weight: 600; } .nf-all tr.seq:nth-child(5) td { border-top: 2px solid var(--border-strong); }
+@media (max-width: 1000px) { .lab-notes.wide { grid-template-columns: 1fr; } }
+
+.cal-did { gap: 3px; }

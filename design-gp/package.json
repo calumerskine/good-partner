@@ -10,9 +10,12 @@
     "prebuild": "npm run sync",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check": "node --test scripts/feedback.check.mjs",
+    "feedback": "node scripts/feedback.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "github-slugger": "^2.0.0",
     "next": "^16.4.6",
     "react": "^19.3.1",

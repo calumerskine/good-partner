@@ -29,7 +29,7 @@ export const action = defineType({
       title: 'Estimated Minutes',
       description: 'Roughly how long this takes. Shown on the Today card as a time tag.',
       type: 'number',
-      initialValue: 10,
+      initialValue: 5,
       validation: (Rule) => Rule.min(1).max(120).integer(),
     }),
     defineField({
@@ -83,6 +83,15 @@ export const action = defineType({
       title: 'Intensity Level',
       type: 'string',
       options: {list: ['easy', 'moderate', 'vulnerable']},
+    }),
+    defineField({
+      name: 'feedbackType',
+      title: 'Feedback',
+      description:
+        'Which question follows Did it. Reaction: the partner sees or receives the action the same day ("How did they react?"). Feeling: it is done alone or inwardly ("How do you feel now?"). It cannot be worked out from the moment.',
+      type: 'string',
+      options: {list: ['reaction', 'feeling'], layout: 'radio'},
+      validation: (Rule) => Rule.required(),
     }),
   ],
   preview: {

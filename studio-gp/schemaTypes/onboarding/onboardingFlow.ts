@@ -1,22 +1,27 @@
 import {defineField, defineType} from 'sanity'
+import {onboardingV1Fields, onboardingV1Group} from './v1'
 
 export const onboardingFlow = defineType({
   name: 'onboardingFlow',
   title: 'Onboarding Flow',
   type: 'document',
+  groups: [{name: 'flow', title: 'Flow', default: true}, onboardingV1Group],
   fields: [
     defineField({
       name: 'title',
       title: 'Flow Title',
+      group: 'flow',
       type: 'string',
       initialValue: 'Main Onboarding Flow',
     }),
     defineField({
       name: 'steps',
       title: 'Onboarding Steps',
+      group: 'flow',
       type: 'array',
       of: [
         {type: 'welcomeStep'},
+        {type: 'setupStep'},
         {type: 'quizStep'},
         {type: 'resultsStep'},
         {type: 'programOverviewStep'},
@@ -28,6 +33,7 @@ export const onboardingFlow = defineType({
     defineField({
       name: 'quizMessages',
       title: 'Quiz Messages',
+      group: 'flow',
       description:
         "Shown on every quiz step. A question's own placeholder wins over numberPlaceholder.",
       type: 'object',
@@ -134,5 +140,6 @@ export const onboardingFlow = defineType({
         }),
       ],
     }),
+    ...onboardingV1Fields,
   ],
 })

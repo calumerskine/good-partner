@@ -1,0 +1,6 @@
+Backup actions for swaps
+"Each user can swap 2 actions per program. When they swap the action in a slot, the app shows that slot's Backup. If the Backup is already in their sequence (because of an earlier swap), it shows the Alternate."
+"Every Backup and Alternate passes Rules 1 to 7 for its profile: it fits the living situation and state, respects the intensity rule for its stage (stage 1 easy only; a vulnerable action becomes moderate first), and is never a conversation action replacing a non-conversation one, so any 2 swaps together keep at most 3 conversation actions per stage, never two in a row."
+"Tiers, as for variants: same dimension first, then the program's other dimension. Borrowed = yes means the backup comes from another dimension because those pools are used up: 78 of 900 slots, mostly Showing up fully (Separated) and Saying it out loud (LDR, Separated)."
+A backup can't be swapped again: hide 'Swap this one' on a swapped card.
+Source: program_sequences_v3.docx (sequences and variants) and action_library_v4.xlsx. Generated 28 November 2026.

@@ -1,0 +1,116 @@
+import {defineField} from 'sanity'
+import {copy, section} from '../shared/copy'
+import {setupStepFields} from './setupStep'
+
+/** The v1 revision's onboarding: the copy bank of docs/product/specs/onboarding-spec.md, one object
+ *  per step. It sits beside `steps[]`, which the 26 November build still reads and which is
+ *  restructured with the onboarding build (design §15, phase 4). Every initial value is the owner's
+ *  wording. Lines marked DRAFT have no source line yet and are listed for the owner in the lab. */
+const G = 'v1'
+
+export const onboardingV1Group = {name: G, title: 'v1: Onboarding'}
+
+export const onboardingV1Fields = [
+  section('welcome', 'Welcome', G, [
+    defineField({
+      name: 'title',
+      type: 'text',
+      rows: 2,
+      initialValue: 'Welcome to\nThe Good Partner',
+      description: 'Two lines, centred, with the tagline as the third (lab feedback round 2). The line break is kept as typed.',
+      validation: (rule) => rule.required(),
+    }),
+    copy('tagline', 'Your daily guide to being a better partner', 'Replaces "Your secret weapon" (FB 27).'),
+    copy('cta', 'Get started'),
+    copy('signInLink', 'Already have an account? Sign in'),
+  ]),
+
+  section('setup', 'First, The Two Of You', G, setupStepFields, 'Step 2. Three inputs on one screen.'),
+
+  section('intro', 'Intro', G, [
+    copy('title', 'Let\'s get to know you better'),
+    copy(
+      'body',
+      'These questions shape your relationship profile across six dimensions and highlight the areas to work on.',
+      'The owner\'s line, tightened and approved (lab feedback round 2). Under it the six dimensions can be picked, each showing its description from Config, Dimensions.',
+    ),
+    copy('timeChip', '4-6 minutes', 'Open: to time again on the shorter flow.'),
+    copy('noteChip', 'No wrong answers'),
+    copy('cta', 'Continue'),
+  ]),
+
+  section('quiz', 'The 13 Questions', G, [
+    copy('cta', 'Continue', 'Live once an answer is picked. There is no auto-advance.'),
+  ], 'The questions and their answers are the quiz steps\' own. The count top right is the setup\'s "{n} left".'),
+
+  section('freeText', 'Free Text', G, [
+    copy('title', 'What would a better relationship look like for you?'),
+    copy('subtext', 'There are no wrong answers. This helps us personalise your program.'),
+    copy('placeholder', 'A sentence or two…'),
+    copy('cta', 'Continue', 'Live once something is typed.'),
+    copy('skip', 'Skip', 'Shown while the field is empty.'),
+    defineField({
+      name: 'limit',
+      type: 'number',
+      initialValue: 500,
+      description: 'Characters. The same limit as a note on an action.',
+      validation: (rule) => rule.required().integer().min(60).max(2000),
+    }),
+  ]),
+
+  section('results', 'Results', G, [
+    copy('title', 'Here\'s what we found'),
+    copy('startHere', 'Start here', 'One marker, on the recommended program\'s primary dimension.'),
+    copy('cta', 'See your program'),
+    copy(
+      'analysisFallback',
+      'Your strongest area is {top}. {dimension} is where you have the most room to grow.',
+      'Shown when the analysis fails or is slow. Like the analysis, it never names the program (lab feedback round 2). Variables: {top}, {dimension}',
+    ),
+    copy(
+      'analysisFallbackInDifficulty',
+      'Things are hard right now. Your strongest area is {top}.',
+      'DRAFT. The fallback for a strained user: it opens by saying things are hard, and leaves the program\'s reason to the next screen. Variable: {top}',
+    ),
+    defineField({
+      name: 'analysisTimeout',
+      type: 'number',
+      initialValue: 4,
+      description: 'Seconds to wait for the analysis before the fallback takes its place. Open with the owner.',
+      validation: (rule) => rule.required().min(1).max(20),
+    }),
+  ]),
+
+  section('account', 'Account', G, [
+    copy('title', 'Create your account'),
+    copy('body', 'We\'ll email you a sign-in link. No password to remember.', 'DRAFT. Under the title.'),
+    copy('appleCta', 'Continue with Apple', 'DRAFT.'),
+    copy('googleCta', 'Continue with Google', 'DRAFT.'),
+    copy('divider', 'or'),
+    copy('emailPlaceholder', 'Email'),
+    copy('emailCta', 'Continue with email', 'Main button. Creates the account and goes straight to Today.'),
+    copy('emailError', 'Enter a valid email address.'),
+    copy('signInLink', 'Already have an account? Sign in'),
+  ]),
+
+  section('signIn', 'Sign In', G, [
+    copy('title', 'Sign in', 'DRAFT.'),
+    copy('appleCta', 'Sign in with Apple'),
+    copy('googleCta', 'Sign in with Google'),
+    copy('emailCta', 'Email me a sign-in link', 'DRAFT. Main button.'),
+    copy('codeTitle', 'Check your email'),
+    copy(
+      'codeBody',
+      'We sent a sign-in link and a 6-digit code to {email}. Open the link on this phone, or enter the code here.',
+      'DRAFT. The waiting screen. Variable: {email}',
+    ),
+    copy(
+      'codeExisting',
+      '{email} already has an account. We sent it a sign-in link and a 6-digit code.',
+      'DRAFT. The same screen, reached from Create your account with an email that is taken. Variable: {email}',
+    ),
+    copy('codeCta', 'Sign in', 'DRAFT. Live once six digits are in.'),
+    copy('codeError', 'That code didn\'t match. Check it and try again.', 'DRAFT.'),
+    copy('resend', 'Send it again', 'DRAFT.'),
+  ], '"Already have an account? Sign in", from Welcome and from Create your account.'),
+]

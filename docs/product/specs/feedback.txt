@@ -1,0 +1,683 @@
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+The Good Partner: build review feedback
+  ​Nov 26, 2026 · ​Valentin
+
+Most of the review of the 26 Nov TestFlight build is now decided, including the Today
+button (item 15); what is left is under Open.
+
+Screen numbers (#1 to #51) refer to the screen review Whiteboard. Resolved sections are
+agreed and ready to build. Open lists what we still have to review or decide. We update
+this doc as we go.
+
+
+Resolved: logic and copy
+The user follows a program and its stages; dimensions stay in the background, and every
+recommendation gives one reason.
+
+1. Show program, stage and action. Keep dimensions out of the daily flow. Programs mix
+dimensions on purpose (Getting through this is Resilience + Presence, with one
+Expression and one Initiative action in stages 1 and 2). We don't explain the mix; we stop
+exposing it. This matches the core loop doc: the user only ever sees a program and today's
+action.
+
+       What the user sees: Program, then Stage theme, then Today's action.
+       Dimensions appear only on Results, the Me tab, and the back of an action card (Why
+       this works).
+       Remove dimension labels from the front of the action card (#28, #30), the tomorrow
+       card (#34), the stage cards in the program preview (#23, #24) and the "Targeting..."
+       eyebrow (#28, #48).
+       "Why this one" points to the stage, not a score. Example: "This stage is about getting
+       your footing back before you try to fix anything."
+
+2. One reason per recommendation, matched to how the program was picked.
+
+       In difficulty: only Getting through this and Warmth under pressure are offered, so the
+       reason is the state. Example: "Things are hard right now, so we start by steadying
+       you."
+       Thriving or Drifting: programs are ranked by the lowest score on their primary
+       dimension, so the reason is that one score. Example: "Built around Expression, where
+       you have the most room to grow."
+       Never cite a score the program doesn't work on. Today #28 says "Initiative was your
+       lowest score at 35" above a Resilience + Presence program.
+
+3. Results highlight one area, not two.
+
+
+
+
+                                                                                        Page 1 of 13
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+       One Start here marker on Results (#21, #45), instead of two. It always matches the
+       recommended program's primary dimension.
+       When the state picks the program (In difficulty), Results leads with the state reason
+       instead of a lowest score.
+       The six values stay visible as context.
+
+
+Resolved: flow
+Onboarding recommends one program, drops the quiz retake, and lands the user on the
+real Today screen.
+
+4. One recommended program at onboarding.
+
+       Remove the "Or start with" card from Your program (#22, #46).
+       Replace it with a small "See other programs" text link for users who reject the
+       recommendation.
+       Choosing between programs belongs to the end-of-program check-in (core loop doc,
+       section 10), where the app already recommends one program and lets the user pick
+       another.
+
+5. No quiz retake in v1.
+
+       Remove "Take the quiz" from the Me tab (#42, #43).
+       The Me tab shows the six dimensions from the onboarding quiz. Today it shows an
+       empty state (see Bugs).
+       Reason: a retake mid-program raises questions v1 doesn't answer (does it switch the
+       program, does it reset the graph). The core loop doc already handles a changed state
+       through the end-of-program check-in and the proposed switch.
+
+6. Merge "One action a day" into Today.
+
+       Remove the separate commit screen (#28, #47). After the trial screen, the user lands
+       directly on Today in a first-time state.
+       First-time state: the same Today layout (#30) with a short intro above the action card
+       and a single button.
+       One screen, one button. No "Commit to day 1" followed by "Begin day 1".
+       The button is "I'm on it", then "Did it" (item 15).
+
+
+Resolved: UI consistency
+Each level of a program (program, stage, action number, action) has one name, one format
+and one text style, wherever it appears.
+
+
+
+                                                                                         Page 2 of 13
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+7. One component per concept.
+
+       The program preview at onboarding (#23, #24) becomes the program screen (vs "the
+       Board" (#31) in a locked "here's your month" state. It replaces the vertical timeline.
+       Its title is the program name. "The board" stops being a screen name: one less concept
+       to learn.
+       Results and the Me tab use the same scores visual (which chart is still open).
+       The Today Screen in its first-time state replaces the commit screen (item 6).
+
+8. Naming format
+
+
+  Level                    Format                        Example               Where
+
+  Program                  Name exactly as stored in     Getting through       Title of the program screen
+                           the CMS                       this                  (#23, #31). Eyebrow on
+                                                                               Today and on the action
+                                                                               detail (#30, #36)
+
+  Stage                    Stage N · Theme, with the     Stage 1 · Stabilise   Preview, program screen
+                           intent as one line under it                         rows, Today
+
+  Action                   N of 20                       2 of 20               Today, program screen
+  number                                                                       tiles
+
+  Action                   Title as written in the       Write It Down         Action card, detail sheet
+                           action library                Before You Say It
+
+  This week                N of 5 this week              3 of 5 this week      Today, in place of the
+                                                                               streak chip
+
+
+       "Your program" is an eyebrow, never a screen title. Today #22 uses it as a title and #23
+       as an eyebrow.
+       One stage row everywhere. Drop the current variants: "W1" (#31), "Week 1 of 4" (#28),
+       dot + "now" for the current row and chips for the others (#31).
+       Actions are numbered 1 to 20 everywhere. "Day" only refers to the calendar (today,
+       tomorrow), never to the program.
+       Theme names come from one CMS field and follow the core loop doc for all 8
+       programs. For Getting through this: Stabilise, Stay open, Repair, Rebuild. The app's
+       current names (Steadying yourself, First conversations, Full repair, Rebuilding
+       warmth) go.
+       Intensity uses the same bar indicator everywhere. The text label (Easy, Moderate,
+       Vulnerable) appears only in the preview.
+       No em dashes in UI copy. Week 3 in the preview (#23) has one.
+
+
+
+                                                                                                        Page 3 of 13
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+9. Text styles
+
+A starting point for the cofounder to map onto the existing tokens. One font family
+throughout.
+
+
+  Role                     Proposal                           Used for
+
+  Display                  44 pt, heaviest weight             The action number (2 of 20) on Today,
+                                                              nowhere else
+
+  Screen                   32 pt, heavy                       One per screen: program name
+  title                                                       (preview, program screen), Here's
+                                                              what we found, the trial screen
+
+  Eyebrow                  14 pt, medium, secondary colour,   Program name above Today, "Your
+                           sentence case                      program" above the program name
+
+  Section                  20 pt, heavy                       Stage theme, action title on its card,
+  title                                                       Done for today
+
+  Body                     16 pt, regular                     Stage intent, action description, Why
+                                                              this works
+
+  Meta                     13 pt, medium, secondary colour    4 stages · 20 actions, 5 min · On your
+                                                              own, tile captions
+
+
+
+
+Resolved: daily loop and content
+"Did it" leads to the Feedback and an optional "One more today", and every action in the
+library can now be finished the same day.
+
+10. After "Did it": the Feedback, then One more today.
+
+       The Feedback is the relationship part: one question, one tap, plus an optional private
+       note ("Add a note"), saved with the action.
+       One more today keeps the existing button and card-draw animation (formerly "Draw
+       an extra") but draws the next action of the program, which counts. Once a day at
+       most, never before a vulnerable action (decided 28 November). The collectible deck is
+       parked for after launch: cards to trade for discounts at local shops or activity ideas.
+       This replaces "Draw an extra" (#37 to #39). Extra actions that don't count are gone.
+
+11. The Feedback question matches the action.
+
+       "How did they react?" when the partner sees or receives the action the same day.
+       "How do you feel now?" when the action is done alone or inwardly.
+
+
+
+
+                                                                                                 Page 4 of 13
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+       Why: Getting through this has four solo actions in stage 1. Asking about a reaction
+       four days in a row, when there is nothing to react to, breaks the moment.
+
+12. The Feedback type is a field in the action library.
+
+       New column Feedback (reaction or feeling) on every tab of action_library_v4.xlsx: 82
+       reaction, 25 feeling.
+       It can't be worked out from Moment alone. Send a Midday Text is solo but gets a
+       reaction the same day. Practice Naming Your Emotions is tagged conversation but is
+       done inwardly.
+
+13. Every action can be completed today.
+
+       New authoring rule: by the user alone, or with the partner if they are around. No
+       action depends on an event the user can't cause.
+       22 descriptions rewritten in action_library_v4.xlsx (tab Changes in v4). Titles
+       unchanged, except the two renamed actions listed under the stage 1 order.
+       11 waited for an event (a hard conversation, good news, a message); 7 depended on a
+       past event that may not exist; 4 had an unclear part for today, two of them found in
+       the stage 1 audit.
+       Pattern: the action becomes preparing for the moment. Take a Real Time-Out now
+       means planning your time-out before you need it.
+
+14. "Done", not "kept", and a celebration line that changes.
+
+       The tile and the status say Done. Today shows the action number, "2 of 20" (item 8),
+       with no "done" count. "Another day kept" and "Kept for today" become the celebration
+       line and "Done for today".
+       The celebration line is picked from a pool that matches the action, so it never repeats
+       within the last 5 lines shown. Milestone lines replace the pool on their action.
+       The pools live in the CMS as lists, so they can grow and be translated.
+
+
+  Pool                                When                     Lines
+
+  Every day                           Any action               You showed up today. · Done. One small
+                                                               thing, chosen on purpose. · Today, you
+                                                               tended to it. · Small, real, done. · That's how
+                                                               drift gets undone.
+
+  Reaction                            Feedback type reaction   You turned toward them today. · That's the
+                                                               kind of thing they remember. · They may
+                                                               not say it. They'll feel it.
+
+  Feeling                             Feedback type feeling    You did the work nobody sees. · Quiet work.
+                                                               It still counts. · That one was for both of you.
+
+
+
+                                                                                                         Page 5 of 13
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+  Pool                                When                          Lines
+
+  Vulnerable                          Intensity vulnerable          That took courage. · Not the easy one. You
+                                                                    did it anyway.
+
+  First action                        Action 1 of a program         First one, done. The hardest one is behind
+                                                                    you.
+
+  End of a stage                      Actions 5, 10, 15             Stage {n}, done. {5n} actions in.
+
+  End of the                          Action 20                     20 of 20. You showed up the whole way.
+  program
+
+  Back after a gap                    First Did it after a closed   Welcome back. Coming back is the habit.
+                                      day
+
+
+15. Today button and daily loop: written up in the Today spec.
+
+       Two steps: "I'm on it" activates today's action, "Did it" completes it. "Not today" closes
+       the day with no penalty.
+       Carry-over: an action not done comes back the next morning. Days off are taken as
+       needed; no rest days chosen in advance.
+       2 swaps per program. Every slot of every program and profile has a backup and an
+       alternate in program_swaps_v1.xlsx.
+       Stages replace weeks, "N of 20" replaces "Day N", and a weekly count replaces the
+       daily streak. Applied in program_sequences_v3.docx and
+       core_loop_architecture_v2.1.docx.
+       The radar chart grows a little with each Did it; step sizes still to decide.
+       Notifications v2 follow the day's state, at most 2 a day, naming the moment, never the
+       action, on the lock screen.
+
+
+
+Resolved: stage 1 order
+Approved on 27 November: four programs get a new stage 1 order and four keep theirs.
+The new sequences and every variant are in program_sequences_v3.docx, which merges
+all 8 programs into one doc. Every change only reorders the same five actions, so the
+action set, intensity and dimension rules don't move.
+
+Stage 1 is the whole trial: the user decides on day 7. Each stage 1 was checked against four
+rules:
+
+   1. Action 1 works whatever hour onboarding ends: doable alone, within the hour, not
+       tied to a time of day or a day of the week, with something happening the same day.
+
+
+
+
+                                                                                                          Page 6 of 13
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+   2. Actions 2 to 4 can each be done on the day they come up. Morning actions sit at
+       action 2 or later, since those days open in the morning.
+   3. The partner notices something early, unless the program keeps stage 1 solo on
+       purpose.
+   4. Action 5 is the strongest action of the stage, right before the trial decision.
+
+
+  Program                         Stage 1 today             Proposed stage 1         Why
+
+  1. Showing up                   Phone-Free First 10       Handle One Invisible     Action 1 needed a
+  fully                           Minutes · Morning         Task · Morning           homecoming, so it fails
+                                  Moment · Device-          Moment · Phone-Free      an evening start. Action
+                                  Free Meal · The           First 10 Minutes · The   5 was an unannounced
+                                  Goodbye Ritual ·          Goodbye Ritual ·         task. Trade-off: Action 1
+                                  Handle One Invisible      Device-Free Meal         is now the support
+                                  Task                                               dimension (Initiative)
+
+  2. Getting                      Write It Down · Do        No change                Works once Write It
+  through this                    One Thing Not About                                Down and Take a Real
+                                  the Problem · Take a                               Time-Out are rewritten
+                                  Real Time-Out ·                                    (v4). Solo until action 5
+                                  Identify Your Part · Do                            by design
+                                  One Small Thing That
+                                  Says You're Still Here
+
+  3. Saying it out                Send a Midday Text ·      Send a Midday Text ·     Best first action of the
+  loud                            Gratitude Before          Gratitude Before         8. Action 5 was a
+                                  Sleep · Specific          Sleep · The Goodbye      Presence ritual; the
+                                  Compliment · Eye          Ritual · Eye Contact     Specific Compliment is
+                                  Contact Check-In ·        Check-In · Specific      the program's
+                                  The Goodbye Ritual        Compliment               strongest moment
+
+  4. Taking                       Handle One Invisible      No change                Action 1 is quiet but it is
+  ownership                       Task · Remember One                                the program's promise
+                                  Thing They Told You ·                              (see the invisible).
+                                  Anticipate                                         Action 5 is strong
+                                  Tomorrow's Pinch
+                                  Point · Make the Call
+                                  on a Small Decision ·
+                                  Book the Date Night
+
+
+
+
+                                                                                                          Page 7 of 13
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+  Program                         Stage 1 today             Proposed stage 1           Why
+
+  5. Staying                      Ask One Follow-Up         No change                  With 3 conversations,
+  curious                         Question · Write                                     Rule 7 forces C, S, C, S,
+                                  Down Three Things ·                                  C, so Action 1 has to be
+                                  Curious Check-In ·                                   a conversation. Action
+                                  Notice What Drained                                  5 works once rewritten
+                                  or Energized Them ·                                  (v4)
+                                  Respond to Their
+                                  Good News
+
+  6. Someone                      Plan the Weekend          Plan the Weekend           Actions 1 and 2 only
+  they can count                  Early · Calendar          Early · Calendar           worked on some
+  on                              Check-In · Morning        Check-In · Morning         weekdays: both
+                                  Moment · Ask About        Moment · The               rewritten in v4. Action
+                                  Their Day Differently ·   Goodbye Ritual · Ask       5 becomes a real
+                                  The Goodbye Ritual        About Their Day            conversation instead of
+                                                            Differently                a ritual
+
+  7. Warmth                       Do One Small Thing        Send a Midday Text ·       Action 1 needed you to
+  under pressure                  That Says You're Still    Write It Down · Do         be together. The text
+                                  Here · Write It Down ·    One Small Thing That       works from anywhere,
+                                  Send a Midday Text ·      Says You're Still Here ·   at any hour, and usually
+                                  Take a Real Time-Out ·    Take a Real Time-Out ·     gets a reply
+                                  Leave a Hidden Note       Leave a Hidden Note
+
+  8. Going                        Look Back Through         No change                  Opens after 2
+  further                         Old Photos · Say Why                                 completed programs,
+  together                        You Love Them ·                                      so it is never in the trial.
+                                  Revisit Something                                    Actions 1 and 5 already
+                                  From Your Early Days ·                               strong
+                                  The 20-Second Hug ·
+                                  Ask About a Dream
+                                  They Have Put Aside
+
+
+Rules check. All four new orders pass Rules 6 and 7 (at most 3 conversations, never two in
+a row; checked by script, with "all" counted as a separator, as in the current sequences).
+Rules 1 to 5 can't change, since only the order moves. Stage 1 now holds no conversation in
+programs 1 and 7, and two in programs 3 and 6.
+
+Done since approval:
+
+       Variants regenerated. Every LDR, Drifting and LDR + Drifting pick from v2 is still valid
+       in its new slot, so none changed. Separated and Separated + Drifting variants were
+       generated for the first time and were approved on 27 November.
+
+
+
+
+                                                                                                             Page 8 of 13
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+       Two more actions failed the "doable today" rule during the audit and are now rewritten
+       in action_library_v4.xlsx: Weekend Plan by Wednesday and Calendar Check-In (22
+       changes in total). Two actions were renamed to match their new text: Weekend Plan
+       by Wednesday is now Plan the Weekend Early, and Plan the Next Visit Before This One
+       Ends is now Plan the Next Visit Now. Rename them in the CMS too.
+       Confirmed: Getting through this keeps the partner out of stage 1 until action 5. Right
+       for a crisis, even if the trial week has no partner reaction.
+
+
+Resolved: onboarding
+Decided on 30 November. Onboarding asks for less, shows value before asking for money,
+and keeps the commitment ritual for paying users.
+
+16. The flow.
+
+   1. Welcome (#1)
+   2. "First, the two of you": living situation, how it feels right now, time together, on one
+       screen
+   3. Intro (#5)
+   4. 13 questions, with a real count of what's left
+   5. Free text, optional ("What would a better relationship look like for you?"), with
+       Continue and Skip
+   6. Results: spider graph with scores, AI analysis, one Start here
+   7. Program screen: the locked month, "Stage 1 is free", "Start this program", "See other
+       programs"
+   8. Account: Apple, Google, or email with a sign-in link
+   9. Today in its first-time state, action 1
+ 10. At the first "I'm on it": the time for tomorrow's action, then the system notification
+       prompt. After the first Did it: a soft offer, dismissible
+
+Then stage 1 is free, action 6 opens the paywall (freemium at launch: a hard paywall is an
+A/B test for later), and the sealed letter follows payment. 21 screens before Today instead
+of 29, and no commitment ritual before the first action.
+
+Written up screen by screen in the onboarding spec.
+
+17. Stage 1 is free. The paywall opens with action 6.
+
+       Unlocked by stage, not by days: days off and One more today both change how long
+       stage 1 takes, and action 5 is already the strongest of the stage (stage 1 audit).
+       The paywall shows when Today would open action 6 (the next morning, or on One
+       more today), never on top of the "Stage 1, done" moment.
+
+
+
+                                                                                            Page 9 of 13
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+       Offers, prices and the 4 paywall screens: see the paywall and pricing doc.
+       The trial timeline of "Ready to commit?" (#27) moves into the program screen. The
+       title "Ready to commit?" and the button "I want to improve" go.
+
+18. The sealed letter comes after payment.
+
+       "Seal it" leaves the quiz (#19, #20). The free text stays as an optional input for the
+       analysis.
+       After payment: "What keeps you going?", sealed, opened at action 20 next to "20 of
+       20. You showed up the whole way." A Skip link for users who don't want to write one.
+
+19. Results: the spider graph with its scores, plus the AI analysis.
+
+       The same spider graph as the Me tab (current design). It grows with each Did it, so
+       Results shows the starting point. Bars go.
+       Each dimension shows its score: it makes progress visible and helps retention.
+       AI analysis: 2 to 3 sentences built from the scores and the free text, opening with the
+       reason for the program (items 2 and 3). A fixed fallback text when generation fails or
+       is slow.
+       One program, as in item 4.
+
+20. Setup and quiz.
+
+       "Time together" stays, on the new "First, the two of you" screen, with steppers for
+       years and months, next to living situation and state. It replaces #2 to #4.
+       Every quiz screen shows a real count of what's left. The 6 dots in the build never fill.
+       The new screen labels In difficulty as "Strained". The state keeps its name in the CMS
+       and the docs.
+       Check that "4-6 minutes" on the intro (#5) is still true.
+
+21. Account: email with a sign-in link, no password. Apple and Google stay. The account
+comes right after the program screen, and the quiz answers given before it carry over.
+
+22. Notifications are asked for at the first "I'm on it". Right after the user picks Now or
+Later today: "When should tomorrow's action arrive?", a time picker set to 9:00, then the
+system prompt. Later today needs notifications anyway, and the ask then never clashes
+with the offer after Did it. Changed on 1 December (it was after the first Did it).
+
+23. A soft offer after action 1, the paywall at action 6. Changed on 1 December: most
+subscription apps sell on day 0, and with the paywall alone the first chance to buy comes
+on day 3 at best.
+
+       Shown once, after the Done state of action 1 (Did it, the Feedback, "First one, done.").
+       Never before action 1.
+
+
+
+
+                                                                                           Page 10 of 13
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+       The paywall component at the same price as at action 6, headline "That's one. Want
+       the whole program?", and "Not now, keep going for free" plainly under the main
+       button.
+       No extra discount: the launch price is the reason to buy early. The 20% offer stays
+       dropped.
+       A purchase here skips the action 6 paywall and goes to the sealed letter.
+       Watch the share of users who come back for action 2. If it drops, move the offer to the
+       Done state of action 2.
+       Freemium at launch, for the sake of feedback. Hard paywall against freemium is an
+       A/B test for later.
+
+24. Free users see the spider graph grow during stage 1. It grows with each Did it, then
+holds until payment, so the paywall bullet "Your spider graph evolves with every program"
+promises more of something they have already seen.
+
+25. Scores read as progress.
+
+       Results shows the starting score on each dimension, nothing else.
+       On the Me tab, each score shows its change since the start: "48" with "+6" in green.
+       When a Did it moves a score, the number counts up from the old value ("42 → 43")
+       with a short green pulse on that point of the graph.
+       The core loop doc's "never a score out of 100" changes to: scores are shown, always
+       with their progress.
+
+26. Users who don't pay after stage 1.
+
+       Today shows stage 2 locked, with the paywall one tap away. Done actions, notes and
+       the Me tab stay. Nothing resets (paywall doc).
+       Daily notifications stop. A short purchase sequence replaces them, then silence.
+       The notification ask (item 22) adds an unticked option: "Also tell me about offers".
+       Apple only allows promotional pushes with an explicit opt-in and a way to opt out
+       (App Store guideline 4.5.4). Reminders that the program is waiting go to everyone
+       who allowed notifications; anything about price only to users who ticked it.
+
+
+  When                                           Who             Copy                             Opens
+
+  Day 1 after the paywall,                       Notifications   Stage 2 is ready when you are.   Paywall
+  morning time                                   on
+
+  Day 3                                          Notifications   Your progress is saved.          Screen 3
+                                                 on              Nothing resets.                  (Return)
+
+
+
+
+                                                                                                          Page 11 of 13
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+  When                                           Who                Copy                               Opens
+
+  Day 7                                          Notifications      A week since your last action.     Screen 3
+                                                 on                 Your program is where you left
+                                                                    it.
+
+  3 days before launch                           Offers ticked      Early access pricing ends on       Paywall
+  pricing ends, once                                                {date}.
+
+  Day 30, last one                               Notifications      Still thinking about it? Five      Screen 3
+                                                 on                 minutes is enough to start
+                                                                    again.
+
+
+       One a day at most, at the user's morning time, never in the evening.
+       Same privacy rule as the daily ones: never the program, the stage theme or the action
+       on the lock screen.
+       The sequence stops for good on purchase, or when the user turns notifications off.
+
+27. Welcome screen (#1). The tagline becomes "Your daily guide to being a better
+partner": no "secret weapon", wanting to improve is nothing to hide. The background
+reuses the six dimension symbols in place of the abstract blue shapes.
+
+
+Bugs
+Four bugs in the recording, two more in the 30 November screenshots. Two point to how
+the content was mapped in the new CMS.
+
+
+  Bug                                                      Screens         What happens
+
+  Me tab dimensions stay empty                             #42, #51        "They appear here once you finish the
+                                                                           quiz" still shows after the quiz is
+                                                                           finished, twice
+
+  Retake doesn't change the                                #44 to          The retake recommends Saying it out
+  program                                                  #50             loud, but Today keeps the first program.
+                                                                           Goes away with item 5 (no retake in v1)
+
+  Week dimensions don't match the                          #23, #24        The preview tags weeks 2 and 3 as
+  sequence                                                                 Expression. In the core loop doc, 4 of 5
+                                                                           actions in each of those weeks are
+                                                                           Resilience. Check the CMS mapping,
+                                                                           even though item 1 removes the label
+
+  Durations don't match                                    #30, #32        The week sheet shows 10 min on every
+                                                                           action. The action card shows 5 min
+
+
+
+                                                                                                               Page 12 of 13
+The Good Partner: build review feedback (26 Nov build)
+
+
+
+
+  Bug                                                    Screens   What happens
+
+  Time together reads 120 years                          Me tab    The header shows "Long distance · 120
+                                                                   years". Cap the steppers and check the
+                                                                   unit (months stored as years?)
+
+  Day streak still on Me                                 Me tab    "0 Day streak" next to "2 Actions done".
+                                                                   Item 8 replaces the streak with "N of 5
+                                                                   this week"; the Me tab needs the same
+
+
+
+
+Open
+The core loop is settled (item 15). What is left: smaller decisions and a copy pass, plus the
+open questions at the end of the Today spec (radar step sizes, long absence, stage 1
+backups for Getting through this).
+
+       Copy and vocabulary pass. Too many concepts in the build. Items 1, 7, 8, 10, 14 and 15
+       already settle week, streak, days kept, deck, extras, board, diary and line; the sealed
+       letter sits under Commitment moments. Drop the word "kept" everywhere (see item
+       14). Specifics: "Another day kept" after action 1 (#33), the unexplained "19 left" chip
+       (#28, #30), em dashes in quiz answers (#14, #15).
+       Animation. Motion is a reward, not decoration. Keep it on the tile fill and the score
+       bars; tone it down on repeated transitions like the card swap on every quiz question
+       (0:46).
+       "6 left" on the setup screen. 13 questions follow it. Either the questions are now
+       grouped on fewer screens, or the count is wrong.
+
+
+
+
+                                                                                                      Page 13 of 13
+

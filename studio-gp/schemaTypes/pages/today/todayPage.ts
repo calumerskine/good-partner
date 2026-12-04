@@ -1,4 +1,5 @@
 import {defineField, defineType} from 'sanity'
+import {todayLoopFields, todayLoopGroup} from './loop'
 
 export const todayPage = defineType({
   name: 'todayPage',
@@ -19,6 +20,7 @@ export const todayPage = defineType({
     {name: 'line', title: 'The Note'},
     {name: 'celebration', title: 'Celebration Screens'},
     {name: 'states', title: 'Empty & Error States'},
+    todayLoopGroup,
   ],
   fields: [
     // ── Masthead ────────────────────────────────────────────────────
@@ -863,6 +865,7 @@ export const todayPage = defineType({
       type: 'screenState',
       group: 'states',
     }),
+    ...todayLoopFields,
   ],
   preview: {prepare: () => ({title: 'Today Page'})},
 })

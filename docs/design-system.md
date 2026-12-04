@@ -43,7 +43,9 @@ pass `x` unless a screen genuinely needs something else.
 
 **Pinned CTAs.** A screen's main action goes in `Screen`'s `footer` prop, which pins it
 below the scrolling content at the gutter and clear of the home indicator. `ScreenShell`,
-the paywall, celebrations, `StateView` and Today all route through it.
+the paywall, celebrations, `StateView` and Today all route through it. One exception, from the
+v1 revision (lab feedback round 3): Today's **Done** state pins nothing. Its buttons follow the
+score in the scrolling page, so they never cover it, and one line for tomorrow closes the page.
 
 **Controls.** Buttons are full width, 52px tall, `rounded-card` (12px), bold centred label.
 Anything you choose or type into — quiz options, paywall plans, `Surface`, text fields —

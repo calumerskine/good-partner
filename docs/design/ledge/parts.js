@@ -194,6 +194,29 @@ const statTiles = (v) => `<div class="stats">${v.map(([val, l, tok]) => `<div cl
 const keptCard = (title, body) => `<div class="card-flat hrow" style="gap:16px"><span class="token-lg hue-green" aria-hidden="true">${icon("check")}</span><div class="stack g4"><div class="t-heading">${title}</div><div class="t-body muted">${body}</div></div></div>`;
 
 
+/** A seeded field of drifting things for the welcome background. kind: shape | icon | token | tile | tonal.
+ *  Positions are seeded, so each variation is stable between renders. */
+const wrng = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function wfield(kind, n, { seed = 7, min = 14, max = 60, cls = "", life = 0 } = {}) {
+  const r = wrng(seed); let out = "";
+  for (let i = 0; i < n; i++) {
+    // Keep a quiet zone around the copy (48–70% down an 800px frame, plus drift room): nothing sits behind the type.
+    const d = DIMS[i % 6], sz = Math.round(min + r() * (max - min)), x = (r() * 108 - 6).toFixed(1);
+    let y; const h = (sz / 800) * 100 + 3; do { y = r() * 104 - 4; } while (y + h > 47 && y < 71);
+    y = y.toFixed(1);
+    const lf = life ? life * (0.7 + r() * 0.6) : 0;
+    const st = `left:${x}%;top:${y}%;--w:${sz}px;--rot:${Math.round(r() * 60 - 30)}deg;--dur:${(16 + r() * 18).toFixed(1)}s;--delay:${(-r() * 20).toFixed(1)}s;--dx:${Math.round(r() * 28 - 14)}px;--dy:${Math.round(r() * 32 - 16)}px;${lf ? `--life:${lf.toFixed(1)}s;--ldelay:${(-r() * lf).toFixed(1)}s;` : ""}`;
+    const sh = ["c", "sq", "pill"][Math.floor(r() * 3)];
+    if (kind === "shape") out += `<i class="wf wf-${sh}" style="${st}background:var(--${d.hue}-face)"></i>`;
+    else if (kind === "icon") out += `<span class="wf wf-icon" style="${st}color:var(--${d.hue}-face)">${icon(d.icon)}</span>`;
+    else if (kind === "token") out += `<span class="wf" style="${st}">${tokenX(d, sz)}</span>`;
+    else if (kind === "tile") out += `<span class="wf" style="${st}">${dimTile(d, sz)}</span>`;
+    else out += `<i class="wf wf-${["c", "sq", "ring"][Math.floor(r() * 3)]} wf-tonal ${life ? "wf-life" : ""}" style="${st}"></i>`;
+  }
+  return `<div class="wfield ${cls}" aria-hidden="true">${out}</div>`;
+}
+
+
 // ── v2: states, the kept-day sheet, celebrations ─────────────────────────────
 /** The two-shapes mark, large: the illustration for every empty, error and offline state. */
 const markArt = (kind = "") => `<div class="markart ${kind}" aria-hidden="true"><i></i><i></i>${kind ? `<span class="markbadge">${icon(kind === "offline" ? "offline" : kind === "error" ? "warn" : "sparkle")}</span>` : ""}</div>`;
@@ -227,3 +250,290 @@ const dealtCardV2 = (d, a, { minutes = 5, flipped = false } = {}) => {
       <span class="fliphint t-label">${icon("flip")}Back to the action</span></span></span></button>
   </div></div>`;
 };
+
+
+// ── v1 revision parts (2026-12-01) ───────────────────────────────────────────
+// What docs/superpowers/specs/2026-12-01-v1-revision-design.md adds: a program is 20 actions in four stages, so
+// position is the stage and its five numbered tiles (feedback round 2: the owner's drawing of Today); the action
+// card loses its dimension on the front; a day has four states. Each part takes its copy as arguments: the words
+// live in the CMS, never here.
+ICONS_PH.note = "<path d=\"M229.66,58.34l-32-32a8,8,0,0,0-11.32,0l-96,96A8,8,0,0,0,88,128v32a8,8,0,0,0,8,8h32a8,8,0,0,0,5.66-2.34l96-96A8,8,0,0,0,229.66,58.34ZM124.69,152H104V131.31l64-64L188.69,88ZM200,76.69,179.31,56,192,43.31,212.69,64ZM224,128v80a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h80a8,8,0,0,1,0,16H48V208H208V128a8,8,0,0,1,16,0Z\"/>";
+ICONS_PH.swap = "<path d=\"M228.49,175.51a12,12,0,0,1,0,17l-32,32a12,12,0,0,1-17-17L191,196H40a12,12,0,0,1,0-24H191l-11.52-11.51a12,12,0,0,1,17-17Zm-201-95a12,12,0,0,0,0,17l32,32a12,12,0,0,0,17-17L65,101H216a12,12,0,0,0,0-24H65L76.49,65.49a12,12,0,0,0-17-17Z\"/>";
+ICONS_PH.minus = "<path d=\"M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128Z\"/>";
+ICONS_PH.plus = "<path d=\"M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z\"/>";
+
+/** Intensity as three bars, everywhere. The word appears only on the onboarding program screen (FB 8). */
+const effortBars = (lvl, word = "") => `<span class="effort ebars" role="img" aria-label="Intensity: ${lvl}"><span class="bars">${[1, 2, 3].map((i) => `<i class="${i <= ({ easy: 1, moderate: 2, vulnerable: 3 })[lvl] ? "on" : ""}"></i>`).join("")}</span>${word}</span>`;
+/** An action's meta row: "5 min · On your own" and the bars. The same on the card, tomorrow's card and the sheet. */
+const metaRow = (text, intensity) => `<span class="metarow t-meta"><span>${text}</span>${effortBars(intensity)}</span>`;
+/**
+ * One stage's five tiles: the same component on Today and on the program screen (FB 7). The number on a tile is the
+ * action's number in the program, so stage 2 reads 6 to 10 (FB 8). tiles: [{ n, state: done|current|later, act }].
+ * A done tile opens that action's sheet. size "lg" is Today's, as the owner drew it: every tile is a piece, the
+ * current one ringed. just: the newest done tile lands, once (the reward that was the dot's pulse).
+ */
+const stageTilesR1 = (tiles, { size = "", total = 20, just = false } = {}) => {
+  const lg = size === "lg", last = tiles.filter((t) => t.state === "done").at(-1);
+  return `<div class="wt ${lg ? "lg" : ""}">${tiles.map((t) => t.state === "done" ? `<button class="ledge solid d-sm hue-green tile-piece ${just && t === last ? "just" : ""}" ${t.act ?? ""} aria-label="Action ${t.n} of ${total}, done"><span class="face">${icon("check")}</span></button>`
+    : t.state === "current" ? `<span class="ledge solid d-sm hue-indigo tile-piece today ${lg ? "inert" : "static"}" role="img" aria-label="Action ${t.n} of ${total}, today's" aria-current="step"><span class="face">${t.n}</span></span>`
+    : lg ? `<span class="ledge soft d-sm hue-gray tile-piece later inert" role="img" aria-label="Action ${t.n} of ${total}"><span class="face">${t.n}</span></span>`
+    : `<span class="tile-flat" role="img" aria-label="Action ${t.n} of ${total}">${t.n}</span>`).join("")}</div>`;
+};
+/**
+ * Today's header, as the owner drew it (feedback round 2): the program as a pill that opens the program screen, the
+ * stage as the screen's title, its intent, and the stage's five tiles. No action number and no weekly count.
+ * The same in every state of Today. fx "fx-arrive": it rises once, in reading order, the tiles as one block.
+ * fx "beat" (or "beat short"): Did it has just landed, and the newest tile turns mint on the card's beat, not before.
+ */
+const todayHeadR1 = ({ program, programAct = "", title, intent, tiles, total = 20, just = false, fx = "" }) => `
+  <div class="r1head ${fx}"><button class="ledge soft d-sm hue-gray progpill" ${programAct}><span class="face"><span class="ell">${program}</span>${icon("chev")}</span></button>
+    <div class="stack g8"><h3 class="t-today">${title}</h3><p class="t-body muted">${intent}</p></div>
+    ${stageTilesR1(tiles, { size: "lg", total, just })}</div>`;
+/** The piece cut off by the top right corner of Today. Decoration: it never presses, moves or changes. */
+const todayCornerR1 = () => `<i class="r1corner" aria-hidden="true"></i>`;
+
+/**
+ * The action card, v1 revision. Front: the action and nothing about its dimension (FB 1). Back: why it works,
+ * the dimension and the sources. state: waiting | active | closed. copy: { flip, back, badge, reminder, closed }.
+ */
+const actionCardR1 = (a, d, { state = "waiting", flipped = false, reminder = "", meta = "", copy = {}, fx = "" } = {}) => state === "closed"
+  // Closed: nothing lost, nothing pressing. One flat card, so it cannot be flipped or pushed until the morning.
+  ? `<div class="restcard"><span class="t-subhead">${a.t}</span><span class="t-body closedline">${copy.closed}</span>${meta}</div>`
+  : `<div class="deal r1card is-${state} ${flipped ? "flipped" : ""} ${fx}"><div class="flip">
+    <button class="ledge solid d-card hue-gray card-piece front dealt-navy" data-flip aria-label="${a.t}. Tap for why this works."><span class="face"><i class="afig plain"></i><span class="cbody">
+      ${state === "active" ? `<span class="hrow" style="gap:10px"><span class="onit">${icon("check")}${copy.badge}</span>${reminder ? `<span class="remind t-meta">${icon("bell")}${reminder}</span>` : ""}</span>` : ""}
+      <span class="t-subhead">${a.t}</span><span class="t-body">${a.b}</span>
+      <span class="between altfoot">${meta}<span class="fliphint t-meta">${icon("flip")}${copy.flip}</span></span></span></span></button>
+    <button class="ledge solid d-card hue-gray card-piece back dealt-spine dim-${d.id}" data-flip aria-label="Why this works. Tap to flip back."><span class="face"><span class="cbody">
+      <span class="hrow" style="gap:10px">${tokenX(d, 28)}<span class="t-meta">${copy.flip} · ${d.name}</span></span>
+      <span class="t-body whybody">${a.why}</span>
+      ${a.src ? `<span class="t-meta srcline">${a.src.split(";")[0].trim()}${a.src.split(";").length > 1 ? ` <b>+${a.src.split(";").length - 1}</b>` : ""}</span>` : ""}
+      <span class="fliphint t-meta">${icon("flip")}${copy.back}</span></span></span></button>
+  </div></div>`;
+
+/** The pieces that leave the stamp when Did it lands (feedback round 3, §3): each on its own angle, up and out from
+ *  the stamp ring, then a short drop. Mint, white and the accent, never a dimension's colour: dimension colour stays
+ *  out of the daily flow. Scattered the same every time, like `confettiR1`. They never take a press. */
+const burstR1 = (n = 24) => { const sc = (i, k) => { const x = Math.sin(i * k + k) * 43758.5453; return x - Math.floor(x); };
+  const HUES = ["var(--green-face)", "var(--green-ledge)", "var(--indigo-face)", "var(--green-ledge)", "#FFFFFF", "var(--indigo-face)"];
+  // The stamp sits at the card's left, so the fan opens up and to the right, over the header's tiles and across the
+  // card. A piece that would leave the phone on the left flies a shorter way on the same angle.
+  return `<span class="r1burst" aria-hidden="true">${Array.from({ length: n }, (_, i) => { const a = ((-128 + (i / (n - 1)) * 150 + (sc(i, 12.9898) - .5) * 14) * Math.PI) / 180;
+    let far = 80 + sc(i, 78.233) * 100; if (Math.cos(a) * far < -52) far = -52 / Math.cos(a);
+    return `<i style="--x:${(Math.cos(a) * far).toFixed(0)}px;--y:${(Math.sin(a) * far).toFixed(0)}px;--r:${Math.round(sc(i, 37.719) * 540 - 270)}deg;--s:${(1 + sc(i, 4.1414) * .5).toFixed(2)};background:${HUES[i % HUES.length]}"></i>`; }).join("")}</span>`; };
+/** The same card, stamped: it lies flat and turns mint. The celebration line is the reward (FB 14).
+ *  fx "fx-stamp" plays the beat of Did it once (feedback round 3, §3): the card lifts, slams flat and turns mint, the
+ *  check drops in, a ring and a burst leave the stamp, and the line arrives. beat "short" is the day's second
+ *  completion: the slam and the check, no ring and no burst. hold: every animation of the beat paused part-way,
+ *  for a still. Without fx the card is at rest. */
+const doneCardR1 = (a, { line, status, fx = "", beat = "full", hold = false } = {}) => `
+  <div class="donecard ${fx} ${fx && beat === "short" ? "short" : ""} ${hold ? "fx-hold" : ""}" role="status"><span class="stampring">${icon("check")}</span>${fx === "fx-stamp" && beat === "full" ? `<i class="stampwave" aria-hidden="true"></i>${burstR1()}` : ""}
+    <div class="stack g4 doneline"><span class="t-meta">${status}</span><span class="t-subhead">${line}</span></div>
+    <span class="t-meta donetitle">${a.t}</span></div>`;
+
+/** Stage 2 behind the paywall: readable, not openable. One button, no other controls (design §8.5). */
+const lockedCardR1 = ({ stage, intent, cta, act = "" }) => `
+  <div class="lockcard"><span class="lockdisc">${icon("lock")}</span>
+    <div class="stack g4"><span class="t-subhead">${stage}</span><span class="t-body muted">${intent}</span></div>
+    <button class="ledge solid r-button btn hue-indigo" ${act}><span class="face t-button"><span>${cta}</span></span></button></div>`;
+
+/** Tomorrow, as one line on the page ground (feedback round 3, §4): when the next action arrives, and nothing about
+ *  the action. No card, no stage, no meta row: the header already says where the user is. It closes the Done page,
+ *  under the buttons. The whole line is one button, 44 pt tall, that opens the morning time. aria: what a screen reader says in place of the short label. */
+const nextLineR1 = ({ label, act = "", aria = "" }) => `<button class="nextline t-meta" ${aria ? `aria-label="${aria}"` : ""} ${act}>${label}</button>`;
+
+/** A bottom sheet in the phone. */
+const sheetR1 = (title, inner, { sub = "", close = "", fx = "rise" } = {}) => `<div class="sheet-scrim" ${close}></div>
+  <div class="sheet r1sheet ${fx}" role="dialog" aria-label="${title.replace(/<[^>]+>/g, "")}"><i class="grabber"></i>
+    <div class="stack g4"><div class="t-subhead">${title}</div>${sub ? `<div class="t-body muted">${sub}</div>` : ""}</div>${inner}</div>`;
+
+/** A line that answers what the user just did, in place. Ledge has no floating toast. */
+const noticeR1 = (text) => `<div class="notice t-meta" role="status">${text}</div>`;
+
+/** A time the user steps to in quarter hours, or taps and types on the number pad (feedback round 2): the morning
+ *  time, the evening time, a custom reminder. `typed` are the attributes that commit what was typed. */
+const timeStepR1 = (label, { minus = "", plus = "", typed = "" } = {}) => `<div class="tstep"><button class="iconbtn" aria-label="Earlier" ${minus}>${icon("minus")}</button>${typed
+  ? `<input class="t-display clockinput" inputmode="numeric" maxlength="5" autocomplete="off" value="${label}" aria-label="Time, on the 24-hour clock" ${typed}>` : `<span class="t-display">${label}</span>`}<button class="iconbtn" aria-label="Later" ${plus}>${icon("plus")}</button></div>`;
+
+/**
+ * The spider graph, v1 revision: one chart on Results, the Me tab and Today (FB 7, 19, 25).
+ * opts: size; labels (names around it); scores (print each score at its point); ghost ({id: score}, the starting
+ * point as a dashed outline); step ({ id, from, to }: that point steps outward with a green pulse); draw (animate in);
+ * mark ({ id, label }: the one Start here marker, a ring on that point and a flag by its name, FB 3).
+ * gains ({ id: "+6" }: what a score has grown by since the start, beside it in the gain's green, FB 25).
+ */
+function spiderR1(dimsList, { size = 300, labels = true, scores = false, ghost = null, step = null, draw = false, mark = null, gains = null } = {}) {
+  const c = size / 2, R = size * (labels ? 0.3 : 0.42), pt = (i, r) => { const a = -Math.PI / 2 + (i * Math.PI) / 3; return [c + r * Math.cos(a), c + r * Math.sin(a)]; };
+  const poly = (val) => dimsList.map((d, i) => pt(i, (R * val(d)) / 100).map((n) => n.toFixed(1)).join(",")).join(" ");
+  const ring = (f) => dimsList.map((_, i) => pt(i, R * f).join(",")).join(" ");
+  const line = `stroke="var(--spider-line, var(--border))" stroke-width="${labels ? 2 : 1.5}"`;
+  const spokes = dimsList.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" ${line}/>`; }).join("");
+  const dot = labels ? 6 : 4;
+  const verts = dimsList.map((d, i) => { const [x, y] = pt(i, (R * d.score) / 100); const moved = step && step.id === d.id;
+    return `${moved ? `<circle class="sp-ring" cx="${x}" cy="${y}" r="${dot}" fill="none" stroke="var(--green-ledge)" stroke-width="3"/>` : ""}<circle class="${moved ? "sp-moved" : ""}" cx="${x}" cy="${y}" r="${dot}" fill="${moved ? "var(--green-face)" : `var(--${d.hue}-face)`}" stroke="var(--spider-bg, var(--card))" stroke-width="2" style="transform-origin:${x}px ${y}px"/>`; }).join("");
+  const text = !labels ? "" : dimsList.map((d, i) => { const [x, y] = pt(i, R + (scores ? 34 : 26));
+    return `<text x="${x}" y="${y - (scores ? 8 : 0)}" text-anchor="middle" dominant-baseline="middle" style="font:500 12px Gabarito;fill:var(--spider-label, var(--muted))">${d.name}</text>${scores ? `<text ${step && step.id === d.id ? 'class="sp-movedscore" ' : ""}x="${x}" y="${y + 9}" text-anchor="middle" dominant-baseline="middle" style="font:800 15px Gabarito;fill:var(--spider-ink, var(--content))">${d.score}${gains?.[d.id] ? `<tspan class="sp-gain" dx="5" style="font:700 13px Gabarito;fill:var(--success)">${gains[d.id]}</tspan>` : ""}</text>` : ""}`; }).join("");
+  const flag = !mark ? "" : dimsList.map((d, i) => { if (d.id !== mark.id) return "";
+    // The flag sits outside the name: above it on the upper three points, under the score on the lower three.
+    const [x, y] = pt(i, R + 34), [vx, vy] = pt(i, (R * d.score) / 100), up = i === 0 || i === 1 || i === 5, w = 30 + mark.label.length * 6.6;
+    return `<circle class="sp-markring" cx="${vx}" cy="${vy}" r="${dot + 5}" fill="none" stroke="var(--indigo-face)" stroke-width="3"/>
+      <g class="sp-mark" transform="translate(${x.toFixed(1)},${(y + (up ? -31 : 33)).toFixed(1)})"><rect x="${-w / 2}" y="-11" width="${w}" height="22" rx="11" fill="var(--indigo-ledge)"/>
+        <polygon transform="translate(${-w / 2 + 8},-7) scale(.58)" points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="#fff"/>
+        <text x="${-w / 2 + 25}" y="1" dominant-baseline="middle" style="font:700 12px Gabarito;fill:#fff">${mark.label}</text></g>`; }).join("");
+  const from = step ? poly((d) => (d.id === step.id ? step.from : d.score)) : "";
+  return `<svg class="spider-r1 ${draw ? "sp-draw" : ""}" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="max-width:100%;height:auto;align-self:center;overflow:visible" role="img" aria-label="Your six dimensions: ${dimsList.map((d) => `${d.name} ${d.score}`).join(", ")}">
+    <polygon points="${ring(1)}" fill="none" ${line}/><polygon points="${ring(0.5)}" fill="none" ${line}/>${spokes}
+    ${ghost ? `<polygon points="${poly((d) => ghost[d.id])}" fill="none" stroke="var(--spider-ghost, var(--muted))" stroke-width="2" stroke-dasharray="4 5" stroke-linejoin="round"/>` : ""}
+    ${step ? `<polygon class="sp-from" points="${from}" fill="var(--indigo-face)" fill-opacity=".3" stroke="var(--spider-stroke, var(--indigo-ledge))" stroke-width="${labels ? 3 : 2}" stroke-linejoin="round"/>` : ""}
+    <polygon class="sp-shape" points="${poly((d) => d.score)}" fill="var(--indigo-face)" fill-opacity=".3" stroke="var(--spider-stroke, var(--indigo-ledge))" stroke-width="${labels ? 3 : 2}" stroke-linejoin="round" style="transform-origin:${c}px ${c}px"/>
+    ${verts}${text}${flag}</svg>`;
+}
+
+/** One stage of the program screen: the same row everywhere (FB 7, 8). tiles: [{ n, state: done|current|later, act }].
+ *  cls "preview" is the onboarding form: a locked stage stays fully readable, only its tiles step back. */
+const stageRowR1 = ({ label, intent, intensity, word = "", tiles, locked = false, cls = "" }) => `
+  <section class="stagerow ${locked ? "locked" : ""} ${cls}"><div class="between"><span class="t-subhead">${locked ? `<span class="rowlock">${icon("lock")}</span>` : ""}${label}</span>${effortBars(intensity, word)}</div>
+    <p class="t-body muted">${intent}</p>
+    ${stageTilesR1(tiles)}</section>`;
+
+// ── v1 revision parts: onboarding (2026-12-01) ───────────────────────────────
+// Design §7: eleven steps, one main button each. These are the pieces the steps share. Copy is an argument.
+
+/** The welcome decoration (FB 27): the six dimensions as tokens on the six points of the graph, around the logo.
+ *  Nothing drifts. On arrival the outline draws and the tokens land in turn (cls "fx-in"); then it rests. */
+function welcomeRingR1({ size = 330, token = 40, cls = "" } = {}) {
+  const c = size / 2, R = c - token / 2 - 4, pt = (i) => { const a = -Math.PI / 2 + (i * Math.PI) / 3; return [c + R * Math.cos(a), c + R * Math.sin(a)]; };
+  return `<div class="wring ${cls}" style="--s:${size}px;--t:${token}px" aria-hidden="true"><svg viewBox="0 0 ${size} ${size}"><polygon pathLength="1" points="${DIMS.map((_, i) => pt(i).map((n) => n.toFixed(1)).join(",")).join(" ")}"/></svg>
+    ${DIMS.map((d, i) => { const [x, y] = pt(i); return `<span class="wrtok" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--i:${i}">${tokenX(d, token)}</span>`; }).join("")}</div>`;
+}
+/** The top row of a step: Back on the left, "N left" on the right. Either may be absent. */
+const stepTopR1 = ({ back = "", left = "" } = {}) => `<div class="steptop">${back ? `<button class="iconbtn" aria-label="Back" ${back}>${icon("back")}</button>` : "<span></span>"}${left ? `<span class="leftcount t-meta">${left}</span>` : ""}</div>`;
+/** A step's title and the line under it. One title per screen. */
+const stepHeadR1 = (title, sub = "") => `<div class="stack"><h3 class="t-display">${title}</h3>${sub ? `<p class="t-body muted">${sub}</p>` : ""}</div>`;
+/** Three choices side by side, one picked: the setup screen's two questions fit one screen this way.
+ *  options: [{ label, selected, act }]. The tick says "picked" without relying on colour. */
+const segR1 = (label, options) => `<div class="stack g8"><span class="t-overline">${label}</span><div class="seg3" role="radiogroup" aria-label="${label}">${options.map((o) =>
+  `<button class="ledge soft option hue-gray segopt ${o.selected ? "selected" : ""}" role="radio" aria-checked="${!!o.selected}" ${o.act ?? ""}><span class="face"><span class="segtick">${icon("check")}</span><span class="t-label">${o.label}</span></span></button>`).join("")}</div></div>`;
+/** A number the user steps to, or taps and types on the number pad (feedback round 2): years, months. It greys out
+ *  at a bound and cannot leave it. `typed` are the attributes that commit what was typed. `focus` draws the field
+ *  mid-edit for a still: its content selected, as it is when the number pad opens. */
+const numStepR1 = ({ value, unit, minus = "", plus = "", atMin = false, atMax = false, typed = "", focus = false, cls = "" }) => `<div class="numstep ${cls} ${focus ? "typing" : ""}"><button class="iconbtn" aria-label="Fewer ${unit}" ${minus} ${atMin ? "disabled" : ""}>${icon("minus")}</button>
+  <span class="numval">${focus ? `<b class="t-display numinput"><mark>${value}</mark></b>` : typed ? `<input class="t-display numinput" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" value="${value}" aria-label="${unit}" ${typed}>` : `<b class="t-display numinput">${value}</b>`}<span class="t-meta">${unit}</span></span><button class="iconbtn" aria-label="More ${unit}" ${plus} ${atMax ? "disabled" : ""}>${icon("plus")}</button></div>`;
+/** The six dimensions as pieces that select, and one line about the one picked (the intro, feedback round 2).
+ *  dims: [{ id, name, description, ... }]. It asks nothing: it is the one place the six words can be learned. */
+const dimPickerR1 = ({ dims, selected, act = () => "", fx = "" }) => { const cur = dims.find((d) => d.id === selected) ?? dims[0];
+  return `<div class="card-flat dimpicker"><div class="sixgrid" role="radiogroup">${dims.map((d) => `<button class="dimpick ${d.id === cur.id ? "selected" : ""}" role="radio" aria-checked="${d.id === cur.id}" ${act(d.id)}>${tokenX(d, 44)}<span>${d.name}</span></button>`).join("")}</div>
+    <div class="dimline ${fx}" aria-live="polite"><span class="t-label">${cur.name}</span><p class="t-body muted">${cur.description}</p></div></div>`; };
+/** The program's one reason, in a card of its own under the title, with the dimension it is built on (round 2).
+ *  The first place the program is explained, now that Results is about the person. */
+const reasonCardR1 = ({ dim, reason }) => `<div class="card-flat reasoncard">${tokenX(dim, 40)}<p class="t-body">${reason}</p></div>`;
+/** One question, one plain card. No plate, no hand of two, no tray (design §7). fx: "next" | "back" | "". */
+const questionCardR1 = (title, options, fx = "") => `<div class="qcard r1q ${fx ? `fx-${fx}` : ""}"><h3 class="t-subhead">${title}</h3><div class="stack" role="radiogroup">${options}</div></div>`;
+/** The free text: a lined field, no envelope. */
+const linedFieldR1 = ({ id, placeholder, value = "", limit = 500 }) => `<textarea class="field linedfield" id="${id}" maxlength="${limit}" placeholder="${placeholder}">${value}</textarea>`;
+/** The analysis on Results: a skeleton while it is written, then two or three sentences. */
+const analysisR1 = (text, { fx = "" } = {}) => text
+  ? `<div class="analysis ${fx}"><p class="t-body">${text}</p></div>`
+  : `<div class="analysis pulse" aria-busy="true" aria-label="Writing your analysis">${skel("100%", 14, 7)}${skel("94%", 14, 7)}${skel("62%", 14, 7)}</div>`;
+/** The free stage 1 block of the program screen's onboarding form. */
+const freeBlockR1 = (text) => `<p class="freeblock">${text}</p>`;
+/** A program in the "See other programs" list: its name and its one reason. With `dim` the row is a piece in its
+ *  program's primary dimension (round 2): the dimension's face, its deep edge, and its ink for everything on it.
+ *  The colour says what the program is built on; the order is still the ranking. */
+const programRowR1 = ({ name, reason, act = "", dim = null }) => dim
+  ? `<button class="ledge solid option progrow dimrow dim-${dim.id}" ${act}><span class="face">${icon(dim.icon)}<span class="grow stack g4"><span class="t-label">${name}</span><span class="t-meta">${reason}</span></span>${icon("chev")}</span></button>`
+  : `<button class="ledge soft option hue-gray progrow" ${act}><span class="face"><span class="grow stack g4"><span class="t-label">${name}</span><span class="t-meta">${reason}</span></span>${icon("chev")}</span></button>`;
+/** Sign-in buttons with their label from the CMS. */
+const appleBtnR1 = (label, act = "") => `<button class="btn-apple" ${act}><span style="font-size:20px;line-height:1;margin-top:-3px">&#xF8FF;</span>${label}</button>`;
+const googleBtnR1 = (label, act = "") => `<button class="btn-outline t-button" ${act}>${googleG}${label}</button>`;
+const orLineR1 = (label) => `<div class="orline t-meta"><i></i>${label}<i></i></div>`;
+
+// ── v1 revision parts: the paywall and the sealed letter (2026-12-02) ────────
+// Design §11: one screen, five variants, then the letter once. Copy is an argument; a price arrives already filled.
+
+/** A full screen's top row: its own close, top left. */
+const closeTopR1 = (act = "") => `<div class="steptop"><button class="iconbtn" aria-label="Close" ${act}>${icon("x")}</button></div>`;
+/** The paywall's header: the headline is the screen's one title, the second line carries the accent. */
+const offerHeadR1 = (headline, sub = "", line = "") => `<div class="stack offerhead"><h3 class="t-display">${headline}</h3>${sub ? `<p class="t-subhead offersub">${sub}</p>` : ""}${line ? `<p class="t-body muted">${line}</p>` : ""}</div>`;
+/** Whose program this is about: its name and one line. stage (1 to 4) adds four pips, the ones before it done. */
+const programChipR1 = ({ name, line, stage = 0 }) => `<div class="progchip"><div class="stack g4 grow"><span class="t-label">${name}</span><span class="t-meta">${line}</span></div>
+  ${stage ? `<span class="sdots" role="img" aria-label="Stage ${stage} of 4">${[1, 2, 3, 4].map((n) => `<i class="${n < stage ? "done" : n === stage ? "current" : ""}"></i>`).join("")}</span>` : ""}</div>`;
+/** Return's proof that nothing was lost: the user's own graph, small, beside two lines. */
+const baselineR1 = ({ eyebrow = "", title, body, graph }) => `<div class="baseline">${graph}<div class="stack g4 grow">${eyebrow ? `<span class="t-meta">${eyebrow}</span>` : ""}<span class="t-label">${title}</span><span class="t-meta">${body}</span></div></div>`;
+/** The upgrade's sum, said once in a quiet box. */
+const mathsBoxR1 = (text) => `<p class="mathsbox">${text}</p>`;
+/** The pitch: the screen's one navy anchor. It lies flat, since the button that buys it is pinned in the foot.
+ *  price is HTML with the figure in <b>. */
+const planCardR1 = ({ badge = "", price, note = "", bullets = [] }) => `<div class="plancard">${badge ? `<span class="plantab">${badge}</span>` : ""}
+  <div class="stack g4"><span class="planprice">${price}</span>${note ? `<span class="t-meta">${note}</span>` : ""}</div>
+  <ul class="planlist">${bullets.map((b) => `<li>${icon("check")}<span>${b}</span></li>`).join("")}</ul></div>`;
+/** The lesser offer: plain text under the pitch, never a second card. */
+const oneShotR1 = ({ label, note = "", act = "" }) => `<div class="oneshot"><button ${act}>${label}</button>${note ? `<span class="t-meta">${note}</span>` : ""}</div>`;
+/** Social proof. Rendered only when the CMS holds real quotes. */
+const quoteR1 = ({ quote, attribution }) => `<figure class="quote"><blockquote class="t-body">${quote}</blockquote><figcaption class="t-meta">${attribution}</figcaption></figure>`;
+/** What the main button buys, under it: the price and the reassurance on one line. */
+const buyCaptionR1 = (parts) => `<p class="t-meta center buycap">${parts.filter(Boolean).join(" · ")}</p>`;
+/** Restore and the legal links: the last thing on the screen, as small as text links go. */
+const legalRowR1 = (labels) => `<div class="legalrow">${labels.map((l) => `<button class="t-meta">${l}</button>`).join("")}</div>`;
+
+/** The note card (from the quiz it left): lined card stock with one squared corner. Here it is the field itself. */
+const noteCardR1 = ({ id, value = "", limit = 160, label = "" }) => `<div class="notecard letter"><textarea id="${id}" maxlength="${limit}" aria-label="${label}">${value}</textarea></div>`;
+/** Under the note card: who can read it, and the room left. */
+const letterMetaR1 = ({ privacy, count, id = "" }) => `<div class="between lettermeta"><span class="t-meta hrow">${icon("lock")}${privacy}</span><span class="t-meta" ${id ? `id="${id}"` : ""}>${count}</span></div>`;
+/** The sealed envelope: card stock, a darker flap, the label, and a seal that is a slab disc pressed in and kept
+ *  down. cls "fx-seal" plays the sealing once: the note goes in, the envelope lands, the seal is pressed. */
+const envelopeR1 = (label, { cls = "", note = "" } = {}) => `<div class="sealscene ${cls}">${note ? `<div class="notecard letterghost" aria-hidden="true">${note}</div>` : ""}
+  <div class="envelope" role="img" aria-label="${label}"><span class="ledge solid d-sm r-pill hue-indigo static selected envseal"><span class="face">${icon("pair")}</span></span><span class="t-overline muted when">${label}</span></div></div>`;
+
+// ── v1 revision parts: the end of a program (2026-12-02) ─────────────────────
+// Design §12: the program moment on the night screen, the sealed letter opened, the next program. Copy is an argument.
+
+/** Confetti for a once-per-program moment: one fall in the six dimension faces, each piece on its own delay. */
+const confettiR1 = (n = 54) => { const sc = (i, k) => { const x = Math.sin(i * k + k) * 43758.5453; return x - Math.floor(x); }; // scattered, and the same every time
+  return `<div class="confetti r1confetti" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(sc(i, 12.9898) * 100).toFixed(1)}%;top:${(sc(i, 78.233) * 34 - 8).toFixed(1)}%;background:var(--${DIMS[i % 6].hue}-face);--cd:${Math.round(sc(i, 37.719) * 560)}ms"></i>`).join("")}</div>`; };
+/** The four stages, done: what took the board's place on the program moment. Each lands in turn. */
+const stageSealsR1 = (labels) => `<div class="stageseals" role="img" aria-label="${labels.length} stages done">${labels.map((l, i) => `<span class="sseal" style="--i:${i}"><span class="tickdot">${icon("check")}</span><span>${l}</span></span>`).join("")}</div>`;
+/** The completion bonus, read as progress (FB 25): the dimension by name, where it was and where it is. */
+const bonusR1 = ({ name, from, to }) => `<div class="bonusline"><span class="t-meta muted">${name}</span><span class="delta"><span class="was">${from}</span><span class="arrow">→</span><span class="now">${to}</span></span></div>`;
+/** The program moment, on the night screen: the stages done, the graph with the bonus landed, then the one title
+ *  and the count of days under it, as on Welcome. cls "fx-moment" plays it once; without it the scene is at rest. */
+const programMomentR1 = ({ eyebrow, seals, graph, bonus, title, stats, cls = "" }) => stage(`${confettiR1()}
+  <div class="stack g12"><span class="t-overline muted">${eyebrow}</span>${seals}</div>
+  <div class="momentgraph">${graph}${bonus}</div>
+  <div class="stack g8 momenttitle"><h3 class="t-display">${title}</h3><span class="t-meta muted">${stats}</span></div>`, `endscene ${cls}`);
+/** The sealed letter, back at action 20: the envelope the user sealed, waiting to be opened. A press on it opens it
+ *  too. cls "fx-back" lands it. */
+const letterBackR1 = ({ label, act = "", cls = "" }) => stage(`<div class="letterback ${cls}" role="button" tabindex="0" ${act}>${envelopeR1(label)}</div>`, "endscene letterscene mid");
+/** The letter, opened: the note out of its envelope, under the day it was written and the question it answered.
+ *  cls "fx-open" lets the envelope go and brings the note out of it. */
+const letterOpenR1 = ({ date, title, text, privacy, cls = "" }) => stage(`<div class="stack g8"><span class="t-overline muted">${date}</span><h3 class="t-display">${title}</h3></div>
+  <div class="openscene ${cls}"><div class="envelope ghostenv" aria-hidden="true"></div><div class="notecard letter read"><p>${text}</p></div></div>
+  <span class="t-meta muted hrow lettermeta">${icon("lock")}${privacy}</span>`, "endscene letterscene");
+
+/** The recommended next program: the screen's one navy anchor. It lies flat, since Start is pinned in the foot.
+ *  stages: [{ label, intensity }]: the four stage lines, with the bars and no word. */
+const nextPickR1 = ({ name, reason, meta, stages, cls = "" }) => `<div class="plancard nextpick ${cls}"><div class="stack g8"><span class="t-subhead">${name}</span><span class="pickreason">${reason}</span><span class="t-meta">${meta}</span></div>
+  <ul class="picklist">${stages.map((s) => `<li><span>${s.label}</span>${effortBars(s.intensity)}</li>`).join("")}</ul></div>`;
+/** A program the state allows that is not open yet: flat, since it cannot be pressed. */
+const lockedRowR1 = ({ name, label }) => `<div class="lockedrow" aria-disabled="true"><span class="rowlock">${icon("lock")}</span><span class="grow stack g4"><span class="t-label">${name}</span><span class="t-meta">${label}</span></span></div>`;
+/** Today, resting on a finished program: the Done card's shape, for the whole program. */
+const finishedCardR1 = ({ program, line, stats }) => `<div class="donecard" role="status"><span class="stampring">${icon("check")}</span>
+  <div class="stack g4"><span class="t-meta">${program}</span><span class="t-subhead">${line}</span></div><span class="t-meta donetitle">${stats}</span></div>`;
+
+// ── v1 revision parts: the Me tab (2026-12-02) ───────────────────────────────
+// Design §13. Paper for reading, and who this is as the screen's one navy anchor.
+
+/** Three facts on the identity card. tiles: [{ value (html: a number in <b>, or a token and a name), label, wide }]. */
+const statTilesR1 = (tiles) => `<div class="stats stats-r1">${tiles.map((t) => `<div class="stat ${t.wide ? "wide" : ""}"><span class="statval">${t.value}</span><span>${t.label}</span></div>`).join("")}</div>`;
+/** Who this is: the account, the identity line ("Living together · 6 years"), the plan, and the stat tiles. */
+const identityR1 = ({ account, line = "", pro = "", stats = "" }) => stage(`<div class="hrow" style="gap:14px"><span class="avatar">${icon("pair")}</span><div class="stack g4 grow"><div class="t-subhead ell">${account}</div>${line ? `<span class="t-meta">${line}</span>` : ""}</div>${pro ? `<span class="propill">${pro}</span>` : ""}</div>${stats}`, "navycard mecard");
+/** Something worth knowing that is not an alarm: an email still to confirm. One line, one quiet way to act on it. */
+const quietRowR1 = ({ glyph = "mail", text, link = "", act = "", done = "" }) => `<div class="quietrow"><span class="qicon">${icon(glyph)}</span><div class="stack g4 grow"><span class="t-label">${text}</span>${done ? `<span class="t-meta" role="status">${done}</span>` : link ? `<button class="link" ${act}>${link}</button>` : ""}</div></div>`;
+/** Under the graph: the dashed outline, named. */
+const ghostLegendR1 = (label) => `<span class="ghostlegend t-meta"><i></i>${label}</span>`;
+/** What the scores say, a line each: Strongest, Where to grow, the blind spot. rows: [{ dim, label, line }]. Flat. */
+const insightsR1 = (rows) => `<div class="card-flat insights">${rows.map((r) => `<div class="insight">${tokenX(r.dim, 36)}<div class="stack g4 grow"><span class="t-meta">${r.label}</span><span class="t-label">${r.line}</span></div></div>`).join("")}</div>`;
+/** A setting that opens its own sheet: what it is, what it does, its value now. It presses, so it is a piece. */
+const settingRowR1 = ({ label, sub = "", value = "", act = "" }) => `<button class="ledge soft option hue-gray setrow" ${act}><span class="face"><span class="stack g4 grow"><span class="t-label">${label}</span>${sub ? `<span class="t-meta">${sub}</span>` : ""}</span><span class="setval">${value}</span>${icon("chev")}</span></button>`;
+/** A setting that is on or off. The switch is the control; the row is flat. `off` is when it cannot be changed here. */
+const switchRowR1 = ({ label, on = false, off = false, act = "" }) => `<button class="switchrow ${off ? "inert" : ""}" role="switch" aria-checked="${on}" ${off ? 'aria-disabled="true"' : ""} ${act}><span class="t-label grow">${label}</span><span class="switch ${on ? "" : "off"}"></span></button>`;
