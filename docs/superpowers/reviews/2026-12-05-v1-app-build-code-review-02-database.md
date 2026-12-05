@@ -55,3 +55,21 @@ New defects from the fixes:
 The address counting itself is sound. `insert ... on conflict do update` serialises concurrent callers on the row. A `GP301` raise rolls back both increments, so the count stays at the cap and every later call is refused. The per-user and per-address increments commit or roll back together. With no header (psql), the function skips the address cap without error.
 
 I did not send a request through the local API to see which `x-forwarded-for` entries reach PostgREST, because that would write rows outside a rolled-back transaction. R1 rests on how Kong and Cloudflare are documented to handle the header.
+
+## Re-review of fix round 2
+
+Scope: `git diff 1704745..3213a5b`, findings R1 and R2 only.
+
+Verdict: approved.
+
+| # | Status | Notes |
+| --- | --- | --- |
+| R1 | fixed | `email_in_use` now takes the address from `cf-connecting-ip` when it is present, otherwise from the last `x-forwarded-for` entry, and never from the first. Edge cases are handled: with no header, or an empty one, `hops` is null or `{}`, the index gives null, and only the per-user cap applies. Smoke case 19 varies the first entry on every call, and the 31st check is still refused. With both headers, `cf-connecting-ip` decides in both directions. The builder's probe through local Kong confirms that the gateway appends the address it saw. |
+| R2 | fixed | The nightly sweep deletes address rows dated before `current_date - 2`. That keeps today's row, which is all the cap needs. Case 21 shows that a row from three days ago is deleted and a row from yesterday is kept. Rows keyed by user are bounded, one per user, and are removed with the user. The comments now call the stored value a pseudonymous hash. |
+
+No defect introduced. Two things for wave 4 to confirm, which the builder already notes: these are deployment facts, not code faults.
+
+- **Does `cf-connecting-ip` reach PostgREST on hosted?** If it does not reach PostgREST's `request.headers` on the hosted project, the code falls back to the last `x-forwarded-for` entry. Behind more than one proxy (Cloudflare, then the Supabase gateway), that entry can be the inner proxy's peer, such as a Cloudflare edge address shared by many users. All users behind that address would then share one cap of 30 a day. Check with one request on hosted before relying on the cap.
+- **Trusting `cf-connecting-ip` is only safe behind Cloudflare.** Locally, Kong passes through a `cf-connecting-ip` the client sent, so the address cap can be dodged there. That is harmless for development. On hosted it holds only because every request goes through Cloudflare.
+
+The cleanup runs only if pg_cron is scheduled. If the hosted push only gives the "not scheduled" notice, address rows grow again (see the earlier note on pg_cron).

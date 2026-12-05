@@ -128,3 +128,8 @@ Format: what was decided, why, what it costs if wrong.
   address cap read the first `x-forwarded-for` entry, which the caller sets. Fix round 2 sent: key
   on `cf-connecting-ip`, else the last forwarded entry; the sweep clears old address rows; S3b reads
   `GP301` as "unknown" and goes on, so a capped shared network blocks nobody.
+- 08:20 F1 fix round 2 merged (`328685c`, branch head `3213a5b`); checks green; re-review approved.
+  **F1 complete** (`6a6efe3..328685c`, review clean after two fix rounds). For the integration step
+  on the hosted project: confirm `cf-connecting-ip` reaches the database (else many users may share
+  one address cap), that pg_cron schedules the sweep, and that `delete_account` can delete from
+  `auth.users`.
