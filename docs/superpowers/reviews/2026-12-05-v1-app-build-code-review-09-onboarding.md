@@ -78,3 +78,52 @@ it, with "As built"), and Arch §3, §4.1 and §8. I ran `flow.check.mjs`, `deri
   tap, focus on each heading, the Intro's line, the analysis), Android back on every step, killing the app
   on each step and reopening it, and the status bar going back to dark after Welcome. None of the 19 stills
   has been rendered.
+
+## Re-review of fix round 1
+
+Spec compliance: pass
+Quality: approved
+
+Read: diff `78a8dd7..dc8ad8e` (8 fix commits and the "As built" update; the docs are excluded) and the
+merged tree. The three onboarding checks pass (30 tests).
+
+| # | Status | What the fix does, and how it was checked |
+| --- | --- | --- |
+| 1 | fixed | `failed` is now `isError && !data` for each of content, programs and config (`onboarding-scene.tsx`). A failed background refetch keeps the step on screen. A first load that fails still shows the error and Retry. Retry still refetches only the queries in error. |
+| 2 | fixed | `host.press` is the scene's `pressed`: the HUD's `acceptsPress` against the same `armedAt`, then `controller.snap()`. `program-step.tsx` wraps `onStart`, `onSeeOthers` and `onPick` in it. `EntranceView` sets `pointerEvents="none"` until a `Motion.delay.stepGuard` timeout after mount, which also covers S3b's foot on the account step. I checked the touch block for new defects: see the next section. |
+| 3 | fixed | When `saving` is false, the debounce effect sets `pending.current = null`, so neither a background nor an unmount writes a snapshot taken before the camera left. `finish` still sets `off`. |
+| 4 | partly fixed | The slot is now set to whatever the ref gives, null included. React detaches the old step's ref before it attaches the new step's, so after Results the program, account and sign-in steps hold null, and `focusHeading` returns early instead of focusing a detached node. What remains: nothing on those three screens gets focus when they arrive. The builder's reason is sound (the fallback would need a ref on `IconButton`, which the slice does not own). It moves to the device pass, and S2 or S3b can claim the slot with `useRegionHeading` if TalkBack or VoiceOver shows a gap. |
+| 5 | fixed | `maxYearsOf(cms)` is `min(99, cms \|\| 70)` and feeds both `Ctx.maxYears` and the stepper's `max`. 99 years and 11 months is 1199, inside 1200. The check covers unset, 0, 40 and 100, and a reducer run at the cap. |
+| 6 | fixed | The announce effect also needs `sawLoading`, so a remount with cached text (a return through Back, a resume) stays silent, and text that follows the skeleton is announced once. |
+| 7 | fixed | `motion.check` reads `constants/motion.ts` as text and compares `ONB.swap`, `rise`, `back`, `analysisRise` and `reduceFade` with `duration`, `distance` and `reduce`. A changed token, or a changed `ONB` literal, fails it. The regex depends on each group starting at a two-space indent. If that layout changes, the check fails loudly ("not found") rather than passing. |
+| 8 | fixed | Added: `signedIn` with every answer but `state: null` lands on Setup, and a hydrate from a state with `side` and `sheet` set returns both null. Each would fail under the mutation named in finding 8. |
+
+**The touch block (finding 2).** No new defect.
+- **A legitimate first tap.** One that comes within 250 ms of a step's mount is dropped. That is the same
+  window the HUD and the question cards already enforce, so the HUD and the card now drop the same first
+  taps.
+- **Snapping the entrance.** It still works. The dropped touch hit-tests to `ArrivalScope`'s own `View`,
+  whose `onTouchStart` fires, so the touch still snaps the entrance (Welcome's ring included).
+- **A stranded step.** The timer is the effect's only job. It is cleared only on unmount. In Strict Mode it
+  is cleared and set again. It does not depend on the entrance, on Reduce Motion or on re-renders, so a
+  mounted step always arms.
+- **Re-renders.** `setArmed` re-renders only `EntranceView`. `children` is the same element, so the step
+  does not re-render.
+- **A pick in place.** `pick` (a `jump` with the same key) does not remount, so it does not block again.
+
+**The seam with S3b.** Unchanged.
+- `account-slot.tsx` and `results-step.tsx` are not in the diff. `AccountStep` gets `{ result, onDone,
+  onSignIn, registerBack }` and `SignInFlow` gets `{ onSignedIn, onBack, registerBack }`, as before.
+- `onDone` still clears SQLite, then calls `onComplete()`. `onSignedIn` still dispatches `signedIn` and
+  clears nothing.
+- `useAnalysis` is given the same `input` and `cached`.
+- `host` gains only `press`, which neither slot uses.
+
+**Notes (not findings).**
+- **The announcement and S3b's hook.** Finding 6's fix announces only text that followed a skeleton on the
+  card. If S3b's `useAnalysis` ever returns `fallback` (or `ready`) on the very first render with no cached
+  text, that text is never announced. The current stub does exactly this, so it cannot be heard until S3b
+  lands. S3b should start at `loading` for anything it has to fetch.
+- **VoiceOver activation.** On iOS it is delivered as a tap at the element, so it is also dropped for the
+  250 ms after a step mounts. A screen reader user cannot act that fast after the focus move, so this is
+  only noted for the device pass.

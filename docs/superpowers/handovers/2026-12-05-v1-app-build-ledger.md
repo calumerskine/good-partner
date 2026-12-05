@@ -355,3 +355,11 @@ Format: what was decided, why, what it costs if wrong.
 - 18:00 S4 fix round 2 merged (branch head `a92b17b`); checks green (603). Retry now always
   refetches the profile and the config, plus the tab's own failed queries; read by the controller.
   **S4 complete** (review approved after two fix rounds). Worktree and branch `v1-me` removed.
+- 18:05 S3a re-review: spec compliance pass, quality approved; seven of eight fixed, finding 4
+  partly (parked: nothing takes screen-reader focus when the program, account or sign-in screen
+  arrives in the wizard; a fallback needs a ref on F5's `IconButton`). **S3a complete** (review
+  clean after one fix round, 1 parked). For the device pass and wave 4: arrival focus on those
+  three steps; the analysis is announced only when its text follows the skeleton, so if S3b's
+  `useAnalysis` returns text on its first render it is never announced (to check when S3b lands);
+  a screen-reader activation is dropped for 250 ms after a step mounts. Worktree and branch
+  `v1-onboarding` removed.
