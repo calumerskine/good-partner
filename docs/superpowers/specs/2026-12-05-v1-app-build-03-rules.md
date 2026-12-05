@@ -636,3 +636,59 @@ None. §6.3 is built as written; §4.4 and §4.5 only tighten it.
 
 ## As built
 
+Built on `feat/v1-rules`, 5 December 2026. 22 modules plus `types.ts` under `good-partner/src/utils/loop/`,
+each with a `.check.mjs`, plus `purity.check.mjs`, `coverage.check.mjs` and a shared `fixtures.mjs`.
+
+**Final proof** (from `good-partner/`):
+
+- `npm run typecheck`: exit 0, no output.
+- `npm run lint`: exit 0, 0 errors, 0 warnings.
+- `npm run check`: `tests 266 · pass 266 · fail 0`.
+- `node … --test 'src/utils/loop/*.check.mjs'`: `tests 104 · pass 104 · fail 0`, including coverage (56 of 56
+  lab titles found, 75 of 75 `LOOP` exports in their modules) and purity (six rules).
+- `rtk proxy grep -rn "@/" src/utils/loop --include='*.ts' | rtk proxy grep -v "import type"`: nothing.
+- `node --test ../docs/design/ledge/v1-revision-loop.check.mjs`: `pass 56 · fail 0`; `docs/design` untouched.
+- `git diff feat/v1-app...HEAD --name-only`: only `good-partner/src/utils/loop/**` and this spec.
+
+**The review** (`2026-12-05-v1-app-build-spec-review-foundations.md`, section 03), both "should fix":
+
+1. *celebrationLine never calls `pick` on an empty list.* Built so: every pick goes through `choose(l)`, which
+   returns `''` for an empty list without calling `pick`, and the dry-pool branch falls back to `''`. The case
+   "celebration line: an empty pool gives an empty line, not a throw" passes a `pick` that throws on an empty
+   list, for slots 20, 5, 1, a carried card, a plain slot and a vulnerable one, with no pools and with empty pools.
+2. *Titles double-quoted; coverage matches with the lab's own regex.* Every app `test(` title is in double quotes,
+   and `coverage.check.mjs` extracts app titles with `/^test\("(.+?)", /gm`, the same as the lab's.
+   Notes 3 and 4: the old `calculate-scores` check's 18 assertion messages are 18 tests (the spec's list of 16
+   splits "blindspot dimension reported"/"blindspot costs 15" and "unscored blindspot…"/"no phantom…" into two each).
+
+**Differences from the spec, and decisions**
+
+- **`TZ` is set as the first statement after the imports, not on line 1.** `import/first` warns on a statement
+  above an import; ESM imports are hoisted, so the effect is the same (review note 4). Applies to `time`,
+  `day-key`, `today`, `notification-plan`.
+- **`fixtures.mjs`** holds the lab check's fixtures ported per §4.3 (`A`, `seq`, `run`, `row`, `ent`, `card`,
+  `done`, `locked`, `upTo`, `QUIZ`, `PROGRAMS`, `SC`, `COPY`, `nameOf`, `ORDER`), shared by the checks rather than
+  copied into each. It is not a `.check.mjs`, so the runner and the coverage check ignore it.
+- **`paywall.ts` came forward from task 8 to task 5,** because lab case 28 (in `notification-plan`) imports
+  `paywallVariant`. Its check landed with it.
+- **`pad` is exported from `time.ts`** (`clock.ts` needs it), as §4.2 allows.
+- **Lab fixtures the app types require:** `dayKey`/`nextMorning` checks pass `enrolledOn: null` where the lab
+  omits it; `notificationPlan` checks pass `enrolledOn: "2026-12-01"` (§6.3 makes it a required `DayKey`; no lab
+  result changes); views in plan and paywall cases are full `TodayView`s (`locked(6)` carries `doneSlot: 5`).
+- **Added cases beyond §4.6 and §5.1,** each under its own title: days taken; lowest/strongest of nothing; a typed
+  later time at its limit; `canRemindLater`; 59 versus 60 words in the analysis; `typedNumber` bounds;
+  `letterOk(null)`; `{n}` named twice in a stage-end line.
+- **`blindSpotFact`** returns null if `lowest` finds nothing (unreachable once `picked in scores`; a type guard).
+- **`coverage.check.mjs`'s third case** also asserts each non-function `LOOP` constant equals the lab's value.
+- `analysisAccepts` keeps the lab's form (rejects 60 words or more, two or three sentences), as agreed with S3b.
+
+**Foreign edits:** none. **Copy gaps:** none (F2 returns keys and numbers). **Pending SQL:** none.
+**Blocked:** nothing.
+
+**For the next slices:** all types come from `@/utils/loop/types`; a module is imported by its own path
+(`@/utils/loop/today`). `celebrationLine`, `position`, `scores`, `notificationPlan`, `programEndStep`,
+`paywallVariant`, `canStart` take every input as required (§6.3): F4 passes `recent`, `noRepeat`, `pick`,
+`target`, `earlier`, `completedPrimaries`, `sentToday`, `lock`, `letter`, `firstSeenOn`, `priorRuns`.
+`softOfferWait` takes the raw CMS value. A Done `TodayView` always carries `opensPaywall`, `nextSlot`, `final`.
+
+**Left for the device pass:** as §11 (`fromWall` in a DST gap on Hermes; the day rolling over on a real clock).
