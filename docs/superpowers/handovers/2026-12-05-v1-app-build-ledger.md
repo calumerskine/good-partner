@@ -652,3 +652,36 @@ Format: what was decided, why, what it costs if wrong.
     neither the finished one nor the new one; a loading loop is never a reason to drop a result.
     Why: right after enrolling, the loop is loading the new run, and that is the ordinary case.
     Cost if wrong: a stale landing in a long-lived session could pan to Today once.
+- 22:30 **The capture run is in** (`d01d359` the tooling, `3f84b14` the frames): 118 of 120
+  scenarios in light and 118 in dark, in `docs/design/screenshots/`. The dev menu is kept shut by
+  five `EXDevMenu*` defaults, a terminate and a reopen through the dev-client link; the script
+  does it itself now (`METRO_PORT=8082`) and takes `PASS`, `START` and `NAME` for a partial run.
+  **It found what no offline check could:**
+  1. the six-digit code screen throws on render (`CodeField`, `undefined is not a function`):
+     scenarios 60 and 61 have no frame, and in the app the sign-in code cannot be typed at all;
+  2. the burst on Did it throws in its worklet (`Property 'BURST' doesn't exist`, a default
+     parameter reading a module constant);
+  3. the done-action sheet captured blank (35, 36), with the keyboard left up;
+  4. the evening-time sheet's stepper laid out as two full-height columns (72);
+  5. the notification plan for lapsed and finished near-blank, text under the status bar (94, 95);
+  6. "nothing left that fits" a tall empty column (120);
+  7. the paywall's modal layer hides the gallery's chrome from the accessibility tree, so the
+     loop could not walk about 25 scenarios (captured one launch each instead).
+- 22:35 `feat/v1-copy` and `feat/v1-tidy` merged (`f9400bf`; one conflict, `capture-ui.sh`, kept
+  as the capture run left it). Typecheck 0, lint 0, `npm run check` 827 pass, `check:db` passes.
+  Worktrees and branches `v1-copy` and `v1-tidy` removed. Metro restarted on 8082 with file
+  watching (the first ran in CI mode and did not reload).
+- 22:40 Dispatched: a builder to fix the seven runtime defects on `feat/v1-app` itself, each
+  reproduced and verified on the simulator, each pattern searched for across `src`, then the
+  affected frames captured again; and an agent rendering the lab's stills to images, named after
+  the app's frames, for the reviews.
+
+## Rulings (continued)
+
+26. **The screenshot reviews are split by screen area, not by lens:** four agents (onboarding and
+    account; Today and its sheets; program screen, Me and notifications; paywall, letter and
+    ending), each reading its frames against the lab's stills for UI, then UX, then copy. The
+    architecture's §10 has three agents, one per lens, over all 240 frames. Why: one agent cannot
+    hold 240 images; thirty frames and their lab stills fit. They start when the runtime fixes and
+    the lab stills are in. Cost: a fault that runs across areas (a type role used wrongly
+    everywhere) is reported four times, or seen by none; the final review reads for it.
