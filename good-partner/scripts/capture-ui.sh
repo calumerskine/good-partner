@@ -58,7 +58,7 @@ fi
 
 mkdir -p "$OUT"
 # Clear previous contact-sheet frames (keep any non-numbered notes).
-rm -f "$OUT"/[0-9][0-9]-*.png "$OUT"/dark-[0-9][0-9]-*.png
+rm -f "$OUT"/[0-9]*-*.png "$OUT"/dark-[0-9]*-*.png
 
 echo "→ Platform $PLATFORM"
 echo "→ Device $DEVICE"
@@ -70,6 +70,6 @@ maestro --device "$DEVICE" test -e OUT="$OUT" "$FLOW"
 # Drop working scratch frames Maestro / simctl may leave behind
 rm -f "$OUT"/_*.png
 
-count=$(ls -1 "$OUT"/[0-9][0-9]-*.png "$OUT"/dark-[0-9][0-9]-*.png 2>/dev/null | wc -l | tr -d ' ')
+count=$(ls -1 "$OUT"/[0-9]*-*.png "$OUT"/dark-[0-9]*-*.png 2>/dev/null | wc -l | tr -d ' ')
 echo "✓ $count screenshots in $OUT"
-ls -1 "$OUT"/[0-9][0-9]-*.png "$OUT"/dark-[0-9][0-9]-*.png
+ls -1 "$OUT"/[0-9]*-*.png "$OUT"/dark-[0-9]*-*.png

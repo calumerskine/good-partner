@@ -6,7 +6,7 @@ appId: com.goodpartner.app
     index: 0
 # `times` is a ceiling, not the count: the loop ends at the end marker.
 - repeat:
-    times: 100
+    times: 300
     while:
       notVisible:
         id: "ui-capture-end"
