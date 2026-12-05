@@ -300,3 +300,7 @@ Format: what was decided, why, what it costs if wrong.
   not Results (the spec's own check 4 needs it). The flow saves nothing while the camera is off the
   wizard (F4 calls the scene's hook on home too). Its code review is running. S3b Account builder
   dispatched (`feat/v1-account`), cut from `f1000e3`, with S3a's seam notes.
+- 16:25 S2 re-review: spec compliance pass, quality approved; all five fixed, no new defect, the
+  contract unchanged. **S2 complete** (`70f46c7..65fef68`, review clean after one fix round).
+  Notes for wave 4: `TextAction` has no navy form (every use today is on paper). Worktree and
+  branch `v1-program` removed.
