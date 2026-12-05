@@ -1,7 +1,7 @@
 // What a store call's result means to the paywall (13 §5). Pure. Checked by outcome.check.mjs.
 import type { Entitlements } from "@/utils/loop/types";
 
-/** The SDK's `PURCHASES_ERROR_CODE` values this file reads (react-native-purchases 10.9.0). */
+/** The SDK's `PURCHASES_ERROR_CODE` values this file reads (the installed SDK, 10.9.0). */
 const CODE = { cancelled: "1", owned: "6", pending: "20" } as const;
 
 /**
