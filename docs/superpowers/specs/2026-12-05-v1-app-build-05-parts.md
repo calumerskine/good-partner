@@ -783,3 +783,67 @@ screens; every part in dark mode against the lab's dark stills.
 
 ## As built
 
+
+Built on `feat/v1-parts`, 5 December 2026, against the amendments file (§0, §3) and the review.
+
+**Final checks** (from `good-partner/`): `npm run typecheck` exit 0, no output; `npm run lint` exit 0,
+no warnings; `npm run check`: `tests 354, pass 354, fail 0` (327 at the cut). Acceptance greps: the
+retired-variant grep prints nothing; the `font-gabarito` grep lists only `dimension-token.tsx`,
+`pill.tsx`, `stat-tiles.tsx`; the import grep prints `button.tsx` (`useChrome`) and F2's
+`@/utils/loop/{types,clock,setup,time}` only. `git diff --stat feat/v1-app...HEAD` shows only §7's
+files, the listed foreign edits, `apple-button.tsx` and `envelope.tsx`, and the new pure modules below.
+
+### Differences from this spec, and why
+
+| Where | Built | Why |
+| --- | --- | --- |
+| §4.6, §5.2, task 4, §9 A2/A3 | No `typing.ts`, no `typing.check.mjs`, no local `TileState`. Steppers import `stepClock`, `parseClock`, `typedClock` (`utils/loop/clock`), `typedNumber` (`setup`), `clock` (`time`); tiles `import type { TileState } from "@/utils/loop/types"` | Amendments §3.1. The review's one "should fix" (`parseClock`'s signature) falls away: F2's own is used |
+| §3.2 amendments | `Envelope.scheme`, `AppleButton.type` (default `signIn`, the old behaviour) | Amendments §3.2, §3.4 |
+| §4.5 motion | The draw's shape lands on the lab's `spDraw` curve, `cubic-bezier(.3, 1.3, .5, 1)` (`PartsMotion.spider.land`), on `Motion.spider`'s times; the rest `ease.out` | Risk 1 left the curve open; the lab has it, and a once-a-day draw should land with weight. One added `PartsMotion` key |
+| §4.5 timeline | `spiderCues` (pure, checked) gives every cue; with `draw` and `step` the step starts at draw T + 800 | Arch §8.6 (more than two cues is a checked function); amendments §3.3 |
+| §4.5 skip | A touch lands a draw or step only while one is running | `useSnapOnTouch` would otherwise jump the Done strip's step to its end on any tap before the Feedback closes |
+| §4.6 | `stage-tile-look.ts` + check: the state-to-look table, and every face on one floor | Dispatch: tile states to looks proven offline |
+| §4.6 just | The pop is set in a layout effect when the hold ends; a tile that becomes `justDone` after mount also holds and lands. Once per tile instance (one instance per `n`) | No full-size frame of the done look before the pop |
+| §4.8 | `TypedField` gains optional `muted` (the number stepper's `unset`). The stepper buttons' disabled look is 0.35 (the lab's), drawn by a wrapper, the `Ledge` not faded | `unset` needs it; spec's 0.35 |
+| §4.11, §4.12 | `paper-rules.ts` + check. Lined field rules at 31 + 33k from the inside top (the lab's gradient starts at the padding box, not at padding + 31); letter rules at 12 + 34k (the lab's pattern set 14 down) | The lab is the visual truth; spec's "+ 31" read as from the padding |
+| §4.12 | `score-delta-look.ts` + check: `play` omitted, false, true (amendments §3.3) | Dispatch: score delta proven offline |
+| §4.12 | `ScoreDelta`'s arrow is lifted 3 off the baseline | An SVG sits its bottom on the baseline; the lab's "→" sits higher |
+| §4.12 | `LetterPaper`'s text is a plain `Text`, `objectType.letter` + `text-content` | `ThemedText` adds the dark ink, which would be white on paper that stays light |
+| amendment 1 | `MetaRow` is labelled `text`, valued `intensityLabel` (`accessibilityValue`) | No joining punctuation literal in a part |
+| amendment 1 | `ChoiceRow` is 52 high with no `sub`, 64 with one | No sheet context exists; in the lab every sheet `choice` has no sub and every Me row has one |
+| §4.13 | The gallery drops `OptionRow`, `TextInput`, `NumberInput` (S3a's, may be rebuilt) and `QuestionCard` (S7 deletes it); `PickRow` and `LinedField` take their places. Gallery built once at task 10, not per task | Fewer cross-slice imports |
+| tasks | Tasks 1 and 9 done together (the strays moved with the scale); Link's tones landed in task 1 | The no-family check could be on from the first commit |
+
+### Foreign edits (each only swaps a retired variant)
+
+`components/state-view.tsx` (heading to subhead, caption to meta), `components/onboarding/inputs/field.tsx`
+(caption to meta), `components/dev/ui-capture.tsx`, `components/dev/spike/{camera-probe,carry-probe,
+hit-stop-probe,spike-index,spike-shell}.tsx`. Left alone as §4.1 says: `tab-bar.tsx`,
+`onboarding/inputs/option-row.tsx`, `table/deck.tsx`.
+
+### Copy gaps, SQL, blocked
+
+None. Parts take every word as a prop; the gallery's strings are dev-only. Nothing blocked.
+
+### For the slices that draw these parts
+
+- `Spider` with `draw` is hidden until `active`; with only `step` it rests at `from`. Each plays once a
+  session (`forgetSpiderPlays` is dev only).
+- `StageTiles.justDone` may be set at mount or later; the tile holds `justDelay` then lands. The part
+  has no skip of its own: S1's beat skip should pass `justDelay={0}` or accept the landing.
+- `ScoreDelta` and the tile landing have no touch skip (each is a short spring after the caller's delay).
+- `TypedField`: "a tap outside commits" needs the screen to blur on tap (a `ScrollView` with
+  `keyboardShouldPersistTaps="handled"` or a dismiss); the part cannot.
+- `Segmented<T>`: pass the type argument when `onChange` is a typed `setState` (inference widens to `string`).
+
+### Left for the device pass
+
+The spider's draw (the landing curve's give) and step at 92, 290 and 330, and the count-up's
+legibility and width; the moved ring at 92 clipping at the canvas edge (3.4× of a 4 dot near the rim);
+the Start here flag's position on each point; names and printed scores against the lab; the tile's
+hold and pop with S1's 340 / 240 and its check drop; the today ring's canvas gap and the program
+ring's alignment with neighbours; the stepper hold rate (350, then 70) and the first-step haptic; the
+iOS Done bar on the number pad and Android's return key; `selectTextOnFocus` replacing the first key;
+the clock field typing without a ":" key; the lined field's rules staying under the text as it grows
+(iOS and Android line heights); the letter's rotation on small screens; the score delta's arrow on
+the baseline; every part in dark against the lab's dark stills (the gallery's switch at the top).

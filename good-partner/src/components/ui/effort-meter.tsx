@@ -1,13 +1,15 @@
 import { View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { cn } from "@/utils/cn";
+import type { Intensity } from "@/types/domain";
 import { useOnNavy } from "./navy";
 
-export type EffortLevel = "easy" | "moderate" | "vulnerable";
+export type EffortLevel = Intensity;
 
-const FILLED: Record<EffortLevel, number> = { easy: 1, moderate: 2, vulnerable: 3 };
-/** The three bars rise 6, 9, 12. */
-const BAR_HEIGHTS = [6, 9, 12] as const;
+export const EFFORT_FILLED: Record<EffortLevel, number> = { easy: 1, moderate: 2, vulnerable: 3 };
+/** The lab's v1 bars (`.ebars`): 5 wide, rising 7, 10, 13, gap 2, radius 2. */
+const BAR_HEIGHTS = [7, 10, 13] as const;
+const BAR_WIDTH = 5;
 
 /** Which ground the bars stand on: the navy card front, the paper page, or a
  *  periwinkle card back (`CardBack`: tomorrow's card), in the back's ink.
@@ -33,15 +35,15 @@ export function EffortBars({ filled, tone }: { filled: number; tone: EffortTone 
   return (
     <View
       className="flex-row items-end gap-[2px]"
-      style={{ height: 12 }}
+      style={{ height: BAR_HEIGHTS[2] }}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       {BAR_HEIGHTS.map((height, i) => (
         <View
           key={height}
-          className={cn("w-[4px] rounded-[2px]", i < filled ? LIT[tone] : UNLIT[tone])}
-          style={{ height }}
+          className={cn("rounded-[2px]", i < filled ? LIT[tone] : UNLIT[tone])}
+          style={{ width: BAR_WIDTH, height }}
         />
       ))}
     </View>
@@ -56,7 +58,7 @@ export function EffortBars({ filled, tone }: { filled: number; tone: EffortTone 
  */
 export function EffortMeter({ level, label }: { level: EffortLevel; label: string }) {
   const onNavy = useOnNavy();
-  const filled = FILLED[level];
+  const filled = EFFORT_FILLED[level];
   return (
     <View
       accessible
@@ -64,14 +66,7 @@ export function EffortMeter({ level, label }: { level: EffortLevel; label: strin
       className="flex-row items-center gap-[6px]"
     >
       <EffortBars filled={filled} tone={onNavy ? "navy" : "paper"} />
-      <ThemedText
-        className={cn(
-          "text-[13px] leading-[16px] font-gabarito-semi-bold",
-          onNavy
-            ? "text-navy-muted dark:text-navy-muted-dark"
-            : "text-content-muted dark:text-content-muted-dark",
-        )}
-      >
+      <ThemedText type="meta">
         {label}
       </ThemedText>
     </View>

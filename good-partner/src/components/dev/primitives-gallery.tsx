@@ -1,46 +1,589 @@
 /**
- * __DEV__ gallery of the design system's primitives, drawn in every family,
- * state and size they come in — the place to judge a primitive on device
- * before any screen uses it. Opened from the UI capture list
- * (`primitives.all`). Dev-only copy: none of these strings ship.
+ * __DEV__ gallery of the design system's parts, drawn in every state they come
+ * in: the place to judge a part on device before any screen uses it (05 §4.13).
+ * Opened from the UI capture list (`primitives.all`). Dev-only copy: none of
+ * these strings ship. Every Replay forgets the spider's plays and remounts.
  */
-import { useEffect, useRef, useState } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Appearance, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { OptionRow } from "@/components/onboarding/inputs/option-row";
-import { NumberInput } from "@/components/onboarding/inputs/number-input";
-import { TextInput } from "@/components/onboarding/inputs/text-input";
+import { Sheet } from "@/components/sheet";
 import { StateView } from "@/components/state-view";
-import { ThemedText } from "@/components/themed-text";
+import { CardBack } from "@/components/table/card-back";
+import { objectType, ThemedText, type ObjectType, type TextVariant } from "@/components/themed-text";
 import { AppleButton } from "@/components/ui/apple-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CardBack } from "@/components/table/card-back";
-import { QuestionCard } from "@/components/table/question-card";
-import { StatTiles } from "@/components/ui/stat-tiles";
+import { ChoiceRow } from "@/components/ui/choice-row";
+import { ClockStepper } from "@/components/ui/clock-stepper";
 import { DimensionLabel, DimensionToken } from "@/components/ui/dimension-token";
 import { DimensionTile } from "@/components/ui/dimension-tile";
 import { EffortMeter } from "@/components/ui/effort-meter";
 import { GoogleButton } from "@/components/ui/google-button";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
+import { InlineNotice } from "@/components/ui/inline-notice";
 import { Ledge } from "@/components/ui/ledge";
-import { Link } from "@/components/ui/link";
+import { LetterPaper } from "@/components/ui/letter-paper";
+import { LinedField } from "@/components/ui/lined-field";
+import { Link, LinkRow } from "@/components/ui/link";
+import { MetaRow } from "@/components/ui/meta-row";
 import { NavyCard, NavyScreen } from "@/components/ui/navy";
+import { Notice } from "@/components/ui/notice";
+import { NumberStepper } from "@/components/ui/number-stepper";
+import { PickRow } from "@/components/ui/pick-row";
 import { Pill } from "@/components/ui/pill";
+import { ScoreDelta } from "@/components/ui/score-delta";
 import { Section } from "@/components/ui/section";
+import { Segmented } from "@/components/ui/segmented";
+import { SheetHeader } from "@/components/ui/sheet-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { forgetSpiderPlays, Spider } from "@/components/ui/spider";
+import { StageRow } from "@/components/ui/stage-row";
+import { StageTiles } from "@/components/ui/stage-tiles";
+import { StatTiles } from "@/components/ui/stat-tiles";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Colors } from "@/theme";
+import type { Clock, DimensionId, Scores } from "@/types/domain";
+import type { TileState } from "@/utils/loop/types";
 import { FAMILY, FamilyNames } from "@/utils/theme/family";
+
+// ── Sample values ───────────────────────────────────────────────────────────
+
+const DIMS: { id: DimensionId; name: string }[] = [
+  { id: "presence", name: "Presence" },
+  { id: "expression", name: "Expression" },
+  { id: "initiative", name: "Initiative" },
+  { id: "resilience", name: "Resilience" },
+  { id: "curiosity", name: "Curiosity" },
+  { id: "reliability", name: "Reliability" },
+];
+const SCORES: Scores = { presence: 62, expression: 54, initiative: 71, resilience: 48, curiosity: 38, reliability: 66 };
+const START: Scores = { presence: 55, expression: 47, initiative: 64, resilience: 45, curiosity: 34, reliability: 60 };
+const MOVED: Scores = { ...SCORES, expression: 56 };
+const chartLabel = (s: Scores) => DIMS.map((d) => `${d.name} ${s[d.id]}`).join(", ");
+const plus = (n: number) => `+${n}`;
+
+const tiles = (states: TileState[], first = 6) => states.map((state, i) => ({ n: first + i, state }));
+const LIVE = tiles(["done", "done", "current", "later", "later"]);
+const ALL_DONE = tiles(["done", "done", "done", "done", "done"], 1);
+const LATER = tiles(["later", "later", "later", "later", "later"], 11);
+const tileLabel = (n: number, state: TileState) => `Action ${n} of 20, ${state === "current" ? "today's" : state}`;
 
 const THREE_LINES =
   "Put your phone in another room for dinner tonight, and tell them why before you sit down, so the quiet reads as a gift.";
-/** Exactly 60 characters. */
 const SIXTY = "Ask what made them laugh today and then hear the whole story";
-
 const INTENTS = ["primary", "success", "destructive", "neutral"] as const;
 const VARIANTS = ["filled", "outline", "text"] as const;
+const PILLS = ["Morning", "Lunch", "Evening", "Late"] as const;
+const NOTICES = ["Saved for tomorrow.", "We'll remind you at 7:30.", "Moved to this evening."];
 
-/** A button that loads for `ms` after a press, so `button-loading` can be felt:
- *  under `Motion.delay.spinner` nothing shows, over it the spinner replaces the label. */
+/** Every icon, held complete by the type: a name missing here does not compile. */
+const ICONS = {
+  leaf: 1, heart: 1, lightning: 1, zap: 1, shield: 1, compass: 1, anchor: 1, circle: 1, calendar: 1, user: 1,
+  check: 1, flip: 1, clock: 1, star: 1, chev: 1, lock: 1, back: 1, mail: 1, x: 1, warn: 1, offline: 1,
+  sparkle: 1, bell: 1, trophy: 1, retry: 1, calfill: 1, userfill: 1, chat: 1, note: 1, shuffle: 1, minus: 1,
+  plus: 1, swap: 1, arrow: 1, pair: 1,
+} satisfies Record<IconName, 1>;
+
+const TYPE_ROWS: { type: TextVariant; size: string }[] = [
+  { type: "todayTitle", size: "Today title · 26/32 ExtraBold" },
+  { type: "display", size: "Display · 32/38 ExtraBold" },
+  { type: "subhead", size: "Subhead · 20/26 ExtraBold" },
+  { type: "overline", size: "Overline · 14/20 Medium, muted" },
+  { type: "body", size: "Body · 16/24 Regular" },
+  { type: "meta", size: "Meta · 13/18 Medium, muted" },
+  { type: "label", size: "Label · 16/22 Medium" },
+  { type: "button", size: "Button · 19/24 Bold" },
+  { type: "ledgerNumber", size: "Ledger number · 14/20 SemiBold tabular" },
+];
+
+// ── Small helpers ───────────────────────────────────────────────────────────
+
+function Group({ title }: { title: string }) {
+  return (
+    <ThemedText type="subhead" className="mt-10">
+      {title}
+    </ThemedText>
+  );
+}
+
+function Heading({ children }: { children: string }) {
+  return (
+    <ThemedText type="overline" className="mb-3 mt-8">
+      {children}
+    </ThemedText>
+  );
+}
+
+/** A quiet text button for the gallery's own controls. */
+function Control({ label, onPress }: { label: string; onPress: () => void }) {
+  return <Link tone="quiet" onPress={onPress}>{label}</Link>;
+}
+
+/** Remounts its children with a new key, after forgetting the spider's plays. */
+function Replayable({ children }: { children: (key: number) => ReactNode }) {
+  const [key, setKey] = useState(0);
+  return (
+    <View className="gap-2">
+      {children(key)}
+      <Control
+        label="Replay"
+        onPress={() => {
+          forgetSpiderPlays();
+          setKey((k) => k + 1);
+        }}
+      />
+    </View>
+  );
+}
+
+// ── Groups ──────────────────────────────────────────────────────────────────
+
+function TypeGroup() {
+  return (
+    <>
+      <Group title="Type" />
+      <Heading>The nine styles on paper</Heading>
+      <View className="gap-3">
+        {TYPE_ROWS.map((r) => (
+          <View key={r.type}>
+            <ThemedText type={r.type}>The stage of small things</ThemedText>
+            <ThemedText type="meta">{r.size}</ThemedText>
+          </View>
+        ))}
+      </View>
+      <Heading>The same in a NavyCard</Heading>
+      <NavyCard>
+        {TYPE_ROWS.map((r) => (
+          <View key={r.type}>
+            <ThemedText type={r.type}>The stage of small things</ThemedText>
+            <ThemedText type="meta">{r.size}</ThemedText>
+          </View>
+        ))}
+      </NavyCard>
+      <Heading>Object type</Heading>
+      <View className="gap-2">
+        {(Object.keys(objectType) as ObjectType[]).map((k) => (
+          <View key={k} className="flex-row items-baseline gap-3">
+            <ThemedText className={objectType[k]}>54 Aa</ThemedText>
+            <ThemedText type="meta">{k}</ThemedText>
+          </View>
+        ))}
+      </View>
+    </>
+  );
+}
+
+function IconGroup() {
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  return (
+    <>
+      <Group title="Icons" />
+      <Heading>Every IconName at 22</Heading>
+      <View className="flex-row flex-wrap gap-4">
+        {(Object.keys(ICONS) as IconName[]).map((name) => (
+          <View key={name} className="w-[64px] items-center gap-1">
+            <Icon name={name} size={22} color={Colors[scheme].content} />
+            <ThemedText type="meta">{name}</ThemedText>
+          </View>
+        ))}
+      </View>
+    </>
+  );
+}
+
+/** Today's Done strip: nothing moves until the Feedback closes, then the point steps and the score lands. */
+function TodayStrip() {
+  const [open, setOpen] = useState(false);
+  return (
+    <View className="gap-3">
+      <View className="flex-row items-center gap-4 rounded-[20px] bg-card px-4 py-3 dark:bg-card-dark">
+        <View className="w-[92px]">
+          <Spider
+            dimensions={DIMS}
+            scores={SCORES}
+            size={92}
+            labels={false}
+            step={{ dimension: "expression", from: 54, to: 56 }}
+            active={open}
+            delay={300}
+            accessibilityLabel={chartLabel(MOVED)}
+          />
+        </View>
+        <ScoreDelta name="Expression" from={54} to={56} tone="success" play={open} delay={520} />
+      </View>
+      {open ? null : <Control label="Close the Feedback" onPress={() => setOpen(true)} />}
+    </View>
+  );
+}
+
+function SpiderGroup() {
+  return (
+    <>
+      <Group title="Spider" />
+      <Heading>1 · Results: 330, printed, Start here on Curiosity, draws</Heading>
+      <Replayable>
+        {(k) => (
+          <Spider
+            key={k}
+            dimensions={DIMS}
+            scores={SCORES}
+            size={330}
+            printed
+            mark="curiosity"
+            markLabel="Start here"
+            draw
+            accessibilityLabel={chartLabel(SCORES)}
+          />
+        )}
+      </Replayable>
+
+      <Heading>2 · Me: 330, printed, ghost and legend, gains on two</Heading>
+      <Spider
+        dimensions={DIMS}
+        scores={SCORES}
+        size={330}
+        printed
+        ghost={START}
+        ghostLabel="Where you started"
+        gains={{ presence: 7, initiative: 7 }}
+        gainLabel={plus}
+        accessibilityLabel={chartLabel(SCORES)}
+      />
+
+      <Heading>3 · Today strip: 92, Expression 54 to 56 when the Feedback closes</Heading>
+      <Replayable>{(k) => <TodayStrip key={k} />}</Replayable>
+
+      <Heading>4 · Stage moment: 290, printed, ghost, draws then steps</Heading>
+      <Replayable>
+        {(k) => (
+          <View key={k} className="items-center rounded-[20px] bg-card px-3 pb-4 pt-3 dark:bg-card-dark">
+            <Spider
+              dimensions={DIMS}
+              scores={SCORES}
+              size={290}
+              printed
+              ghost={START}
+              draw
+              step={{ dimension: "expression", from: 54, to: 56 }}
+              accessibilityLabel={chartLabel(MOVED)}
+            />
+          </View>
+        )}
+      </Replayable>
+
+      <Heading>5 · Program moment: 330 on the night ground, step and bonus</Heading>
+      <Replayable>
+        {(k) => (
+          <NavyCard key={k}>
+            <Spider
+              dimensions={DIMS}
+              scores={SCORES}
+              size={330}
+              printed
+              ghost={START}
+              ghostLabel="Where you started"
+              step={{ dimension: "curiosity", from: 38, to: 44 }}
+              delay={1200}
+              accessibilityLabel={chartLabel({ ...SCORES, curiosity: 44 })}
+            />
+            <View className="items-center">
+              <ScoreDelta name="Curiosity" from={38} to={44} tone="mint" play delay={1200} />
+            </View>
+          </NavyCard>
+        )}
+      </Replayable>
+
+      <Heading>6 · Return baseline: 84</Heading>
+      <View className="flex-row items-center gap-[14px] rounded-[20px] bg-card py-3 pl-3 pr-[18px] dark:bg-card-dark">
+        <View className="w-[84px]">
+          <Spider dimensions={DIMS} scores={SCORES} size={84} labels={false} accessibilityLabel={chartLabel(SCORES)} />
+        </View>
+        <View className="flex-1 gap-1">
+          <ThemedText type="label">Your graph is kept</ThemedText>
+          <ThemedText type="meta">Pick up where you left off.</ThemedText>
+        </View>
+      </View>
+    </>
+  );
+}
+
+function TilesGroup({ press }: { press: (name: string) => () => void }) {
+  return (
+    <>
+      <Group title="Stage tiles" />
+      <Heading>Today · 2 done, current, 2 later</Heading>
+      <StageTiles variant="today" tiles={LIVE} label={tileLabel} onPressDone={(n) => press(`today tile ${n}`)()} />
+      <Heading>Today · tile 5 lands after 340 ms</Heading>
+      <Replayable>
+        {(k) => <StageTiles key={k} variant="today" tiles={ALL_DONE} justDone={5} justDelay={340} label={tileLabel} />}
+      </Replayable>
+      <Heading>Today · done tiles inert (no handler)</Heading>
+      <StageTiles variant="today" tiles={LIVE} label={tileLabel} />
+      <Heading>Program · 2 done, current, 2 later</Heading>
+      <StageTiles variant="program" tiles={LIVE} label={tileLabel} onPressDone={(n) => press(`program tile ${n}`)()} />
+      <Heading>Program · static done (no handler)</Heading>
+      <StageTiles variant="program" tiles={LIVE} label={tileLabel} />
+      <Heading>Program · locked</Heading>
+      <StageTiles variant="program" tiles={LATER} locked label={tileLabel} />
+
+      <Group title="Stage row" />
+      <Heading>Live, live locked, preview locked with word, dividers</Heading>
+      <View>
+        <StageRow
+          title="Noticing"
+          intent="Small signs that you see them, every day."
+          intensity="easy"
+          intensityLabel="Easy"
+          tiles={tiles(["done", "done", "done", "done", "done"], 1)}
+          tileLabel={tileLabel}
+          onPressDone={(n) => press(`row tile ${n}`)()}
+        />
+        <StageRow
+          divider
+          title="Saying it"
+          intent="Putting into words what usually goes unsaid."
+          intensity="moderate"
+          intensityLabel="Moderate"
+          tiles={LIVE}
+          tileLabel={tileLabel}
+          onPressDone={(n) => press(`row tile ${n}`)()}
+        />
+        <StageRow
+          divider
+          locked
+          lockLabel="Locked"
+          title="Going first"
+          intent="Starting the hard conversation before it starts itself."
+          intensity="vulnerable"
+          intensityLabel="Vulnerable"
+          tiles={LATER}
+          tileLabel={tileLabel}
+        />
+        <StageRow
+          divider
+          locked
+          preview
+          lockLabel="Locked"
+          title="Staying"
+          intent="Holding steady when it gets uncomfortable."
+          intensity="vulnerable"
+          intensityWord="Vulnerable"
+          tiles={tiles(["later", "later", "later", "later", "later"], 16)}
+          tileLabel={tileLabel}
+        />
+      </View>
+    </>
+  );
+}
+
+function SteppersGroup() {
+  const [free, setFree] = useState<Clock>("09:00");
+  const [evening, setEvening] = useState<Clock>("19:45");
+  const [late, setLate] = useState<Clock>("20:30");
+  const [draft, setDraft] = useState<Clock | null>(null);
+  const [years, setYears] = useState(0);
+  const [months, setMonths] = useState(0);
+  const unset = years === 0 && months === 0;
+  const clockLabels = { earlier: "Earlier", later: "Later", field: "Time, on the 24-hour clock", done: "Done" };
+  return (
+    <>
+      <Group title="Steppers" />
+      <Heading>ClockStepper · free</Heading>
+      <ClockStepper value={free} onChange={setFree} onDraft={setDraft} labels={clockLabels} />
+      <ThemedText type="meta">Draft: {draft ?? "none"}</ThemedText>
+      <Heading>ClockStepper · avoids 20:00</Heading>
+      <ClockStepper value={evening} onChange={setEvening} avoid="20:00" labels={clockLabels} />
+      <Heading>ClockStepper · refuses after 21:00 (plus greys at 21:00)</Heading>
+      <ClockStepper value={late} onChange={setLate} accept={(t) => t <= "21:00"} labels={clockLabels} />
+      <Heading>NumberStepper · years 0 to 70, months 0 to 11, unset until either moves</Heading>
+      <View className="flex-row gap-2">
+        <View className="flex-1">
+          <NumberStepper
+            value={years}
+            min={0}
+            max={70}
+            unit="years"
+            unset={unset}
+            onChange={setYears}
+            labels={{ fewer: "Fewer years", more: "More years", field: "Years", done: "Done" }}
+          />
+        </View>
+        <View className="flex-1">
+          <NumberStepper
+            value={months}
+            min={0}
+            max={11}
+            unit="months"
+            unset={unset}
+            onChange={setMonths}
+            labels={{ fewer: "Fewer months", more: "More months", field: "Months" }}
+          />
+        </View>
+      </View>
+    </>
+  );
+}
+
+function SmallPartsGroup() {
+  const [living, setLiving] = useState<"together" | "apart" | "ldr" | null>(null);
+  const [state, setState] = useState<"thriving" | "drifting" | "strained" | null>("drifting");
+  const [notice, setNotice] = useState(0);
+  const [page, setPage] = useState("");
+  const [note, setNote] = useState("Talked on the walk home.");
+  const [sheet, setSheet] = useState(false);
+  return (
+    <>
+      <Group title="Segmented" />
+      <Heading>None picked, one picked</Heading>
+      <View className="gap-4">
+        <Segmented<"together" | "apart" | "ldr">
+          label="Where do you live?"
+          options={[
+            { value: "together", label: "Together" },
+            { value: "apart", label: "Apart" },
+            { value: "ldr", label: "Long distance" },
+          ]}
+          value={living}
+          onChange={setLiving}
+        />
+        <Segmented<"thriving" | "drifting" | "strained">
+          label="How are things?"
+          options={[
+            { value: "thriving", label: "Good" },
+            { value: "drifting", label: "Drifting" },
+            { value: "strained", label: "Hard" },
+          ]}
+          value={state}
+          onChange={setState}
+        />
+      </View>
+
+      <Group title="Notice" />
+      <Heading>Each new text rises in place</Heading>
+      <Notice text={NOTICES[notice % NOTICES.length]} />
+      <Control label="Next notice" onPress={() => setNotice((n) => n + 1)} />
+      <Heading>InlineNotice (a failure) for contrast</Heading>
+      <InlineNotice message="Couldn't save. Check your connection." />
+
+      <Group title="Lined field" />
+      <Heading>Page, with counter</Heading>
+      <LinedField
+        value={page}
+        onChange={setPage}
+        placeholder="Anything else you'd like us to know"
+        limit={500}
+        accessibilityLabel="Anything else"
+        counter={(left) => `${left} left`}
+      />
+      <Heading>Sheet</Heading>
+      <LinedField value={note} onChange={setNote} placeholder="A note for later" limit={160} accessibilityLabel="Note" size="sheet" />
+
+      <Group title="Letter paper" />
+      <Heading>On paper</Heading>
+      <LetterPaper
+        date="Written on 4 December"
+        title="What would you tell yourself at the start?"
+        text="That the small things were the whole thing. Keep noticing."
+        privacy="Only you can read this"
+      />
+      <Heading>In a NavyCard</Heading>
+      <NavyCard>
+        <LetterPaper
+          date="Written on 4 December"
+          title="What would you tell yourself?"
+          text="That the small things were the whole thing."
+          privacy="Only you can read this"
+        />
+      </NavyCard>
+
+      <Group title="Score delta" />
+      <Replayable>
+        {(k) => (
+          <View key={k} className="gap-4">
+            <ScoreDelta name="Expression" from={54} to={56} tone="success" play delay={300} />
+            <ScoreDelta name="Expression" from={54} to={56} tone="success" />
+            <ScoreDelta name="Expression" from={54} to={56} tone="success" play={false} />
+            <NavyCard>
+              <ScoreDelta name="Curiosity" from={38} to={44} tone="mint" play delay={300} />
+            </NavyCard>
+          </View>
+        )}
+      </Replayable>
+
+      <Group title="Sheet header" />
+      <Heading>Title only, title and sub</Heading>
+      <View className="gap-4">
+        <SheetHeader title="Later today" />
+        <SheetHeader title="When should it arrive?" sub="Your action comes at this time each morning." />
+      </View>
+      <Control label="Open a sheet" onPress={() => setSheet(true)} />
+      <Sheet open={sheet} onClose={() => setSheet(false)} accessibilityLabel="Later today">
+        <SheetHeader title="Later today" sub="Pick a time and we'll remind you." />
+        <View className="gap-2">
+          <ChoiceRow label="In an hour" value="15:10" onPress={() => setSheet(false)} />
+          <ChoiceRow label="This evening" value="19:00" onPress={() => setSheet(false)} />
+        </View>
+      </Sheet>
+    </>
+  );
+}
+
+function RowsGroup({ press }: { press: (name: string) => () => void }) {
+  const [radio, setRadio] = useState("b");
+  const [checks, setChecks] = useState<string[]>(["a"]);
+  const toggle = (k: string) => setChecks((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]));
+  return (
+    <>
+      <Group title="Rows and links" />
+      <Heading>PickRow · radio</Heading>
+      <View className="gap-2">
+        {[
+          ["a", "They noticed"],
+          ["b", "We talked about it"],
+          ["c", "Nothing yet"],
+        ].map(([k, label]) => (
+          <PickRow key={k} kind="radio" label={label} selected={radio === k} onPress={() => setRadio(k)} />
+        ))}
+      </View>
+      <Heading>PickRow · check, disabled</Heading>
+      <View className="gap-2">
+        <PickRow kind="check" label="A reminder at the time" selected={checks.includes("a")} onPress={() => toggle("a")} />
+        <PickRow kind="check" label="A nudge in the evening" selected={checks.includes("b")} onPress={() => toggle("b")} />
+        <PickRow kind="check" label="Not available here" selected={false} disabled onPress={() => undefined} />
+      </View>
+      <Heading>ChoiceRow · meta value, strong value with sub</Heading>
+      <View className="gap-2">
+        <ChoiceRow label="Now" onPress={press("choice now")} />
+        <ChoiceRow label="Later today" value="18:30" onPress={press("choice later")} />
+        <ChoiceRow label="Morning time" sub="When your action arrives" value="9:00" valueTone="strong" onPress={press("choice morning")} />
+      </View>
+      <Heading>MetaRow · paper and navy</Heading>
+      <MetaRow text="5 min · On your own" intensity="moderate" intensityLabel="Moderate" />
+      <NavyCard>
+        <MetaRow text="10 min · Together" intensity="vulnerable" intensityLabel="Vulnerable" />
+      </NavyCard>
+      <Heading>Link · accent, quiet, danger, and a LinkRow</Heading>
+      <View className="gap-3">
+        <Link onPress={press("link accent")}>See all programs</Link>
+        <LinkRow>
+          <Link tone="quiet" onPress={press("link swap")}>Swap</Link>
+          <Link tone="quiet" onPress={press("link later")}>Later today</Link>
+          <Link tone="quiet" onPress={press("link not today")}>Not today</Link>
+        </LinkRow>
+        <LinkRow>
+          <Link tone="quiet" onPress={press("link sign out")}>Sign out</Link>
+          <Link tone="danger" onPress={press("link delete")}>Delete account</Link>
+        </LinkRow>
+      </View>
+    </>
+  );
+}
+
+// ── Kept parts (what D0 left) ───────────────────────────────────────────────
+
+/** A button that loads for `ms` after a press, so `button-loading` can be felt. */
 function LoadingDemo({ ms, label }: { ms: number; label: string }) {
   const [loading, setLoading] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -63,109 +606,8 @@ function LoadingDemo({ ms, label }: { ms: number; label: string }) {
   );
 }
 
-/** A Ledge piece with the same face the pill wears, for the wrap-row repro. */
-function Chip({
-  label,
-  onPress,
-  className,
-}: {
-  label: string;
-  onPress?: () => void;
-  className?: string;
-}) {
-  return (
-    <Ledge
-      radius="pill"
-      depth="sm"
-      fit
-      onPress={onPress}
-      className={className}
-      faceClassName="flex-row items-center gap-[6px] px-[14px] py-[8px]"
-    >
-      <ThemedText type="label">{label}</ThemedText>
-    </Ledge>
-  );
-}
+const DIMENSION_IDS = DIMS.map((d) => d.id);
 
-/** Each row is followed by a caption: if the row doubled in height, the caption
- *  sits a whole line lower than it should. */
-function WrapRepro() {
-  const none = () => {};
-  const more = (
-    <>
-      <Chip label="Morning" onPress={none} />
-      <Chip label="Lunch" onPress={none} />
-      <Chip label="Evening" onPress={none} />
-      <Chip label="Late" onPress={none} />
-    </>
-  );
-  return (
-    <View className="gap-1">
-      <ThemedText type="caption">A · static self-start, wraps</ThemedText>
-      <View className="flex-row flex-wrap gap-2">
-        <Chip label="Static" className="self-start" />
-        {more}
-      </View>
-      <ThemedText type="caption">B · pressable self-start, wraps</ThemedText>
-      <View className="flex-row flex-wrap gap-2">
-        <Chip label="self-start" onPress={none} className="self-start" />
-        {more}
-      </View>
-      <ThemedText type="caption">C · row items-start, wraps</ThemedText>
-      <View className="flex-row flex-wrap items-start gap-2">
-        <Chip label="Static" />
-        {more}
-      </View>
-      <ThemedText type="caption">D · plain wrap (control)</ThemedText>
-      <View className="flex-row flex-wrap gap-2">
-        <Chip label="Static" />
-        {more}
-      </View>
-      <ThemedText type="caption">End of the repro</ThemedText>
-    </View>
-  );
-}
-
-/** A white `Card` and a neutral `Ledge` on the navy ground: both are light
- *  surfaces, so their text and links read as ink, not as the navy ink. */
-function WhiteOnNavy() {
-  return (
-    <NavyScreen className="flex-none gap-4 rounded-[20px] p-[18px]">
-      <ThemedText type="label">Text on the ground</ThemedText>
-      <Card>
-        <ThemedText type="label">A white Card on navy</ThemedText>
-        <ThemedText type="caption" className="mt-1">
-          Ink on white, not white on white.
-        </ThemedText>
-        <Link onPress={() => {}}>A link inside the card</Link>
-      </Card>
-      <Ledge radius="card" faceClassName="p-[14px]">
-        <ThemedText type="label">A neutral Ledge on navy</ThemedText>
-      </Ledge>
-      <Ledge
-        radius="card"
-        onNavy
-        faceClassName="flex-row items-center gap-3 border-navy-track bg-navy-2 p-[14px] dark:border-navy-track-dark dark:bg-navy-2-dark"
-      >
-        <DimensionToken dimensionId="resilience" size={36} />
-        {/* `shrink`: a Text in a row does not shrink by default in RN, so a long
-            label ran past the face's right padding on a narrow screen. */}
-        <ThemedText type="label" className="shrink">
-          A navy-faced Ledge: rim and navy ink
-        </ThemedText>
-      </Ledge>
-    </NavyScreen>
-  );
-}
-
-const DIMENSION_IDS = [
-  "presence",
-  "expression",
-  "initiative",
-  "resilience",
-  "curiosity",
-  "reliability",
-] as const;
 function TokenRows() {
   return (
     <View className="gap-3">
@@ -182,45 +624,129 @@ function TokenRows() {
   );
 }
 
-/** Task 9: the dimension pieces, each on paper and on navy. */
-function DimensionPieces() {
+function KeptGroup({ press }: { press: (name: string) => () => void }) {
+  const [pill, setPill] = useState<string>("Evening");
   return (
     <>
-      <ThemedText type="subhead" className="mt-10">
-        Dimension pieces
-      </ThemedText>
+      <Group title="Kept parts" />
 
-      <Heading>Tokens · 28, 36, 44 · six, an unknown id, a week number</Heading>
-      <TokenRows />
-      <ThemedText type="caption" className="mb-2 mt-4 text-content-muted dark:text-content-muted-dark">
-        On navy (every token wears the white rim)
-      </ThemedText>
-      <NavyScreen className="flex-none rounded-[20px] p-[18px]">
-        <TokenRows />
-      </NavyScreen>
-
-      <Heading>Labels</Heading>
-      <View className="flex-row flex-wrap gap-x-4 gap-y-2">
-        {DIMENSION_IDS.map((id) => (
-          <DimensionLabel key={id} dimensionId={id} name={id[0].toUpperCase() + id.slice(1)} />
-        ))}
-        <DimensionLabel dimensionId="nope" name="Unknown" />
-        <DimensionLabel dimensionId="presence" name="   " />
-      </View>
-
-      <Heading>Tiles · 92 and 196</Heading>
-      <View className="flex-row flex-wrap gap-3">
-        {DIMENSION_IDS.map((id) => (
-          <DimensionTile key={id} dimensionId={id} size={92} />
-        ))}
-      </View>
-      <View className="mt-3 flex-row flex-wrap gap-3">
-        {DIMENSION_IDS.map((id) => (
-          <DimensionTile key={id} dimensionId={id} size={196} />
+      <Heading>Ledge · families, solid and soft</Heading>
+      <View className="gap-3">
+        {FamilyNames.map((family) => (
+          <View key={family} className="flex-row gap-3">
+            <Ledge family={family} tone="solid" onPress={press(`${family} solid`)} className="flex-1" faceClassName="px-4 py-3">
+              <ThemedText type="label" className={FAMILY[family].onText}>
+                {family}
+              </ThemedText>
+            </Ledge>
+            <Ledge family={family} tone="soft" onPress={press(`${family} soft`)} className="flex-1" faceClassName="px-4 py-3">
+              <ThemedText type="label" className={FAMILY[family].inkText}>
+                {family}
+              </ThemedText>
+            </Ledge>
+          </View>
         ))}
       </View>
 
-      <Heading>Effort · easy, moderate, vulnerable</Heading>
+      <Heading>Ledge · rest, selected, dimmed, disabled, static, inert</Heading>
+      <View className="gap-3">
+        <Ledge onPress={press("rest")} haptic="select" faceClassName="p-[14px]">
+          <ThemedText>Rest</ThemedText>
+        </Ledge>
+        <Ledge selected onPress={press("selected")} haptic="select" faceClassName="p-[14px]">
+          <ThemedText>Selected: stays raised, still travels</ThemedText>
+        </Ledge>
+        <Ledge dimmed onPress={press("dimmed")} faceClassName="p-[14px]">
+          <ThemedText>Dimmed: travels, fires, no haptic</ThemedText>
+        </Ledge>
+        <Ledge disabled onPress={press("disabled")} faceClassName="p-[14px]">
+          <ThemedText>Disabled: never moves</ThemedText>
+        </Ledge>
+        <Ledge faceClassName="p-[14px]">
+          <ThemedText>Static: no slab, no travel</ThemedText>
+        </Ledge>
+        <Ledge inert family="action" tone="solid" faceClassName="p-[14px]">
+          <ThemedText className={FAMILY.action.onText}>Inert: a slab, but it never presses</ThemedText>
+        </Ledge>
+      </View>
+
+      <Heading>Buttons · intent × variant</Heading>
+      <View className="gap-1">
+        {INTENTS.map((intent) => (
+          <View key={intent} className="gap-1">
+            {VARIANTS.map((variant) => (
+              <Button key={variant} intent={intent} variant={variant} onPress={press(`${intent} ${variant}`)}>
+                {`${intent} · ${variant}`}
+              </Button>
+            ))}
+          </View>
+        ))}
+      </View>
+      <Heading>Buttons · disabled, dimmed, loading, slow write</Heading>
+      <View className="gap-1">
+        <Button disabled onPress={press("disabled button")}>Disabled</Button>
+        <Button dimmed onPress={press("dimmed button")}>Dimmed</Button>
+        <Button loading onPress={press("loading button")}>Loading</Button>
+        <LoadingDemo ms={1500} label="Slow write: spinner after 150 ms" />
+        <Button onPress={press("three-line button")}>{THREE_LINES}</Button>
+      </View>
+      <Heading>Sign-in stack · Apple (continue, sign in), Google</Heading>
+      <View>
+        {Platform.OS === "ios" ? (
+          <>
+            <AppleButton type="continue" onPress={press("apple continue")} />
+            <AppleButton onPress={press("apple sign in")} />
+          </>
+        ) : null}
+        <GoogleButton label="Continue with Google" onPress={press("google")} />
+      </View>
+      <Heading>IconButton · on paper, on navy</Heading>
+      <View className="flex-row items-start gap-6">
+        <IconButton name="back" accessibilityLabel="Back" onPress={press("icon back")} />
+        <IconButton name="x" accessibilityLabel="Close" onPress={press("icon close")} />
+        <View className="flex-row items-start gap-[24px] rounded-card bg-navy p-[16px]">
+          <IconButton onNavy name="back" accessibilityLabel="Back" onPress={press("icon back navy")} />
+          <IconButton onNavy name="x" accessibilityLabel="Close" onPress={press("icon close navy")} />
+        </View>
+      </View>
+
+      <Heading>Card, NavyCard, Section</Heading>
+      <Card className="gap-2">
+        <ThemedText type="subhead">A flat white card</ThemedText>
+        <ThemedText className="text-content-muted dark:text-content-muted-dark">No slab and no outline: a slab means it presses.</ThemedText>
+      </Card>
+      <View className="mt-3">
+        <NavyCard>
+          <ThemedText type="overline">Chosen for you</ThemedText>
+          <ThemedText type="subhead">Seven days of showing up</ThemedText>
+          <Button onPress={press("navy filled")}>Start here</Button>
+          <Link onPress={press("navy link")}>A link on navy</Link>
+        </NavyCard>
+      </View>
+      <View className="mt-3">
+        <Section label="Your focus" meta={<Link onPress={press("section meta")}>See all</Link>}>
+          <Card>
+            <ThemedText>Inside a section</ThemedText>
+          </Card>
+        </Section>
+      </View>
+
+      <Heading>Pill · plain, selectable</Heading>
+      <View className="flex-row flex-wrap gap-2">
+        <Pill>Plain badge</Pill>
+        {PILLS.map((p) => (
+          <Pill key={p} selected={pill === p} onPress={() => setPill(p)}>
+            {p}
+          </Pill>
+        ))}
+      </View>
+      <Ledge family="done" tone="solid" radius="pill" depth="sm" onPress={press("sixty pill")} faceClassName="px-6 py-2">
+        <ThemedText type="meta" className={FAMILY.done.onText}>
+          {SIXTY}
+        </ThemedText>
+      </Ledge>
+
+      <Heading>Effort · v1 bars, paper and navy</Heading>
       <View className="gap-3">
         <EffortMeter level="easy" label="Easy" />
         <EffortMeter level="moderate" label="Moderate" />
@@ -231,598 +757,103 @@ function DimensionPieces() {
         <EffortMeter level="moderate" label="Moderate" />
         <EffortMeter level="vulnerable" label="Vulnerable" />
       </NavyScreen>
-    </>
-  );
-}
 
-function Heading({ children }: { children: string }) {
-  return (
-    <ThemedText
-      type="overline"
-      className="mb-3 mt-8 text-content-muted dark:text-content-muted-dark"
-    >
-      {children}
-    </ThemedText>
-  );
-}
+      <Heading>Dimension tokens, labels, tiles</Heading>
+      <TokenRows />
+      <NavyScreen className="mt-3 flex-none rounded-[20px] p-[18px]">
+        <TokenRows />
+      </NavyScreen>
+      <View className="mt-3 flex-row flex-wrap gap-x-4 gap-y-2">
+        {DIMS.map((d) => (
+          <DimensionLabel key={d.id} dimensionId={d.id} name={d.name} />
+        ))}
+      </View>
+      <View className="mt-3 flex-row flex-wrap gap-3">
+        {DIMENSION_IDS.map((id) => (
+          <DimensionTile key={id} dimensionId={id} size={92} />
+        ))}
+      </View>
 
-/** The stat tiles: the one day piece kept through D0. */
-function StatPieces() {
-  return (
-    <>
-      <Heading>Stat tiles · in the navy card, and bare on paper</Heading>
+      <Heading>Stat tiles</Heading>
       <NavyCard>
         <StatTiles
           items={[
             { label: "Actions done", value: "12" },
-            { label: "Day streak", value: "4" },
-            {
-              label: "Focus",
-              children: (
-                <View className="items-start gap-[4px]">
-                  <DimensionToken dimensionId="reliability" size={26} />
-                  <ThemedText
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    className="text-[15px] leading-[18px] font-gabarito-black"
-                  >
-                    Reliability
-                  </ThemedText>
-                </View>
-              ),
-            },
+            { label: "Programs", value: "1" },
+            { label: "Focus", value: "Curiosity" },
           ]}
         />
       </NavyCard>
-      <View className="mt-4">
-        <StatTiles
-          items={[
-            { label: "Actions done", value: "—" },
-            { label: "Day streak", value: "—" },
-            { label: "Focus", value: "—" },
-          ]}
-        />
+
+      <Heading>State views</Heading>
+      <StateView
+        kind="error"
+        heading="Couldn't load today's action."
+        body="Try again in a moment."
+        action={{ label: "Try again", onPress: press("state retry") }}
+      />
+      <StateView kind="offline" heading="You're offline." body="Check your connection." notice="Still offline." />
+      <StateView kind="empty" heading="No program yet" body="Finish the quiz to start." />
+
+      <Heading>Skeleton</Heading>
+      <View className="gap-3">
+        <Skeleton className="h-[20px] w-[40%]" />
+        <Skeleton className="h-[120px] w-full rounded-[20px]" />
+      </View>
+
+      <Heading>Card back</Heading>
+      <View className="h-[210px] w-[150px]">
+        <CardBack />
       </View>
     </>
   );
 }
 
-const OPTION_LONG =
-  "I try to put my phone away, but most evenings one of us ends up scrolling while the other one is still talking";
-const PILLS = ["Morning", "Lunch", "Evening", "Late"] as const;
+// ── The gallery ─────────────────────────────────────────────────────────────
 
 export function PrimitivesGallery() {
   const insets = useSafeAreaInsets();
-  // Shows the last piece that fired `onPress`: a drag-off must leave it
-  // unchanged, and a tap just outside the 32px piece must name it.
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  // The last piece that fired `onPress`: a drag-off must leave it unchanged.
   const [last, setLast] = useState("nothing yet");
   const press = (name: string) => () => setLast(name);
-  const [radio, setRadio] = useState<string | null>("b");
-  const [checks, setChecks] = useState<string[]>(["a", "c"]);
-  const [text, setText] = useState<string | undefined>();
-  const [age, setAge] = useState<number | undefined>();
-  const [pill, setPill] = useState<string>("Evening");
-  const toggle = (k: string) =>
-    setChecks((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]));
+  // The scheme the gallery forced, handed back when it closes.
+  useEffect(() => () => Appearance.setColorScheme("unspecified"), []);
 
   return (
     <View className="flex-1 bg-canvas dark:bg-canvas-dark">
-      {/* Pinned, so a press anywhere down the page can be read without scrolling. */}
       <View
         className="border-b-2 border-border px-6 pb-3 dark:border-border-dark"
         style={{ paddingTop: insets.top + 8 }}
       >
-        <ThemedText type="heading">Primitives</ThemedText>
-        <ThemedText
-          type="caption"
-          testID="primitives-last-press"
-          className="mt-1 text-content-muted dark:text-content-muted-dark"
-        >
+        <View className="flex-row items-center justify-between">
+          <ThemedText type="subhead">Parts</ThemedText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Toggle light and dark"
+            onPress={() => Appearance.setColorScheme(scheme === "dark" ? "light" : "dark")}
+            hitSlop={10}
+          >
+            <ThemedText type="overline">{scheme === "dark" ? "Dark" : "Light"} · switch</ThemedText>
+          </Pressable>
+        </View>
+        <ThemedText type="meta" testID="primitives-last-press" className="mt-1">
           Last press: {last}
         </ThemedText>
       </View>
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{
-          paddingBottom: insets.bottom + 120,
-          paddingHorizontal: 24,
-        }}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120, paddingHorizontal: 20 }}
       >
-        <ThemedText type="subhead" className="mt-6">
-          Ledge
-        </ThemedText>
-
-        <Heading>Families · solid, soft</Heading>
-        <View className="gap-3">
-          {FamilyNames.map((family) => (
-            <View key={family} className="flex-row gap-3">
-              <Ledge
-                family={family}
-                tone="solid"
-                onPress={press(`${family} solid`)}
-                className="flex-1"
-                faceClassName="px-4 py-3"
-              >
-                <ThemedText type="label" className={FAMILY[family].onText}>
-                  {family}
-                </ThemedText>
-              </Ledge>
-              <Ledge
-                family={family}
-                tone="soft"
-                onPress={press(`${family} soft`)}
-                className="flex-1"
-                faceClassName="px-4 py-3"
-              >
-                <ThemedText type="label" className={FAMILY[family].inkText}>
-                  {family}
-                </ThemedText>
-              </Ledge>
-            </View>
-          ))}
-        </View>
-
-        <Heading>States</Heading>
-        <View className="gap-3">
-          <Ledge
-            onPress={press("rest")}
-            haptic="select"
-            faceClassName="p-[14px]"
-          >
-            <ThemedText type="body">Rest</ThemedText>
-          </Ledge>
-          <Ledge
-            selected
-            onPress={press("selected")}
-            haptic="select"
-            accessibilityRole="radio"
-            accessibilityState={{ selected: true }}
-            faceClassName="p-[14px]"
-          >
-            <ThemedText type="body">
-              Selected — stays raised, still travels
-            </ThemedText>
-          </Ledge>
-          <Ledge dimmed onPress={press("dimmed")} faceClassName="p-[14px]">
-            <ThemedText type="body">
-              Dimmed — travels, fires, no haptic
-            </ThemedText>
-          </Ledge>
-          <Ledge disabled onPress={press("disabled")} faceClassName="p-[14px]">
-            <ThemedText type="body">Disabled — never moves</ThemedText>
-          </Ledge>
-          <Ledge faceClassName="p-[14px]">
-            <ThemedText type="body">Static — no slab, no travel</ThemedText>
-          </Ledge>
-          <Ledge family="action" tone="solid" faceClassName="p-[14px]">
-            <ThemedText type="body" className={FAMILY.action.onText}>
-              Static solid
-            </ThemedText>
-          </Ledge>
-        </View>
-
-        <Heading>Depths · sm 4, control 6, card 10</Heading>
-        <View className="flex-row gap-3">
-          <Ledge
-            family="action"
-            tone="solid"
-            depth="sm"
-            onPress={press("depth sm")}
-            className="flex-1"
-            faceClassName="items-center py-4"
-          >
-            <ThemedText type="label" className={FAMILY.action.onText}>
-              sm
-            </ThemedText>
-          </Ledge>
-          <Ledge
-            family="action"
-            tone="solid"
-            depth="control"
-            onPress={press("depth control")}
-            className="flex-1"
-            faceClassName="items-center py-4"
-          >
-            <ThemedText type="label" className={FAMILY.action.onText}>
-              control
-            </ThemedText>
-          </Ledge>
-          <Ledge
-            family="action"
-            tone="solid"
-            depth="card"
-            onPress={press("depth card")}
-            className="flex-1"
-            faceClassName="items-center py-4"
-          >
-            <ThemedText type="label" className={FAMILY.action.onText}>
-              card
-            </ThemedText>
-          </Ledge>
-        </View>
-
-        <Heading>Button shape · 56 high, radius 24</Heading>
-        <View className="gap-3">
-          <Ledge
-            family="action"
-            tone="solid"
-            radius="button"
-            haptic="press"
-            onPress={press("continue")}
-            testID="primitives-continue"
-            faceClassName="min-h-14 items-center justify-center px-4"
-          >
-            <ThemedText type="button" className={FAMILY.action.onText}>
-              Continue
-            </ThemedText>
-          </Ledge>
-          <Ledge
-            family="done"
-            tone="solid"
-            radius="button"
-            haptic="press"
-            onPress={press("mark done")}
-            faceClassName="min-h-14 items-center justify-center px-4"
-          >
-            <ThemedText type="button" className={FAMILY.done.onText}>
-              Mark as done
-            </ThemedText>
-          </Ledge>
-        </View>
-
-        <Heading>Long labels</Heading>
-        <View className="gap-3">
-          <Ledge
-            onPress={press("three lines")}
-            testID="primitives-three-lines"
-            faceClassName="p-[14px]"
-          >
-            <ThemedText type="body">{THREE_LINES}</ThemedText>
-          </Ledge>
-          <View className="flex-row gap-3">
-            <Ledge
-              family="action"
-              tone="soft"
-              onPress={press("sixty")}
-              className="flex-1"
-              faceClassName="p-[14px]"
-            >
-              <ThemedText type="label" className={FAMILY.action.inkText}>
-                {SIXTY}
-              </ThemedText>
-            </Ledge>
-            {/* Stretched to its taller neighbour: the face grows, the slab
-                still shows only its depth. */}
-            <Ledge
-              family="done"
-              tone="solid"
-              radius="button"
-              onPress={press("stretched")}
-              className="flex-1"
-              faceClassName="justify-center p-[14px]"
-            >
-              <ThemedText type="label" className={FAMILY.done.onText}>
-                Stretched by its row
-              </ThemedText>
-            </Ledge>
-          </View>
-          <Ledge
-            family="done"
-            tone="solid"
-            radius="pill"
-            depth="sm"
-            haptic="select"
-            onPress={press("sixty pill")}
-            faceClassName="px-6 py-2"
-          >
-            <ThemedText type="caption" className={FAMILY.done.onText}>
-              {SIXTY}
-            </ThemedText>
-          </Ledge>
-        </View>
-
-        <Heading>32px piece · hitSlop to 44</Heading>
-        <View className="flex-row items-center gap-3">
-          <Ledge
-            family="neutral"
-            tone="soft"
-            depth="sm"
-            radius="pill"
-            haptic="select"
-            onPress={press("32px pill")}
-            testID="primitives-small-piece"
-            faceClassName="h-7 justify-center px-3"
-          >
-            <ThemedText type="caption">32px</ThemedText>
-          </Ledge>
-          <ThemedText
-            type="caption"
-            className="flex-1 text-content-muted dark:text-content-muted-dark"
-          >
-            Face 28 + slab 4. Tap 6pt above or below it and it still fires.
-          </ThemedText>
-        </View>
-
-        <ThemedText type="subhead" className="mt-10">
-          Buttons
-        </ThemedText>
-
-        <Heading>Intent × variant</Heading>
-        <View className="gap-1">
-          {INTENTS.map((intent) => (
-            <View key={intent} className="gap-1">
-              {VARIANTS.map((variant) => (
-                <Button
-                  key={variant}
-                  intent={intent}
-                  variant={variant}
-                  onPress={press(`${intent} ${variant}`)}
-                >
-                  {`${intent} · ${variant}`}
-                </Button>
-              ))}
-            </View>
-          ))}
-        </View>
-
-        <Heading>Filled · disabled, dimmed, loading</Heading>
-        <View className="gap-1">
-          {INTENTS.map((intent) => (
-            <View key={intent} className="gap-1">
-              <Button
-                intent={intent}
-                disabled
-                onPress={press(`${intent} disabled`)}
-              >
-                {`${intent} · disabled`}
-              </Button>
-              <Button
-                intent={intent}
-                dimmed
-                onPress={press(`${intent} dimmed`)}
-              >
-                {`${intent} · dimmed`}
-              </Button>
-              <Button intent={intent} loading onPress={press(`${intent} loading`)}>
-                {`${intent} · loading`}
-              </Button>
-            </View>
-          ))}
-        </View>
-
-        <Heading>Loading · tap, 100 ms vs 1.5 s</Heading>
-        <View className="gap-1">
-          <LoadingDemo ms={100} label="Fast write: no spinner" />
-          <LoadingDemo ms={1500} label="Slow write: spinner after 150 ms" />
-        </View>
-
-        <Heading>Three-line label · icon</Heading>
-        <View className="gap-1">
-          <Button onPress={press("three-line button")}>{THREE_LINES}</Button>
-          <Button
-            variant="outline"
-            icon={<ThemedText type="button">+</ThemedText>}
-            onPress={press("icon left")}
-          >
-            Icon on the left
-          </Button>
-        </View>
-
-        <Heading>Sign-in stack · Apple, Google, filled</Heading>
-        <View>
-          {Platform.OS === "ios" ? (
-            <AppleButton onPress={press("apple")} />
-          ) : null}
-          <GoogleButton label="Continue with Google" onPress={press("google")} />
-          <Button onPress={press("stack filled")}>Continue with email</Button>
-        </View>
-
-        <Heading>IconButton · on paper, on navy</Heading>
-        <View className="flex-row items-start gap-6">
-          <IconButton
-            name="back"
-            accessibilityLabel="Back"
-            onPress={press("icon back")}
-          />
-          <IconButton
-            name="x"
-            accessibilityLabel="Close"
-            onPress={press("icon close")}
-          />
-          <View className="flex-row items-start gap-[24px] rounded-card bg-navy p-[16px]">
-            <IconButton
-              onNavy
-              name="back"
-              accessibilityLabel="Back"
-              onPress={press("icon back navy")}
-            />
-            <IconButton
-              onNavy
-              name="x"
-              accessibilityLabel="Close"
-              onPress={press("icon close navy")}
-            />
-          </View>
-        </View>
-
-        <ThemedText type="subhead" className="mt-10">
-          Options, fields, cards
-        </ThemedText>
-
-        <Heading>OptionRow · radio</Heading>
-        <View className="gap-2">
-          {[
-            ["a", "Rarely"],
-            ["b", "Sometimes (selected)"],
-            ["c", "Most days"],
-          ].map(([k, label]) => (
-            <OptionRow
-              key={k}
-              role="radio"
-              label={label}
-              selected={radio === k}
-              onPress={() => {
-                setRadio(k);
-                setLast(`radio ${k}`);
-              }}
-            />
-          ))}
-        </View>
-
-        <Heading>OptionRow · checkbox, long label</Heading>
-        <View className="gap-2">
-          {[
-            ["a", "Listening without fixing"],
-            ["b", OPTION_LONG],
-            ["c", "Saying thank you out loud"],
-          ].map(([k, label]) => (
-            <OptionRow
-              key={k}
-              role="checkbox"
-              label={label}
-              selected={checks.includes(k)}
-              onPress={() => {
-                toggle(k);
-                setLast(`check ${k}`);
-              }}
-            />
-          ))}
-        </View>
-
-        <Heading>Fields · blurred, focused (tap), error, multiline</Heading>
-        <View className="gap-3">
-          <TextInput
-            value={text}
-            onChange={setText}
-            placeholder="Blurred; tap to focus (multiline)"
-          />
-          <NumberInput value={age} onChange={setAge} placeholder="Number, tabular" />
-          <NumberInput
-            value={age}
-            onChange={setAge}
-            placeholder="Number in error"
-            error="Enter a number between 18 and 99."
-          />
-          <TextInput
-            value="Something they asked me to stop doing"
-            onChange={setText}
-            error="Tell us a little more."
-          />
-        </View>
-
-        <Heading>Card · flat, radius 20</Heading>
-        <Card className="gap-2">
-          <ThemedText type="subhead">A flat white card</ThemedText>
-          <ThemedText
-            type="body"
-            className="text-content-muted dark:text-content-muted-dark"
-          >
-            No slab and no outline: a slab means it presses.
-          </ThemedText>
-        </Card>
-
-        <Heading>NavyCard · the anchor</Heading>
-        <NavyCard>
-          <ThemedText type="overline" className="text-navy-muted dark:text-navy-muted-dark">
-            Chosen for you
-          </ThemedText>
-          <ThemedText type="heading">Seven days of showing up</ThemedText>
-          <ThemedText type="body" className="text-navy-muted dark:text-navy-muted-dark">
-            Text on navy reads the navy ink; a button on it follows.
-          </ThemedText>
-          <Button onPress={press("navy filled")}>Start here</Button>
-          <Button variant="outline" intent="neutral" onPress={press("navy outline")}>
-            Outline on navy
-          </Button>
-          <Link onPress={press("navy link")}>A link on navy</Link>
-        </NavyCard>
-
-        <Heading>Pill · plain, selectable, selected</Heading>
-        <View className="flex-row flex-wrap gap-2">
-          <Pill>Plain badge</Pill>
-          {PILLS.map((p) => (
-            <Pill
-              key={p}
-              selected={pill === p}
-              onPress={() => {
-                setPill(p);
-                setLast(`pill ${p}`);
-              }}
-            >
-              {p}
-            </Pill>
-          ))}
-        </View>
-
-        <Heading>Wrap row · self-start and items-start, with fit</Heading>
-        <WrapRepro />
-
-        <Heading>White surfaces on navy · Card and Ledge reset the ink</Heading>
-        <WhiteOnNavy />
-
-        <Heading>Section · label and gap, no rule</Heading>
-        <Section label="Your focus" meta={<Link onPress={press("section meta")}>See all</Link>}>
-          <Card>
-            <ThemedText type="body">Inside a section</ThemedText>
-          </Card>
-        </Section>
-
-        <ThemedText type="subhead" className="mt-10">
-          State views
-        </ThemedText>
-
-        <Heading>Error · with action</Heading>
-        <StateView
-          kind="error"
-          heading="Couldn't load today's action."
-          body="Your streak is safe. Try again in a moment."
-          action={{ label: "Try again", onPress: press("state retry") }}
-        />
-        <Heading>Offline · loading action, notice</Heading>
-        <StateView
-          kind="offline"
-          heading="Plans aren't available right now."
-          body="Check your connection and try again."
-          action={{ label: "Try again", onPress: press("state offline"), loading: true }}
-          notice="Still offline."
-        />
-        <Heading>Empty</Heading>
-        <StateView
-          kind="empty"
-          heading="No program yet"
-          body="Finish the quiz and we'll build your first week."
-          action={{ label: "Finish the quiz", onPress: press("state empty") }}
-        />
-        <Heading>Empty · inside a card, no action</Heading>
-        <Card>
-          <StateView
-            kind="empty"
-            heading="Your six dimensions"
-            body="They appear here once you finish the quiz."
-          />
-        </Card>
-
-        <Heading>Skeleton group</Heading>
-        <View className="gap-3">
-          <Skeleton className="h-[20px] w-[40%]" />
-          <Skeleton className="h-[120px] w-full rounded-[20px]" />
-          <View className="flex-row gap-3">
-            <Skeleton className="h-[56px] flex-1" />
-            <Skeleton className="h-[56px] w-[56px] rounded-[999px]" />
-          </View>
-        </View>
-
-        <DimensionPieces />
-        <StatPieces />
-
-        <Heading>Table · question card (flat, outlined) and a card back</Heading>
-        <QuestionCard>
-          <ThemedText type="heading">What is your living situation?</ThemedText>
-          <ThemedText type="body">Answers go here.</ThemedText>
-        </QuestionCard>
-        <View className="h-[210px] w-[150px]">
-          <CardBack />
-        </View>
+        <TypeGroup />
+        <IconGroup />
+        <SpiderGroup />
+        <TilesGroup press={press} />
+        <SteppersGroup />
+        <SmallPartsGroup />
+        <RowsGroup press={press} />
+        <KeptGroup press={press} />
       </ScrollView>
     </View>
   );

@@ -46,9 +46,23 @@ const DISC_CLASSES = ledgeClasses({ family: "action", tone: "solid", selected: f
  * envelope), 1 shut, scaling about its hinge; `disc.press` 0 is up, 1 is the
  * face pressed the full slab depth; `disc.y` lifts the whole disc; `label` is
  * the label's opacity.
+ *
+ * `scheme`: every colour from that scheme instead of the device's, the card
+ * stock and the label included (their classes become styles). The letter's
+ * scenes pass `light`: the night ground is the same in both themes, so what
+ * lies on it is too. The seal's action colours are the same in both schemes.
  */
-export function Envelope({ pose, label }: { pose: SharedValue<EnvelopePose>; label: string }) {
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
+export function Envelope({
+  pose,
+  label,
+  scheme: fixed,
+}: {
+  pose: SharedValue<EnvelopePose>;
+  label: string;
+  scheme?: "light" | "dark";
+}) {
+  const device = useColorScheme() === "dark" ? "dark" : "light";
+  const scheme = fixed ?? device;
   const colors = Colors[scheme];
 
   const style = useAnimatedStyle(() => {
@@ -81,9 +95,14 @@ export function Envelope({ pose, label }: { pose: SharedValue<EnvelopePose>; lab
       style={[{ width: ENVELOPE.w, height: ENVELOPE.h }, style]}
     >
       {/* Card stock, flat: the envelope does not press, its seal does. */}
-      <View
-        className="absolute inset-0 rounded-tile border-[2px] border-card-ledge bg-card dark:border-card-ledge-dark dark:bg-card-dark"
-      />
+      {fixed ? (
+        <View
+          className="absolute inset-0 rounded-tile border-[2px]"
+          style={{ backgroundColor: colors.card, borderColor: colors.cardLedge }}
+        />
+      ) : (
+        <View className="absolute inset-0 rounded-tile border-[2px] border-card-ledge bg-card dark:border-card-ledge-dark dark:bg-card-dark" />
+      )}
       <Animated.View
         pointerEvents="none"
         style={[
@@ -104,6 +123,7 @@ export function Envelope({ pose, label }: { pose: SharedValue<EnvelopePose>; lab
         <ThemedText
           type="overline"
           className="text-center text-content-muted dark:text-content-muted-dark"
+          style={fixed ? { color: colors.contentMuted } : undefined}
         >
           {label}
         </ThemedText>
