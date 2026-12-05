@@ -4,7 +4,9 @@ import { useRegionHeading } from "@/components/stage/region";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { MarkArt } from "@/components/ui/mark-art";
-import type { ScreenState } from "@/utils/sanity/types/pages";
+
+/** The three optional lines a CMS-authored state carries. */
+type ScreenState = { heading?: string; body?: string; cta?: string };
 
 export type StateViewProps = {
   /** `plain`: the mark with no badge (Today's missing action). */

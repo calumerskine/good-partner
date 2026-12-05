@@ -11,20 +11,6 @@ import { supabase } from '@/utils/supabase/client'
 // never rendered as a failure. A result without a `session` means the account
 // exists but can't be used until the email is confirmed.
 
-export async function signUpWithEmail(email: string, password: string) {
-  const { data, error } = await supabase.auth.signUp({ email, password })
-  if (error) throw error
-  // With email confirmation enabled Supabase returns no session — not an error,
-  // but the caller can't continue onboarding until the user confirms.
-  return data
-}
-
-export async function signInWithEmail(email: string, password: string) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) throw error
-  return data
-}
-
 export async function signInWithApple() {
   let credential: AppleAuthentication.AppleAuthenticationCredential
   try {

@@ -535,3 +535,23 @@ the first slice whose app is driven end to end, in wave 4 (A §12 risk 1).
 
 ## As built
 
+Built exactly as specified; no path was missing and no unpredicted error appeared.
+
+- Five stages and the stage 0 trims applied in order, one commit each. Stage 1 left one typecheck
+  error (`bridge-step.tsx` importing `scenes/home/today-controller`), in a file stage 2 deletes, as
+  the spec predicts.
+- Both contract amendments applied: `constants/motion-rounds.ts` kept and trimmed to `TILT`,
+  `SEALED_RZ`, `TURN`, `RISE`, `NOTE`; `state-view.tsx` has a local `ScreenState`;
+  `hooks/use-app-config.ts` untouched and still exports `useChrome()`.
+- The 17 files "Deleted beyond A §4.2" are deleted as listed in §4.1.
+- Foreign edits: the trims of §4.3 (`state-view`, `sanity/types/app-config`, `use-sign-out`,
+  `revenuecat`, `ui-capture`, `primitives-gallery`, `constants/motion`, `constants/motion-rounds`).
+- Copy gaps: none. Pending SQL: none. Blocked: nothing.
+- Device pass: none run (no Metro or simulator).
+
+Final checks, from `good-partner/`:
+
+- `npm run typecheck`: 0 errors. `npm run lint`: 0 errors, 0 warnings.
+- `npm run check`: tests 162, pass 162, fail 0.
+- `npm run check:content`: `content: 9352 checks passed (107 actions)`.
+- Acceptance 4: empty. Acceptance 5: the four named files. Acceptance 6: 135 files.
