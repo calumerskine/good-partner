@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { ThemedText } from "@/components/themed-text";
 import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
@@ -24,7 +24,8 @@ export type ConfirmRowProps = {
 
 /**
  * Something worth knowing that is not an alarm (the lab's `quietRowR1`): an email still to confirm, with one quiet
- * way to act on it. The link gives way to the sent line in a quick cross-fade (a cut under Reduce Motion).
+ * way to act on it. The link gives way to the sent line in a quick cross-fade: the link fades out as the line fades
+ * in over `ME_SENT_FADE_MS` (a cut under Reduce Motion).
  */
 export function ConfirmRow({ text, link, sent, pending, failed, onResend }: ConfirmRowProps): ReactNode {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
@@ -52,9 +53,14 @@ export function ConfirmRow({ text, link, sent, pending, failed, onResend }: Conf
               </ThemedText>
             </Animated.View>
           ) : (
-            <View pointerEvents={pending ? "none" : "auto"} style={pending ? { opacity: 0.5 } : undefined}>
+            <Animated.View
+              key="link"
+              exiting={reduceMotion ? undefined : FadeOut.duration(ME_SENT_FADE_MS)}
+              pointerEvents={pending ? "none" : "auto"}
+              style={pending ? { opacity: 0.5 } : undefined}
+            >
               <Link onPress={() => (pending ? undefined : onResend())}>{link}</Link>
-            </View>
+            </Animated.View>
           )}
         </View>
       </View>
