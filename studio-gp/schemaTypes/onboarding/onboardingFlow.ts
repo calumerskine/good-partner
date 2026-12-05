@@ -1,6 +1,7 @@
 import {defineField, defineType} from 'sanity'
 import {onboardingV1Fields, onboardingV1Group} from './v1'
 
+/** The onboarding flow: the order of its screens (`steps`) and every word they show (v1 sections). */
 export const onboardingFlow = defineType({
   name: 'onboardingFlow',
   title: 'Onboarding Flow',
@@ -17,128 +18,10 @@ export const onboardingFlow = defineType({
     defineField({
       name: 'steps',
       title: 'Onboarding Steps',
+      description: 'Welcome, Setup, the quiz, Results, Program, Account, in that order.',
       group: 'flow',
       type: 'array',
-      of: [
-        {type: 'welcomeStep'},
-        {type: 'setupStep'},
-        {type: 'quizStep'},
-        {type: 'resultsStep'},
-        {type: 'programOverviewStep'},
-        {type: 'accountCreationStep'},
-        {type: 'paywallStep'},
-        {type: 'bridgeStep'},
-      ],
-    }),
-    defineField({
-      name: 'quizMessages',
-      title: 'Quiz Messages',
-      group: 'flow',
-      description:
-        "Shown on every quiz step. A question's own placeholder wins over numberPlaceholder.",
-      type: 'object',
-      options: {collapsible: true, collapsed: true},
-      fields: [
-        defineField({
-          name: 'selectOneError',
-          title: 'Select-One Error',
-          type: 'string',
-          initialValue: 'Please select an option.',
-        }),
-        defineField({
-          name: 'selectManyError',
-          title: 'Select-Many Error',
-          type: 'string',
-          initialValue: 'Please select at least one option.',
-        }),
-        defineField({
-          name: 'numberError',
-          title: 'Number Error',
-          type: 'string',
-          initialValue: 'Please enter a number.',
-        }),
-        defineField({
-          name: 'textError',
-          title: 'Text Error',
-          type: 'string',
-          initialValue: 'Please enter a response.',
-        }),
-        defineField({
-          name: 'numberPlaceholder',
-          title: 'Number Placeholder',
-          type: 'string',
-          initialValue: 'Enter a number',
-        }),
-        defineField({
-          name: 'preambleTimeLabel',
-          title: 'Preamble Time Chip',
-          description: "Variable: {time} — the quiz step's Estimated Time.",
-          type: 'string',
-          initialValue: '{time} minutes',
-        }),
-        defineField({
-          name: 'preambleNote',
-          title: 'Preamble Second Chip',
-          type: 'string',
-          initialValue: 'No wrong answers',
-        }),
-        defineField({
-          name: 'noteSkip',
-          title: 'Note: Skip',
-          description: "The note's skip button.",
-          type: 'string',
-          initialValue: 'Skip',
-        }),
-        defineField({
-          name: 'noteSeal',
-          title: 'Note: Seal',
-          description: "The note's seal button.",
-          type: 'string',
-          initialValue: 'Seal it',
-        }),
-        defineField({
-          name: 'noteCounter',
-          title: 'Note: Counter',
-          description: 'Characters left under the note. Variable: {n}',
-          type: 'string',
-          initialValue: '{n} left',
-        }),
-        defineField({
-          name: 'noteSealedTitle',
-          title: 'Note: Sealed Title',
-          description: 'Title once the note is sealed.',
-          type: 'string',
-          initialValue: 'Sealed',
-        }),
-        defineField({
-          name: 'noteEnvelope',
-          title: 'Note: Envelope Caption',
-          description: 'Caption on the sealed envelope.',
-          type: 'string',
-          initialValue: 'Opens on your last day',
-        }),
-        defineField({
-          name: 'noteNext',
-          title: 'Note: Next',
-          description: 'The button after the note, into the results.',
-          type: 'string',
-          initialValue: 'See what we found',
-        }),
-        defineField({
-          name: 'trayA11y',
-          title: 'Tray: Screen Reader',
-          description: 'The token tray, read as one element. Variable: {done}',
-          type: 'string',
-          initialValue: '{done} of 6 rounds done',
-        }),
-        defineField({
-          name: 'trayDone',
-          title: 'Tray: Round Done',
-          description: 'Announced when a round closes. Variable: {dimension}',
-          type: 'string',
-          initialValue: '{dimension} done',
-        }),
-      ],
+      of: [{type: 'flowStep'}, {type: 'quizStep'}],
     }),
     ...onboardingV1Fields,
   ],

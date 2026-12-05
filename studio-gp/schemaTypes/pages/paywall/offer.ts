@@ -125,4 +125,33 @@ export const paywallOfferFields = [
     copy('day30', 'Still thinking about it? Five minutes is enough to start again.', 'The last one.'),
     copy('launchEnding', 'Early access pricing ends on {date}.', 'Only to users who ticked offers, three days before the date. Variable: {date}'),
   ], 'Local notifications. Never the program, the stage theme or an action.'),
+
+  section('legal', 'Legal', G, [
+    copy('restore', 'Restore purchase'),
+    copy('terms', 'Terms of Service'),
+    copy('privacy', 'Privacy Policy'),
+    defineField({
+      name: 'termsUrl',
+      type: 'url',
+      initialValue: 'https://www.bethegoodpartner.com',
+      description: 'Where Terms of Service opens.',
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'privacyUrl',
+      type: 'url',
+      initialValue: 'https://www.bethegoodpartner.com',
+      description: 'Where Privacy Policy opens.',
+      validation: (rule) => rule.required(),
+    }),
+  ], 'The foot of the paywall. Both stores require the restore link and the two documents.'),
+
+  section('store', 'The Store', G, [
+    copy('loading', 'Loading plans…', 'While the store\'s offering loads.'),
+    copy('noOfferingTitle', 'Plans aren\'t available right now.', 'When the store has no offering to show.'),
+    copy('noOfferingBody', 'Check your connection and try again. You can keep going in the meantime.'),
+    copy('noOfferingCta', 'Continue'),
+    copy('purchaseError', 'Purchase failed. Please try again.'),
+    copy('restoreError', 'No previous purchase found.'),
+  ], 'What the store itself can make the paywall say.'),
 ]

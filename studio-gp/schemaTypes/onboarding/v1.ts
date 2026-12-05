@@ -1,12 +1,45 @@
 import {defineField} from 'sanity'
 import {copy, section} from '../shared/copy'
-import {setupStepFields} from './setupStep'
 
 /** The v1 revision's onboarding: the copy bank of docs/product/specs/onboarding-spec.md, one object
- *  per step. It sits beside `steps[]`, which the 26 November build still reads and which is
- *  restructured with the onboarding build (design §15, phase 4). Every initial value is the owner's
- *  wording. Lines marked DRAFT have no source line yet and are listed for the owner in the lab. */
+ *  per step. `steps[]` beside it holds only the order and the questions; every word a step shows
+ *  lives here. Every initial value is the owner's wording. Lines marked DRAFT have no source line
+ *  yet and are listed for the owner in the lab. */
 const G = 'v1'
+
+/** "First, the two of you" (onboarding spec, step 2): living situation, state and time together on one screen.
+ *  The answers are stored as `living_situation`, `relationship_state` and `relationship_age_months`
+ *  (`SETUP_KEYS` in the app), the keys and values the old quiz used. */
+const setupStepFields = [
+  copy('title', 'First, the two of you'),
+  copy('subtitle', 'Three quick things, one screen.'),
+  copy('livingLabel', 'You live'),
+  defineField({
+    name: 'livingOptions',
+    type: 'object',
+    description: 'Labels only. The values are the profile\'s enum and cannot change here.',
+    fields: [copy('cohabitants', 'Together'), copy('separated', 'Apart'), copy('ldr', 'Long distance')],
+  }),
+  copy('stateLabel', 'Right now it feels'),
+  defineField({
+    name: 'stateOptions',
+    type: 'object',
+    description: 'Labels only. "Strained" is the UI label for the state the docs call In difficulty.',
+    fields: [copy('thriving', 'Thriving'), copy('drifting', 'Drifting'), copy('strained', 'Strained')],
+  }),
+  copy('timeLabel', 'Together for'),
+  copy('yearsUnit', 'years'),
+  copy('monthsUnit', 'months'),
+  defineField({
+    name: 'maxYears',
+    type: 'number',
+    initialValue: 70,
+    description: 'The years stepper stops here. Months run 0 to 11.',
+    validation: (rule) => rule.required().integer().min(1).max(100),
+  }),
+  copy('remaining', '{n} left', 'Top right on every screen from here to the free text. Variable: {n}'),
+  copy('ctaText', 'Continue'),
+]
 
 export const onboardingV1Group = {name: G, title: 'v1: Onboarding'}
 

@@ -21,24 +21,18 @@ export const onboardingQuestion = defineType({
       title: 'Data Key',
       type: 'string',
       description:
-        'The exact key sent to the backend (e.g., "living_situation", "relationship_state")',
+        'The key the answer is stored under, e.g. "presence_1". Never "living_situation", "relationship_state" or "relationship_age_months": the setup screen stores those.',
       validation: (Rule) => [
         Rule.required().error('Data Key is required.'),
-        Rule.regex(SNAKE_CASE, {name: 'snake_case'}).error('Must be snake_case (e.g. "living_situation").'),
+        Rule.regex(SNAKE_CASE, {name: 'snake_case'}).error('Must be snake_case (e.g. "presence_1").'),
       ],
     }),
     defineField({
       name: 'title',
       title: 'Screen Title',
       type: 'string',
-      description: 'The text displayed to the user (e.g., "What is your living situation?")',
+      description: 'The question as the card shows it.',
       validation: (Rule) => Rule.required().error('Title is required.'),
-    }),
-    defineField({
-      name: 'subtext',
-      title: 'Subtext',
-      type: 'string',
-      description: 'Secondary text shown below the title',
     }),
     defineField({
       name: 'type',
@@ -47,25 +41,16 @@ export const onboardingQuestion = defineType({
       options: {
         list: [
           {title: 'Multiple Choice (Select One)', value: 'select_one'},
-          {title: 'Multiple Choice (Select Many)', value: 'select_many'},
-          {title: 'Number Input', value: 'number'},
           {title: 'Free Text Input', value: 'text'},
         ],
       },
       validation: (Rule) => Rule.required().error('Input type is required.'),
     }),
     defineField({
-      name: 'placeholder',
-      title: 'Placeholder Text',
-      type: 'string',
-      description: 'Placeholder for text input',
-      hidden: ({parent}) => parent?.type !== 'text',
-    }),
-    defineField({
       name: 'isOpenText',
       title: 'Is Open Text',
       type: 'boolean',
-      description: 'Q13-style narrative question',
+      description: 'The free text. Its words on screen are under v1: Onboarding, Free Text; the import keeps this title equal to that one.',
       hidden: ({parent}) => parent?.type !== 'text',
     }),
     defineField({
@@ -120,11 +105,11 @@ export const onboardingQuestion = defineType({
           ],
         },
       ],
-      hidden: ({parent}) => parent?.type === 'number' || parent?.type === 'text',
+      hidden: ({parent}) => parent?.type === 'text',
       validation: (Rule) =>
         Rule.custom((options, context) => {
           const parent = context.parent as {type?: string} | undefined
-          if (parent?.type !== 'select_one' && parent?.type !== 'select_many') return true
+          if (parent?.type !== 'select_one') return true
           if (!options || (options as unknown[]).length < 2) {
             return 'Select questions require at least 2 options.'
           }
