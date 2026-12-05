@@ -410,3 +410,25 @@ Format: what was decided, why, what it costs if wrong.
   **S1 complete** (review clean after one fix round, 1 parked). **Parked for wave 4:** the ring
   pulse on today's tile (`StageTiles.pulse?: number`, F5's part). Worktree and branch `v1-today`
   removed.
+- 19:30 S3b Account code review: spec compliance pass, quality **changes needed**: 0 critical, 3
+  important, 6 minor. Important: (1) login CSRF through the deep link: `useAuthLink` honours any
+  session or `token_hash` link, so an attacker's link can put a victim inside the attacker's
+  account with the victim's answers written into it; (2) nothing limits what the edge function can
+  spend: one guest token can call the model without end, and the public key mints guests; (3) on
+  iOS the code screen's Verify button sits under the number pad with no way to submit. The
+  builder's looser machine properties were confirmed. Fix round 1 sent with rulings 17 and 18.
+
+## Rulings (continued)
+
+17. **A sign-in link is honoured only on the device that asked for it.** A pending sign-in or
+    claim is recorded on the device; a link's session is adopted only if its `sub` is the user
+    already held or its email matches the pending record; a `token_hash` link with no pending
+    record is ignored without a server call. Why: D §7 has the link opened on the phone and the
+    code typed from anywhere else, so nothing is lost. Cost if wrong: a link opened on a second
+    device does nothing, and that user types the code instead.
+18. **The analysis function is capped: 5 model calls per user per day and 500 in all,** counted in
+    a table (`supabase/pending/account-analysis-calls.sql`, applied by wave 4's second migration),
+    failing to the authored fallback when the cap is reached or the count cannot be read. Why: the
+    anon key ships in the app and mints guests, so without a cap the owner's model key can be spent
+    by anyone. Cost if wrong: on a day with more than 500 new users, the later ones see the
+    fallback analysis; the numbers are two constants in the function.
