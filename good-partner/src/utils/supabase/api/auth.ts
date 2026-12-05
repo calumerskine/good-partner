@@ -1,12 +1,12 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } from "@react-native-google-signin/google-signin";
 import { supabase } from "@/utils/supabase/client";
-import { AUTH_REDIRECT, AuthFailure, authFailureOf, isTaken, normalizeEmail, sessionKind } from "./auth-rules";
+import { AUTH_REDIRECT, AuthFailure, authFailureOf, type HeldUser, isTaken, linkStep, normalizeEmail, sessionKind } from "./auth-rules";
 import { clearPendingAuth, setPendingAuth } from "./pending-auth";
 
 // Every call here (10 §4.4) throws `AuthFailure`, never a raw Supabase error. A cancelled native prompt is not a
 // failure: it resolves `{ kind: 'cancelled' }`. Claiming an email is Branch A of the spike (As built): the auth
-// server answers a taken address with `email_exists` at submit and sends nothing (the old `email_in_use` was dropped for it).
+// server answers a taken address with `email_exists` at submit and sends nothing (so `email_in_use` was dropped).
 
 export { AuthFailure } from "./auth-rules";
 
@@ -72,17 +72,26 @@ async function signInWith(provider: Provider): Promise<AuthOutcome> {
   });
 }
 
+async function heldUser(): Promise<HeldUser> {
+  const { data } = await supabase.auth.getSession();
+  const user = data.session?.user;
+  return user ? { id: user.id, isAnonymous: user.is_anonymous === true } : null;
+}
+
 /**
  * Links the provider onto the guest. If the identity already has an account, signs in to it with the same token
  * (the guest is discarded); if the server refuses the reused token, the prompt runs once more (Risks 5). With no
- * guest, it is a plain sign-in.
+ * guest, it is a plain sign-in. The guest is pinned before the prompt: if another user (or none) holds the session
+ * when the prompt returns, nothing is linked and the flow reads as cancelled (`linkStep`).
  */
 async function linkWith(provider: Provider): Promise<AuthOutcome> {
   return guarded("link", async () => {
+    const started = await heldUser();
     const token = await PROMPT[provider]();
     if (token === null) return { kind: "cancelled" };
-    const { data } = await supabase.auth.getSession();
-    if (!data.session?.user.is_anonymous) {
+    const step = linkStep(started, await heldUser());
+    if (step === "cancelled") return { kind: "cancelled" };
+    if (step === "signIn") {
       await signInWithToken(provider, token);
       return { kind: "signedInExisting" };
     }

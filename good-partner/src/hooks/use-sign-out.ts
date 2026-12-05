@@ -8,12 +8,14 @@ import { setDevClockOffset, setDevEntitlements } from "@/utils/local/dev-overrid
 import { clearDeviceNotifications } from "@/utils/notifications/device";
 import { nukeLocalDatabase } from "@/utils/sqlite/client";
 import { signOut } from "@/utils/supabase/api/auth";
+import { clearPendingAuth } from "@/utils/supabase/api/pending-auth";
 import { useOverrides, refuseInSandbox } from "./overrides";
 
-/** What leaves the device with a user: their scheduled notifications, their device flags, the dev clock and
- *  entitlement override. */
+/** What leaves the device with a user: their scheduled notifications, their device flags, a pending sign-in or
+ *  claim record (account deletion did not clear it: code review 10), the dev clock and entitlement override. */
 export async function localTeardown(userId: string | null): Promise<void> {
   await clearDeviceNotifications().catch(() => undefined);
+  await clearPendingAuth();
   if (userId) clearLocal(userId);
   setDevOffset(0);
   // Dev builds: the door's clock offset and entitlement override are kept on the device and would survive the
