@@ -69,18 +69,26 @@ export function parseInput(json: unknown): Input | null {
 }
 
 /**
- * A signed-in caller (a guest counts). The gateway has verified the token's signature (`verify_jwt`); the anon key
- * is a signed token too and ships in the app, so the role must be `authenticated` and the subject non-empty.
+ * A signed-in caller (a guest counts), read from the token's payload: its token and subject, or null. The anon key
+ * is a signed token too and ships in the app, so the role must be `authenticated` and the subject non-empty. This
+ * reads, it does not verify: `index.ts` then asks the auth server whose token it is (`verifiedOf`), so the function
+ * does not rest on the gateway's `verify_jwt` alone (code review 10, finding 8).
  */
-export function callerOk(header: string | null): boolean {
-  if (!header) return false;
-  const m = header.match(/^Bearer\s+([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]*)$/);
-  if (!m) return false;
+export function callerOf(header: string | null): { token: string; sub: string } | null {
+  if (!header) return null;
+  const m = header.match(/^Bearer\s+(([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]*))$/);
+  if (!m) return null;
   try {
-    const b64 = m[2].replace(/-/g, "+").replace(/_/g, "/");
+    const b64 = m[3].replace(/-/g, "+").replace(/_/g, "/");
     const payload: unknown = JSON.parse(atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)));
-    return isObj(payload) && payload.role === "authenticated" && typeof payload.sub === "string" && payload.sub.length > 0;
+    if (!isObj(payload) || payload.role !== "authenticated" || typeof payload.sub !== "string" || payload.sub.length === 0) return null;
+    return { token: m[1], sub: payload.sub };
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** The pure role and subject rule (review B, 10 row 1): `callerOf` finds a caller. */
+export function callerOk(header: string | null): boolean {
+  return callerOf(header) !== null;
 }
