@@ -290,3 +290,7 @@ Format: what was decided, why, what it costs if wrong.
   (`02347ed..80737a0`, review approved after two fix rounds). Worktree `v1-shell` kept until wave 3
   is merged, in case a feature slice's review sends a shell fix back. Still for wave 4: the walk
   (`maestro test maestro/shell-smoke.yaml`), which has never run.
+- 16:05 S2 fix round 1 merged (`65fef68`, branch head `a613de9`); typecheck 0, lint 0,
+  `npm run check` 507 pass. Four minors reported fixed; a new file of the slice's own,
+  `components/program/text-action.tsx` (a text control announced as a button, with `disabled`),
+  so F5's `Link` is untouched. Scoped re-review running, covering the gate rule too.
