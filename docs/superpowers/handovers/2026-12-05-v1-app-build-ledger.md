@@ -133,3 +133,17 @@ Format: what was decided, why, what it costs if wrong.
   on the hosted project: confirm `cf-connecting-ip` reaches the database (else many users may share
   one address cap), that pg_cron schedules the sweep, and that `delete_account` can delete from
   `auth.users`.
+- 08:35 Review of the shell spec (06): **not ready**, 10 must fix, 10 should fix. The structure
+  holds; the faults are narrow but real (completions not limited to one run or sorted; the main
+  screen unmounting partway through onboarding; three ways a user gets stuck; old accounts landing
+  on a home with no program). Its contract clashes went to the reconciler.
+- 08:35 Worktrees and branches `v1-ground`, `v1-rules`, `v1-db` removed: each fully merged and its
+  slice complete.
+
+## Rulings (continued)
+
+10. **Spec 06 goes back to its author for one revision,** applying its review and the contract
+    rulings, before the shell is built. Why: every feature slice compiles against the shell, and
+    twenty corrections read beside a thousand-line spec is how a builder misses one. The other
+    specs keep the lighter rule (the review is read as binding corrections). Cost: about ten
+    minutes before F4 can start; F3 and F5 are not held by it.
