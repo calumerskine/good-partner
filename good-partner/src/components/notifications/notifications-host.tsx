@@ -1,6 +1,33 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { gaps } from "@/constants/copy-gaps/notifications";
+import { useAuth } from "@/contexts/auth-context";
+import { useOverrides } from "@/hooks/overrides";
+import { useCopy } from "@/hooks/use-copy";
+import { ensureChannel, prepareDevice, registerCategories } from "@/utils/notifications/device";
+import { useNotificationSync } from "./use-notification-sync";
 
-/** S5's host, mounted once in the home scene's overlay: the planner, the tap listener, the ask sheet. Stub until S5. */
+/**
+ * The planner wired to the device, mounted once in the home scene's overlay (12 §4.9). On mount: the stored list
+ * (cleared first when it is another user's), the Android channel and the evening's two actions. Then the sync.
+ */
 export function NotificationsHost(): ReactNode {
+  const { userId } = useAuth();
+  const sandbox = useOverrides() !== null;
+  const words = useCopy().today.notifications;
+  const didIt = words.eveningDidIt;
+  const notToday = words.eveningNotToday;
+
+  useEffect(() => {
+    if (sandbox || !userId) return;
+    void prepareDevice(userId);
+  }, [sandbox, userId]);
+
+  useEffect(() => {
+    if (sandbox) return;
+    void ensureChannel(gaps.channelName);
+    void registerCategories({ didIt, notToday });
+  }, [sandbox, didIt, notToday]);
+
+  useNotificationSync();
   return null;
 }

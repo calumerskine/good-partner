@@ -1,0 +1,151 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
+import { AppState } from "react-native";
+import { useAuth } from "@/contexts/auth-context";
+import { useCopy } from "@/hooks/use-copy";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import { useLoop, type Loop } from "@/hooks/use-loop";
+import { permissionQueryKey, usePermissionQuery } from "@/hooks/use-notification-permission";
+import { useOverrides } from "@/hooks/overrides";
+import { useStoreOffer, type StoreOffer } from "@/hooks/use-store-offer";
+import type { Entitlements } from "@/utils/loop/types";
+import { sequenceAnchor } from "@/utils/loop/notification-plan";
+import { fromWall } from "@/utils/loop/time";
+import { REMINDERS_NEED_OFFERS, SYNC_DEBOUNCE_MS } from "@/utils/notifications/config";
+import { apply, deviceHalted, enqueue, pendingIds } from "@/utils/notifications/device";
+import { pruneDeviceList } from "@/utils/notifications/device-list";
+import { currentItems, deviceSnapshot, loadDeviceList, subscribeDevice, writeDeviceList } from "@/utils/notifications/device-store";
+import { diffPlan, type DeviceItem } from "@/utils/notifications/diff-plan";
+import { linesOf, longDate, signatureOf, toDeviceItems, wantedPlan, type NotificationLines } from "@/utils/notifications/plan-device";
+
+/** The device's real instant for a wall time: a time-zone or daylight-saving change moves it, and so its id. */
+const deviceTerms = { fireAt: (at: number) => fromWall(at).getTime(), longDate: (key: string) => longDate(key) };
+
+type Inputs = {
+  loop: Loop;
+  offers: boolean;
+  allowed: boolean;
+  entitlements: Entitlements;
+  offer: StoreOffer;
+  lines: NotificationLines;
+  items: DeviceItem[];
+  nowEpoch: number;
+};
+
+/** What the device should hold now, in its own terms. */
+export function wantedItems(i: Inputs): DeviceItem[] {
+  const { loop } = i;
+  const plan = wantedPlan({
+    now: loop.now,
+    key: loop.key,
+    view: loop.view,
+    row: loop.row,
+    settings: { ...loop.settings, offers: i.offers },
+    run: loop.run ? { enrolledOn: loop.run.enrolledOn, completions: loop.run.completions } : null,
+    allowed: i.allowed,
+    everPurchased: i.entitlements.everPurchased,
+    launch: i.offer.launch,
+    launchEnds: i.offer.launchEnds,
+    items: i.items,
+    nowEpoch: i.nowEpoch,
+    remindersNeedOffers: REMINDERS_NEED_OFFERS,
+  });
+  return toDeviceItems(plan, i.lines, deviceTerms);
+}
+
+/**
+ * The wanted list from the live hooks, at the loop's clock. `allowed` stands in for the permission (the gallery's
+ * previews pass true); otherwise it is the system's answer.
+ */
+export function useWanted(o: { allowed?: boolean } = {}): {
+  items: DeviceItem[];
+  ready: boolean;
+  inputs: Omit<Inputs, "items" | "nowEpoch">;
+} {
+  const { userId } = useAuth();
+  const loop = useLoop();
+  const entitlements = useEntitlements();
+  const offer = useStoreOffer();
+  const permission = usePermissionQuery();
+  const copy = useCopy();
+  const snapshot = useSyncExternalStore(subscribeDevice, deviceSnapshot);
+  const stored = snapshot.userId === userId ? snapshot.items : [];
+  const allowed = o.allowed ?? permission.data?.status === "granted";
+  const inputs = {
+    loop,
+    offers: loop.profile?.offersOptIn ?? false,
+    allowed,
+    entitlements,
+    offer,
+    lines: linesOf(copy),
+  };
+  const anchored =
+    loop.status === "ready" &&
+    sequenceAnchor({ view: loop.view, completions: loop.run?.completions ?? [], everPurchased: entitlements.everPurchased }) !== null;
+  // The lesson of the old `use-reminder`: never plan on inputs that are not known, which would cancel a live plan
+  // with nothing to set it again.
+  const ready =
+    !!userId &&
+    loop.status === "ready" &&
+    !entitlements.loading &&
+    (o.allowed !== undefined || permission.isSuccess) &&
+    !(anchored && offer.status === "loading");
+  const items = ready ? wantedItems({ ...inputs, items: stored, nowEpoch: fromWall(loop.now).getTime() }) : [];
+  return { items, ready, inputs };
+}
+
+/**
+ * Makes the device hold the plan (12 §4.1): on mount, whenever the wanted list's ids or words change, and on every
+ * return to the foreground (which also re-reads the permission). Passes are debounced and run one at a time on the
+ * device queue; each re-reads the stored list and the clock, so the last one asked is the one the device ends on.
+ */
+export function useNotificationSync(): void {
+  const qc = useQueryClient();
+  const { userId } = useAuth();
+  const sandbox = useOverrides() !== null;
+  const wanted = useWanted();
+  const signature = signatureOf(wanted.items);
+  const live = wanted.ready && !sandbox && !!userId;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const pass = useEffectEvent(() => {
+    if (!live || !userId) return;
+    const inputs = wanted.inputs;
+    void enqueue(async () => {
+      if (deviceHalted()) return;
+      const items = currentItems(userId) ?? (await loadDeviceList(userId));
+      const pending = await pendingIds();
+      const nowEpoch = Date.now();
+      const want = wantedItems({ ...inputs, items, nowEpoch });
+      const diff = diffPlan({ items, pendingIds: pending }, want, nowEpoch);
+      await apply(diff);
+      if (deviceHalted()) return;
+      await writeDeviceList(userId, pruneDeviceList(diff.next, nowEpoch, inputs.loop.key));
+    });
+  });
+
+  const kick = useEffectEvent(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      pass();
+    }, SYNC_DEBOUNCE_MS);
+  });
+
+  useEffect(() => {
+    if (live) kick();
+  }, [live, signature]);
+
+  useEffect(() => {
+    if (sandbox) return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      void qc.invalidateQueries({ queryKey: permissionQueryKey });
+      kick();
+    });
+    return () => {
+      sub.remove();
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [qc, sandbox]);
+}

@@ -6,7 +6,7 @@ import { at, card, done, locked, row, S } from "../loop/fixtures.mjs";
 import { addDays, DAY, msOfKey } from "../loop/time.ts";
 import { pruneDeviceList } from "./device-list.ts";
 import { diffPlan } from "./diff-plan.ts";
-import { itemId, linesOf, longDate, textOf, toDeviceItems, wantedPlan } from "./plan-device.ts";
+import { itemId, linesOf, longDate, signatureOf, textOf, toDeviceItems, wantedPlan } from "./plan-device.ts";
 
 const TYPES = ["morning", "reminder", "evening", "stillHere", "day1", "day3", "day7", "day30", "launchEnding"];
 const LINES = linesOf(COPY_FALLBACK);
@@ -175,4 +175,12 @@ test("plan 11: sixteen days away after action 3: nine mornings, the last line, t
   assert.deepEqual(on("stillHere"), [15]);
   assert.equal(delivered.length, 10);
   assert.deepEqual(pending, []);
+});
+
+test("plan: the signature moves with an id or a word, and only then", () => {
+  const items = device(wantedPlan(base({ view: card(2, "active"), row: row({ state: "active" }) })));
+  assert.equal(signatureOf(items), signatureOf(device(wantedPlan(base({ view: card(2, "active"), row: row({ state: "active" }) })))));
+  assert.notEqual(signatureOf(items), signatureOf(items.slice(1)));
+  assert.notEqual(signatureOf(items), signatureOf([{ ...items[0], body: "edited" }, ...items.slice(1)]));
+  assert.notEqual(signatureOf(items), signatureOf(device(wantedPlan(base({ view: card(2, "waiting") })))));
 });

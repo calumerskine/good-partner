@@ -68,6 +68,11 @@ export function toDeviceItems(
   });
 }
 
+/** What decides whether a pass is due: the ids (type, key, instant) and the words, in order. */
+export function signatureOf(items: DeviceItem[]): string {
+  return items.map((i) => `${i.id}|${i.body}`).join("\n");
+}
+
 /** The purchase sequence's lock, or null: none for anyone not locked out without a purchase, and none with offers
  *  off when the reminders need them (Arch §12 row 17's safe form). */
 export function lockOf(i: {

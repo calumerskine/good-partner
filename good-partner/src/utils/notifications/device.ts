@@ -4,7 +4,7 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { ACTION_DID_IT, ACTION_NOT_TODAY, CATEGORY_EVENING, CHANNEL_ID, NOT_TODAY_OPENS_APP, PLAY_SOUND } from "./config";
-import { removeDeviceList, removeNotToday } from "./device-store";
+import { loadDeviceList, removeDeviceList, removeNotToday, storedOwner } from "./device-store";
 import type { DeviceItem } from "./diff-plan";
 
 export type PermissionStatus = "granted" | "denied" | "undetermined";
@@ -127,20 +127,21 @@ export function deviceHalted(): boolean {
   return halted;
 }
 
-/** A host has mounted for a signed-in user: passes may run. */
-export function resumeDevice(): void {
-  halted = false;
-}
-
 async function clearAll(): Promise<void> {
   await safely(() => Notifications.cancelAllScheduledNotificationsAsync(), undefined);
   await removeDeviceList();
   await removeNotToday();
 }
 
-/** The host's second line of defence: the stored list is another user's, so nothing of theirs may stay. */
-export function clearForNewUser(): Promise<void> {
-  return enqueue(clearAll);
+/** A host has mounted for this user: passes may run again, and before the first one the device is cleared if its
+ *  stored list is another user's (the second line of defence after sign-out), then the list is loaded. */
+export function prepareDevice(userId: string): Promise<void> {
+  halted = false;
+  return enqueue(async () => {
+    const owner = await storedOwner();
+    if (owner !== null && owner !== userId) await clearAll();
+    await loadDeviceList(userId);
+  });
 }
 
 /** Leaves nothing scheduled and nothing stored, for sign-out and delete account (amendment A2). Waits for a pass in
