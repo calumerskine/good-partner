@@ -116,3 +116,10 @@ Format: what was decided, why, what it costs if wrong.
 - 07:35 The shell spec (06) is in (`a8c070a`), 1039 lines: all fourteen specs are written. The
   contract reconciliation and a review of spec 06 are running. F5 Parts waits on the
   reconciliation; F4 Shell waits on both, and on F3 and F5 being merged.
+- 07:50 F1 Database code review: spec compliance pass, quality **changes needed**: 0 critical, 3
+  important, 3 minor. Fix round 1 sent to the builder with rulings: (a) `email_in_use` gets a second
+  cap keyed on a hash of the caller's IP, because a fresh guest session resets the per-user cap, and
+  the owner flag is corrected (Supabase Auth's own `email_exists` reveals the same fact); (b) the
+  "clients cannot update `user_programs`" assertion runs as the run's owner; (c)
+  `DB_ERROR.notSignedIn` becomes `DB_ERROR.denied`, since `42501` is also a row-security refusal and
+  nobody should be signed out on it. The three minors are fixed too.
