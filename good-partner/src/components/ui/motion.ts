@@ -13,6 +13,9 @@ export const PartsMotion = {
     step: { ms: 500, popAt: 220, ringAt: 260, ringMs: 600, ringScale: 3.4 },
     /** The Start here ring and flag rise `rise` and fade in over `ms`, at `at` into the draw (`.sp-mark`). */
     mark: { at: 820, ms: 320, rise: 12 },
+    /** The draw's shape lands with a little give, as the lab's `spDraw` does (`cubic-bezier(.3, 1.3, .5, 1)`):
+     *  an object arriving, not a line easing in. The four phases' times stay `Motion.spider`'s. */
+    land: [0.3, 1.3, 0.5, 1],
   },
   /** The just-done tile's check drops in this long after the tile pops (the lab's `dropIn` delay). */
   tile: { tickAt: 140 },
