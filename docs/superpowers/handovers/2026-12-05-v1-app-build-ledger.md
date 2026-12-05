@@ -1,0 +1,46 @@
+---
+name: v1-app-build-ledger
+description: The running record of the overnight v1 revision app build (2026-12-05): slices, branches, worktrees, what each agent was given and returned, rulings made without the owner, and what is blocked. Read first when picking this build up, or to see why something was decided.
+---
+
+# v1 revision app build: ledger
+
+Started 2026-12-05 by Calum's word: fold Valentin's final lab notes in, write the build specs in
+parts, have them reviewed, build each slice with agents (worktrees where the split is clean),
+merge down, tidy. Full authority given; no production service is in public use.
+
+## Where things are
+
+| Thing | Where |
+| --- | --- |
+| Integration branch | `feat/v1-app`, worktree `.claude/worktrees/v1-app`, cut from `master` at `7243d16` |
+| Round 4 of lab feedback | `feat/v1-round4`, worktree `.claude/worktrees/v1-round4` |
+| Build architecture (slices, ownership, contracts) | `docs/superpowers/specs/2026-12-05-v1-app-build-00-architecture.md` |
+| Per-slice specs | `docs/superpowers/specs/2026-12-05-v1-app-build-NN-<slice>.md` |
+| Blocked items | `docs/superpowers/handovers/2026-12-05-v1-app-build-blocked.md` |
+| New worktree helper | copies `node_modules`, env files, `.vercel`; sets the app's dataset to `revision` |
+
+Baseline on `feat/v1-app` before any change: typecheck 0, lint 0, `npm run check` 471 pass.
+
+## Rulings
+
+Format: what was decided, why, what it costs if wrong.
+
+1. **The "next device build" is the whole v1 revision in the app** (design §15, phases 0 to 6), plus
+   round 4. Why: the lab is finished and the app is untouched. Cost if wrong: scope larger than
+   wanted, but each slice merges on its own and can be left out.
+2. **Parallel slices over the serial phase order.** A foundation in two waves (database, rules,
+   content; then the shell with stubs), then feature slices in separate worktrees meeting at typed
+   contracts. Why: one night. Cost: the app does not run between waves, only at the end of each.
+3. **Nothing is sent to Valentin.** The round 4 resolve commands are written out for Calum to run.
+   Why: replies and resolves are messages in the team's name, and were held for Calum before.
+4. **The app reads Sanity `revision`;** `production` is not written. Why: installed builds read it.
+5. **Round 4 readings:** the soft offer waits 4 s ("halfway" between at once and 8 s) and becomes a
+   CMS number; the new free-block line on the program screen is taken as the "word in the
+   onboarding" that replaces Today's first-time line; two threads left open without a reply
+   (Done pins nothing, the number pad for times) are as built.
+
+## Log
+
+- 00:35 Pulled the lab notes: 6 open, 14 closed by Valentin, 2 new. Committed on `feat/v1-app` (`f8dad0d`).
+- 00:50 Dispatched: the architect (build architecture doc) and round 4 (spec, CMS, lab).
