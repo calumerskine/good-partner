@@ -27,7 +27,7 @@ export function ScoreStrip({
   label: string;
 }) {
   return (
-    <Card className="flex-row items-center gap-[16px]">
+    <Card className="flex-row items-center gap-[16px] px-[16px] py-[12px]">
       <Spider
         dimensions={dimensions}
         scores={scores}

@@ -24,7 +24,7 @@ export function StageMoment({
   label: string;
 }) {
   return (
-    <Card className="items-center">
+    <Card className="items-center gap-[6px] px-[12px] pb-[16px] pt-[14px]">
       <Spider
         dimensions={dimensions}
         scores={scores}

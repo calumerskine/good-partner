@@ -951,3 +951,12 @@ fixed except minor 11, which is the kit gap of item 4.
   `.card-piece.back .fliphint`.
 - **Carried-over line (m-2).** Left-aligned, in the content colour, 600 15/22 (`.aboveline`), through a
   new `objectType.aboveLine` (added to spec 05's object type table).
+- **Done's room (I-4).** Today's blocks are 18 apart, the lab's `.r1phone .body` (`TodayLayout.gap`,
+  `today/layout.ts`; it was the older `.phone`'s 24), in the region, the body group and Done. The score
+  strip's card pads 12 by 16 (`.scorestrip`) and the stage moment's 14/12/16 with a 6 gap (`.stagemoment`).
+  The block order already matched the lab. On frame 18 this lifts One more today by about 36 pt, so Add a
+  note comes above the fold without the tab bar; the lab's own stills of 18 and 22 are 946 and 1024 pt
+  tall, so with the tab bar, or with a note, the tail is met by scrolling there too (the lab's note: "after
+  ... a note they are met once those are read"). Recheck once line heights apply.
+- **The note card (m-6).** "Edit" is the accent link (`.link`, sized to its text, with a hit slop), and the
+  card's rows are 4 apart (`.stack.g4`).
