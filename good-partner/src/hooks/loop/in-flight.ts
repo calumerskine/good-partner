@@ -3,7 +3,8 @@
 /** Call guards for one set of actions. Module-level in `useLoopActions`, so every caller shares them. */
 export function createGuard() {
   const running = new Map<string, Promise<unknown>>();
-  const tails = new Map<string, Promise<unknown>>();
+  /** Per lane, the newest call: its arguments and its promise (which settles after every call before it). */
+  const tails = new Map<string, { args: string; promise: Promise<unknown> }>();
 
   /** One call per key at a time: a call while the same key runs gets the running promise (a double tap on Did it
    *  makes one insert). */
@@ -16,18 +17,22 @@ export function createGuard() {
   }
 
   /** For an action whose arguments matter (a feedback, a note, a reminder time): calls of one lane run one after
-   *  another, each with its own arguments, so the last value asked for is the last written. A call with the same
-   *  arguments as the one running shares it. */
+   *  another, each with its own arguments, so the last value asked for is the last written. A call shares the
+   *  lane's newest call only when it has the same arguments; a repeat of an older value (A, B, A) is queued behind
+   *  the others and written last. */
   function inOrder<T>(lane: string, args: string, run: () => Promise<T>): Promise<T> {
-    return once(`${lane}:${args}`, () => {
-      const before = tails.get(lane) ?? Promise.resolve();
-      const p = before.catch(() => undefined).then(run);
-      tails.set(lane, p);
-      p.catch(() => undefined).finally(() => {
-        if (tails.get(lane) === p) tails.delete(lane);
+    const newest = tails.get(lane);
+    if (newest && newest.args === args) return newest.promise as Promise<T>;
+    const before = newest?.promise ?? Promise.resolve();
+    const promise = before.catch(() => undefined).then(run);
+    const entry = { args, promise };
+    tails.set(lane, entry);
+    promise
+      .catch(() => undefined)
+      .finally(() => {
+        if (tails.get(lane) === entry) tails.delete(lane);
       });
-      return p;
-    });
+    return promise;
   }
 
   return { once, inOrder };

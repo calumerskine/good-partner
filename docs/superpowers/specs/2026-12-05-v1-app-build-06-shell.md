@@ -1267,7 +1267,7 @@ Checks: `nav-rules` (24 cases), `adapt`, `adapt-zone`, `derive-loop`, `store-rul
 | --- | --- | --- |
 | 1 | The host's back swallow registers in a layout effect, so every screen's own handler (passive, registered later) wins, also on the first screen | `full-screen-host.tsx` |
 | 2 | The nav writes `home` and its latest notification handler in layout effects: a child's mount effect on the commit home appears reads `home: true`, so a cold-start tap is held, not dropped, and the replay decides at once. **S5: drain taps from a passive effect, never a layout effect** (a child's layout effect runs before the nav's) | `nav.tsx` |
-| 3 | `saveFeedback`, `saveNote` and `remind` run in order per action, each with its own value (an identical call shares the running one); the other five stay one at a time. The guard is the pure `hooks/loop/in-flight.ts` with `in-flight.check.mjs` | `use-loop-actions.ts` |
+| 3 | `saveFeedback`, `saveNote` and `remind` run in order per action, each with its own value (a call shares only the newest call with the same value, so A, B, A writes A last); the other five stay one at a time. The guard is the pure `hooks/loop/in-flight.ts` with `in-flight.check.mjs` | `use-loop-actions.ts` |
 | 4 | Gate 2 shows the error screen only with no config at all; gate 3 likewise only with no profile or runs | `app-shell.tsx` |
 | 5 | The ending's `start` step is single-flight (`m.current.starting`) | `nav.tsx` |
 | 6 | `useCompleteOnboarding` returns the running promise to a second call | `use-complete-onboarding.ts` |
