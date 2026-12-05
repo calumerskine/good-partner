@@ -4,7 +4,7 @@ import { COPY_BOUNDS, COPY_FALLBACK, SINGLETON_FIELDS } from '../src/constants/c
 import { retiredIn, stringsOf } from '../src/constants/copy/scan.ts'
 import { inBounds } from '../src/utils/sanity/merge-copy.ts'
 import { writtenPriceIn } from '../src/utils/paywall/prices.ts'
-import { SETUP_KEYS } from '../src/utils/sanity/normalise.ts'
+import { inDesignOrder, SETUP_KEYS } from '../src/utils/sanity/normalise.ts'
 
 const DIMENSIONS = ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability']
 const STATES = ['thriving', 'drifting', 'strained']
@@ -238,6 +238,9 @@ export function checkContent(data, check) {
     check(!gaps.length, `J1 dimension ${d} has no band line for scores ${gaps.slice(0, 5).join(', ')}${gaps.length > 5 ? '…' : ''}`)
   }
   check(dims.length === 6, `J1 config has ${dims.length} dimensions, expected 6`)
+  // The app draws the spider in this order and breaks Strongest / Where to grow ties by it: the design's order.
+  check(inDesignOrder(dims.map((d) => d.id)),
+    `J3 config.dimensions run ${dims.map((d) => d.id).join(', ')}; the design's order is ${DIMENSIONS.join(', ')} (studio-gp/scripts/import-revision.ts puts them in it)`)
   for (const k of ['perAction', 'completionBonus'])
     check(Number.isFinite(config?.scoreSteps?.[k]) && config.scoreSteps[k] >= 0, `J2 scoreSteps.${k} must be a number, 0 or more`)
 

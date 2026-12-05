@@ -32,6 +32,16 @@ export function parseCsv(text) {
 }
 
 export const DIMENSIONS = ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability']
+/** `config.dimensions` in the design's order (`DIMENSIONS`, the lab's `DIMS`): the app draws the spider in the
+ *  config's order and breaks Strongest / Where to grow ties by it. A move of the members as they are (`_key` and every
+ *  field kept); an id outside the six keeps its relative place after them. Idempotent. */
+export function orderDimensions(dims) {
+  const rank = (d) => {
+    const i = DIMENSIONS.indexOf(d?.id?.current)
+    return i < 0 ? DIMENSIONS.length : i
+  }
+  return dims.map((d, i) => [d, i]).sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j).map(([d]) => d)
+}
 export const PROFILES = ['canonical', 'ldr', 'drifting', 'ldr-drifting', 'separated', 'separated-drifting']
 /** New title -> the title the CMS holds today. The actionId does not change (data-model §2.1). */
 export const RENAMES = {

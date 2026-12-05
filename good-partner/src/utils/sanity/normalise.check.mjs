@@ -2,11 +2,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CONFIG_FALLBACK } from '../../constants/copy/generated.ts'
-import { ContentError, SETUP_KEYS, toActions, toAppConfig, toOnboarding, toPrograms, toSequences } from './normalise.ts'
+import { ContentError, inDesignOrder, SETUP_KEYS, toActions, toAppConfig, toOnboarding, toPrograms, toSequences } from './normalise.ts'
 
 const DIMS = ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability']
 const dim = (id, bands = [{ min: 0, max: 100, label: 'all', copy: 'x' }]) => ({ id, name: id, description: `${id}.`, bands })
 const config = (dims = DIMS.map((d) => dim(d)), scoreSteps = { perAction: 2, completionBonus: 7 }) => ({ dimensions: dims, scoreSteps })
+
+// The spider draws the dimensions in the config's order, and the order settles ties for Strongest and Where to grow:
+// it must be the design's (`DIMS` in docs/design/ledge/tokens.js). The order is content; check:content holds it.
+test("the design's dimension order: presence, expression, initiative, resilience, curiosity, reliability", () => {
+  assert.equal(inDesignOrder(DIMS), true)
+  assert.equal(inDesignOrder(['presence', 'expression', 'initiative', 'curiosity', 'reliability', 'resilience']), false)
+  assert.equal(inDesignOrder(DIMS.slice(0, 5)), false)
+})
 
 test('config: five dimensions throws ContentError', () => {
   assert.throws(() => toAppConfig(config(DIMS.slice(0, 5).map((d) => dim(d)))), ContentError)

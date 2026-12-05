@@ -17,7 +17,7 @@
  *   section first (`MOVES`), so an editor's wording survives. Then every v1 field the schema defines
  *   is filled where it is empty. A line the owner has since reworded (`SUPERSEDED`) moves to the new
  *   wording only where the dataset still holds the old one. Each dimension's description is filled
- *   where it is empty.
+ *   where it is empty. The dimensions are put in the design's order (`orderDimensions`), each kept whole.
  * - Onboarding steps: welcome, setup, one quiz step (13 cards, then the free text), results,
  *   program, account (`restructureSteps`).
  * - Removals, derived from the schema: any key a document's type does not define is unset, inside
@@ -36,6 +36,7 @@ import {
   ELIGIBILITY,
   EM_DASH_FIXES,
   MOVES,
+  orderDimensions,
   pruneToFields,
   REASON_IN_DIFFICULTY,
   RENAMES,
@@ -252,6 +253,7 @@ const copyDefs: Record<string, unknown[]> = {
   paywallPage: paywallOfferFields,
 }
 const movedLog: string[] = []
+const orderLog: string[] = []
 for (const id of SINGLETONS) {
   if (!one(id)) continue
   let doc = withoutEmDashes(one(id), id)
@@ -270,7 +272,12 @@ for (const id of SINGLETONS) {
       if ('summary' in kept) removedLog.push(`config.dimensions[${d.id?.current}].summary`)
       return Object.fromEntries(Object.entries(kept).filter(([k]) => k !== 'summary')) as Dim
     })
-    doc = {...doc, dimensions: dims}
+    // The design's order (Presence, Expression, Initiative, Resilience, Curiosity, Reliability): the spider is drawn
+    // in it and the insights' ties are broken by it. The members move as they are.
+    const ordered = orderDimensions(dims) as Dim[]
+    const idsOf = (list: Dim[]) => list.map((d) => d.id?.current).join(', ')
+    if (idsOf(ordered) !== idsOf(dims)) orderLog.push(`config.dimensions: ${idsOf(dims)} -> ${idsOf(ordered)}`)
+    doc = {...doc, dimensions: ordered}
   }
   if (id === 'onboardingFlow') {
     // The v1 flow: six steps, the quiz's 13 cards then the free text, titled as its own screen is.
@@ -336,6 +343,7 @@ section('Programs', log.programs)
 section('Sequences', log.sequences)
 section('Copy', log.copy)
 section('Moved into a v1 section', movedLog)
+section('Reordered', orderLog)
 section('Removed (no field in the schema)', removedLog)
 section('Em dashes replaced, for the owner to review', dashLog)
 
