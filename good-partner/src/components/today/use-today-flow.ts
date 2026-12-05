@@ -10,7 +10,8 @@ import {
   useNotificationAsk,
 } from "@/hooks/use-notification-ask";
 import { useNotificationPermission } from "@/hooks/use-notification-permission";
-import type { Clock, SwapReason, WallMs } from "@/types/domain";
+import type { Clock, Feedback, SwapReason, WallMs } from "@/types/domain";
+import type { CompletionRow } from "@/utils/supabase/api/rows";
 import { haptics } from "@/utils/haptics";
 import { hasSeenNotToday, markNotTodaySeen } from "@/utils/local/today";
 import { nextMorning } from "@/utils/loop/day-key";
@@ -37,7 +38,7 @@ const CUSTOM_END = 15 * MIN;
  * a failed one shows `Copy.today.status.saveFailed` and the `warn` haptic. Anything decided after an `await` reads the
  * cache (`useLoopActions` does), not this render's `loop`.
  */
-export function useTodayFlow(loop: Loop) {
+export function useTodayFlow(loop: Loop, o: { onFeedbackClosed(): void }) {
   const seed = useTodaySeed();
   const actions = useLoopActions();
   const nav = useAppNav();
@@ -59,6 +60,10 @@ export function useTodayFlow(loop: Loop) {
   const [reason, setReason] = useState<SwapReason | null>(seed?.reason ?? null);
   const [next, setNext] = useState<DealNext>(null);
   const [swapping, setSwapping] = useState(false);
+  // The Feedback and the note: the answer picked (undefined: the completion's own), the note open and its text.
+  const [picked, setPicked] = useState<Feedback | null | undefined>(undefined);
+  const [noteOpen, setNoteOpen] = useState(seed?.note !== undefined);
+  const [note, setNote] = useState(seed?.note ?? "");
 
   const saveFailed = copy.today.status.saveFailed;
   const enrolledOn = loop.run?.enrolledOn ?? null;
@@ -91,6 +96,30 @@ export function useTodayFlow(loop: Loop) {
     } finally {
       setBusy(null);
     }
+  };
+
+  /** A save from a sheet: the sheet is locked while it is out, and a failure stays in the sheet. */
+  const inSheet = async (run: () => Promise<void>): Promise<boolean> => {
+    if (busy) return false;
+    setBusy("save");
+    setSheetError(null);
+    try {
+      await run();
+      return true;
+    } catch {
+      haptics.warn();
+      setSheetError(saveFailed);
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const closeFeedback = () => {
+    setSheet(null);
+    setSheetError(null);
+    setNoteOpen(false);
+    o.onFeedbackClosed();
   };
 
   const granted = (answer: "granted" | "denied" | "notNow" | null) =>
@@ -245,6 +274,52 @@ export function useTodayFlow(loop: Loop) {
       customGo: () => pick(held),
     },
 
+    // ── the Feedback and the note (07 §4.10) ──
+    feedback: {
+      picked,
+      noteOpen,
+      note,
+      setNote,
+      openNote: () => setNoteOpen(true),
+      /** The Feedback's cue: the sheet rises for this completion. */
+      open: (c: CompletionRow) => {
+        setPicked(undefined);
+        setNote(c.note ?? "");
+        setSheetError(null);
+        setSheet("feedback");
+      },
+      close: closeFeedback,
+      /** An answer: saved and closed, unless the note is open, where it only selects. */
+      pick: async (c: CompletionRow, v: Feedback) => {
+        setPicked(v);
+        if (noteOpen) return;
+        if (await inSheet(() => actions.saveFeedback(c.id, v))) closeFeedback();
+      },
+      /** Save with the note open: the answer picked, if any, and the note. */
+      save: async (c: CompletionRow) => {
+        const answer = picked === undefined ? c.feedback : picked;
+        const ok = await inSheet(async () => {
+          if (answer && answer !== c.feedback)
+            await actions.saveFeedback(c.id, answer);
+          await actions.saveNote(c.id, note.trim() || null);
+        });
+        if (ok) closeFeedback();
+      },
+    },
+    note: {
+      open: (c: CompletionRow) => {
+        setNote(c.note ?? "");
+        setSheetError(null);
+        setNotice(null);
+        setSheet("note");
+      },
+      save: async (c: CompletionRow) => {
+        if (await inSheet(() => actions.saveNote(c.id, note.trim() || null))) {
+          setSheet(null);
+        }
+      },
+    },
+
     // ── the rest ──
     openProgram: () => nav.openProgram(),
     openDoneAction: (slot: number) => {
@@ -257,6 +332,8 @@ export function useTodayFlow(loop: Loop) {
     openEnding: () => nav.openEnding(),
     openMorning: () => nav.openClockSetting("morning"),
     setNext,
+    actions,
+    nav,
     setSheet,
     setSheetError,
     setFlipped,

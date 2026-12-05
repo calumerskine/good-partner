@@ -6,10 +6,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { View } from "react-native";
-import Animated, { FadeOut, ReduceMotion } from "react-native-reanimated";
+import { AccessibilityInfo, Pressable, StyleSheet, View } from "react-native";
+import Animated, {
+  FadeOut,
+  ReduceMotion,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 import { useFixture } from "@/components/dev/fixture-provider";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
+import { useAppNav } from "@/components/shell/nav";
 import { StateView } from "@/components/state-view";
 import { Deck } from "@/components/table/deck";
 import { Notice } from "@/components/ui/notice";
@@ -19,32 +24,38 @@ import { Motion } from "@/constants/motion";
 import { useAuth } from "@/contexts/auth-context";
 import { useCopy } from "@/hooks/use-copy";
 import { useLoop, type Loop } from "@/hooks/use-loop";
+import { useMilestones } from "@/hooks/use-milestones";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
+import { useScreenReader } from "@/hooks/use-screen-reader";
 import { useSequences } from "@/hooks/use-sequences";
 import { stageTitle } from "@/utils/content/format";
 import { getDealtMark, setDealtMark } from "@/utils/local/today";
+import { beatOf } from "@/utils/loop/beat";
 import { swapTarget } from "@/utils/loop/swap-target";
-import {
-  CardContent,
-  CardFooter,
-  type CardView,
-  type DealtAs,
-} from "./card-body";
+import type { CompletionRow } from "@/utils/supabase/api/rows";
+import type { BeatForm } from "./beat";
+import { CardContent, CardFooter, type DealtAs } from "./card-body";
+import { DoneContent } from "./done-body";
+import { FeedbackSheet } from "./feedback-sheet";
 import { LockedCard } from "./locked-card";
-import { TodayMotion } from "./motion";
+import { BEAT_GATE, TodayMotion } from "./motion";
+import { NoteSheet } from "./note-sheet";
 import { RestContent, RestFooter } from "./rest-body";
+import { useTodaySeed } from "./scenario-seed";
+import { SwapSheet } from "./swap-sheet";
 import { TodayHead } from "./today-head";
 import { TodaySkeleton } from "./today-skeleton";
 import {
   bodyOf,
   dealKindOf,
   dealMark,
+  intentStep,
   swapShown,
   swapsLeft,
   type Body,
   type DealKind,
 } from "./today-screen";
-import { SwapSheet } from "./swap-sheet";
+import { useBeat } from "./use-beat";
 import { useTodayFlow, type TodayFlow } from "./use-today-flow";
 import { WhenSheet } from "./when-sheet";
 
@@ -68,18 +79,45 @@ export function TodayRegion({
   onArrived(): void;
 }): ReactNode {
   const loop = useLoop();
-  const flow = useTodayFlow(loop);
+  const seed = useTodaySeed();
+  const nav = useAppNav();
+  // What follows Did it waits, unseen, until the Feedback closes (07 §4.9).
+  const [revealed, setRevealed] = useState(
+    !(seed?.beat || seed?.sheet === "feedback"),
+  );
+  const latest = latestCompletion(loop);
+  const onFeedbackClosed = () => {
+    setRevealed(true);
+    if (latest?.slot === 20) nav.openEnding();
+  };
+  const flow = useTodayFlow(loop, { onFeedbackClosed });
   const copy = useCopy();
   const qc = useQueryClient();
   const fixture = useFixture();
   const reduced = useReduceMotion();
+  const screenReader = useScreenReader();
+  const milestones = useMilestones();
   const { userId } = useAuth();
   const deckRef = useRef<View>(null);
   const [flying, setFlying] = useState(false);
   const swap = useSwapLink(loop);
+  const beat = useBeat({
+    onFeedback: () => {
+      if (latest) flow.feedback.open(latest);
+      else setRevealed(true);
+    },
+  });
+  /** The slot Did it has written, waiting for the view to show it done. */
+  const [written, setWritten] = useState<number | null>(null);
+  /** One more today bought through the gate: the Done it was pressed on, `<key>:<slot>`. */
+  const [pullFor, setPullFor] = useState<string | null>(null);
+  const [sawPaywall, setSawPaywall] = useState(false);
 
   const view = loop.view;
-  const action = view.kind === "card" ? loop.action(view.slot) : null;
+  const action =
+    view.kind === "card" || view.kind === "done"
+      ? loop.action(view.slot)
+      : null;
   let body: Body = bodyOf(loop.status, view);
   // A card the CMS has no action for, or a run without its program, is an error, never a blank card.
   if (
@@ -135,6 +173,139 @@ export function TodayRegion({
     if (fresh && settled && noDeal) arrivedNow();
   }, [fresh, settled, noDeal]);
 
+  // ── Did it (07 §4.8): the lift at the press, the write, the gate on the write and the view ──
+  const didIt = async () => {
+    if (flow.busy || beat.waiting) return;
+    const v = loop.view;
+    if (v.kind !== "card") return;
+    const form: BeatForm =
+      reduced || screenReader ? "reduced" : beatOf({ oneMore: v.pulled });
+    flow.setNotice(null);
+    flow.setFlipped(false);
+    setRevealed(false);
+    setWritten(null);
+    beat.start(form, v.slot);
+    const ok = await flow.attempt("didIt", async () => {
+      await flow.actions.didIt();
+      setWritten(v.slot);
+    });
+    if (!ok) {
+      beat.fail();
+      setRevealed(true);
+    }
+  };
+  const shownDone =
+    beat.run !== null &&
+    ((view.kind === "done" && (view.slot === beat.run.slot || view.final)) ||
+      view.kind === "complete");
+  const land = useEffectEvent(() => {
+    beat.land();
+    const line = latest?.celebrationLine;
+    if (screenReader)
+      AccessibilityInfo.announceForAccessibility(
+        line
+          ? `${copy.today.states.doneStatus}. ${line}`
+          : copy.today.states.doneStatus,
+      );
+  });
+  const gateOpens =
+    beat.waiting && written !== null && written === beat.run?.slot && shownDone;
+  useEffect(() => {
+    if (gateOpens) land();
+  }, [gateOpens]);
+
+  // ── the evening notification's Did it (07 §4.8) ──
+  const step = intentStep({ intent: nav.intent, status: loop.status, view });
+  const onIntent = useEffectEvent(() => {
+    nav.consumeIntent();
+    if (step === "run") void didIt();
+  });
+  // On the next frame: the press it stands for runs as an event, not inside the effect.
+  useEffect(() => {
+    if (step !== "run" && step !== "drop") return;
+    const frame = requestAnimationFrame(() => onIntent());
+    return () => cancelAnimationFrame(frame);
+  }, [step]);
+
+  // ── One more today (07 §4.10b) ──
+  const pullNow = async () => {
+    flow.setNotice(null);
+    flow.setNext("oneMore");
+    const ok = await flow.attempt("oneMore", () => flow.actions.oneMore());
+    if (!ok) flow.setNext(null);
+  };
+  const oneMore = () => {
+    if (view.kind !== "done") return;
+    if (view.opensPaywall) {
+      setPullFor(dealMark(loop.key, view.slot));
+      setSawPaywall(false);
+      flow.openPaywall();
+      return;
+    }
+    void pullNow();
+  };
+  // Pull after purchase: access opens while no full screen is up and the view is still that Done.
+  const here = view.kind === "done" ? dealMark(loop.key, view.slot) : null;
+  const nextOpen =
+    view.kind === "done" &&
+    view.nextSlot !== null &&
+    loop.access(view.nextSlot) === "open";
+  const fullUp = nav.full !== null;
+  if (pullFor !== null && fullUp && !sawPaywall) setSawPaywall(true);
+  const pullStep =
+    pullFor === null || fullUp
+      ? "none"
+      : pullFor === here && nextOpen
+        ? "pull"
+        : sawPaywall
+          ? "clear"
+          : "none";
+  const onPull = useEffectEvent(() => {
+    setPullFor(null);
+    if (pullStep === "pull") void pullNow();
+  });
+  useEffect(() => {
+    if (pullStep === "none") return;
+    const frame = requestAnimationFrame(() => onPull());
+    return () => cancelAnimationFrame(frame);
+  }, [pullStep]);
+
+  // ── stage events: acknowledged once their slot is done and Done has been revealed (07 §4.10a, risk 10) ──
+  const run = loop.run;
+  const doneCount = run?.completions.length ?? 0;
+  const stageIds = revealed
+    ? milestones.pending
+        .filter(
+          (e) =>
+            e.type === "stage_complete" &&
+            e.runId === run?.id &&
+            e.slot <= doneCount,
+        )
+        .map((e) => e.id)
+    : [];
+  const acked = useRef(new Set<string>());
+  const ackKey = stageIds.join(",");
+  const acknowledge = useEffectEvent(() => {
+    const ids = stageIds.filter((id) => !acked.current.has(id));
+    if (ids.length === 0 || fixture) return;
+    for (const id of ids) acked.current.add(id);
+    milestones.acknowledge(ids).catch(() => {
+      for (const id of ids) acked.current.delete(id);
+    });
+  });
+  useEffect(() => {
+    if (ackKey) acknowledge();
+  }, [ackKey]);
+
+  const pagePose = beat.pose;
+  const dip = useAnimatedStyle(() => ({
+    transform: [{ translateY: pagePose.get().pageY }],
+  }));
+  const cardLift = useAnimatedStyle(() => {
+    const p = pagePose.get();
+    return { transform: [{ translateY: p.y }, { scale: p.scale }] };
+  });
+
   const retry = () => {
     void qc.refetchQueries({ type: "active" });
   };
@@ -164,6 +335,9 @@ export function TodayRegion({
 
   const program = loop.program!;
   const position = loop.position!;
+  const doneBeat = beat.run
+    ? { pose: beat.pose, t: beat.t, form: beat.run.form }
+    : null;
   const content =
     body === "card" && view.kind === "card" && action ? (
       <CardContent
@@ -174,30 +348,53 @@ export function TodayRegion({
         deckRef={deckRef}
         onDealStart={onDealStart}
         onFlying={setFlying}
+        beatStyle={beat.run ? cardLift : undefined}
+      />
+    ) : body === "done" && view.kind === "done" ? (
+      <DoneContent
+        loop={loop}
+        view={view}
+        action={action}
+        completion={run?.completions.find((c) => c.slot === view.slot) ?? null}
+        flow={flow}
+        beat={doneBeat}
+        revealed={revealed}
+        onOneMore={oneMore}
       />
     ) : body === "locked" && view.kind === "locked" ? (
       <LockedBody loop={loop} slot={view.slot} flow={flow} />
     ) : body === "rest" ? (
-      <RestContent loop={loop} />
+      <RestContent loop={loop} beat={beat.run?.slot === 20 ? doneBeat : null} />
     ) : null;
 
   const footer =
     body === "card" && view.kind === "card" ? (
       <CardFooter
-        view={view as CardView}
+        view={view}
         flow={flow}
         swap={swap(view.slot)}
         rise={riseOf(dealing?.kind ?? "none")}
-        onDidIt={() => undefined}
+        onDidIt={() => void didIt()}
         didItBusy={flow.busy === "didIt"}
       />
     ) : body === "locked" ? (
       flow.notice ? (
         <Notice text={flow.notice} />
       ) : null
-    ) : body === "rest" ? (
+    ) : body === "rest" && revealed ? (
       <RestFooter loop={loop} flow={flow} />
     ) : null;
+
+  // StageTiles starts its delay when the tile turns done, at the gate: the tile lands on the beat's `tile` cue.
+  const justDelay = beat.run
+    ? Math.max(
+        0,
+        TodayMotion.tile[beat.run.form === "short" ? "short" : "full"] -
+          BEAT_GATE,
+      )
+    : 0;
+  const feedbackKind =
+    (latest && loop.action(latest.slot)?.feedbackType) ?? "reaction";
 
   return (
     <>
@@ -207,27 +404,49 @@ export function TodayRegion({
           backdrop={<Deck anchorRef={deckRef} />}
           footer={footer}
         >
-          <TodayHead
-            key={riseKey}
-            program={program}
-            position={position}
-            arrive={riseKey !== "" && riseKey === dealing?.id}
-            onPill={flow.openProgram}
-            onDoneTile={flow.openDoneAction}
-          />
-          <BodyGroup
-            body={body}
-            dayKey={loop.key}
-            leaving={flow.next === "oneMore" ? "oneMore" : "rollover"}
-          >
-            {content}
-          </BodyGroup>
+          <Animated.View style={[{ flexGrow: 1, gap: 24 }, dip]}>
+            <TodayHead
+              key={riseKey}
+              program={program}
+              position={position}
+              arrive={riseKey !== "" && riseKey === dealing?.id}
+              justDone={
+                beat.run && beat.run.form !== "reduced" ? beat.run.slot : null
+              }
+              justDelay={justDelay}
+              onPill={flow.openProgram}
+              onDoneTile={flow.openDoneAction}
+            />
+            <BodyGroup
+              body={body}
+              dayKey={loop.key}
+              leaving={flow.next === "oneMore" ? "oneMore" : "rollover"}
+            >
+              {content}
+            </BodyGroup>
+          </Animated.View>
         </ScreenShell>
       </AfterSkeleton>
+      {beat.catching ? (
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={beat.skip}
+          accessible={false}
+          importantForAccessibility="no"
+        />
+      ) : null}
       <WhenSheet flow={flow} now={loop.now} />
       <SwapSheet flow={flow} />
+      <FeedbackSheet flow={flow} completion={latest} kind={feedbackKind} />
+      <NoteSheet flow={flow} completion={latest} kind={feedbackKind} />
     </>
   );
+}
+
+/** The run's newest completion: the one Did it has just written, and the one Done and its sheets are about. */
+function latestCompletion(loop: Loop): CompletionRow | null {
+  const all = loop.run?.completions ?? [];
+  return all.length > 0 ? all[all.length - 1] : null;
 }
 
 /** When the pinned controls rise for a deal of this kind (07 §4.4); null when nothing is dealt. */
