@@ -1,104 +1,85 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
-import type { Session } from '@supabase/supabase-js'
-import Purchases from 'react-native-purchases'
-import { identify, resetAnalytics } from '@/utils/analytics'
-import { queryClient } from '@/utils/query-client'
-import { supabase } from '@/utils/supabase/client'
-
-type AuthProfile = {
-  id: string
-  onboarding_completed_at: string | null
-}
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { Session, User } from "@supabase/supabase-js";
+import { identify, resetAnalytics } from "@/utils/analytics";
+import { queryClient } from "@/utils/query-client";
+import { logInPurchaser, logOutPurchaser } from "@/utils/revenuecat";
+import { supabase } from "@/utils/supabase/client";
 
 export type AuthContextValue = {
-  session: Session | null
-  profile: AuthProfile | null
-  isLoading: boolean
-  refreshProfile: (userId: string) => Promise<void>
+  session: Session | null;
+  user: User | null;
+  userId: string | null;
+  isLoading: boolean;
+  /** RevenueCat's user is this session's (or the log-in failed): the entitlements query may run. */
+  purchaserReady: boolean;
+};
+
+/** Exported so a fixture can provide a signed-in sandbox user. */
+export const AuthContext = createContext<AuthContextValue | null>(null);
+
+/** The user's own data (`['db']`) and the store's (`['revenuecat']`); content (`['sanity']`) is never cleared. */
+function dropUserQueries() {
+  queryClient.removeQueries({ queryKey: ["db"] });
+  queryClient.removeQueries({ queryKey: ["revenuecat"] });
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null)
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null)
-  const [profile, setProfile] = useState<AuthProfile | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [session, setSession] = useState<Session | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [purchaserReady, setPurchaserReady] = useState(false);
 
   useEffect(() => {
-    let currentUserId: string | null = null
+    let currentUserId: string | null = null;
+    // A slow log-in for a user who has since gone must not mark the next one ready.
+    let generation = 0;
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, newSession) => {
-        setSession(newSession)
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      const nextUserId = next?.user?.id ?? null;
 
-        const nextUserId = newSession?.user?.id ?? null
-
-        // Only fetch profile when the user actually changes.
-        // Skipping TOKEN_REFRESHED and ambient SIGNED_IN re-fires prevents
-        // redundant fetches when the user is already loaded.
-        if (nextUserId && nextUserId !== currentUserId) {
-          currentUserId = nextUserId
-          // Keep RevenueCat's app user ID aligned with Supabase's, so entitlements
-          // follow the account rather than the device. No-ops when unconfigured.
-          Purchases.logIn(nextUserId).catch(() => {})
-          // Same id into PostHog, so a funnel and a subscription can be joined
-          // without either side holding an email. This is also the only place
-          // that runs on a *restored* session, which is what stitches the
-          // pre-signup anonymous events to the account on every later launch.
-          identify(nextUserId)
-          try {
-            const p = await fetchProfile(nextUserId)
-            setProfile(p)
-          } catch {
-            // profile stays null; caller can use refreshProfile to retry
-          }
-        } else if (!nextUserId) {
-          currentUserId = null
-          setProfile(null)
-          // Nothing cached outlives the account: some keys carry no user id
-          // (a kept day's line sits under the program's completions).
-          queryClient.clear()
-          // Only an identified user can be logged out — on a signed-out cold
-          // start RevenueCat is already anonymous, and logOut() would log an
-          // error on every launch.
-          Purchases.isAnonymous()
-            .then((anonymous) => (anonymous ? undefined : Purchases.logOut()))
-            .catch(() => {})
-          // Back to a fresh anonymous id — otherwise the next person to use the
-          // device is attributed to the account that just signed out.
-          resetAnalytics()
-        }
-
-        setIsLoading(false)
+      if (nextUserId && nextUserId !== currentUserId) {
+        // A new user, including a guest replaced by an existing account: nothing of the last one's survives,
+        // and the entitlements query waits until RevenueCat has this user.
+        currentUserId = nextUserId;
+        const mine = ++generation;
+        setPurchaserReady(false);
+        dropUserQueries();
+        // A failed log-in (offline at launch) still enables the query, which reads the SDK's cached customer.
+        void logInPurchaser(nextUserId)
+          .catch(() => null)
+          .finally(() => {
+            if (mine === generation) setPurchaserReady(true);
+          });
+        identify(nextUserId);
+      } else if (!nextUserId && currentUserId !== null) {
+        currentUserId = null;
+        generation++;
+        setPurchaserReady(false);
+        dropUserQueries();
+        void logOutPurchaser().catch(() => null);
+        // A fresh anonymous id, so the next person on the device is not attributed to this account.
+        resetAnalytics();
+      } else if (!nextUserId) {
+        // A signed-out cold start: RevenueCat is already anonymous.
+        setPurchaserReady(false);
       }
-    )
-    return () => subscription.unsubscribe()
-  }, [])
+      setIsLoading(false);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
-  const refreshProfile = useCallback(async (userId: string) => {
-    const p = await fetchProfile(userId)
-    setProfile(p)
-  }, [])
-
+  const user = session?.user ?? null;
   return (
-    <AuthContext.Provider value={{ session, profile, isLoading, refreshProfile }}>
+    <AuthContext.Provider value={{ session, user, userId: user?.id ?? null, isLoading, purchaserReady }}>
       {children}
     </AuthContext.Provider>
-  )
+  );
 }
 
 export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
-  return ctx
-}
-
-async function fetchProfile(userId: string): Promise<AuthProfile | null> {
-  const { data } = await supabase
-    .from('profiles')
-    .select('id, onboarding_completed_at')
-    .eq('id', userId)
-    .maybeSingle()
-  return data ?? null
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
+  return ctx;
 }

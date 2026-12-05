@@ -1,0 +1,184 @@
+# The shell on stubs (06 §9 task 12): from a fresh install the "Dev" chip's door
+# makes a guest from the `waiting` fixture, which lands on Today without the
+# stage unmounting; the tab bar pans to Me and back; the panel pans to the
+# program and `next`; each full screen rises and closes; the paywall's purchase
+# raises the letter once and never again; the region probe opens and closes
+# itself when the camera moves.
+# Needs a development build, Metro, and the local Supabase stack (the door is
+# closed against any other). Run from good-partner/:
+#   maestro test maestro/shell-smoke.yaml
+appId: com.goodpartner.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "open-dev-panel"
+    timeout: 60000
+- tapOn:
+    text: "Close"
+    optional: true
+
+# The door: a guest from `waiting`.
+- tapOn:
+    id: "open-dev-panel"
+- tapOn:
+    id: "dev-door-guest-waiting"
+- extendedWaitUntil:
+    visible:
+      id: "stub-today"
+    timeout: 60000
+
+# The two tabs.
+- tapOn:
+    id: "tab-profile"
+- extendedWaitUntil:
+    visible:
+      id: "stub-me"
+    timeout: 5000
+- tapOn:
+    id: "tab-today"
+- extendedWaitUntil:
+    visible:
+      id: "stub-today"
+    timeout: 5000
+
+# The camera from the panel: the program and `next`.
+- tapOn:
+    id: "open-dev-panel"
+- tapOn:
+    id: "dev-camera-board"
+- extendedWaitUntil:
+    visible:
+      id: "stub-program"
+    timeout: 5000
+- tapOn: "Back to Today"
+- extendedWaitUntil:
+    visible:
+      id: "stub-today"
+    timeout: 5000
+- tapOn:
+    id: "open-dev-panel"
+- tapOn:
+    id: "dev-camera-next"
+- extendedWaitUntil:
+    visible:
+      id: "stub-next"
+    timeout: 5000
+- tapOn:
+    id: "stub-next-close"
+- extendedWaitUntil:
+    visible:
+      id: "stub-today"
+    timeout: 5000
+
+# The paywall: up, and closed by its close.
+- tapOn:
+    id: "open-dev-panel"
+- tapOn:
+    id: "dev-full-paywall"
+- extendedWaitUntil:
+    visible:
+      id: "stub-paywall-standard"
+    timeout: 5000
+- tapOn:
+    id: "full-screen-close"
+- extendedWaitUntil:
+    notVisible:
+      id: "stub-paywall-standard"
+    timeout: 5000
+
+# The paywall's purchase raises the letter once; Skip goes back to Today.
+- tapOn:
+    id: "open-dev-panel"
+- tapOn:
+    id: "dev-full-paywall"
+- tapOn:
+    id: "stub-paywall-purchase"
+- extendedWaitUntil:
+    visible:
+      id: "stub-letter-write"
+    timeout: 10000
+- tapOn:
+    id: "stub-letter-skip"
+- extendedWaitUntil:
+    visible:
+      id: "stub-today"
+    timeout: 10000
+# A second purchase: no letter.
+- tapOn:
+    id: "open-dev-panel"
+- tapOn:
+    id: "dev-full-paywall"
+- tapOn:
+    id: "stub-paywall-purchase"
+- extendedWaitUntil:
+    notVisible:
+      id: "stub-paywall-standard"
+    timeout: 10000
+- assertNotVisible:
+    id: "stub-letter-write"
+
+# The soft offer, drawn bare: closed by Not now.
+- tapOn:
+    id: "open-dev-panel"
+- tapOn:
+    id: "dev-full-paywall-over"
+- extendedWaitUntil:
+    visible:
+      id: "stub-paywall-soft"
+    timeout: 5000
+- tapOn:
+    id: "stub-paywall-close"
+- extendedWaitUntil:
+    notVisible:
+      id: "stub-paywall-soft"
+    timeout: 5000
+
+# The moment and the letter's return (forced: the run is active, so the panel closes them).
+- tapOn:
+    id: "open-dev-panel"
+- tapOn:
+    id: "dev-full-moment"
+- extendedWaitUntil:
+    visible:
+      id: "stub-program-moment"
+    timeout: 5000
+- tapOn:
+    id: "open-dev-panel"
+- tapOn:
+    id: "dev-full-letter-return"
+- extendedWaitUntil:
+    visible:
+      id: "stub-letter-return"
+    timeout: 5000
+- tapOn:
+    id: "open-dev-panel"
+- tapOn:
+    id: "dev-full-none"
+- extendedWaitUntil:
+    notVisible:
+      id: "stub-letter-return"
+    timeout: 5000
+
+# The region probe on Today, closing itself when the camera moves.
+- tapOn:
+    id: "open-dev-panel"
+- tapOn:
+    id: "dev-probe"
+- extendedWaitUntil:
+    visible:
+      id: "region-probe-today"
+    timeout: 5000
+- tapOn:
+    id: "open-dev-panel"
+- tapOn:
+    id: "dev-camera-profile"
+- extendedWaitUntil:
+    notVisible:
+      id: "region-probe-today"
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "stub-me"
+    timeout: 5000

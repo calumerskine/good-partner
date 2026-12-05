@@ -1224,3 +1224,66 @@ all slices, §4 for F4, §13 for the full list) and wins over this spec. Where e
 | §0.2: one drawer for each screen-level thing | §4.2, §4.4, §4.5 |
 
 ## As built
+
+5 December 2026, on `feat/v1-shell`. Tasks 1 to 11 are built and green; the walk (task 12) moved to
+wave 4 (below).
+
+### What was built
+
+Every file of §7, with the exports §4 and §6 name. The stub app runs end to end: the shell's gates,
+one stage with both scenes, the home scene's four stub regions and tab bar, `NavProvider` deciding
+on `readFacts()` (cache and clock at the moment of the call), the full-screen host with its rise and
+the bare `over` form, `FullScreenFrame` with the night count, `useStillness`, the two shell sheets in
+the overlay and the region probe in each kept region, every hook and mutation of §4.7 to §4.12, the
+fourteen fixtures and the sandboxed gallery with its eight `<slice>.stub` scenarios, the dev door
+and the full dev panel, the analytics list, `maestro/shell-smoke.yaml`.
+
+Checks: `nav-rules` (24 cases), `adapt`, `adapt-zone`, `derive-loop`, `store-rules`, `account-of`,
+`enrol-plan`, `onboarding-patch` (the #42/#51 and "120 years" cases by title), `next-offer-of`,
+`fixtures`, `sandbox-client`. `npm run check`: 471 pass.
+
+### Where it differs from the spec, and why
+
+| Point | As built | Why |
+| --- | --- | --- |
+| `MilestoneReplay` | Calls `useLoop()` and the events query itself, always mounted inside `NavProvider` | Nothing else keeps the loop's queries (completions, days, swaps) live while the regions are stubs, so `readLoop` would never be ready and the replay, the paywall and the ending would never decide. A leaf, so the nav does not re-render on every loop change |
+| A held notification tap | Watches the query cache (and the home scene arriving) and replays when its plan stops being `hold`; a `setTimeout` drops it after 10 s | No `Date.now()` outside `utils/local/clock.ts` (§4.7) |
+| `useMilestones` | Built in task 7, not 9; also exports `eventsQuery(userId)` | The replay needs the same query options |
+| The ending's `start` step failing | Tracked as `program_start_failed`, added to `AnalyticsEvent` | §4.3 asks for it to be tracked; no listed event fit |
+| The paywall variant re-read | In `full-screen-host.tsx` (`Paywall`); a stray `shell/paywall-variant.ts` from task 1 deleted | It was outside §7 |
+| Shell-only nav exports | `NavInternal`, `useNavInternal`, `InertNavProvider`, `MilestoneReplay` from `nav.tsx` | The host, home scene, dev panel and fixture provider read the sheets' state, the kept paywall facts and the session marks; slices use only `useAppNav` |
+| `useEnrol()` | Resolves the `RunRow` (A §6.6 says `void`); `enrolProgram(qc, userId, input)` is its core, also used by the nav's `start` step and `useCompleteOnboarding` | Assignable to the contract; saves a refetch in callers that want the run |
+| `useSettings` | Rejects an equal time with `SameTimeError`; exports `SettingsValue` | §4.12 names no error |
+| `useLetter` | `seal` rejects a bad letter with `LetterError`; `markOpened` reads the cache, not the render | Decides after an `await` (Rulings §0.4) |
+| `useNextOffer` | With no relationship state reads `thriving`; with a null baseline ranks on level scores (the tie-breaks decide) | Neither happens after onboarding; the spec leaves both open |
+| `sealedLetterAt < run.completedAt` | Compared with `Date.parse` | The two strings may not share a format |
+| Dev door | `guestFromFixture(qc, name, content)` (the panel loads content with the gallery's exported `loadContent`); `doorOpen()` exported. Completions' `completedAt` is the server's clock, so they are not shifted; every key and the other instants are. Feedback and notes are written after each insert | F1's trigger sets `completed_at`; the door needs the content to build a fixture |
+| Dev panel | Adds "close any" (`force(null)`) and `openEnding` | A forced moment on an active run has no way out (its `openEnding` is a no-op by §4.3) |
+| `localTeardown(userId)` | Exported from `use-sign-out.ts`; the dead session uses it and then `nukeLocalDatabase`, so a deleted account's SQLite onboarding answers go too | Carried from another slice's note |
+
+### Foreign edits
+
+| File (owner) | Edit |
+| --- | --- |
+| `components/stage/stage.tsx` (frozen kit) | §4.4 edit 1: `setRegionModals` counted apart under a `RegionIdCtx`; `useModalOpen()` in `StageCtx`. `stage` and `region-kept` checks pass |
+| `components/sheet.tsx` (frozen kit) | §4.4 edit 2 (a), (b), (c) |
+| `utils/supabase/api/auth.ts` (S3b) | The seven stubbed functions and `AuthOutcome`; `signOut` unchanged and still global in scope (Rulings row 74 gives S3b the change to `local`) |
+| `utils/sanity/types/app-config.ts` (F3) | None: `AppDimension` is no longer there |
+
+### The walk (task 12): moved to wave 4
+
+No simulator on this machine has any app installed (two checks: the simulator list, then a search
+of every simulator's bundle containers for the app), so there is no development build to walk and
+building one is not allowed. The slice closes on the three commands, as Rulings A2 says. The one
+Metro already running belongs to the main checkout and was left alone. Wave 4 runs
+`maestro test maestro/shell-smoke.yaml` against the local stack and walks §10's list by hand,
+including the `finished` fixture with its moment unseen (moment, letter, `next`, the ground night
+between the two), the entitlement override turning `locked` into a card, and "+1 day".
+
+### Left for the device pass
+
+All of §11, plus everything the walk would have shown: the door against the local stack (the
+fixture write through F1's triggers has not run against a real database), the stage never
+unmounting when the guest appears, the hold of a notification tap across a cold start, and the
+night ground held between `ProgramMoment` and `LetterReturn` (the stub's `StubLabel` paints canvas
+over the frame's ground, so on stubs only the status bar shows night).

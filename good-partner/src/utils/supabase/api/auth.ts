@@ -64,3 +64,37 @@ export async function signOut() {
   await supabase.auth.signOut()
   await GoogleSignin.signOut().catch(() => {})
 }
+
+// ── Stubbed by F4 for S3b (Rulings §4.1 A4). Each rejects until S3b builds it. ──
+
+export type AuthOutcome = { kind: 'linked' | 'signedInExisting' | 'needsCode' | 'cancelled' }
+
+const notBuilt = (): Promise<never> => Promise.reject(new Error('not built'))
+
+/** The anonymous session onboarding runs under; resolves the user id. */
+export function ensureGuestSession(): Promise<string> {
+  return notBuilt()
+}
+export function linkApple(): Promise<AuthOutcome> {
+  return notBuilt()
+}
+export function linkGoogle(): Promise<AuthOutcome> {
+  return notBuilt()
+}
+export function claimEmail(email: string): Promise<AuthOutcome> {
+  void email
+  return notBuilt()
+}
+export function sendSignInEmail(email: string): Promise<void> {
+  void email
+  return notBuilt()
+}
+export function verifyEmailCode(email: string, code: string): Promise<AuthOutcome> {
+  void email
+  void code
+  return notBuilt()
+}
+/** The Me tab's "Send the link again". */
+export function resendConfirmation(): Promise<void> {
+  return notBuilt()
+}

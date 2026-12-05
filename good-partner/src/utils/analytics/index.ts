@@ -35,34 +35,55 @@ export const posthog = apiKey
 export const isAnalyticsConfigured = Boolean(apiKey);
 
 /**
- * The whole event vocabulary, one line per user-visible moment across the six
- * main flows. A union rather than free-form strings so a typo is a build error
+ * The whole event vocabulary (06 §4.15). Properties are ids, enums and counts,
+ * never text a user wrote. A slice that needs another event adds it here. A union rather than free-form strings so a typo is a build error
  * instead of a second funnel nobody notices is empty.
  */
 export type AnalyticsEvent =
-  // 1. Auth
-  | "signed_up"
+  // Auth
+  | "guest_started"
+  | "account_linked"
   | "signed_in"
   | "signed_out"
+  | "account_deleted"
   | "auth_failed"
-  // 2. Onboarding + scoring
+  // Onboarding
   | "onboarding_started"
   | "onboarding_step_viewed"
+  | "analysis_shown"
+  | "program_picked"
   | "onboarding_completed"
-  // 4. Daily loop + events
+  // The loop
+  | "on_it"
+  | "reminder_set"
+  | "not_today"
   | "action_completed"
   | "action_complete_failed"
-  | "celebration_shown"
-  // 5. Reminders
-  | "reminder_toggled"
-  | "reminder_time_changed"
-  // 6. Trial + paywall
+  | "feedback_given"
+  | "note_saved"
+  | "one_more_pulled"
+  | "swap_made"
+  | "stage_completed"
+  | "program_completed"
+  | "program_started"
+  | "program_start_failed"
+  // Notifications, settings
+  | "notification_asked"
+  | "notification_opened"
+  | "settings_changed"
+  // Paywall, letter
   | "paywall_viewed"
   | "paywall_dismissed"
   | "purchase_started"
   | "purchase_completed"
   | "purchase_failed"
-  | "restore_completed";
+  | "restore_completed"
+  | "letter_sealed"
+  | "letter_skipped"
+  | "letter_opened"
+  | "stamp_failed"
+  // The shell
+  | "screen_viewed";
 
 export function track(event: AnalyticsEvent, props?: EventProps): void {
   posthog?.capture(event, redact(props));

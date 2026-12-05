@@ -1,24 +1,37 @@
 import { useMutation } from "@tanstack/react-query";
 import { useSQLiteContext } from "expo-sqlite";
+import { useAuth } from "@/contexts/auth-context";
 import { flushAnalytics, track } from "@/utils/analytics";
+import { setDevOffset } from "@/utils/local/clock";
+import { clearLocal } from "@/utils/local/clear";
+import { clearDeviceNotifications } from "@/utils/notifications/device";
 import { nukeLocalDatabase } from "@/utils/sqlite/client";
 import { signOut } from "@/utils/supabase/api/auth";
+import { useOverrides, refuseInSandbox } from "./overrides";
+
+/** What leaves the device with a user: their scheduled notifications, their device flags, the dev clock. */
+export async function localTeardown(userId: string | null): Promise<void> {
+  await clearDeviceNotifications().catch(() => undefined);
+  if (userId) clearLocal(userId);
+  setDevOffset(0);
+}
 
 /**
- * Signs out and starts the app over from nothing.
- *
- * The reload is the point: the stage, the react-query cache, `AppShell`'s
- * session-scoped flags and the SQLite onboarding answers all belong to the
- * account that just left, and a fresh JS context is the one reset that cannot
- * miss any of them. The auth listener's RevenueCat log-out and analytics reset
- * run on the reloaded app's signed-out start.
+ * Signs out and starts the app over from nothing. The reload (`nukeLocalDatabase`) is the point: the stage, the
+ * query cache and the SQLite onboarding answers all belong to the account that left, and a fresh JS context is
+ * the one reset that cannot miss any of them. `signOut()` is S3b's and, as it stands, ends the session on every
+ * device (Rulings row 74 gives S3b the change to `local`).
  */
 export function useSignOut() {
   const db = useSQLiteContext();
-  return useMutation({
+  const { userId } = useAuth();
+  const o = useOverrides();
+  return useMutation<void, Error, void>({
     mutationFn: async () => {
+      refuseInSandbox(o);
       track("signed_out");
       await flushAnalytics();
+      await localTeardown(userId);
       await signOut();
       await nukeLocalDatabase(db);
     },
