@@ -240,7 +240,7 @@ function AppStage({
 
   return (
     <NavProvider controller={controller} home={scene === "home" && !onWizard}>
-      <MilestoneReplay />
+      <MilestoneReplay home={scene === "home" && !onWizard} />
       <Stage controller={controller} {...hud} overlay={overlay}>
         {onboarding.regions}
         {home.regions}

@@ -66,6 +66,7 @@ export type AnalyticsEvent =
   | "stage_completed"
   | "program_completed"
   | "program_started"
+  | "program_start_failed"
   // Notifications, settings
   | "notification_asked"
   | "notification_opened"

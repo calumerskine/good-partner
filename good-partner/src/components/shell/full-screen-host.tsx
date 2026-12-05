@@ -9,9 +9,11 @@ import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { useCoverHud, useModalOverlay } from "@/components/stage/stage";
 import { Motion } from "@/constants/motion";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
+import { useStoreOffer } from "@/hooks/use-store-offer";
+import { paywallVariant } from "@/utils/loop/paywall";
+import type { PaywallTrigger, PaywallVariant } from "@/utils/loop/types";
 import { FULL_SCREEN } from "./motion";
 import { useAppNav, useNavInternal, type FullScreen } from "./nav";
-import { usePaywallVariant } from "./paywall-variant";
 
 type Layer = { id: number; full: FullScreen; leaving: boolean };
 
@@ -121,12 +123,12 @@ function Rise({
 function Screen({ full }: { full: FullScreen }) {
   const nav = useAppNav();
   const internal = useNavInternal();
-  const variant = usePaywallVariant(full);
   switch (full.screen) {
     case "paywall":
       return (
-        <PaywallScreen
-          variant={variant ?? full.variant}
+        <Paywall
+          variant={full.variant}
+          trigger={full.trigger}
           presentation={full.presentation}
           onClose={() => nav.closePaywall()}
           onPurchased={() => nav.purchased()}
@@ -154,4 +156,35 @@ function Screen({ full }: { full: FullScreen }) {
         />
       );
   }
+}
+
+/**
+ * The paywall with its variant re-read (06 §4.5). The nav fixed the variant at
+ * open with the store's `launch` of that moment. When that was `launch` or
+ * `standard` while the store offer was still loading, the variant follows the
+ * offer, on the facts the nav opened with, and freezes once the offer is
+ * `ready` or `none`. The stamp decision stays at open.
+ */
+function Paywall(p: {
+  variant: PaywallVariant;
+  trigger: PaywallTrigger;
+  presentation: "full" | "over";
+  onClose(): void;
+  onPurchased(): void;
+}) {
+  const store = useStoreOffer();
+  const facts = useNavInternal().paywallFacts;
+  const [follows] = useState(
+    () => store.status === "loading" && (p.variant === "launch" || p.variant === "standard") && facts !== null,
+  );
+  const [frozen, setFrozen] = useState<PaywallVariant | null>(null);
+  let variant = p.variant;
+  if (follows && facts) {
+    const now = paywallVariant({ trigger: p.trigger, launch: store.launch, firstSeenOn: facts.firstSeenOn, key: facts.key });
+    if (store.status !== "loading" && frozen === null) setFrozen(now);
+    variant = frozen ?? now;
+  }
+  return (
+    <PaywallScreen variant={variant} presentation={p.presentation} onClose={p.onClose} onPurchased={p.onPurchased} />
+  );
 }
