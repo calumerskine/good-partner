@@ -725,3 +725,40 @@ Format: what was decided, why, what it costs if wrong.
     Recorded as a declared departure; where it crowds a title the padding gives.
 29. **Five agents ran at once for the screen reviews** (four readers and the runtime builder),
     over ruling 13's three. Why: the readers write nothing and the wait was the simulator's.
+
+## 2026-12-06
+
+- 00:10 **The runtime fixes are in** (`feat/v1-app`, head `036117f`): 120 of 120 frames in each
+  theme. Typecheck 0, lint 0, `npm run check` 836, with three new checks that would have caught
+  what the simulator found (`native-style-mapping`, `worklet-defaults`, `ledge-fit`). Causes:
+  - the code field: a class that sets `textAlign` on a `TextInput` crashes the render inside
+    `react-native-css` (its mapping calls `true.split`); the centring moved to `style`;
+  - the burst: a worklet's default parameter read a module constant the worklet runtime cannot
+    see; it reads its timing in the worklet's body now;
+  - the steppers and the close and back buttons were one fault: a `Ledge` piece with
+    `self-center` or `self-start` and no `fit`, whose face's `flexGrow` took the full height on
+    offer; both pass `fit`;
+  - the Feedback sheet not appearing, the charts not drawn on Done, and dark frames 20 to 36
+    coming out light were all knock-on effects of the burst's crash;
+  - the done-action sheet was never broken (the capture read it too soon, and the gallery's
+    chrome sat under the keyboard);
+  - the gallery now walks the modal paywall states (the scenario renders in its own view; the
+    real screens' modal setting is unchanged).
+  Not done by it: Did it through the real app, because the local stack's gateway was down.
+- 00:15 `feat/v1-fix-a` (13 findings fixed, head `1086ceb`) and `feat/v1-fix-b` (13 fixed, head
+  `e9364fc`) merged (`a2b60d8`; two conflicts, both additions on both sides, both kept).
+  Typecheck 0, lint 0, `npm run check` 850. Worktrees and branches removed. Their commits carry
+  the attribution line their own sessions gave them (Opus 5.5), which is what wrote them.
+  `check:content` now has 54 expected failures until the dataset is written: 52 empty new
+  fields, one removed field, and the dimensions' order (ruling 27).
+- 00:20 **The local Supabase stack was restarted from this worktree** (`supabase stop`, then
+  `supabase start`; data kept, `check:db` passes, the gateway answers). Cause of the dead
+  gateway: the stack had been started from the `v1-db` worktree, and its gateway mounted the two
+  email templates from that path, which went when the worktree was removed. **After the merge to
+  `master`, restart the stack from the main checkout,** or the same happens when `v1-app` goes.
+  The empty folders Docker left at `.claude/worktrees/v1-db` are removed.
+- 00:25 Dispatched: the line-height builder, with the simulator (the root cause of the lost
+  line heights, the lined fields and letters on their rules, the 2 pt footer rule, `Link`'s role,
+  the email field's disabled state, four gallery scenarios, the capture loop's skipped states,
+  then all 240 frames again and a look at 36 of them against the lab); and the docs pass in
+  `feat/v1-docs`.
