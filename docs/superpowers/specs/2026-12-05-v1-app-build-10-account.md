@@ -1072,3 +1072,5 @@ does nothing; the function's `late` path and the model's shortened timeout on th
   `disabled` / `disabledLabel` on `AppleButton` (foreign edit), whose wrapper speaks for Apple's native button as a
   disabled button under `account.appleCta` while it is off. The email field is dimmed by a wrapper and already not
   editable; `account/field.tsx` was out of this round's reach, so it is not announced as disabled. Try again stays live.
+- **I4, also on sign-in.** `SignInStart` takes the same `controlLook`: while a request is out, the controls that did
+  not send it are dimmed and announced as disabled (Apple's under `signIn.appleCta`).
