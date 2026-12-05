@@ -12,6 +12,7 @@ import {
   flowReducer,
   fresh,
   hudFor,
+  maxYearsOf,
   resolveStep,
   resumeAt,
   stepId,
@@ -76,6 +77,11 @@ test("4. a resume lands on the saved step, or the first gap before it", () => {
   assert.equal(h.i, at("question", 6));
   assert.equal(h.dir, "jump");
   assert.deepEqual(h.answers, allAnswers);
+  // A hydrate drops a side screen and an open sheet: neither is saved.
+  const open = flow({ ...setUp, i: at("program"), sheet: "others", side: { kind: "signIn", from: at("program") } });
+  const h2 = run(open, { type: "hydrate", stepId: "q:curiosity_1", saved: saved() });
+  assert.equal(h2.side, null);
+  assert.equal(h2.sheet, null);
 });
 
 test("5. the HUD per step", () => {
@@ -184,6 +190,11 @@ test("signed in: the account step with every answer in, else Setup; nothing is c
   assert.deepEqual(a.answers, allAnswers);
   const early = run(flow({ side: { kind: "signIn", from: 0 } }), { type: "signedIn" });
   assert.equal(early.i, at("setup"));
+  // Every answer in but the setup incomplete (no relationship state): Setup, not the account step.
+  const noState = run(flow({ ...setUp, state: null, answers: allAnswers, side: { kind: "signIn", from: 0 } }), {
+    type: "signedIn",
+  });
+  assert.equal(noState.i, at("setup"));
 });
 
 test("pick: the program changes in place and the sheet closes", () => {
@@ -192,4 +203,17 @@ test("pick: the program changes in place and the sheet closes", () => {
   assert.equal(p.sheet, null);
   assert.equal(p.dir, "jump");
   assert.equal(p.i, at("program"));
+});
+
+test("the years' bound: 70 when the CMS leaves it unset, never above 99, so enrolment's 1200 months holds", () => {
+  assert.equal(maxYearsOf(undefined), 70);
+  assert.equal(maxYearsOf(0), 70);
+  assert.equal(maxYearsOf(40), 40);
+  assert.equal(maxYearsOf(100), 99);
+  const wide = { ...ctx, maxYears: maxYearsOf(100) };
+  const s = [
+    { type: "together", field: "months", value: 11 },
+    { type: "together", field: "years", value: 100 },
+  ].reduce((x, e) => flowReducer(wide, x, e), flow());
+  assert.ok(s.years * 12 + s.months <= 1200, `${s.years}y ${s.months}m`);
 });

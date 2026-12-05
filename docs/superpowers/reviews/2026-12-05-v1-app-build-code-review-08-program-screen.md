@@ -81,3 +81,38 @@ a closed or carried card.
 - Review note 2: a free user's lock and foot appear only once the store answers (the layout jumps by
   the foot's height).
 - Row colours in dark and in sunlight, and the tile labels spoken with VoiceOver and TalkBack.
+
+## Re-review of fix round 1
+
+Spec compliance: pass
+Quality: approved
+
+Scope: my five findings. The S2 fixes are `edae1eb..a613de9`. Finding 1's fix is in the shell
+(`nav-rules.ts`, `nav-rules.check.mjs`). I read both in the merged tree (`65fef68`). I ran the three S2
+checks: `program-rows` 12 pass, `done-action` 12 pass, `row-tone` 4 pass. For finding 5 I re-ran each
+of the three mutations on a copy in the scratchpad, and each one now fails a case.
+
+| # | Verdict | What I checked |
+| --- | --- | --- |
+| 1 | fixed | `planPaywall`'s `gate` case still uses the view's own next slot when it is locked. Otherwise it takes the first of `STAGE_OPENINGS` (6, 11, 16) that `access` calls `locked`. If there is none, or entitlements are loading, it stays closed. The check asserts that a free user's `waiting` and stage-1 `done` open the gate. It also asserts that `subscriberMid`, `waiting` and `done` with open entitlements, and loading entitlements, stay closed. "Continue my program" on the board now opens the gate paywall for a free user from action 1, as the lab does. Today's only other gate callers (the locked card, and One more on a paywalled Done view) reach the first branch as before. One side effect, which matches the lab's `openPaywall`: a first press in stage 1 stamps `paywall_first_seen_at`, so a later gate press can show Return. |
+| 2 | fixed | `unresolvable` is true when the target is non-null and the view is null, once the loop is `ready` and actions and programs are loaded. An effect then calls `onClose()`, which clears the nav's `doneAction`, so `sheetOpen` no longer holds back the soft offer. The effect cannot loop: after `onClose` the target is null and `unresolvable` turns false. With the gallery's no-op `onClose` it re-runs harmlessly. It also covers a sheet that is open when its data disappears: the sheet closes instead of going blank. The tile still presses and nothing shows, which the spec allows (§4.6: null keeps the sheet closed). |
+| 3 | fixed | "See other programs" is now `TextAction tone="quiet" disabled={starting}`. That is a `Pressable` with `disabled` and `accessibilityState={{ disabled }}`, announced as a button and drawn at 50%. The press guard is no longer needed: a disabled `Pressable` does not fire. |
+| 4 | fixed | Add / Edit note is `TextAction` in its accent tone, with `accessibilityRole="button"`. The look matches `Link`'s accent tone line for line: an overline in `text-accent`, the same hit slop, `active:opacity-60`. |
+| 5 | fixed | There are three new cases. Locked at every slot: stage 1 stays open. Locked only from 11: stage 2 open, stages 3 and 4 locked. A sequence that is not 20 long: `total` follows it. Removing `first >= FIRST_GATED`, calling `access(6)` for every row, and hard-coding `total: 20` each fail one case now. |
+
+**Contract.** Unchanged. `ProgramRegion`, `ProgramScreen` and `ProgramScreenProps`,
+`OtherProgramsSheet` and `DoneActionSheet` (with `DoneActionPanel`) keep their exports and props. The
+only new export is `TextAction`, in a new file in `components/program/`, which S2 owns.
+
+**Introduced by the fixes.** No defect. Two notes:
+
+- `TextAction` has no navy form, unlike `Link`. Every current use is on paper (the locked form's foot,
+  the sheet's note card), so nothing is wrong today. A host that put the locked form on the night ground
+  would get lavender on navy.
+- Out of scope (F4's fix round, not S2's): `saveNote` now goes through `inOrder` instead of `once`. My
+  earlier reading of double submit still holds through the `Button`'s `loading`, and through the
+  refetch the action awaits before it resolves (which I read before this round). I did not re-trace
+  `inOrder` itself.
+
+The device-pass list above still stands. Add one item: the disabled "See other programs" read by
+VoiceOver and TalkBack while Start is in flight.

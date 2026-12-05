@@ -48,14 +48,17 @@ export function useNextOffer(state?: RelationshipState): NextOffer {
 
   const s = state ?? loop.profile?.relationshipState ?? NO_STATE;
   const empty: NextOffer = { status: "loading", state: s, recommended: null, others: [], locked: [] };
-  const otherError = sequences.some((q) => q.isError && !(q.error instanceof ContentError));
-  if (loop.status === "error" || programs.isError || config.isError || otherError) return { ...empty, status: "error" };
+  // An error counts only with no data: a failed background refetch keeps what was cached (react-query v5 sets
+  // the error beside it).
+  const lost = (q: { isError: boolean; data: unknown }) => q.isError && q.data === undefined;
+  const otherError = sequences.some((q) => lost(q) && !(q.error instanceof ContentError));
+  if (loop.status === "error" || lost(programs) || lost(config) || otherError) return { ...empty, status: "error" };
   if (!o && !wanted) return empty;
   if (loop.status !== "ready" || !programs.data || !config.data || sequences.some((q) => q.isPending)) return empty;
 
   const cannotStart = o
     ? o.cannotStart
-    : open.filter((_, i) => sequences[i].error instanceof ContentError).map((p) => p.programId);
+    : open.filter((_, i) => lost(sequences[i]) && sequences[i].error instanceof ContentError).map((p) => p.programId);
   const last = finished.at(-1);
   const after = programs.data.find((p) => p.programId === last?.programId)?.nextPrograms ?? [];
   const names = new Map(config.data.dimensions.map((d) => [d.id, d.name]));

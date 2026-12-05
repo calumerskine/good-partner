@@ -580,3 +580,78 @@ first run.
 
 ## As built
 
+5 December 2026, on `feat/v1-notifications`. Tasks 1 to 12 are built; typecheck and lint at zero,
+`npm run check` 604 pass (557 before the slice; 47 added); 609 after fix round 1.
+
+### What was built
+
+Every file of §7 with the exports of §5 and §6, replacing F4's four stubs (`NotificationsHost`,
+`useNotificationAsk`, `useCanRemindLater`, `useNotificationPermission`, and the no-op
+`clearDeviceNotifications`). The exported shapes of the hooks are the stubs' exactly; the Me tab's calls
+compile unchanged.
+
+- **Pure, each with its check:** `diff-plan` (the eleven cases plus a repeated id), `device-list` (parse,
+  prune, the counts, `canRemindLater` over them), `plan-device` (the eleven cases including the 35-day and
+  16-day walks, plus the signature), `tap-rules` (every branch, including Did it the next morning and Not
+  today on a done or closed card), `privacy` (unit cases, then the nine lines and two action words of
+  `COPY_FALLBACK` against all 107 action titles, 8 program names and their stage themes: no clash),
+  `ask-rules`.
+- **Device:** `device.ts` holds every `expo-notifications` call, each wrapped (sync throws and rejections);
+  `device-store.ts` the AsyncStorage list with its in-memory snapshot and the Not today record;
+  `listener.ts` the module-scope response listener and queue; `ask-store.ts` the one ask in flight.
+- **Hooks and host:** `useNotificationSync` (gate, wanted list, signature, debounced pass on the device
+  queue, foreground), `useNotificationTaps` (cold start, drain, the Not today record), the ask sheet and
+  offers row, `useNotificationAsk`, `useCanRemindLater`, `useNotificationPermission`, and the host that
+  runs them and draws only the ask sheet.
+- **Gallery:** group `notifications`, every row of §8 (below for the plan row).
+
+### Where it differs from the spec, and why
+
+| Point | As built | Why |
+| --- | --- | --- |
+| A1 launch pricing | `useStoreOffer()` (`launch`, `launchEnds`; loading is `status === 'loading'`), as Rulings §10 | The ruling; `use-launch-pricing.ts` is not built |
+| Foreground handler | `shouldPlaySound: Platform.OS === 'android' ? PLAY_SOUND : false` | Review 12 #1: on Android a silent foreground notification shows no banner |
+| An item set again (a CMS edit) | The diff schedules it without cancelling (case 7); `apply` cancels each scheduled id first, then schedules | The review: nothing relies on the system replacing a pending identifier |
+| The `notifications · the plan` still | Six scenarios, `notifications · the plan · <fixture>`, one per fixture | A scenario holds one fixture |
+| `AskSheet` props | `onRemind(t)` takes the time the button names | A time still being typed names the button (Me's `chosenClock` rule) and must be what is stored; the sheet keeps the draft, the host the held time |
+| The foreground | The sync and the taps each subscribe to `AppState` (the sync also invalidates the permission) | An effect event cannot be handed from one hook to another; one subscription each keeps every drain in a passive effect |
+| `nowEpoch` and the pass's inputs | Inside its queued job the pass reads the loop (`readLoop`), the entitlements, the store offer (`readStoreOffer`) and the permission from the cache, passes the same gate, and plans, diffs and prunes on one clock, `nowDate()` (the app's, with the dev offset), not `Date.now()`; `fromWall(loop.now)` during render (signature, `useCanRemindLater`) | Rulings §0.4 (fix round 1 #4): a late render must not prune by yesterday's key; in dev the offset no longer splits planned time from passed time. A dev offset still makes the system fire at the offset's real instant |
+| Taps routed by | `readLoop(qc, userId)` at the moment of the drain, not the render's loop | Rulings §0.4; a return to the foreground the next morning must not route by yesterday's key |
+| Not today, "once per record per session" | Within one drain the queued tap and the stored record send it once; each later drain (each foreground) sends it again while the record stands. The record is judged on its own (`recordFate`): removed once its day has passed, the card is closed or it is another user's; an ignored tap no longer removes it | §4.5's two sentences read together; fix round 1 #3 |
+| `clearDeviceNotifications` | Cancels what is scheduled **and dismisses what was delivered** (`dismissAllNotificationsAsync`); also halts every later pass until a host mounts again; the host's other-user clear is `prepareDevice(userId)`, queued before the first pass | A debounced pass could otherwise land between the clear and the reload of sign-out. `cancelAllScheduledNotificationsAsync` is in one helper, `clearAll`, reached by those two only (the acceptance grep reads it so) |
+| Whose notification it is (fix round 1 #1) | Each payload carries `data.uid`; `readResponse` reads it and `routeTap` ignores a tap or action set for anyone but the signed-in user, and an action carrying no user; only a plain tap on the old app's notification (no user) still opens Today. The stored Not today record carries the user too. A handled response is also cleared as the last response | A notification left in the shade by A must never close or open B's day |
+| A tap that waited (fix round 1 #2) | Each queued tap keeps its arrival; the drain drops an open or a Did it older than `TAP_MAX_AGE_MS` (10 s, the nav's `HOLD_MS`); a Not today is kept (its record carries it) | The app never jumps somewhere long after the tap |
+| A failed schedule (fix round 1 #6) | `apply` returns the ids whose scheduling failed; `keptAfterApply` leaves them out of the stored list | Else, with the pending read failing later, it would count as gone out |
+| The ask's typed time (fix round 1 #5) | `AskSheet` resets its draft each time it opens | It stays mounted between asks |
+| `useNotificationPermission` inside a fixture | `request()` and `openSettings()` do nothing; `ask()` resolves `notNow` | The gallery must never raise the system prompt |
+| The ask's offers box | `settings.offers` is read from `loop.profile.offersOptIn` in the sync (the same value `useSettings` returns) | Saves a second loop derivation in the host; the ask itself uses `useSettings` |
+| `ask()` deciding | After awaiting the permission read, from the cache (`ensureQueryData`, the profile query) | A first I'm on it before the permission read lands must not skip the ask |
+
+### Foreign edits
+
+None. A2 was already wired by F4: `localTeardown` awaits `clearDeviceNotifications()` for both sign-out
+and delete account.
+
+### Copy gaps (`constants/copy-gaps/notifications.ts`)
+
+| Key | Words | Proposed CMS path |
+| --- | --- | --- |
+| `channelName` | "Reminders" | `today.notifications.channelName` |
+| `clockEarlier` | "Earlier" | `config.chrome.clockEarlier` (same key and words as S4's, Rulings §0.1) |
+| `clockLater` | "Later" | `config.chrome.clockLater` |
+| `clockField` | "Time, on the 24-hour clock" | `config.chrome.clockField` |
+
+### Pending for the database
+
+Nothing. `notification_asks` and `offers_opt_in` are written through F1's `updateProfile`.
+
+### Left for the device pass
+
+All of §12: real delivery at the planned minutes on both platforms; the evening notification held down
+with its two buttons; Did it from a killed app reaching the Feedback; Not today with the app
+backgrounded and killed (and whether `getLastNotificationResponse` returns a background action at the
+next launch); a cold-start tap on each type (the nav holds it for 10 s); the system prompt after "Remind
+me at", and on Android 13 the prompt only after the channel; categories surviving a relaunch; the
+sound; **the banner while the app is open, on Android too** (review 12 #1); a time-zone change setting
+every time again; the old build's reminders cleared on the first run (they are unknown pending ids). The
+gallery stills were type-checked, not looked at: no Metro or simulator in this slice.

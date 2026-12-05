@@ -5,7 +5,7 @@ import { HudFooter, HudTop } from "@/components/onboarding/onboarding-hud";
 import { useHandsFree } from "@/components/onboarding/use-hands-free";
 import { useOnboardingFlow } from "@/components/onboarding/use-onboarding-flow";
 import { Wizard, type OnboardingPreview, type StepProps } from "@/components/onboarding/wizard";
-import { hudFor, type Ctx, type CtaKey } from "@/components/onboarding/flow";
+import { hudFor, maxYearsOf, type Ctx, type CtaKey } from "@/components/onboarding/flow";
 import { Region } from "@/components/stage/region";
 import type { StageController, StageHud } from "@/components/stage/stage";
 import { Motion } from "@/constants/motion";
@@ -19,9 +19,6 @@ import { haptics } from "@/utils/haptics";
 import { onboardingSteps } from "@/utils/loop/onboarding-steps";
 
 export type { OnboardingPreview } from "@/components/onboarding/wizard";
-
-/** `setup.maxYears` when the CMS leaves it unset. */
-const MAX_YEARS = 70;
 
 /**
  * S3a's onboarding scene (09 §4.2): the HUD (top row and footer, derived from
@@ -53,14 +50,18 @@ export function useOnboardingScene(o: {
     ? {
         steps: onboardingSteps(questions),
         questions13,
-        maxYears: copy.onboarding.setup.maxYears || MAX_YEARS,
+        maxYears: maxYearsOf(copy.onboarding.setup.maxYears),
       }
     : null;
   const onWizard = controller.region === "wizard";
   const flow = useOnboardingFlow({ ctx, preview: preview?.flow ?? null, active: onWizard });
   const { s, dispatch } = flow;
 
-  const failed = content.isError || programs.isError || config.isError;
+  // The error screen only when there is nothing to show (v5's `isLoadingError`): a background refetch that fails
+  // keeps its data and sets `isError`, and the sync refetches on every return to the front, so a user coming back
+  // offline mid-onboarding keeps their step.
+  const failed =
+    (content.isError && !content.data) || (programs.isError && !programs.data) || (config.isError && !config.data);
   const status: "loading" | "error" | "ready" = failed
     ? "error"
     : flow.ready && programs.data && config.data
@@ -184,7 +185,7 @@ export function useOnboardingScene(o: {
           dimensions: config.data.dimensions,
           handsFree,
           preview,
-          host: { finish, registerBack },
+          host: { finish, registerBack, press: pressed },
         }
       : null;
 

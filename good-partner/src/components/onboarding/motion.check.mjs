@@ -1,5 +1,6 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/components/onboarding/motion.check.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { entranceFor, ONB, ringPose } from "./motion.ts";
 
@@ -59,4 +60,22 @@ test("the ring never goes below 0 or overshoots past its peak", () => {
     assert.ok(r.outline >= 0 && r.outline <= 1);
     for (const s of r.tokens) assert.ok(s >= 0 && s <= ONB.ring.peak + 1e-9, `${t}: ${s}`);
   }
+});
+
+test("ONB's mirrors of the shared tokens match constants/motion.ts", () => {
+  // `Motion` imports Reanimated, so Node reads its text: the one-line groups `duration`, `distance` and `reduce`.
+  const src = readFileSync(new URL("../../constants/motion.ts", import.meta.url), "utf8");
+  const group = (name) => {
+    const m = src.match(new RegExp(`^  ${name}: \\{([^}]*)\\}`, "m"));
+    assert.ok(m, `Motion.${name} not found`);
+    return Object.fromEntries([...m[1].matchAll(/(\w+): (\d+)/g)].map(([, k, v]) => [k, Number(v)]));
+  };
+  const duration = group("duration");
+  const distance = group("distance");
+  const reduce = group("reduce");
+  assert.deepEqual(ONB.swap, { ms: duration.fast, dx: distance.slide });
+  assert.deepEqual(ONB.rise, { ms: duration.base, dy: distance.rise });
+  assert.deepEqual(ONB.back, { ms: duration.base, dx: distance.slide });
+  assert.deepEqual(ONB.analysisRise, { ms: duration.base, dy: distance.rise });
+  assert.equal(ONB.reduceFade, reduce.fade);
 });

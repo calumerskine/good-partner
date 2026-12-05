@@ -71,3 +71,18 @@ export function storeOfferOf(
     offeringId: current.identifier,
   };
 }
+
+/**
+ * The offer from the offerings query as it stands (Rulings §4.2): `none` with no key; otherwise an offering in
+ * the cache is read whatever the last fetch did (a failed background refetch keeps the good data, react-query v5
+ * sets the error beside it); with no data, `none` after a failure and `loading` before one.
+ */
+export function storeOfferFromQuery(q: {
+  configured: boolean;
+  data: Parameters<typeof storeOfferOf>[0] | undefined;
+  failed: boolean;
+}): StoreOffer {
+  if (!q.configured) return NO_OFFER;
+  if (q.data !== undefined) return storeOfferOf(q.data);
+  return q.failed ? NO_OFFER : { ...NO_OFFER, status: "loading" };
+}

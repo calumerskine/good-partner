@@ -741,3 +741,140 @@ screen, and `legal` holds only the three labels. Marked in §4.2 block 8 and ris
 ---
 
 ## As built
+
+5 December 2026, on `feat/v1-paywall`. Tasks 1 and 3 to 10 are built and green; task 2 (the RevenueCat
+dashboard) was not performed, by instruction: it moves to integration once the owner confirms, and the exact
+objects are listed below. No Metro, simulator or Maestro was run. `npm run check`: 662 pass (601 before).
+
+### What was built
+
+Every file of §7 except the stub `hooks/use-store.ts` row (there was no stub: S6 created it, Rulings §11).
+
+| File | Now true |
+| --- | --- |
+| `hooks/use-store.ts` | `useStore`, `Store`, `usePurchase`, `PurchaseOutcome`, `useRestore`, `RestoreOutcome`, `StoreOverride`, and nothing else. It calls `useQuery(storeOfferingsQuery)` (F4's query, the SDK's own object) and `useStoreOffer()`; it declares no key and no fetcher. The SDK package to buy is found in the same cached data at the press; there is no module map |
+| `utils/paywall/offer.ts` | `PACKAGE`, `programPackageId`, `snapshotOf` (the SDK's offerings to the plain `StoreSnapshot`), `readOffering`, `launchEndsOf`, `headlineOf`, `isLaunch`. Status, launch, `launchEnds` and headline call F4's `storeOfferOf`, so the rule exists once |
+| `utils/paywall/prices.ts` | `pricesFor`, `fillPrice`, `figureParts`, `hasHardPrice`; its check scans `src/constants` and `src/components/paywall` for a written price |
+| `utils/paywall/model.ts` | `BuyTarget`, `packageIdOf`, `CAPTION_SEPARATOR` (`' · '`, review note 9), `lockedStage`, `paywallModel` |
+| `utils/paywall/outcome.ts`, `soft-offer.ts` | As §5 |
+| `utils/paywall/fake-store.ts` | `FAKE_STORE.{launchOnly, standardOnly, withMonthly, withUpgrade, none}`: each offering carries `$rc_annual` and `program_1` to `program_8`; `withMonthly` adds `$rc_monthly`, `withUpgrade` adds `upgrade` |
+| `components/paywall/*` | `PaywallScreen` (full in its own `FullScreenFrame`, over in `OverLayer`), `PaywallBody`, the nine parts, `OtherOptionsSheet`, `usePaywallActions`, `useAppActive`, `SoftOfferHost`, `motion.ts` |
+| `components/dev/scenarios/paywall.tsx` | Fourteen scenarios: §8's twelve rows (ids exact) plus `ending · one program bought` and `ending · a lapsed subscriber` (group `endings`, Rulings §0.3). Groups: the five variants, the over-Today, loading, none and other-options states in `paywall`; the three waiting stills in `waiting` |
+| `constants/copy-gaps/paywall.ts` | `gaps`: `restoreFailed`, `pending`, `monthlyPrice` |
+
+Acceptance, run in order: typecheck, lint, check green; the diff lists only §7's files (no foreign edit); the
+hard-price grep over `src/constants` and `src/components/paywall` prints nothing; `purchaseStoreProduct` and
+`getProducts` appear nowhere. Two greps list a file that is not S6's: `RevenueCatUI` and `react-native-purchases`
+both hit `components/me/me-screen.tsx` (S4's Customer Center, `react-native-purchases-ui`), which the paywall
+does not use; the paywall's own importers are `hooks/use-store.ts` and F4's `utils/revenuecat.ts` only.
+
+### Where it differs from the spec, and why
+
+| Point | As built | Why |
+| --- | --- | --- |
+| The offerings query | F4's `storeOfferingsQuery`; `useStore` maps its data with `snapshotOf` + `readOffering` at render | Rulings §4.2, §11 |
+| `useStore` head fields | `useStoreOffer()`'s, unless a `StoreOverride` is above (then `readOffering` of the override's snapshot, its `status` if given). When the offer says `ready` but the snapshot has no annual package, it reads `none` | A fixture's offer is `ready` while the sandbox's offerings are null: the screen cannot sell without packages, so it shows the way through. In the app both come from one cache and agree |
+| `Store` | Adds `refetching` | The no-offering Retry is disabled while refetching (§4.2) |
+| A second call while one runs | `usePurchase` resolves `cancelled`, `useRestore` `failed`, touching nothing. The screen never presses while busy | The outcome types are fixed; neither is reachable from the screen |
+| Inside a fixture | Purchase and restore resolve `failed` without calling the SDK | A dev build with a key would otherwise buy from the gallery |
+| `before` for restore and "already purchased" | The store's own cached customer info, not `useEntitlements()` | A dev override or open access would make a real restore look like no gain |
+| `paywallModel` inputs | `pricesFinished` and `pricesNext` (review should-fix 2); `offer: ModelOffer` (`status`, `launch`, `headline`, `has`), which `Store` satisfies | The spec's `ReturnType<typeof readOffering> & { status: … }` narrows `status` to `ready \| none` |
+| Loading | The model's caption and quotes are off while loading; the foot draws the caption as a skeleton bar | §4.2 "Loading" draws blocks 1, 2, 4, 8 and a skeleton caption |
+| The plan card's badge | `bg-action-ledge` with `text-action-on`, a 3 pt canvas ring; type `meta` | The lab's badge is the indigo ledge; `accent-dark` is pale lavender, so white on it fails in dark. No 13 pt bold exists in the scale and weight classes are forbidden |
+| The plan card's figure | `objectType.stepperFigure` (ExtraBold, tabular) sized 36/40, tracking -1 | No 36 pt object type; `themed-text.tsx` is frozen. The lab draws it 900 |
+| Bullets, the price line | `label` (16/22 Medium), muted price text `navy-muted` | Nearest roles; the lab's are 15/22 and 16/24 |
+| The close icon in `full` while a store call runs | Drawn as usual; a press (and Android's back) does nothing | `FullScreenFrame` (the shell's) owns the icon and takes no `disabled`; left as it is. The soft layer's icon and every link this slice draws (dismiss, the no-offering close, "See other options") are drawn and announced disabled |
+| The headline's focus | Sent `PAYWALL.focusAfterMs` (250 ms) after mount | The frame is the screen's child, so its focus on the close button runs first, in the same commit; the delay keeps the headline's focus from being lost to the host's rise and iOS's own screen-change focus. Device pass |
+| `OverLayer` modal count | Not counted by the layer itself | The host already calls `useModalOverlay(up)` for the `over` layer; a second count changes nothing |
+| The scrim | The `scrim` token (`bg-scrim`), as `Sheet`'s | §4.4 asks for the `Sheet`'s value |
+| Analytics | `purchase_started`, `purchase_completed`, `purchase_failed { variant, target, reason }` with `reason` `cancelled`, `pending` or `failed`; `restore_completed { variant, restored, outcome }`. `paywall_viewed` and `paywall_dismissed` are the nav's only (fix round 1), though §4.3 lists them here | One owner per event: the nav's carry the trigger |
+| `PaywallStill` | An extra, dev-only export of `paywall-screen.tsx`: the gallery's way to open the other options sheet in a still | The screen's signature is fixed |
+| Scenarios' fixtures | `paywall.soft` and its over-Today: `done` patched `{ done: 1, today: 1 }` (the lab's still; the `done` fixture is action 2). `paywall.return`: `locked` with `paywallSeenDaysAgo: 3`. Upgrades: `finished` with `programs: [2]` (the fixture's program) or the lapsed `{ premium: false, programs: [], everPurchased: true }` | Rulings §0.3; checked by hand that the patched `done` puts `today()` on action 1's Done |
+| Over Today | Renders S1's `TodayRegion` (a contract file) with the layer over it | §8 "over Today" |
+
+### Foreign edits
+
+None. F4's `useStillness` already does amendment A2 (`useModalOpen`, restart on unblock), so no stage edit.
+
+### Copy gaps (`constants/copy-gaps/paywall.ts`, for wave 4's content pass)
+
+| Key | Proposed CMS path | Words |
+| --- | --- | --- |
+| `restoreFailed` | `paywallPage.store.restoreFailed` | Couldn't restore right now. Try again later. |
+| `pending` | `paywallPage.store.pending` | Your purchase is waiting for approval. Your program opens as soon as it's approved. |
+| `monthlyPrice` | `paywallPage.body.monthlyPrice` | `{monthly} / month` |
+
+Every other line is `Copy.paywall` or `Copy.chrome` as Rulings §0.1 names them.
+
+### The RevenueCat objects to create (integration, after the owner confirms)
+
+Project `projf019a934`. Re-read first (`list-apps`, `list-entitlements`, `list-products`, `list-offerings` with
+packages and products, `list-paywalls`, `list-experiments`); reuse anything that already exists. In this order:
+
+1. **Entitlements** `program_1` to `program_8`: lookup key `program_N`, display name "Program N".
+2. **Test Store products** on the Test Store app `app79039dc970`: `gp_annual_launch` (subscription, `P1Y`,
+   "Annual (launch)"), `gp_annual_standard` (subscription, `P1Y`, "Annual"), `gp_program_1` to `gp_program_8`
+   (non-consumable, "Program N"). No monthly product.
+3. **Test Store prices**, USD (read the `revenuecat:revenuecat-store-state` skill first): launch 34.99,
+   standard 49.99, each program 14.99.
+4. **Attach to entitlements**: `gp_annual_launch` and `gp_annual_standard` to `premium`; `gp_program_N` to
+   `program_N`.
+5. **Offering `launch`**: display "Launch pricing", metadata `{ "pricing": "launch" }`. No `launchEnds`, no
+   `headline`.
+6. **Offering `standard`**: display "Standard pricing", metadata `{ "pricing": "standard" }`.
+7. **Packages**, in each offering, then attach products (eligibility all): `$rc_annual` at position 1
+   (`gp_annual_launch` in `launch`, `gp_annual_standard` in `standard`); `program_1` to `program_8` at positions
+   2 to 9, display "Program N", each holding `gp_program_N`. No `$rc_monthly`, no `upgrade`.
+8. **Verify**: `list-offerings` expanded and `get-offering-prices`: nine packages per offering, one Test Store
+   product each; the entitlements hold the right products.
+
+Untouched: `default`, its two packages and its paywall `pwedb3efd8a4514ba7`; `premium`'s identifier and its four
+attachments; the products `yearly`, `monthly`, `premium:yearly`, `premium:monthly`; the archived entitlement; the
+apps and keys. The current offering stays `default`. Create no RevenueCat paywall.
+
+Later, each on an owner's decision: a `$rc_monthly` package (then "See other options" appears); a custom
+`upgrade` package (the credited price; then the maths box and the credit form); `launchEnds` (`YYYY-MM-DD`) and
+`headline` metadata on `launch`; making `launch` current, which wave 4 does only once no `master` build is with
+testers, logged in the ledger (review should-fix 5: until then a build reading `default` sees standard pricing
+and an unpriced-but-present "See other options", because `default` carries `$rc_monthly`; that is expected).
+
+### The store products the owner must create
+
+In App Store Connect and Play Console, with the provisional ids (architecture §12 row 13): one subscription group
+with `gp_annual_launch`, `gp_annual_standard`, `gp_monthly`; eight non-consumables `gp_program_1` to
+`gp_program_8`; prices and localised tiers. Then upload the App Store Connect API key and in-app purchase key and
+the Play service account to RevenueCat, and hand the ids over to be attached to the same packages and
+entitlements. Also the owner's: the monthly price, the end of launch pricing, the upgrade credit, the refund and
+commitment phrases (`body.reassurance`), real quotes (`body.quotes`), whether the launch price is kept at renewal,
+and the real terms and privacy URLs (both currently point at the site's home page).
+
+### For the device pass and the hand-back
+
+- **The SDK key** (review should-fix 3): the dev `.env.local` holds a real iOS key and the iOS app has no
+  products, so the screen reads `none` until the dev build's `.env.local` carries the Test Store app's public key
+  (`list-app-public-api-keys` on `app79039dc970`, prefix `test_`) as `EXPO_PUBLIC_REVENUECAT_IOS_KEY`. Publishable;
+  never on the production EAS environment.
+- **A deferred purchase** (Ask to Buy) that lands with no paywall up opens no letter in this build (Rulings §4.5,
+  row 51). Suggested: F4's customer-info listener calls `nav.purchased()` when access changes outside a running
+  purchase. Unsettled; the owner decides.
+- Everything of §12: a Test Store and then a sandbox purchase of the annual and of a one-shot; restore on a second
+  device; Ask to Buy landing later; a lapsed subscriber meeting Upgrade; the store sheet over the soft layer; the
+  soft offer's rise and slide back and whether 4 s feels right; that a scroll, a press on the note and the Feedback
+  sheet each hold it off; VoiceOver landing on the headline (the 250 ms delay) and leaving Today out under the
+  layer; the plan card's figure at large text sizes; `priceString` in another storefront (EUR) inside the CMS
+  sentences. Also: the badge's ring and offset on the card's top edge, and Android's back during a purchase.
+
+### Fix round 1 (code review 13)
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| 1 | The screen could sell one product while showing another, or sell with no price shown | `paywallModel` takes the credit form only when `variants.upgrade.price` shows `{upgradePrice}` and `variants.upgrade.cta` fills non-empty; else the whole annual form. When the annual form cannot be drawn whole (its figure or `body.cta`), the showing reads `none`: no plan, no main, no one-shot, no monthly, the way through. `otherOptions` is now `{ title, price, cta } \| null`, present only when the monthly line shows its price; the model takes `monthlyPrice` (the gap's template). A one-shot line needs its `{oneShot}` on screen. Seven model cases, each failing on the old model |
+| 2 | `paywall_viewed` and `paywall_dismissed` counted twice | Both removed from the screen; the nav owns them. `close` runs at most once, so back during the soft layer's exit adds nothing |
+| 3 | The upgrade's one-shot could offer a program already held | The model takes `held` (`entitlements.programs`); no one-shot line for a held program, on any variant. Model case |
+| 4 | Held-off controls drawn as live | `GatedLink` in `parts.tsx`: half strength, no press, announced as a disabled link. The full form's close icon is the shell's frame and is left as it is |
+| 5 | A second call could clear the busy state | Traced: not reachable from the screen today, as the reviewer says. The running call is now held in a ref set before the first await, checked first, and cleared only by the call that set it |
+| 6 | Purchase and restore ignored `StoreOverride` | Both resolve `failed` under an override as under a fixture |
+| 7 | `useStoreOffer` reads `none` after a failed refetch with good data cached | Not S6's: sent to the shell's builder |
+| 8 | The written-price check missed ISO codes | `hasHardPrice` also knows ISO codes and `R$`-style signs on either side of a figure (cases "35 USD", "R$ 20", "USD35", "A$5"; not "P1Y", "3 USDA"). A template that carries a written price is never filled, so such a CMS line hides its slot at run time. Checking the copy held in Sanity itself belongs to the content check (`check:content`) and moves to integration |
+
+`npm run check`: 671 pass.
