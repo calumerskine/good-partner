@@ -441,3 +441,22 @@ Format: what was decided, why, what it costs if wrong.
   on the merged tree. All six reported fixed: the clear dismisses delivered notifications, each
   carries `data.uid`, and `routeTap` ignores a tap or action for anyone but the signed-in user.
   Scoped re-review running.
+- 20:05 S5 fix round 1 merged as `7046d0d`: `npm run check` 761 pass.
+- 20:05 S6 Paywall code review: spec compliance pass, quality **changes needed**: 0 critical, 2
+  important, 6 minor. The money paths were traced: no way found to charge a user and leave them
+  locked, or to unlock without the store's answer. Important: (1) the screen can sell one product
+  while showing another, or sell with no price on screen, when a CMS line or price template cannot
+  be filled; (2) `paywall_viewed` and `paywall_dismissed` are sent by both the nav and the screen,
+  so views double and the conversion rate reads half. Fix round 1 sent with ruling 19. One minor is
+  F4's (`useStoreOffer` drops cached offerings after a failed refetch): sent to the F4 builder as
+  its fix round 3, with a sweep of the shell's paths for the same stale-data pattern (now seen
+  three times: the config gate, the onboarding scene, the store offer). For wave 4: the
+  written-price rule should also run over the Sanity copy in `check:content`.
+
+## Rulings (continued)
+
+19. **A buy control exists only when the price it charges and its own label are on screen;** a
+    paywall form that cannot be drawn whole sells nothing. And **the nav owns `paywall_viewed` and
+    `paywall_dismissed`;** the screen owns purchase and restore events. Why: a CMS typo must never
+    sell the wrong product, and one event needs one sender. Cost if wrong: a bad CMS line shows the
+    way-through form instead of a paywall until it is fixed.
