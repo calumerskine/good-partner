@@ -1,0 +1,11 @@
+import { COPY_FALLBACK, type Copy } from '@/constants/copy'
+import { client } from '@/utils/sanity/client'
+import { mergeCopy } from '@/utils/sanity/merge-copy'
+import { copyQuery } from '@/utils/sanity/queries/copy'
+
+export const copyQueryKey = ['sanity', 'copy'] as const
+
+/** Every UI line: the CMS's, merged leaf by leaf over the schema's own fallbacks. */
+export async function fetchCopy(): Promise<Copy> {
+  return mergeCopy(COPY_FALLBACK, await client.fetch<unknown>(copyQuery))
+}

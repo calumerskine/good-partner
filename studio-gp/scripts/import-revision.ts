@@ -9,16 +9,19 @@
  *
  * - Actions: all 107 are made to match the library. Matched by title, the two renames mapped
  *   explicitly; `actionId` and `_id` never change. Every action gets five minutes.
- * - Programs: `stages[]` (theme from the sequences doc; intent and intensity carried over from the
- *   week they replace, and never overwritten once an editor has changed them), the state reason,
- *   eligibility. The old `weeks[]` are kept in step so the current app shows the same content.
+ * - Programs: `stages[]` (theme from the sequences doc; intent and intensity as the dataset holds
+ *   them, never overwritten), the state reason, eligibility.
  * - Sequences: 45 `programSequence` documents, one per program and profile, each slot with its
  *   backup and alternate.
- * - Copy: every v1 field the schema defines is filled where it is empty. Decided copy that
- *   replaces an old line (the welcome tagline, the free-text question) is set outright. A line the
- *   owner has since reworded (`SUPERSEDED`) moves to the new wording only where the dataset still
- *   holds the old one. A field with no reader left (`RETIRED`) is removed. Each dimension's
- *   description is filled where it is empty.
+ * - Copy: a line of the 26 November build that a v1 screen still shows is moved into its v1
+ *   section first (`MOVES`), so an editor's wording survives. Then every v1 field the schema defines
+ *   is filled where it is empty. A line the owner has since reworded (`SUPERSEDED`) moves to the new
+ *   wording only where the dataset still holds the old one. Each dimension's description is filled
+ *   where it is empty.
+ * - Onboarding steps: welcome, setup, one quiz step (13 cards, then the free text), results,
+ *   program, account (`restructureSteps`).
+ * - Removals, derived from the schema: any key a document's type does not define is unset, inside
+ *   every copy section too; each listed under "Removed (no field in the schema)".
  * - Em dashes: every one in the dataset is replaced from a hand-written table and listed below.
  *
  * It refuses `production` unless ALLOW_PRODUCTION=1: the 26 November build reads that dataset.
@@ -27,22 +30,26 @@
 import {getCliClient} from 'sanity/cli'
 import {readSources} from './revision-read.mjs'
 import {
+  applyMoves,
   DIMENSION_DESCRIPTIONS,
   ELIGIBILITY,
   EM_DASH_FIXES,
+  MOVES,
+  pruneToFields,
   REASON_IN_DIFFICULTY,
   RENAMES,
   REASON_SUPERSEDED,
-  RETIRED,
+  restructureSteps,
   stringsOf,
   SUPERSEDED,
   titleKey,
 } from './revision-sources.mjs'
+import {schemaTypes} from '../schemaTypes'
+import {configChromeField} from '../schemaTypes/appConfig/config'
 import {configRuleFields} from '../schemaTypes/appConfig/rules'
 import {onboardingV1Fields} from '../schemaTypes/onboarding/v1'
 import {paywallOfferFields} from '../schemaTypes/pages/paywall/offer'
-import {PROFILE_KEPT, profileMeFields} from '../schemaTypes/pages/profile/me'
-import {profilePage} from '../schemaTypes/pages/profile/profilePage'
+import {profileMeFields} from '../schemaTypes/pages/profile/me'
 import {todayLoopFields} from '../schemaTypes/pages/today/loop'
 
 // The Studio has no @types/node; this script needs only these two.
@@ -132,15 +139,18 @@ const fill = (have: unknown, seed: unknown, path: string): unknown =>
       : have
 const seeded = (doc: Doc, defs: unknown[]): Doc =>
   ({...doc, ...Object.fromEntries((defs as FieldDef[]).map((d) => [d.name, fill(doc[d.name], seedOf(d), `${doc._id}.${d.name}`)]))}) as Doc
-/** The document without the fields that no longer have a reader. */
-const withoutRetired = (doc: Doc): Doc => {
-  const out = structuredClone(doc) as Obj
-  for (const path of (RETIRED as Record<string, string[]>)[doc._id] ?? []) {
-    const keys = path.split('.'), last = keys.pop()!
-    const parent = keys.reduce<unknown>((o, k) => (isObj(o) ? o[k] : undefined), out)
-    if (isObj(parent)) delete parent[last]
-  }
-  return out as Doc
+/** Each document type's own fields, as the schema defines them. */
+const fieldsOf = (type: string): FieldDef[] => {
+  const def = (schemaTypes as unknown as {name: string; fields?: FieldDef[]}[]).find((t) => t.name === type)
+  if (!def?.fields) throw new Error(`no schema type "${type}"`)
+  return def.fields
+}
+const removedLog: string[] = []
+/** The document with every key its type does not define removed (copy sections included), each logged. */
+const schemaOnly = (doc: Doc): Doc => {
+  const {value, removed} = pruneToFields(doc, fieldsOf(doc._type), doc._id) as {value: Doc; removed: string[]}
+  removedLog.push(...removed)
+  return value
 }
 
 // --- actions -----------------------------------------------------------------
@@ -162,13 +172,12 @@ for (const a of src.actions) {
   }
   if (next.has(doc._id)) errors.push(`two library rows match ${doc._id}`)
   idOf.set(titleKey(a.title), doc._id)
-  next.set(doc._id, {...doc, ...Object.fromEntries(ACTION_FIELDS.map((f) => [f, a[f]]))} as Doc)
+  next.set(doc._id, schemaOnly({...doc, ...Object.fromEntries(ACTION_FIELDS.map((f) => [f, a[f]]))} as Doc))
 }
 for (const a of actions) if (!next.has(a._id)) errors.push(`${a._id} "${a.title}" is not in the library`)
 
 // --- programs ----------------------------------------------------------------
 
-type Week = Obj & {_key: string; theme?: string; outcome?: string; intensityTarget?: string; actions?: string[]}
 type Stage = {_key: string; _type: 'stage'; theme: string; intent: string; intensity: string}
 type Slot = {slot: number; action: string; backup: string; alternate: string; borrowed: boolean}
 type Sequence = {programId: number; profile: string; slots: Slot[]}
@@ -181,8 +190,6 @@ for (const p of programs) {
   const themes = (src.themes as Record<number, {theme: string}[]>)[n]
   const canonical = sourceSequences.find((s) => s.programId === n && s.profile === 'canonical')
   const clean = withoutEmDashes(p, p._id)
-  const weeks = (clean.weeks as Week[] | undefined) ?? []
-  if (weeks.length !== 4) errors.push(`${where}: ${weeks.length} weeks, expected 4`)
   if (!themes || !canonical) {
     errors.push(`${where}: no themes or canonical sequence in the sources`)
     continue
@@ -192,30 +199,24 @@ for (const p of programs) {
     _key: `stage-${i + 1}`,
     _type: 'stage',
     theme,
-    intent: have[i]?.intent ?? weeks[i]?.outcome ?? '',
-    intensity: have[i]?.intensity ?? weeks[i]?.intensityTarget ?? '',
+    intent: have[i]?.intent ?? '',
+    intensity: have[i]?.intensity ?? '',
   }))
   for (const [i, s] of stages.entries()) {
-    if (!s.intent) errors.push(`${where} stage ${i + 1}: no intent to carry over`)
+    if (!s.intent) errors.push(`${where} stage ${i + 1}: no intent`)
     if (!['easy', 'moderate', 'vulnerable'].includes(s.intensity)) errors.push(`${where} stage ${i + 1}: intensity "${s.intensity}"`)
   }
   const [eligibilityCriteria, minCompletedPrograms] = (ELIGIBILITY as unknown as Record<number, [string[], number]>)[n]
   const reason = (REASON_IN_DIFFICULTY as Record<number, string>)[n]
-  next.set(p._id, {
+  next.set(p._id, schemaOnly({
     ...clean,
     stages,
-    // The old model, kept in step until the app reads stages and sequences.
-    weeks: weeks.map((w, i) => ({
-      ...w,
-      theme: themes[i].theme,
-      actions: canonical.slots.slice(i * 5, i * 5 + 5).map((s) => actionId(s.action)),
-    })),
     eligibilityCriteria,
     minCompletedPrograms,
     ...(reason && (!p.reasonInDifficulty || (REASON_SUPERSEDED as Record<number, string[]>)[n]?.includes(p.reasonInDifficulty as string))
       ? {reasonInDifficulty: reason}
       : {}),
-  } as Doc)
+  } as Doc))
 }
 if (programs.length !== 8) errors.push(`${programs.length} programs in ${dataset}, expected 8`)
 
@@ -242,53 +243,41 @@ for (const p of new Set(sourceSequences.map((s) => s.programId)))
 
 const one = (id: string) => singletons.find((d) => d._id === id)!
 const copyDefs: Record<string, unknown[]> = {
-  config: configRuleFields,
+  config: [...configRuleFields, configChromeField],
   onboardingFlow: onboardingV1Fields,
   todayPage: todayLoopFields,
-  // The Me tab also keeps some of the build's own lines, which were never filled in the dataset.
-  profilePage: [...profileMeFields, ...(profilePage.fields as FieldDef[]).filter((f) => PROFILE_KEPT.includes(f.name))],
+  profilePage: profileMeFields,
   paywallPage: paywallOfferFields,
 }
+const movedLog: string[] = []
 for (const id of SINGLETONS) {
   if (!one(id)) continue
   let doc = withoutEmDashes(one(id), id)
+  const moves = applyMoves(doc, (MOVES as Record<string, Record<string, string>>)[id]) as {doc: Doc; moved: string[]}
+  doc = moves.doc
+  movedLog.push(...moves.moved.map((m) => `${id}.${m}`))
   if (copyDefs[id]) doc = seeded(doc, copyDefs[id])
-  doc = withoutRetired(doc)
   if (id === 'config') {
     // One line per dimension, for the intro (lab feedback round 2). An editor's own line is kept.
     type Dim = Obj & {id?: {current?: string}; description?: string}
     const dims = ((doc.dimensions as Dim[] | undefined) ?? []).map((d) => {
       const line = (DIMENSION_DESCRIPTIONS as Record<string, string>)[d.id?.current ?? '']
       if (!line) errors.push(`config: no description for dimension "${d.id?.current}"`)
-      return d.description?.trim() ? d : {...d, description: line}
+      const kept = d.description?.trim() ? d : {...d, description: line}
+      // The rounds' one-line summary has no reader left.
+      if ('summary' in kept) removedLog.push(`config.dimensions[${d.id?.current}].summary`)
+      return Object.fromEntries(Object.entries(kept).filter(([k]) => k !== 'summary')) as Dim
     })
     doc = {...doc, dimensions: dims}
   }
   if (id === 'onboardingFlow') {
-    // Decided copy that replaces a line the 26 November build shows (FB 27, onboarding spec step 5).
-    type Step = Obj & {_type: string; questions?: (Obj & {isOpenText?: boolean})[]}
-    const steps = ((doc.steps as Step[] | undefined) ?? []).map((s) =>
-      s._type === 'welcomeStep'
-        ? {...s, title: 'Welcome to The Good Partner', subtitle: 'Your daily guide to being a better partner'}
-        : s._type === 'quizStep'
-          ? {
-              ...s,
-              questions: s.questions?.map((q) =>
-                q.isOpenText
-                  ? {
-                      ...q,
-                      title: 'What would a better relationship look like for you?',
-                      subtext: 'There are no wrong answers. This helps us personalise your program.',
-                    }
-                  : q,
-              ),
-            }
-          : s,
-    )
-    if (!steps.some((s) => s._type === 'welcomeStep')) errors.push('onboardingFlow has no welcome step')
-    if (!steps.some((s) => s.questions?.some((q) => q.isOpenText))) errors.push('onboardingFlow has no open-text question')
-    doc = {...doc, steps}
+    // The v1 flow: six steps, the quiz's 13 cards then the free text, titled as its own screen is.
+    const freeTitle = (doc.freeText as Obj | undefined)?.title as string
+    const flow = restructureSteps(doc.steps, freeTitle) as {steps: unknown[]; errors: string[]}
+    errors.push(...flow.errors.map((e) => `onboardingFlow: ${e}`))
+    doc = {...doc, steps: flow.steps}
   }
+  doc = schemaOnly(doc)
   next.set(id, doc)
 }
 
@@ -307,15 +296,19 @@ const log = {actions: [] as string[], programs: [] as string[], sequences: [] as
 for (const doc of [...actions, ...programs, ...singletons]) {
   const target = next.get(doc._id)
   if (!target) continue
-  const changed = Object.keys(target).filter((k) => !k.startsWith('_') && !same(doc[k], target[k]))
-  if (!changed.length) continue
-  tx = tx.patch(
-    client.patch(doc._id).ifRevisionId(doc._rev).set(Object.fromEntries(changed.map((k) => [k, target[k]]))),
-  )
+  const changed = Object.keys(target).filter((k) => !k.startsWith('_') && target[k] !== undefined && !same(doc[k], target[k]))
+  // A key the target no longer has is unset in the same guarded patch: a planner that only sets never removes.
+  const removed = Object.keys(doc).filter((k) => !k.startsWith('_') && target[k] === undefined)
+  if (!changed.length && !removed.length) continue
+  let patch = client.patch(doc._id).ifRevisionId(doc._rev)
+  if (changed.length) patch = patch.set(Object.fromEntries(changed.map((k) => [k, target[k]])))
+  if (removed.length) patch = patch.unset(removed)
+  tx = tx.patch(patch)
+  const what = [...changed, ...removed.map((k) => `-${k}`)].join(', ')
   const line =
     doc._type === 'action' && changed.includes('title')
-      ? `${doc.title} -> ${target.title}: ${changed.join(', ')}`
-      : `${doc.title ?? doc.name ?? doc._id}: ${changed.join(', ')}`
+      ? `${doc.title} -> ${target.title}: ${what}`
+      : `${doc.title ?? doc.name ?? doc._id}: ${what}`
   log[doc._type === 'action' ? 'actions' : doc._type === 'program' ? 'programs' : 'copy'].push(line)
 }
 
@@ -340,6 +333,8 @@ section('Actions', log.actions)
 section('Programs', log.programs)
 section('Sequences', log.sequences)
 section('Copy', log.copy)
+section('Moved into a v1 section', movedLog)
+section('Removed (no field in the schema)', removedLog)
 section('Em dashes replaced, for the owner to review', dashLog)
 
 const feedback = src.actions.reduce<Record<string, number>>((n, a) => ({...n, [a.feedbackType]: (n[a.feedbackType] ?? 0) + 1}), {})
@@ -347,6 +342,9 @@ console.log(
   `\nLibrary: ${src.actions.length} actions (${feedback.reaction} reaction, ${feedback.feeling} feeling); ` +
     `${sequenceDocs.length} sequences, ${sequenceDocs.length * 20} slots.`,
 )
+
+// DUMP=1 prints the singletons as they would be written, for reading a plan before APPLY.
+if (process.env.DUMP === '1') for (const id of SINGLETONS) console.log(`\n${id}: ${JSON.stringify(next.get(id))}`)
 
 const total = log.actions.length + log.programs.length + log.sequences.length + log.copy.length
 if (!total) console.log('\nNothing to do.')

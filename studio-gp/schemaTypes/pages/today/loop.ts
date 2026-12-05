@@ -184,4 +184,34 @@ export const todayLoopFields = [
     copy('askNotNow', 'Not now'),
     copy('permissionLine', 'We\'ll nudge you at that time, and in the evening only if you started something.', 'Frames the system prompt.'),
   ]),
+
+  section('card', 'Card Back', G, [
+    copy('flipHint', 'Why this works', 'On the card\'s front; also heads its back.'),
+    copy('backHint', 'Back to the action', 'On the back, to turn the card over again.'),
+    copy('sourcesMore', '+{n}', 'Added after the first source when there are more. Variable: {n}'),
+  ], 'The 26 November build\'s card lines that the v1 card keeps.'),
+
+  section('nextProgram', 'Next Program Screen', G, [
+    copy('title', 'Your next program'),
+    copy('overline', 'After {program}', 'Above the title. Variable: {program}, the finished program.'),
+    copy('stateLabel', 'Your relationship now', 'Over the three-way control for how things are between them now.'),
+    copy('chooseCta', 'Start this program', 'The best match\'s button.'),
+    copy('lockedLabelOne', 'Unlocks after 1 more program', 'A locked program with 1 more program to finish. A whole string, not a plural template.'),
+    copy('lockedLabelOther', 'Unlocks after {count} more programs', 'A locked program with 2 or more to finish. Variable: {count}'),
+    copy('startError', 'Couldn\'t start {program}. Try again.', 'Under the card when starting fails. Variable: {program}'),
+    copy('backA11y', 'Back to Today', 'The back icon\'s label, spoken only.'),
+    defineField({
+      name: 'emptyState',
+      title: 'Nothing Available',
+      description: 'When every program that fits that answer is done. The state control above already shows the way to other programs.',
+      type: 'object',
+      fields: [copy('heading', 'Every program that fits is done'), copy('cta', 'Back to Today')],
+    }),
+  ], 'The screen "Choose your next program" opens, once a program is finished.'),
+
+  section('status', 'Empty And Failed States', G, [
+    copy('noProgramTitle', 'No program yet', 'Today with no program to run.'),
+    copy('noProgramCta', 'Finish the quiz', 'Its button, back to the first question.'),
+    copy('saveFailed', 'Couldn\'t save today. Try again.', 'Above the button when saving Did it fails. The button retries.'),
+  ]),
 ]

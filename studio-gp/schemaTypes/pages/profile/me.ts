@@ -1,3 +1,4 @@
+import {defineField} from 'sanity'
 import {copy, section} from '../../shared/copy'
 
 /** The v1 revision's Me tab (design §13): scores read as progress, the weekly count replaces the
@@ -44,8 +45,33 @@ export const profileMeFields = [
     copy('deleteSubscription', 'This does not cancel your subscription. Cancel it in your App Store or Google Play account first.', 'DRAFT. Shown under it to a subscriber only: the store keeps billing a deleted account.'),
     copy('deleteCta', 'Delete my account', 'DRAFT. The quiet, red way on. Cancel is the main button.'),
   ], 'The foot of the Me tab: how the account is named, the opened letter, and deleting the account.'),
+  section('kept', 'From The 26 November Build', G, [
+    defineField({
+      name: 'living',
+      type: 'object',
+      description: 'How the identity line names where they live. Labels only: the values are the profile\'s.',
+      fields: [copy('cohabitants', 'Living together'), copy('separated', 'Living apart'), copy('ldr', 'Long distance')],
+    }),
+    copy('yearsTogether', '{n} years', 'Variable: {n}'),
+    copy('yearTogether', '{n} year', 'Exactly one year.'),
+    copy('blindSpotDiffer', 'You named {picked}. Your lowest score is {lowest}.', 'Variables: {picked}, {lowest}'),
+    copy('blindSpotMatch', 'You named {picked}, and it\'s your lowest score too.', 'Variable: {picked}'),
+    copy('chartTitle', 'Your six dimensions'),
+    copy('pro', 'Pro', 'Beside the name while the subscription is active.'),
+    copy('statActions', 'Actions done'),
+    copy('statFocus', 'Focus'),
+    copy('empty', '–', 'An empty stat. A placeholder, not a sentence.'),
+    copy('strongest', 'Strongest'),
+    copy('grow', 'Where to grow'),
+    copy('blindSpot', 'Your blind spot'),
+    copy('manage', 'Manage subscription'),
+    copy('signOut', 'Sign out'),
+    copy('cancel', 'Cancel', 'Closes the sign-out sheet.'),
+    copy('chartA11y', 'Your six dimensions: {values}', 'What a screen reader says for the chart. Variable: {values}'),
+    copy('chartValueA11y', '{name} {score} out of 100', 'One value in that line. Variables: {name}, {score}'),
+    copy('notificationsOff', 'Notifications are turned off for this app.', 'Under the settings when the system has refused notifications.'),
+    copy('openSettings', 'Open settings', 'Opens the system settings.'),
+    copy('noScores', 'Your six dimensions', 'Heads the tab before any score exists.'),
+    copy('loadError', 'Couldn\'t load your profile.'),
+  ], 'Lines of the 26 November build that the Me tab keeps as they were.'),
 ]
-
-/** Lines of the 26 November build that the Me tab keeps as they are. They are older fields of this
- *  page that were never filled in the dataset: the import seeds them from their own initial values. */
-export const PROFILE_KEPT = ['yearsTogether', 'yearTogether', 'blindSpotLabel', 'blindSpotDiffer', 'blindSpotMatch', 'signOutLabel', 'signOutCancelLabel']
