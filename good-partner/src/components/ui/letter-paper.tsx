@@ -8,7 +8,27 @@ import { Icon } from "./icon";
 import { useOnNavy } from "./navy";
 import { LETTER, RULE, ruleOffsets } from "./paper-rules";
 
-export type LetterPaperProps = { date: string; title: string; text: string; privacy?: string };
+export type LetterPaperProps = {
+  /** The day it was written and the question, over the card. Leave both out where a header above says them (the
+   *  Me sheet's `SheetHeader`). */
+  date?: string;
+  title?: string;
+  text: string;
+  privacy?: string;
+  /** `night` (default): light in both themes, for the night ground. `sheet`: the theme's card, ledge, rules and
+   *  ink, as the lab's note card in the Me tab's letter sheet. */
+  ground?: "night" | "sheet";
+};
+
+/** Complete literals per ground, so Tailwind reads each class. */
+const GROUND = {
+  night: { card: "border-card-ledge bg-card", rule: "bg-border", ink: "text-content" },
+  sheet: {
+    card: "border-card-ledge bg-card dark:border-card-ledge-dark dark:bg-card-dark",
+    rule: "bg-border dark:bg-border-dark",
+    ink: "text-content dark:text-content-dark",
+  },
+} as const;
 
 const BORDER = 2;
 
@@ -17,21 +37,24 @@ const BORDER = 2;
  * the question it answered on the ground, then the note card leaning on the
  * table, then who can read it. The paper is light in both themes (the night
  * ground is the same in both, so what lies on it is too): its classes carry no
- * `dark:` pair. Its motion belongs to S7.
+ * `dark:` pair, unless it lies in a sheet (`ground="sheet"`), where it takes
+ * the theme's card as the lab draws it there. Its motion belongs to S7.
  */
-export function LetterPaper({ date, title, text, privacy }: LetterPaperProps) {
+export function LetterPaper({ date, title, text, privacy, ground = "night" }: LetterPaperProps) {
   const onNavy = useOnNavy();
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const [height, setHeight] = useState(0);
   const muted = onNavy ? Colors[scheme].navyMuted : Colors[scheme].contentMuted;
   return (
     <View className="gap-[20px]">
-      <View className="gap-[8px]">
-        <ThemedText type="overline">{date}</ThemedText>
-        <ThemedText type="display">{title}</ThemedText>
-      </View>
+      {date || title ? (
+        <View className="gap-[8px]">
+          {date ? <ThemedText type="overline">{date}</ThemedText> : null}
+          {title ? <ThemedText type="display">{title}</ThemedText> : null}
+        </View>
+      ) : null}
       <View
-        className="border-card-ledge bg-card"
+        className={GROUND[ground].card}
         style={{
           borderWidth: BORDER,
           borderTopLeftRadius: 6,
@@ -48,11 +71,11 @@ export function LetterPaper({ date, title, text, privacy }: LetterPaperProps) {
       >
         <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
           {ruleOffsets(height, LETTER.first, LETTER.every).map((y) => (
-            <View key={y} className="bg-border" style={{ position: "absolute", left: 0, right: 0, top: y, height: RULE }} />
+            <View key={y} className={GROUND[ground].rule} style={{ position: "absolute", left: 0, right: 0, top: y, height: RULE }} />
           ))}
         </View>
-        {/* A plain Text: ThemedText would carry the dark ink onto paper that stays light. */}
-        <Text className={cn(objectType.letter, "text-content")}>{text}</Text>
+        {/* A plain Text: ThemedText would carry the dark ink onto paper that stays light on the night ground. */}
+        <Text className={cn(objectType.letter, GROUND[ground].ink)}>{text}</Text>
       </View>
       {privacy ? (
         <View className="flex-row items-center gap-[6px] px-[4px]">
