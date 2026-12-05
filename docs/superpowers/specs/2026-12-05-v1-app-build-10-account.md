@@ -1062,3 +1062,13 @@ does nothing; the function's `late` path and the model's shortened timeout on th
   `linkWith` then answers `signedInExisting` without touching the session, and the account step reads that account,
   so a retry cannot swap the claimed account for the provider's. The case was changed from `cancelled` and seen
   failing first.
+
+### Screen review fixes (`2026-12-05-v1-app-build-screens-program-onboarding.md`)
+
+- **I4: the form's off controls look off.** `controlLook` (`account/control-look.ts`, 4 cases, seen failing first):
+  while a request is out, the control that sent it spins and every other is off; after a failed save every one is
+  off. Off is the disabled opacity (0.5) and `accessibilityState.disabled`: `Button disabled` for Continue with
+  email and Google, a new `disabled` on `Link` (foreign edit, `ui/link.tsx`) for the sign-in link, and a new
+  `disabled` / `disabledLabel` on `AppleButton` (foreign edit), whose wrapper speaks for Apple's native button as a
+  disabled button under `account.appleCta` while it is off. The email field is dimmed by a wrapper and already not
+  editable; `account/field.tsx` was out of this round's reach, so it is not announced as disabled. Try again stays live.
