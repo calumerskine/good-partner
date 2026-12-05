@@ -210,6 +210,19 @@ are CMS fields. What is left is what only the owner can supply: real quotes, a m
 refund wording, the date launch pricing ends, the model for the analysis, the 4.5.4 call (row
 32), and his eye on every line marked draft. The lab lists them under "Only you can supply".
 
+### 6.9 Lab feedback round 4 (2026-12-05)
+
+Valentin's last notes on the lab (`2026-12-05-v1-revision-feedback-round-4.md`). Each is his
+decision; the rows say what it changes against FB and his specs.
+
+| Thread | Decision | Reverses | Lands in |
+| --- | --- | --- | --- |
+| `c_304ae2d1b2` | The free block reads "Complete 5 actions to get through Stage 1, one a day, at your own pace." | FB 16 step 7's "Stage 1 is free" on the program screen, and the onboarding spec's "...You decide after that. No card needed today." Stage 1 itself stays free (FB 17) | D §9; `todayPage.programScreen.freeBlock` |
+| `c_f6e0d92737` | No intro line on the first Today | FB 6, "a short intro above the action card", and the Today spec's intro line. His promised "word in onboarding" is read as the free block above (D §17 call 46) | D §8.6; `todayPage.position.firstTimeIntro` retired |
+| `c_351c312ade` | Tomorrow's line under the note, outside the button section; the stage and "Together" dropped (his answer of 2026-12-04) | The Today spec's "Tomorrow" row (stage line, "Together", next stage's name) | D §8.1, §8.3; call 47 |
+| `c_fc1cda64c2` | The soft offer waits 4 s ("halfway" from 8 s) | None: FB 23 sets no delay | D §11.3; M §3.1; `paywallPage.variants.soft.waitSeconds` (call 48) |
+| `c_86b9160025`, `c_b06f33abda` | No change: built in rounds 3 and 2, left open without a reply | None | The device pass |
+
 ## 7. Reviewed before handover
 
 A fresh reader was given the three files, the source specs and the repo, and asked what they
