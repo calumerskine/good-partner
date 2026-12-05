@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spider } from "@/components/ui/spider";
-import { gaps } from "@/constants/copy-gaps/today";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useCopy } from "@/hooks/use-copy";
 import type { Loop } from "@/hooks/use-loop";
@@ -59,7 +58,7 @@ export function RestContent({
             labels
             printed
             ghost={loop.startScores}
-            accessibilityLabel={gaps.chartA11y}
+            accessibilityLabel={copy.today.states.chartA11y}
           />
         </Card>
       ) : null}

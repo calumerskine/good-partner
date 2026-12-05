@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { LinkRow } from "@/components/ui/link";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
-import { gaps } from "@/constants/copy-gaps/program";
 import { useCopy } from "@/hooks/use-copy";
 import { useLoop } from "@/hooks/use-loop";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
@@ -167,7 +166,7 @@ function LiveForm() {
       <IconButton
         name="back"
         onPress={() => nav.closeProgram()}
-        accessibilityLabel={gaps.backA11y}
+        accessibilityLabel={copy.today.programScreen.backA11y}
       />
     </View>
   );

@@ -3,7 +3,6 @@ import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
 import { NumberStepper } from "@/components/ui/number-stepper";
 import { Segmented } from "@/components/ui/segmented";
-import { gaps } from "@/constants/copy-gaps/onboarding";
 import { useCopy } from "@/hooks/use-copy";
 import type { LivingSituation, RelationshipState } from "@/types/domain";
 import { fill } from "@/utils/fill";
@@ -20,13 +19,14 @@ const STATES: RelationshipState[] = ["thriving", "drifting", "strained"];
  * until the pair is above zero. Continue lives once all three are set.
  */
 export function SetupStep({ s, ctx, dispatch }: StepProps) {
-  const S = useCopy().onboarding.setup;
+  const copy = useCopy();
+  const S = copy.onboarding.setup;
   const unset = s.years === 0 && s.months === 0;
   const labels = (unit: string) => ({
-    fewer: fill(gaps.setup.fewerA11y, { unit }),
-    more: fill(gaps.setup.moreA11y, { unit }),
+    fewer: fill(S.fewerA11y, { unit }),
+    more: fill(S.moreA11y, { unit }),
     field: unit,
-    done: gaps.setup.typingDone,
+    done: copy.chrome.keypadDone,
   });
   return (
     <ScreenShell>

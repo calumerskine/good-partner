@@ -11,7 +11,6 @@ import { Envelope } from "@/components/ui/envelope";
 import { Icon } from "@/components/ui/icon";
 import { Link, LinkRow } from "@/components/ui/link";
 import { Notice } from "@/components/ui/notice";
-import { gaps } from "@/constants/copy-gaps/ending";
 import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCopy } from "@/hooks/use-copy";
@@ -151,7 +150,7 @@ export function LetterWriteContent({
     clip.halt();
     mix.set(withTiming(0, { duration: SEAL.back, easing: Motion.easing.out }));
     haptics.warn();
-    setNotice(gaps.sealError);
+    setNotice(sl.sealError);
     setPhase("writing");
   };
 
@@ -184,7 +183,7 @@ export function LetterWriteContent({
       done();
     } catch {
       haptics.warn();
-      setNotice(gaps.saveError);
+      setNotice(sl.skipError);
     } finally {
       setSkipping(false);
     }
@@ -293,7 +292,7 @@ export function LetterWriteContent({
                 </ThemedText>
               </View>
               <ThemedText type="meta" accessibilityLiveRegion="polite">
-                {fill(gaps.letterCount, { count: letterLength(text), limit })}
+                {fill(sl.count, { count: letterLength(text), limit })}
               </ThemedText>
             </View>
             {notice ? <Notice text={notice} /> : null}

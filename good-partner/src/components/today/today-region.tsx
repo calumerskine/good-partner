@@ -25,7 +25,6 @@ import { StateView } from "@/components/state-view";
 import { Deck } from "@/components/table/deck";
 import { Notice } from "@/components/ui/notice";
 import { AfterSkeleton, useLoadHandoff } from "@/components/ui/skeleton";
-import { gaps } from "@/constants/copy-gaps/today";
 import { Motion } from "@/constants/motion";
 import { useAuth } from "@/contexts/auth-context";
 import { useCopy } from "@/hooks/use-copy";
@@ -362,7 +361,7 @@ export function TodayRegion({
           <StateView
             kind="empty"
             heading={copy.today.status.noProgramTitle}
-            body={gaps.noProgramBody}
+            body={copy.today.status.noProgramBody}
           />
         )}
       </ScreenShell>

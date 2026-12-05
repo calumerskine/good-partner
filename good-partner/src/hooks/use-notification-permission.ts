@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Linking } from "react-native";
-import { gaps } from "@/constants/copy-gaps/notifications";
 import { readPermission, requestPermission, type PermissionRead } from "@/utils/notifications/device";
 import { useOverrides } from "./overrides";
+import { useCopy } from "./use-copy";
 
 /** The one permission entry (12 §4.7): read once, kept, and invalidated by the notification host on every return
  *  to the foreground. */
@@ -29,12 +29,13 @@ export function useNotificationPermission(): {
   const qc = useQueryClient();
   const sandbox = useOverrides() !== null;
   const q = usePermissionQuery();
+  const channelName = useCopy().today.notifications.channelName;
   return {
     status: q.data?.status ?? "undetermined",
     async request() {
       if (sandbox) return false;
       try {
-        const r: PermissionRead = await requestPermission(gaps.channelName);
+        const r: PermissionRead = await requestPermission(channelName);
         qc.setQueryData(permissionQueryKey, r);
         return r.status === "granted";
       } catch {

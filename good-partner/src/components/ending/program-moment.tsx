@@ -12,7 +12,6 @@ import { Notice } from "@/components/ui/notice";
 import { ScoreDelta } from "@/components/ui/score-delta";
 import { Spider } from "@/components/ui/spider";
 import { Spinner } from "@/components/ui/spinner";
-import { gaps } from "@/constants/copy-gaps/ending";
 import { Motion } from "@/constants/motion";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useCopy } from "@/hooks/use-copy";
@@ -107,7 +106,7 @@ export function ProgramMomentContent({
     const lines = copy.today.celebrationLines;
     const heading = run.completions.find((c) => c.slot === 20)?.celebrationLine ?? lines.programEnd[0] ?? "";
     const stats = days === null ? null : fill(lines.programEndStats, { n: 20, days });
-    const graphLabel = fill(gaps.momentGraphA11y, { dimension: name, from: step.from, to: step.to });
+    const graphLabel = fill(copy.today.programEnd.graphA11y, { dimension: name, from: step.from, to: step.to });
     const themes = program.stages.map((s) => s.theme);
     return { step, name, heading, stats, graphLabel, themes, words: [heading, stats, graphLabel].filter(Boolean).join(". ") };
   })();
@@ -193,7 +192,7 @@ export function ProgramMomentContent({
 
   const foot = (
     <View className="gap-[12px]">
-      {failed ? <Notice text={gaps.continueError} /> : null}
+      {failed ? <Notice text={copy.today.programEnd.continueError} /> : null}
       <Button onPress={() => void next()} loading={loading || busy}>
         {copy.today.programEnd.continueCta}
       </Button>
@@ -229,7 +228,7 @@ export function ProgramMomentContent({
                 t={t}
                 shape={MOMENT}
                 themes={themes}
-                label={fill(gaps.stagesDoneA11y, { count: themes.length, names: themes.join(", ") })}
+                label={fill(copy.today.programEnd.stagesDoneA11y, { count: themes.length, names: themes.join(", ") })}
               />
             </View>
             <View

@@ -4,7 +4,6 @@ import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { Button } from "@/components/ui/button";
 import { Link, LinkRow } from "@/components/ui/link";
 import { Notice } from "@/components/ui/notice";
-import { gaps } from "@/constants/copy-gaps/account";
 import { useCopy } from "@/hooks/use-copy";
 import { CodeField, FailureNotice, Head } from "./field";
 import { KeyboardFooter, useKeyboardShown } from "./keyboard-footer";
@@ -53,13 +52,13 @@ export function CodeScreen(p: CodeScreenProps) {
         <Head title={s.codeTitle} body={p.existing ? s.codeExisting : s.codeBody} email={p.email} />
       </Rise>
       <FailureNotice message={p.notice} />
-      {p.resent ? <Notice text={gaps.signIn.resent} /> : null}
+      {p.resent ? <Notice text={s.resent} /> : null}
       <Rise index={1}>
         <CodeField
           value={p.code}
           onChange={p.onCode}
-          label={gaps.signIn.codeLabel}
-          placeholder={gaps.signIn.codePlaceholder}
+          label={s.codeLabel}
+          placeholder={s.codePlaceholder}
           error={p.error}
           editable={!p.verifying}
         />

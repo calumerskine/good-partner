@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Link } from "@/components/ui/link";
 import { Notice } from "@/components/ui/notice";
-import { gaps } from "@/constants/copy-gaps/today";
 import { Motion } from "@/constants/motion";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useCopy } from "@/hooks/use-copy";
@@ -136,7 +135,7 @@ export function DoneContent({
                 name={dimensionName}
                 step={step}
                 play={revealed}
-                label={fill(gaps.scoreA11y, {
+                label={fill(copy.today.states.scoreA11y, {
                   dimension: dimensionName,
                   from: step.from,
                   to: step.to,
@@ -159,7 +158,7 @@ export function DoneContent({
                 dimension={dimension}
                 step={step}
                 play={revealed}
-                label={gaps.chartA11y}
+                label={copy.today.states.chartA11y}
               />
             );
           if (b === "note" && completion?.note)

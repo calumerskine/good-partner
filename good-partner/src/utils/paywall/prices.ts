@@ -44,7 +44,7 @@ function valueOf(name: string, prices: Prices, vars: Record<string, string | num
 /** `{token}` from the prices and `{name}` from vars. Null when any `{…}` is left unfilled, or when the template
  *  itself carries a written price (copy from the CMS): the line is not drawn. */
 export function fillPrice(tpl: string, prices: Prices, vars: Record<string, string | number> = {}): string | null {
-  if (hasHardPrice(tpl)) return null;
+  if (writtenPriceIn(tpl)) return null;
   let missing = false;
   const out = tpl.replace(SLOT, (whole: string, name: string) => {
     const v = valueOf(name, prices, vars);
@@ -59,7 +59,7 @@ export function fillPrice(tpl: string, prices: Prices, vars: Record<string, stri
 
 /** The template split around its price tokens, so the plan card can draw the figure large. Null on any unfilled token. */
 export function figureParts(tpl: string, prices: Prices): { text: string; figure: boolean }[] | null {
-  if (hasHardPrice(tpl)) return null;
+  if (writtenPriceIn(tpl)) return null;
   const parts: { text: string; figure: boolean }[] = [];
   let at = 0;
   for (const m of tpl.matchAll(SLOT)) {
@@ -84,4 +84,11 @@ const HARD_PRICE = new RegExp(`${MONEY}\\s?\\d|\\d\\s?${MONEY}`);
 
 export function hasHardPrice(text: string): boolean {
   return HARD_PRICE.test(text);
+}
+
+/** A price written into copy: a currency sign or code beside a figure outside the `{token}` slots. Each slot is read
+ *  as a blank, so a token never joins the text around it into a figure. The one detector for copy, shared by
+ *  `fillPrice`, `figureParts` and `check:content` (rule B6, over every paywall string in the dataset). */
+export function writtenPriceIn(copy: string): boolean {
+  return hasHardPrice(copy.replace(SLOT, "_"));
 }

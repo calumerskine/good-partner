@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Link, LinkRow } from "@/components/ui/link";
 import { Notice } from "@/components/ui/notice";
 import { SheetHeader } from "@/components/ui/sheet-header";
-import { gaps } from "@/constants/copy-gaps/me";
 import { useCopy } from "@/hooks/use-copy";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { haptics } from "@/utils/haptics";
@@ -50,7 +49,7 @@ export function SignOutSheet({ open, loses, onClose }: { open: boolean; loses: b
           sub={loses ? copy.me.identity.signOutUnconfirmed : copy.me.identity.signOutBody}
         />
       </View>
-      {failed ? <Notice text={gaps.signOutFailed} /> : null}
+      {failed ? <Notice text={copy.me.identity.signOutFailed} /> : null}
       {loses ? (
         <View className="gap-[8px]">
           <Button onPress={onClose} disabled={pending}>

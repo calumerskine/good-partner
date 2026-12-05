@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { ClockStepper } from "@/components/ui/clock-stepper";
 import { Link, LinkRow } from "@/components/ui/link";
 import { SheetHeader } from "@/components/ui/sheet-header";
-import { gaps } from "@/constants/copy-gaps/notifications";
 import { useCopy } from "@/hooks/use-copy";
 import type { Clock } from "@/types/domain";
 import { fill } from "@/utils/fill";
@@ -37,7 +36,8 @@ export type AskSheetProps = {
  * line, the named button and Not now. Presentational: the host holds the time and the box.
  */
 export function AskSheet({ open, time, avoid, offers, onTime, onOffers, onRemind, onNotNow }: AskSheetProps): ReactNode {
-  const words = useCopy().today.notifications;
+  const copy = useCopy();
+  const words = copy.today.notifications;
   // A time being typed names the button before the field is left; the avoided time would be put back.
   const [draft, setDraft] = useState<Clock | null>(null);
   // The sheet stays mounted between asks: each opening starts with nothing typed, as the host starts the time.
@@ -60,7 +60,7 @@ export function AskSheet({ open, time, avoid, offers, onTime, onOffers, onRemind
         step={15}
         avoid={avoid}
         accept={(t) => t !== avoid}
-        labels={{ earlier: gaps.clockEarlier, later: gaps.clockLater, field: gaps.clockField }}
+        labels={{ earlier: copy.chrome.clockEarlier, later: copy.chrome.clockLater, field: copy.chrome.clockField }}
       />
       <OffersRow label={words.askOffers} checked={offers} onToggle={() => onOffers(!offers)} />
       <ThemedText type="meta" className="text-center">

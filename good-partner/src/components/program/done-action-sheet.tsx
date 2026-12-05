@@ -9,7 +9,6 @@ import { LinedField } from "@/components/ui/lined-field";
 import { MetaRow } from "@/components/ui/meta-row";
 import { Notice } from "@/components/ui/notice";
 import { SheetHeader } from "@/components/ui/sheet-header";
-import { gaps } from "@/constants/copy-gaps/program";
 import { useActions } from "@/hooks/use-actions";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useCopy } from "@/hooks/use-copy";
@@ -172,7 +171,7 @@ function Reading({
     options.find((o) => o.value === completion.feedback)?.label ?? fb.noAnswer;
   const dimension =
     config.data?.dimensions.find((d) => d.id === action.dimension)?.name ?? "";
-  const sub = fill(gaps.doneActionSub, {
+  const sub = fill(copy.today.programScreen.doneActionSub, {
     number: fill(copy.today.position.actionNumber, {
       n: completion.slot,
       total,
@@ -224,7 +223,7 @@ function Reading({
           <View className="flex-row items-center gap-[10px]">
             <DimensionToken dimensionId={action.dimension} size={28} />
             <ThemedText type="meta" className="shrink">
-              {fill(gaps.whyLine, {
+              {fill(copy.today.programScreen.whyLine, {
                 label: copy.today.programScreen.whyLabel,
                 dimension,
               })}
@@ -275,7 +274,7 @@ function NoteEditor({
         </PostHogMaskView>
         <ThemedText type="meta">{fb.notePrivacy}</ThemedText>
       </View>
-      {failed ? <Notice text={gaps.noteSaveFailed} /> : null}
+      {failed ? <Notice text={fb.noteSaveFailed} /> : null}
       <Button onPress={() => onSave(text)} loading={saving} haptic="press">
         {fb.noteSave}
       </Button>

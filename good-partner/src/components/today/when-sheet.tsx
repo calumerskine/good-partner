@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { ClockStepper } from "@/components/ui/clock-stepper";
 import { SheetHeader } from "@/components/ui/sheet-header";
-import { gaps } from "@/constants/copy-gaps/today";
 import { useCopy } from "@/hooks/use-copy";
 import { fill } from "@/utils/fill";
 import { clockOf } from "@/utils/loop/time";
@@ -44,7 +43,7 @@ export function WhenSheet({ flow, now }: { flow: TodayFlow; now: number }) {
           title={title}
           sub={
             page === "custom" && onNextDate(when.chosen, now)
-              ? gaps.customTomorrow
+              ? copy.today.whenSheet.customTomorrow
               : undefined
           }
         />
@@ -79,10 +78,10 @@ export function WhenSheet({ flow, now }: { flow: TodayFlow; now: number }) {
               accept={when.accept}
               onDraft={when.draft}
               labels={{
-                earlier: gaps.clockEarlier,
-                later: gaps.clockLater,
-                field: gaps.clockField,
-                done: gaps.clockDone,
+                earlier: copy.chrome.clockEarlier,
+                later: copy.chrome.clockLater,
+                field: copy.chrome.clockField,
+                done: copy.chrome.keypadDone,
               }}
             />
             <Button

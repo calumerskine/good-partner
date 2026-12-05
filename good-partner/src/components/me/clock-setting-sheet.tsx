@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { ClockStepper } from "@/components/ui/clock-stepper";
 import { Notice } from "@/components/ui/notice";
 import { SheetHeader } from "@/components/ui/sheet-header";
-import { gaps } from "@/constants/copy-gaps/me";
 import { useCopy } from "@/hooks/use-copy";
 import { useNotificationPermission } from "@/hooks/use-notification-permission";
 import { useSettings } from "@/hooks/use-settings";
@@ -121,9 +120,9 @@ export function ClockSettingPanel({
         onDraft={setDraft}
         step={15}
         avoid={plan.avoid}
-        labels={{ earlier: gaps.clockEarlier, later: gaps.clockLater, field: gaps.clockField, done: gaps.clockDone }}
+        labels={{ earlier: copy.chrome.clockEarlier, later: copy.chrome.clockLater, field: copy.chrome.clockField, done: copy.chrome.keypadDone }}
       />
-      {failed ? <Notice text={gaps.saveFailed} /> : null}
+      {failed ? <Notice text={copy.me.settings.saveFailed} /> : null}
       <Button onPress={() => void save()} loading={saving}>
         {cta}
       </Button>

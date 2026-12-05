@@ -20,6 +20,10 @@ export type Copy = {
     continueCta: string
     backCta: string
     closeCta: string
+    clockEarlier: string
+    clockLater: string
+    clockField: string
+    keypadDone: string
   }
   formats: {
     stageLine: string
@@ -30,6 +34,10 @@ export type Copy = {
       actionNumber: string
       weeklyTarget: number
       carriedOver: string
+      pillHint: string
+      tileDone: string
+      tileCurrent: string
+      tileLater: string
     }
     moments: {
       solo: string
@@ -50,6 +58,8 @@ export type Copy = {
       doneStatus: string
       firstNotToday: string
       notificationsOff: string
+      scoreA11y: string
+      chartA11y: string
     }
     whenSheet: {
       title: string
@@ -61,6 +71,7 @@ export type Copy = {
       tonight: string
       tonightTime: string
       custom: string
+      customTomorrow: string
     }
     swap: {
       link: string
@@ -85,6 +96,7 @@ export type Copy = {
       notePrivacy: string
       yourNote: string
       noteSave: string
+      noteSaveFailed: string
       noteLimit: number
     }
     celebrationLines: {
@@ -111,6 +123,9 @@ export type Copy = {
       continueCta: string
       openLetterCta: string
       letterDate: string
+      continueError: string
+      stagesDoneA11y: string
+      graphA11y: string
     }
     programScreen: {
       eyebrow: string
@@ -123,6 +138,10 @@ export type Copy = {
       otherProgramsTitle: string
       feedbackLabel: string
       whyLabel: string
+      backA11y: string
+      stageLocked: string
+      doneActionSub: string
+      whyLine: string
     }
     notifications: {
       morning: string
@@ -138,11 +157,15 @@ export type Copy = {
       askCta: string
       askNotNow: string
       permissionLine: string
+      channelName: string
     }
     card: {
       flipHint: string
       backHint: string
       sourcesMore: string
+      backHead: string
+      frontA11y: string
+      backA11y: string
     }
     nextProgram: {
       title: string
@@ -161,6 +184,7 @@ export type Copy = {
     status: {
       noProgramTitle: string
       noProgramCta: string
+      noProgramBody: string
       saveFailed: string
     }
   }
@@ -177,6 +201,7 @@ export type Copy = {
       reassurance: string[]
       quotes: { quote: string; attribution: string }[]
       otherOptions: string
+      monthlyPrice: string
     }
     variants: {
       soft: {
@@ -221,6 +246,9 @@ export type Copy = {
       skip: string
       envelope: string
       limit: number
+      count: string
+      sealError: string
+      skipError: string
     }
     reminders: {
       day1: string
@@ -243,6 +271,8 @@ export type Copy = {
       noOfferingCta: string
       purchaseError: string
       restoreError: string
+      restoreFailed: string
+      pending: string
     }
   }
   me: {
@@ -252,6 +282,7 @@ export type Copy = {
       statThisWeekValue: string
       baselineLegend: string
       insightLine: string
+      chartValueGainA11y: string
     }
     identity: {
       monthsTogether: string
@@ -262,6 +293,9 @@ export type Copy = {
       signOutTitle: string
       signOutBody: string
       signOutUnconfirmed: string
+      identityLine: string
+      resendFailed: string
+      signOutFailed: string
     }
     settings: {
       title: string
@@ -273,6 +307,7 @@ export type Copy = {
       eveningTitle: string
       offers: string
       turnOn: string
+      saveFailed: string
     }
     account: {
       signedInWith: string
@@ -282,6 +317,9 @@ export type Copy = {
       deleteBody: string
       deleteSubscription: string
       deleteCta: string
+      deleteFailed: string
+      providerApple: string
+      providerGoogle: string
     }
     kept: {
       living: {
@@ -309,7 +347,6 @@ export type Copy = {
       notificationsOff: string
       openSettings: string
       noScores: string
-      loadError: string
     }
   }
   onboarding: {
@@ -340,6 +377,8 @@ export type Copy = {
       maxYears: number
       remaining: string
       ctaText: string
+      fewerA11y: string
+      moreA11y: string
     }
     intro: {
       title: string
@@ -347,6 +386,7 @@ export type Copy = {
       timeChip: string
       noteChip: string
       cta: string
+      dimensionsA11y: string
     }
     quiz: {
       cta: string
@@ -366,6 +406,9 @@ export type Copy = {
       analysisFallback: string
       analysisFallbackInDifficulty: string
       analysisTimeout: number
+      graphA11y: string
+      graphScore: string
+      analysisLoadingA11y: string
     }
     account: {
       title: string
@@ -377,6 +420,9 @@ export type Copy = {
       emailCta: string
       emailError: string
       signInLink: string
+      failed: string
+      rateLimited: string
+      saveFailed: string
     }
     signIn: {
       title: string
@@ -389,6 +435,11 @@ export type Copy = {
       codeCta: string
       codeError: string
       resend: string
+      resent: string
+      noAccount: string
+      expired: string
+      codeLabel: string
+      codePlaceholder: string
     }
   }
 }
@@ -412,7 +463,11 @@ export const COPY_FALLBACK: Copy = {
     },
     "continueCta": "Continue",
     "backCta": "Back",
-    "closeCta": "Close"
+    "closeCta": "Close",
+    "clockEarlier": "Earlier",
+    "clockLater": "Later",
+    "clockField": "Time, on the 24-hour clock",
+    "keypadDone": "Done"
   },
   "formats": {
     "stageLine": "Stage {n} · {theme}",
@@ -422,7 +477,11 @@ export const COPY_FALLBACK: Copy = {
     "position": {
       "actionNumber": "{n} of {total}",
       "weeklyTarget": 5,
-      "carriedOver": "Still here when you're ready."
+      "carriedOver": "Still here when you're ready.",
+      "pillHint": "Opens your program",
+      "tileDone": "Action {n} of {total}, done",
+      "tileCurrent": "Action {n} of {total}, today's",
+      "tileLater": "Action {n} of {total}"
     },
     "moments": {
       "solo": "On your own",
@@ -442,7 +501,9 @@ export const COPY_FALLBACK: Copy = {
       "closed": "Back tomorrow. It'll be here in the morning.",
       "doneStatus": "Done for today",
       "firstNotToday": "That's what days off are for.",
-      "notificationsOff": "Notifications are off, so no reminder later. Your action stays here."
+      "notificationsOff": "Notifications are off, so no reminder later. Your action stays here.",
+      "scoreA11y": "{dimension}, {from} to {to}",
+      "chartA11y": "Your scores now, with where this program started"
     },
     "whenSheet": {
       "title": "When will you do it?",
@@ -453,7 +514,8 @@ export const COPY_FALLBACK: Copy = {
       "thisEveningTime": "18:30",
       "tonight": "Tonight at 9pm",
       "tonightTime": "21:00",
-      "custom": "Custom"
+      "custom": "Custom",
+      "customTomorrow": "Tomorrow, before your next action opens"
     },
     "swap": {
       "link": "Swap this one ({n} left)",
@@ -521,6 +583,7 @@ export const COPY_FALLBACK: Copy = {
       "notePrivacy": "Only you can see this.",
       "yourNote": "Your note",
       "noteSave": "Save",
+      "noteSaveFailed": "Couldn't save your note. Try again.",
       "noteLimit": 500
     },
     "celebrationLines": {
@@ -571,7 +634,10 @@ export const COPY_FALLBACK: Copy = {
     "programEnd": {
       "continueCta": "Continue",
       "openLetterCta": "Open your letter",
-      "letterDate": "You wrote this on {date}"
+      "letterDate": "You wrote this on {date}",
+      "continueError": "Couldn't save that. Try again.",
+      "stagesDoneA11y": "{count} stages done: {names}",
+      "graphA11y": "{dimension} went from {from} to {to}"
     },
     "programScreen": {
       "eyebrow": "Your program",
@@ -583,7 +649,11 @@ export const COPY_FALLBACK: Copy = {
       "otherReason": "Built around {dimension}.",
       "otherProgramsTitle": "Other programs",
       "feedbackLabel": "The Feedback",
-      "whyLabel": "Why this works"
+      "whyLabel": "Why this works",
+      "backA11y": "Back to Today",
+      "stageLocked": "Locked",
+      "doneActionSub": "{number} · {stage}",
+      "whyLine": "{label} · {dimension}"
     },
     "notifications": {
       "morning": "Your next 5 minutes are ready.",
@@ -598,12 +668,16 @@ export const COPY_FALLBACK: Copy = {
       "askOffers": "Also tell me about offers",
       "askCta": "Remind me at {time}",
       "askNotNow": "Not now",
-      "permissionLine": "We'll nudge you at that time, and in the evening only if you started something."
+      "permissionLine": "We'll nudge you at that time, and in the evening only if you started something.",
+      "channelName": "Reminders"
     },
     "card": {
       "flipHint": "Why this works",
       "backHint": "Back to the action",
-      "sourcesMore": "+{n}"
+      "sourcesMore": "+{n}",
+      "backHead": "{hint} · {dimension}",
+      "frontA11y": "{title}. Tap for why this works.",
+      "backA11y": "Why this works. Tap to flip back."
     },
     "nextProgram": {
       "title": "Your next program",
@@ -622,6 +696,7 @@ export const COPY_FALLBACK: Copy = {
     "status": {
       "noProgramTitle": "No program yet",
       "noProgramCta": "Finish the quiz",
+      "noProgramBody": "Your program starts once the quiz is done.",
       "saveFailed": "Couldn't save today. Try again."
     }
   },
@@ -645,7 +720,8 @@ export const COPY_FALLBACK: Copy = {
         "Cancel anytime"
       ],
       "quotes": [],
-      "otherOptions": "See other options"
+      "otherOptions": "See other options",
+      "monthlyPrice": "{monthly} / month"
     },
     "variants": {
       "soft": {
@@ -689,7 +765,10 @@ export const COPY_FALLBACK: Copy = {
       "cta": "Seal it",
       "skip": "Skip",
       "envelope": "Opens at action 20",
-      "limit": 160
+      "limit": 160,
+      "count": "{count} / {limit}",
+      "sealError": "Couldn't seal your letter. Try again.",
+      "skipError": "Couldn't save that. Try again."
     },
     "reminders": {
       "day1": "Stage 2 is ready when you are.",
@@ -711,7 +790,9 @@ export const COPY_FALLBACK: Copy = {
       "noOfferingBody": "Check your connection and try again. You can keep going in the meantime.",
       "noOfferingCta": "Continue",
       "purchaseError": "Purchase failed. Please try again.",
-      "restoreError": "No previous purchase found."
+      "restoreError": "No previous purchase found.",
+      "restoreFailed": "Couldn't restore right now. Try again later.",
+      "pending": "Your purchase is waiting for approval. Your program opens as soon as it's approved."
     }
   },
   "me": {
@@ -720,7 +801,8 @@ export const COPY_FALLBACK: Copy = {
       "statThisWeekLabel": "This week",
       "statThisWeekValue": "{n} of {target}",
       "baselineLegend": "Where you started",
-      "insightLine": "{dimension} {band}."
+      "insightLine": "{dimension} {band}.",
+      "chartValueGainA11y": "{name} {score} out of 100, up {n}"
     },
     "identity": {
       "monthsTogether": "{n} months",
@@ -730,7 +812,10 @@ export const COPY_FALLBACK: Copy = {
       "confirmSent": "Sent to {email}",
       "signOutTitle": "Sign out?",
       "signOutBody": "Your progress stays saved to your account.",
-      "signOutUnconfirmed": "This account only lives on this phone until you confirm your email. Sign out and it is gone."
+      "signOutUnconfirmed": "This account only lives on this phone until you confirm your email. Sign out and it is gone.",
+      "identityLine": "{living} · {together}",
+      "resendFailed": "Couldn't send the link. Try again.",
+      "signOutFailed": "Couldn't sign out. Try again."
     },
     "settings": {
       "title": "Notifications",
@@ -741,7 +826,8 @@ export const COPY_FALLBACK: Copy = {
       "eveningSub": "Only on a day you started something",
       "eveningTitle": "When should we check in the evening?",
       "offers": "Tell me about offers",
-      "turnOn": "Turn on notifications"
+      "turnOn": "Turn on notifications",
+      "saveFailed": "Couldn't save the time. Try again."
     },
     "account": {
       "signedInWith": "Signed in with {provider}",
@@ -750,7 +836,10 @@ export const COPY_FALLBACK: Copy = {
       "deleteTitle": "Delete your account?",
       "deleteBody": "Your account, your answers, your scores, your notes and your letter are erased for good. This cannot be undone.",
       "deleteSubscription": "This does not cancel your subscription. Cancel it in your App Store or Google Play account first.",
-      "deleteCta": "Delete my account"
+      "deleteCta": "Delete my account",
+      "deleteFailed": "Couldn't delete your account. Try again.",
+      "providerApple": "Apple",
+      "providerGoogle": "Google"
     },
     "kept": {
       "living": {
@@ -777,8 +866,7 @@ export const COPY_FALLBACK: Copy = {
       "chartValueA11y": "{name} {score} out of 100",
       "notificationsOff": "Notifications are turned off for this app.",
       "openSettings": "Open settings",
-      "noScores": "Your six dimensions",
-      "loadError": "Couldn't load your profile."
+      "noScores": "Your six dimensions"
     }
   },
   "onboarding": {
@@ -808,14 +896,17 @@ export const COPY_FALLBACK: Copy = {
       "monthsUnit": "months",
       "maxYears": 70,
       "remaining": "{n} left",
-      "ctaText": "Continue"
+      "ctaText": "Continue",
+      "fewerA11y": "Fewer {unit}",
+      "moreA11y": "More {unit}"
     },
     "intro": {
       "title": "Let's get to know you better",
       "body": "These questions shape your relationship profile across six dimensions and highlight the areas to work on.",
       "timeChip": "4-6 minutes",
       "noteChip": "No wrong answers",
-      "cta": "Continue"
+      "cta": "Continue",
+      "dimensionsA11y": "The six dimensions"
     },
     "quiz": {
       "cta": "Continue"
@@ -834,7 +925,10 @@ export const COPY_FALLBACK: Copy = {
       "cta": "See your program",
       "analysisFallback": "Your strongest area is {top}. {dimension} is where you have the most room to grow.",
       "analysisFallbackInDifficulty": "Things are hard right now. Your strongest area is {top}.",
-      "analysisTimeout": 4
+      "analysisTimeout": 4,
+      "graphA11y": "Your six dimensions: {scores}. {startHere}: {dimension}.",
+      "graphScore": "{name} {score}",
+      "analysisLoadingA11y": "Writing your analysis"
     },
     "account": {
       "title": "Create your account",
@@ -845,7 +939,10 @@ export const COPY_FALLBACK: Copy = {
       "emailPlaceholder": "Email",
       "emailCta": "Continue with email",
       "emailError": "Enter a valid email address.",
-      "signInLink": "Already have an account? Sign in"
+      "signInLink": "Already have an account? Sign in",
+      "failed": "That didn't go through. Check your connection and try again.",
+      "rateLimited": "Too many emails just now. Wait a minute and try again.",
+      "saveFailed": "You're signed in, but your answers didn't save. Try again."
     },
     "signIn": {
       "title": "Sign in",
@@ -857,7 +954,12 @@ export const COPY_FALLBACK: Copy = {
       "codeExisting": "{email} already has an account. We sent it a sign-in link and a 6-digit code.",
       "codeCta": "Sign in",
       "codeError": "That code didn't match. Check it and try again.",
-      "resend": "Send it again"
+      "resend": "Send it again",
+      "resent": "Sent. Check your email.",
+      "noAccount": "There's no account for that email yet.",
+      "expired": "That link has expired. Enter the code, or send it again.",
+      "codeLabel": "6-digit code",
+      "codePlaceholder": "000000"
     }
   }
 }
@@ -990,4 +1092,4 @@ export const SINGLETON_FIELDS: Record<'config' | 'todayPage' | 'paywallPage' | '
     "signIn"
   ]
 }
-// sha256: 7b595277a7e8374e326a099d7fa6ebc716855770a4200e99a4aafdc4a75d2c2d
+// sha256: 974f7dabc4a5f5243e3d8de8fdca145f985245081b73e2efb22d1718bec66f9f

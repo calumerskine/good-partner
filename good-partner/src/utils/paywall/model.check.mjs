@@ -27,7 +27,6 @@ const model = (o = {}) =>
     done: 5,
     holdsOneShot: false,
     held: [],
-    monthlyPrice: "{monthly} / month",
     next: null,
     ...o,
   });
@@ -251,8 +250,8 @@ test("an empty main CTA sells nothing", () => {
 });
 test("the monthly sheet is offered only with its price on screen", () => {
   const monthly = offer({ has: { monthly: true, upgrade: false } });
-  assert.equal(model({ offer: monthly, monthlyPrice: "Monthly" }).otherOptions, null);
-  assert.equal(model({ offer: monthly, monthlyPrice: "{monthy} / month" }).otherOptions, null);
+  assert.equal(model({ offer: monthly, copy: withBody({ monthlyPrice: "Monthly" }) }).otherOptions, null);
+  assert.equal(model({ offer: monthly, copy: withBody({ monthlyPrice: "{monthy} / month" }) }).otherOptions, null);
   const { monthly: _, ...noMonthly } = PRICES;
   assert.equal(model({ offer: monthly, pricesFinished: noMonthly }).otherOptions, null);
 });

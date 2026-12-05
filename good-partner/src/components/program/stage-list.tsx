@@ -1,6 +1,5 @@
 import { View } from "react-native";
 import { StageRow } from "@/components/ui/stage-row";
-import { gaps } from "@/constants/copy-gaps/program";
 import { useCopy } from "@/hooks/use-copy";
 import { stageTitle } from "@/utils/content/format";
 import { fill } from "@/utils/fill";
@@ -34,10 +33,10 @@ export function StageList({
   const tileLabel = (n: number, state: TileState) =>
     fill(
       state === "done"
-        ? gaps.tileDone
+        ? copy.today.position.tileDone
         : state === "current"
-          ? gaps.tileCurrent
-          : gaps.tileLater,
+          ? copy.today.position.tileCurrent
+          : copy.today.position.tileLater,
       { n, total },
     );
   return (
@@ -57,7 +56,7 @@ export function StageList({
             divider={i > 0}
             tiles={r.tiles}
             locked={r.locked}
-            lockLabel={gaps.stageLocked}
+            lockLabel={copy.today.programScreen.stageLocked}
             onPressDone={onPressDone}
             tileLabel={tileLabel}
           />

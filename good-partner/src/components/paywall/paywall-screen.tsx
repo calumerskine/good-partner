@@ -4,7 +4,6 @@ import { FullScreenFrame } from "@/components/shell/full-screen-frame";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
-import { gaps } from "@/constants/copy-gaps/paywall";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useCopy } from "@/hooks/use-copy";
 import { useEntitlements } from "@/hooks/use-entitlements";
@@ -77,7 +76,6 @@ export function PaywallScreen(p: {
     done: run?.completions.length ?? 0,
     holdsOneShot: programId !== null && entitlements.programs.includes(programId),
     held: entitlements.programs,
-    monthlyPrice: gaps.monthlyPrice,
     next: recommended,
   });
 
