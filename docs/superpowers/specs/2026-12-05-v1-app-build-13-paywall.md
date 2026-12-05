@@ -892,3 +892,13 @@ and the real terms and privacy URLs (both currently point at the site's home pag
 | Finding | As built now |
 | --- | --- |
 | M2, "Most popular" while loading | `paywallModel` gives the plan no badge (`""`) until the offering is ready, so a launch offering's "Early access pricing" never replaces a standard badge on the card's tab (`model.check.mjs`, the loading case, seen failing first). The card keeps its 12 pt top room, so nothing moves when the badge lands |
+
+### After the screen reviews and the runtime fixes (2026-12-06, docs pass)
+
+- **N2 is held:** `check:content` rule B6 fails on a written price in any `paywallPage` string, so a price
+  typed into CMS text is caught (wave 4).
+- **The full-screen paywalls' close** was a 60 pt pill until `IconButton` passed `fit` (spec 05).
+- **Copy:** `constants/copy-gaps/paywall.ts` is empty since wave 4's content pass; its lines are CMS fields
+  (spec 04).
+- **M6 / J3:** the dimensions' order is fixed in content by the studio import (ledger ruling 27); the app
+  shows the old order until the `revision` dataset is written.
