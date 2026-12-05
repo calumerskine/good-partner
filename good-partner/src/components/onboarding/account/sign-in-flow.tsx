@@ -66,7 +66,9 @@ export function SignInFlow(p: {
         );
         return;
       case "readUser":
-        // Settled: the session is set. What follows is the mounting flow's.
+        // Settled: the session is set, by mail, Apple or Google. What follows is the mounting flow's, and a pending
+        // sign-in serves nothing now (re-review N3).
+        clearPendingAuth();
         if (signedIn.current) return;
         signedIn.current = true;
         haptics.success();

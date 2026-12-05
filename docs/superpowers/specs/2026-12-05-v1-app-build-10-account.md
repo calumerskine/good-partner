@@ -888,7 +888,10 @@ No line holds the input, the free text, the answers or a text.
 
 ### Foreign edits
 
-None.
+- `good-partner/src/utils/supabase/api/pending-auth.ts` (added in fix round 1, listed in fix round 2): a new file in
+  F1's `utils/supabase/api/`, outside S3b's paths. It holds the pending sign-in record (`setPendingAuth`,
+  `readPendingAuth`, `clearPendingAuth`) that `api/auth.ts`, `use-auth-link.ts` and the two flows share. Accepted as
+  a foreign edit by ruling 22 (re-review N6).
 
 ### Copy gaps (`constants/copy-gaps/account.ts`, shaped as `Copy.onboarding`)
 
@@ -955,7 +958,7 @@ superseded below.
 
 | # | Finding | The fix |
 | --- | --- | --- |
-| 1 | Login CSRF through the deep link | Ruling 17. `sendSignInEmail` and `claimEmail` record the address asked for (`api/pending-auth.ts`, AsyncStorage key `gp.auth.pending`, `{ email, at }`, honoured for 3600 s, the links' lifetime) before the request goes. `use-auth-link.ts` judges a session link on its access token's payload before `setSession`: the pure `linkFits({ claims, heldSub, pending, now })` in `auth-rules.ts` adopts it only when its `sub` is the user held (a guest's own claim) or its address is the fresh pending one. A `token_hash` link with no fresh pending record is ignored without a server call; with one, `verifyOtp` runs and the user it returns must have the pending address, else the device signs out locally and keeps nothing. A refused link emits `notOurs`, which the machine takes as `signedInElsewhere { checked: false }`: no effect, no change of screen (the code screen shows `account.failed`). The pending record goes on a code sign-in, a used link, Back from the code screen (`forget` effect), leaving the account step, and sign-out. PKCE `code` links are exchanged as before (they need this device's verifier). Checks: `jwtClaims`, `pendingOf`, `pendingFresh`, `linkFits` (7 tests in `auth-rules.check.mjs`); the machine's walk asserts no `enrol` follows an unchecked link, and that an unchecked link moves nothing from any reachable state |
+| 1 | Login CSRF through the deep link | Ruling 17. `sendSignInEmail` and `claimEmail` record the address asked for (`api/pending-auth.ts`, AsyncStorage key `gp.auth.pending`, `{ email, at }`, honoured for 3600 s, the links' lifetime) before the request goes. `use-auth-link.ts` judges a session link on its access token's payload before `setSession`: the pure `linkFits({ claims, heldSub, pending, now })` in `auth-rules.ts` adopts it only when its `sub` is the user held (a guest's own claim) or its address is the fresh pending one. A `token_hash` link with no fresh pending record is ignored without a server call; with one, `verifyOtp` runs and the user it returns must have the pending address, else the device signs out locally and keeps nothing. A refused link emits `notOurs`, which the machine takes as `signedInElsewhere { checked: false }`: no effect, no change of screen (the code screen shows `account.failed`). The pending record goes on a code sign-in, a used link, Back from the code screen (`forget` effect), Back from the account step's form (`leave`), and sign-out; since fix round 2 also on the account step's `enter` and `SignInFlow`'s `readUser` (re-review N3). Fix round 2 also replaces this row's `token_hash` handling and adds the `exp` and post-adoption checks (N1, N2) PKCE `code` links are exchanged as before (they need this device's verifier). Checks: `jwtClaims`, `pendingOf`, `pendingFresh`, `linkFits` (7 tests in `auth-rules.check.mjs`); the machine's walk asserts no `enrol` follows an unchecked link, and that an unchecked link moves nothing from any reachable state |
 | 2 | Nothing bounds what one caller can spend | Ruling 18, instead of the review's in-isolate throttle. Before each model call the function calls `take_analysis_call(p_user, 5, 500)` with the service role; the two numbers are `PER_USER_PER_DAY` and `ALL_PER_DAY` in `results-analysis/cap.ts`. The pure `slotOf(status, body)` grants only a plain `true`; `false` is `capped`, anything else (no table yet, no key, the database down) is `cap:unread`, and both answer the authored fallback. The table and function are in **`supabase/pending/account-analysis-calls.sql`** (not applied here): `private.analysis_calls` per user and UTC day (cascade on the user, earlier days dropped on the user's next call) and `private.analysis_call_days` for the day's total (so deleting an account does not hand its calls back); the day's row is locked first so two calls cannot both take the last slot; execute is revoked from `public, anon, authenticated` and granted to `service_role` only. Run once against the local database inside a transaction that was rolled back: six calls by one user gave `t,t,t,t,t,f`; with the total at 7 a second user's third call was `f`; a deleted user's rows went and the day total stayed; `authenticated` got `permission denied` |
 | 3 | iOS: the code screen's submit under the number pad | `account/keyboard-footer.tsx`: `KeyboardFooter` pads the footer by as much as the keyboard covers of it (`useAnimatedKeyboard`, frame by frame; Reduce Motion snaps to the end height on `keyboardWillChangeFrame`), iOS only (Android resizes). Used by the code screen, the account form and the sign-in start, each with `footerRidesKeyboard` and `keepEndInView` while the keyboard is up. Nothing submits on the sixth digit |
 | 4 | Results not tagged with their request | `resendFailed` is the resend's own failure event; `code` and `verifying` carry `sending`, and a second `resend` while one is out does nothing; in `verifying`, only the verify's `outcome`/`failed` or a checked link leaves, and a resend's answer only clears `sending`. Walk properties: "verifying is left only by its own answer or a checked link", "one resend out at a time" |
@@ -1007,3 +1010,35 @@ Motion; one-time-code autofill with the field without `maxLength`; a sign-in lin
 phone, warm and cold, and a link from another device or another address being refused (`notOurs` on the code
 screen); the function served with a key: latency of the two added round trips against the app's 4 s, and the
 `capped` path once the pending SQL is applied.
+
+### Fix round 2 (re-review of fix round 1)
+
+5 December 2026, on `feat/v1-account` after merging `feat/v1-app` again. Rows N1 to N6 of the re-review, with
+rulings 21 and 22.
+
+| # | Re-review row | The fix |
+| --- | --- | --- |
+| N1 | `linkFits` judged the payload, but `setSession` may adopt another user | `jwtClaims` also returns `exp`. Before any server call, the pure `mayAdopt({ link, claims, heldSub, pending, now })` in `auth-rules.ts` takes a session link only if `tokenLive` (an `exp` in the future, so auth-js verifies the token with the server instead of refreshing with the link's refresh token) and `linkFits`. After `setSession`, the pure `adoptedFits({ expected, user, heldSub, pending, now })` judges the user the server returned: its id must be the token's `sub`, and it must still fit against the user held and the pending record as they were before the link. On a mismatch the device signs out locally and the link is `notOurs`. New cases in `auth-rules.check.mjs` (failed first: `adoptedFits` not exported): a forged `alg: none` token with the pending address and no `exp`; a past `exp` for the pending address and for the held guest; a live token for the pending address or the held user adopted, an attacker's refused; a returned user other than the payload's; the same id with another address; no user returned; the guest's own claim; `jwtClaims` reading `exp` and ignoring a non-numeric one |
+| N2 | A hand-made `token_hash` link replaced the session before the check | Ruling 21: `mayAdopt` answers false for every `token_hash` link, pending record or not, and `use-auth-link.ts` emits `notOurs` without a server call. The `verifyOtp` link path is gone. The typed six-digit code (`verifyEmailCode`) is untouched. Cases: a `token_hash` link with a fresh pending record, with nothing held, and while signed in; a PKCE `code` still exchanged; an error link adopts nothing |
+| N3 | The pending record outlived a successful step | Cleared in the account step's `enter` effect (a claim, Apple, Google, a code or a link) and in `SignInFlow`'s `readUser` (mail, Apple, Google). Fix round 1's sentence is corrected. Not a rule (a side effect in the two drivers), so no check case |
+| N4 | 1 s + 1 s + 3.5 s against the app's 4 s | The pure `modelTimeLeft(elapsedMs, reserveMs)` in `cap.ts`: `MODEL_BUDGET_MS` 3500 from the request's arrival, minus what is spent; null when less than `MIN_MODEL_MS` (1000) would be left once `reserveMs` more is spent. It runs after the auth check and before the count with `reserveMs = ASIDE_MS`, so a call that would be skipped is not counted, and again before the model for its `timeout` (no longer a fixed 3500). Skipped: outcome `late`, the fallback. Cases (failed first: the exports were missing): 0, 800, 2500 and 2501 ms elapsed; with the 1 s reserve at 1500 and 1501 ms; a negative elapsed; and the source check that the judgement comes before the count and again before the model, and that no fixed `timeout: 3500` is left |
+| N5 | `enrolPlan` and the step disagreed | Ruling 22: `enrolPlan` answers `["enter"]` whenever `anyRun`, stamp or not, and `reading` + `read` simply follows it. The "four combinations" case now expects `["enter"]` for `{ onboarded: false, anyRun: true }` (failed first), and a new case walks all four `Existing` values through `step` and `enrolPlan` and asserts they agree (failed first). This amends the amendments' `machine.ts` note, as ruling 22 says |
+| N6 | `pending-auth.ts` not listed as a foreign edit | Listed under "Foreign edits" above. It stays where it is |
+
+**The function's outcomes** now include `late` beside `capped`, `cap:unread` and `verify:unknown`.
+
+**Residual.** After N1 a link is adopted only for a live token whose server-returned user is the held user or has
+the pending address. With confirmations on, nobody holds a genuine session for the victim's address without the
+victim's mailbox, so the address-match residual of fix round 1 is now as stated. PKCE remains the full fix.
+
+**Outside this round, from the re-review, not done:** `use-delete-account.ts` signs out directly, so a pending
+record survives an account deletion (bounded by its hour); `linkApple` and `linkGoogle` do not pin the guest id; on
+Android under edge-to-edge `KeyboardFooter` relies on the window resizing.
+
+**Checks.** `npm run check`: 804 pass, 0 fail (this round adds 9 tests: 7 in `auth-rules.check.mjs`, 1 in
+`machine.check.mjs`, 1 in `analysis.check.mjs`, and changes two). typecheck 0, lint 0, `deno check index.ts`
+passes. `check:db` not run (no applied SQL changed).
+
+**Left for the device pass.** The N1 crafted link (no `exp`, the pending address, an attacker's refresh token) is
+refused with nothing adopted; a real claim link and sign-in link, warm and cold, still adopted; a `token_hash` link
+does nothing; the function's `late` path and the model's shortened timeout on the hosted project.

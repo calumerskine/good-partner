@@ -3,18 +3,21 @@ import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { test } from "node:test";
 import {
+  adoptedFits,
   AUTH_REDIRECT,
   AuthFailure,
   authFailureOf,
   isTaken,
   jwtClaims,
   linkFits,
+  mayAdopt,
   normalizeEmail,
   parseAuthLink,
   PENDING_TTL_MS,
   pendingFresh,
   pendingOf,
   sessionKind,
+  tokenLive,
 } from "./auth-rules.ts";
 
 test("AUTH_REDIRECT is the exact entry in the redirect list", () => {
@@ -129,9 +132,11 @@ const ATTACKER = { sub: "user-attacker", email: "mallory@evil.test" };
 const VICTIM = { sub: "user-victim", email: "sam@example.com" };
 
 test("jwtClaims reads sub and email from the payload; garbage is null", () => {
-  assert.deepEqual(jwtClaims(jwt({ sub: "u1", email: "a@b.c", role: "authenticated" })), { sub: "u1", email: "a@b.c" });
-  assert.deepEqual(jwtClaims(jwt({ sub: "u1" })), { sub: "u1", email: null });
-  assert.deepEqual(jwtClaims(jwt({ sub: "u1", email: "zoë@exämple.com" })), { sub: "u1", email: "zoë@exämple.com" });
+  assert.deepEqual(jwtClaims(jwt({ sub: "u1", email: "a@b.c", role: "authenticated" })), { sub: "u1", email: "a@b.c", exp: null });
+  assert.deepEqual(jwtClaims(jwt({ sub: "u1" })), { sub: "u1", email: null, exp: null });
+  assert.deepEqual(jwtClaims(jwt({ sub: "u1", email: "zoë@exämple.com" })), { sub: "u1", email: "zoë@exämple.com", exp: null });
+  assert.deepEqual(jwtClaims(jwt({ sub: "u1", exp: 1_800_000_600 })), { sub: "u1", email: null, exp: 1_800_000_600 });
+  assert.deepEqual(jwtClaims(jwt({ sub: "u1", exp: "soon" })), { sub: "u1", email: null, exp: null });
   assert.equal(jwtClaims("not-a-jwt"), null);
   assert.equal(jwtClaims("a.%%%.c"), null);
   assert.equal(jwtClaims(`a.${Buffer.from("[1,").toString("base64url")}.c`), null);
@@ -184,4 +189,61 @@ test("linkFits: with no pending record, only the held user's own link fits", () 
   assert.equal(linkFits({ claims: null, heldSub: VICTIM.sub, pending: null, now: NOW }), false);
   // A token with no sub never matches "no user held".
   assert.equal(linkFits({ claims: { sub: null, email: null }, heldSub: null, pending: null, now: NOW }), false);
+});
+
+// ── Re-review N1 and N2 (rulings 17 and 21): judged before the session is set, and again on what the server returned ──
+
+const IN_10_MIN = Math.floor(NOW / 1000) + 600;
+const PENDING_SAM = { email: VICTIM.email, at: NOW - 60 * 1000 };
+const session = (payload) => ({ kind: "session", accessToken: jwt(payload), refreshToken: "r" });
+const ctx = (link, heldSub, pending) => ({ link, claims: link.kind === "session" ? jwtClaims(link.accessToken) : null, heldSub, pending, now: NOW });
+
+test("tokenLive: only an exp in the future", () => {
+  assert.equal(tokenLive({ sub: "u", email: null, exp: IN_10_MIN }, NOW), true);
+  assert.equal(tokenLive({ sub: "u", email: null, exp: Math.floor(NOW / 1000) }, NOW), false);
+  assert.equal(tokenLive({ sub: "u", email: null, exp: Math.floor(NOW / 1000) - 60 }, NOW), false);
+  assert.equal(tokenLive({ sub: "u", email: null, exp: null }, NOW), false);
+  assert.equal(tokenLive(null, NOW), false);
+});
+
+test("mayAdopt: a forged unsigned token with the pending address and no exp is refused (auth-js would refresh with the link's refresh token)", () => {
+  const forged = { kind: "session", accessToken: `${b64url({ alg: "none" })}.${b64url({ sub: "x", email: VICTIM.email })}.x`, refreshToken: "attacker" };
+  assert.equal(mayAdopt(ctx(forged, VICTIM_GUEST, PENDING_SAM)), false);
+});
+
+test("mayAdopt: a past exp is refused, even for the pending address or the held user", () => {
+  const past = Math.floor(NOW / 1000) - 1;
+  assert.equal(mayAdopt(ctx(session({ ...VICTIM, exp: past }), VICTIM_GUEST, PENDING_SAM)), false);
+  assert.equal(mayAdopt(ctx(session({ sub: VICTIM_GUEST, email: null, exp: past }), VICTIM_GUEST, null)), false);
+});
+
+test("mayAdopt: a live token for the pending address or the held user is adopted", () => {
+  assert.equal(mayAdopt(ctx(session({ ...VICTIM, exp: IN_10_MIN }), VICTIM_GUEST, PENDING_SAM)), true);
+  assert.equal(mayAdopt(ctx(session({ sub: VICTIM_GUEST, exp: IN_10_MIN }), VICTIM_GUEST, null)), true);
+  assert.equal(mayAdopt(ctx(session({ ...ATTACKER, exp: IN_10_MIN }), VICTIM_GUEST, PENDING_SAM)), false);
+});
+
+test("mayAdopt: a token_hash link is never honoured, pending record or not (ruling 21)", () => {
+  const hash = { kind: "tokenHash", tokenHash: "abc", type: "magiclink" };
+  assert.equal(mayAdopt(ctx(hash, VICTIM_GUEST, PENDING_SAM)), false);
+  assert.equal(mayAdopt(ctx(hash, null, null)), false);
+  assert.equal(mayAdopt(ctx(hash, VICTIM.sub, null)), false);
+});
+
+test("mayAdopt: a PKCE code is exchanged (it needs this device's verifier); an error link adopts nothing", () => {
+  assert.equal(mayAdopt(ctx({ kind: "code", code: "c" }, null, null)), true);
+  assert.equal(mayAdopt(ctx({ kind: "error", code: "otp_expired", description: null }, null, null)), false);
+});
+
+test("adoptedFits: the user the server returned must be the token's and still fit", () => {
+  const claims = jwtClaims(jwt({ ...VICTIM, exp: IN_10_MIN }));
+  assert.equal(adoptedFits({ expected: claims, user: { sub: VICTIM.sub, email: "SAM@example.com" }, heldSub: VICTIM_GUEST, pending: PENDING_SAM, now: NOW }), true);
+  // The server answered with someone else than the payload (a refresh into another account).
+  assert.equal(adoptedFits({ expected: claims, user: { sub: ATTACKER.sub, email: ATTACKER.email }, heldSub: VICTIM_GUEST, pending: PENDING_SAM, now: NOW }), false);
+  // The same id but another address than the pending one.
+  assert.equal(adoptedFits({ expected: claims, user: { sub: VICTIM.sub, email: ATTACKER.email }, heldSub: VICTIM_GUEST, pending: PENDING_SAM, now: NOW }), false);
+  assert.equal(adoptedFits({ expected: claims, user: null, heldSub: VICTIM_GUEST, pending: PENDING_SAM, now: NOW }), false);
+  // The guest's own claim: the held id, whatever is pending.
+  const own = jwtClaims(jwt({ sub: VICTIM_GUEST, exp: IN_10_MIN }));
+  assert.equal(adoptedFits({ expected: own, user: { sub: VICTIM_GUEST, email: VICTIM.email }, heldSub: VICTIM_GUEST, pending: null, now: NOW }), true);
 });

@@ -3,7 +3,7 @@
 // per request, holding only the outcome: never the input, the free text, the answers, the prompt or the reply.
 import Anthropic from "@anthropic-ai/sdk";
 import { accepts } from "./accept.ts";
-import { ALL_PER_DAY, PER_USER_PER_DAY, slotOf, verifiedOf } from "./cap.ts";
+import { ALL_PER_DAY, ASIDE_MS, modelTimeLeft, PER_USER_PER_DAY, slotOf, verifiedOf } from "./cap.ts";
 import { callerOf, parseInput } from "./input.ts";
 import { SYSTEM_PROMPT, userMessage } from "./prompt.ts";
 
@@ -16,9 +16,6 @@ function log(outcome: string): void {
 function reply(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
 }
-
-/** Each request to the auth server or the database: short, so the app's 4 s still leaves the model its time. */
-const ASIDE_MS = 1000;
 
 /** A JSON request with a deadline: its status and body, or status 0 when it could not be made or read. */
 async function ask(url: string, init: RequestInit): Promise<{ status: number; body: unknown }> {
@@ -39,6 +36,7 @@ function clean(text: string): string {
 }
 
 Deno.serve(async (req) => {
+  const start = Date.now();
   if (req.method !== "POST") {
     log("method");
     return reply(405, { error: "method_not_allowed" });
@@ -87,6 +85,11 @@ Deno.serve(async (req) => {
     log("verify:unknown");
     return reply(200, fallback);
   }
+  // Too little of the budget left for a model call worth making: answer now, before a call is counted (N4).
+  if (modelTimeLeft(Date.now() - start, ASIDE_MS) === null) {
+    log("late");
+    return reply(200, fallback);
+  }
   const taken = await ask(`${url}/rest/v1/rpc/take_analysis_call`, {
     method: "POST",
     headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
@@ -98,8 +101,14 @@ Deno.serve(async (req) => {
     return reply(200, fallback);
   }
 
+  const timeout = modelTimeLeft(Date.now() - start);
+  if (timeout === null) {
+    log("late");
+    return reply(200, fallback);
+  }
+
   try {
-    const client = new Anthropic({ apiKey, timeout: 3500, maxRetries: 0 });
+    const client = new Anthropic({ apiKey, timeout, maxRetries: 0 });
     const message = await client.messages.create({
       model: "claude-haiku-5-5",
       max_tokens: 300,

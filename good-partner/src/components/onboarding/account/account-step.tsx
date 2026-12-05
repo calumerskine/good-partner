@@ -104,6 +104,8 @@ export function AccountStep(p: {
         );
         return;
       case "enter":
+        // Signed in and through: a pending sign-in or claim serves nothing now (re-review N3).
+        clearPendingAuth();
         if (entered.current) return;
         entered.current = true;
         haptics.success();
