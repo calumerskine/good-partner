@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { RegionId, StageController } from "@/components/stage/stage";
 import { Motion } from "@/constants/motion";
 import { useAuth } from "@/contexts/auth-context";
@@ -148,9 +148,6 @@ const HOLD_MS = 10_000;
 /** A failed stamp is retried once, this long after. */
 const STAMP_RETRY_MS = 5_000;
 
-/** The milestone replay is spent once per launch (sign-out and delete reload the app). */
-let replaySpent = false;
-
 type Sheets = { runId: string; slot: number } | null;
 type PaywallFacts = { firstSeenOn: DayKey | null; key: DayKey } | null;
 
@@ -162,6 +159,12 @@ type Latest = {
   momentSeen: Set<string>;
   letterOpened: boolean;
   purchasing: boolean;
+  /** The ending's `start` step is enrolling. */
+  starting: boolean;
+  /** The milestone replay has decided, once per launch and user. */
+  replaySpent: boolean;
+  /** Whose the session marks are: a new user starts with none. */
+  user: string | null;
   home: boolean;
   /** The held notification tap's release: stops its watch. */
   held: (() => void) | null;
@@ -210,6 +213,9 @@ export function NavProvider({
     momentSeen: new Set(),
     letterOpened: false,
     purchasing: false,
+    starting: false,
+    replaySpent: false,
+    user: userId,
     home,
     held: null,
   });
@@ -330,13 +336,17 @@ export function NavProvider({
         return;
       case "start": {
         setFull(null);
-        if (!userId) return;
+        if (!userId || m.current.starting) return;
+        m.current.starting = true;
         // A failed enrolment leaves the finished state; Today's button asks again.
         enrolProgram(qc, userId, { programId: step.programId })
           .then(() => {
             if (here() !== "today") pan("today");
           })
-          .catch(() => track("program_start_failed", { programId: step.programId }));
+          .catch(() => track("program_start_failed", { programId: step.programId }))
+          .finally(() => {
+            m.current.starting = false;
+          });
         return;
       }
     }
@@ -391,19 +401,31 @@ export function NavProvider({
     track("notification_opened", { type, action: action ?? "open" });
   };
 
-  useEffect(() => {
+  // Layout effects: a parent's run before any child's passive effect, so on the commit where home appears a
+  // child's mount effect (S5's drain of a cold-start tap, the replay) already reads `home: true`. A caller must
+  // not decide from its own layout effect, which runs before these.
+  useLayoutEffect(() => {
     handleRef.current = handleNotification;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     m.current.home = home;
     if (m.current.held) retryHeld.current?.();
   }, [home]);
+  // The session marks and the replay belong to one user: a switch without a reload (a sign-in replacing a guest,
+  // the dev door) starts the new user with none.
+  useLayoutEffect(() => {
+    if (m.current.user === userId) return;
+    m.current.user = userId;
+    m.current.momentSeen = new Set();
+    m.current.letterOpened = false;
+    m.current.replaySpent = false;
+  }, [userId]);
   // A held tap's watch ends with the provider.
   useEffect(() => () => m.current.held?.(), []);
 
   /** The launch's one look at the milestone queue: the moment left unplayed, and older runs' events cleared. */
   const replay = () => {
-    if (replaySpent) return;
+    if (m.current.replaySpent) return;
     const f = readFacts();
     if (!f.home || !f.ready) return;
     const run = f.loop.run;
@@ -414,7 +436,7 @@ export function NavProvider({
       run: run && (run.status === "active" || run.status === "completed") ? { id: run.id, status: run.status } : null,
     });
     if (plan === "wait") return;
-    replaySpent = true;
+    m.current.replaySpent = true;
     if (plan.acknowledge.length > 0) {
       acknowledgeEvents(plan.acknowledge)
         .then(() => qc.invalidateQueries({ queryKey: eventsQueryKey(uid) }))
@@ -526,7 +548,9 @@ export function NavProvider({
  * Mounted once inside the provider, always. It keeps the loop's queries and the
  * events query live for the nav's facts (the stub regions read none), and plays
  * a program moment left unplayed at launch (06 §4.3) once the home scene is
- * ready and the events query has succeeded.
+ * ready and the events query has succeeded. Keep it mounted after S1 lands:
+ * `readLoop` is ready only while something observes the days and swaps
+ * queries (they are collected five minutes after the last observer goes).
  */
 export function MilestoneReplay({ home }: { home: boolean }) {
   const { userId } = useAuth();
