@@ -38,3 +38,33 @@ scripts/export-app-copy.ts` ("the generated files match the schema"), and `npm r
 - A content point for the owner, not a code defect: `paywall.legal.termsUrl` and `privacyUrl` both hold the
   site's home page (`https://www.bethegoodpartner.com`), which store review will not accept as terms or a
   privacy policy.
+
+## Re-review of fix round 1
+
+Scope: only the fixes, `git diff cf1c151..b567fe2` on F3's files in `good-partner` and `studio-gp`, checked
+against "Fix round 1" in spec 04. I re-ran the merge-copy, normalise and constants/copy checks (35 pass), the
+Studio checks (21 pass) and `CHECK=1 npx sanity exec scripts/export-app-copy.ts` (the files match the schema).
+
+Verdict: Spec compliance: pass. Quality: approved.
+
+| # | Status | What changed |
+| --- | --- | --- |
+| 1 | fixed | `toOnboarding` now throws `ContentError` in three cases: a missing flow, no cards, or no free text. `toPrograms`, `toActions` and `toSequences` throw when nothing usable is left. Each case has a check. |
+| 2 | fixed | `client.ts` and `content.check.mjs` now default to `revision`. |
+| 3 | fixed | The import now writes only to `revision`, an allowlist. Any other dataset must be named exactly in `ALLOW_DATASET=<name>`. `ALLOW_PRODUCTION` is gone. |
+| 4 | fixed | `retryUnlessContent` is set on the five content hooks. A `ContentError` is never retried. A network failure is retried twice (`failureCount < 2`), the same as the shared client's `retry: 2`. `useCopy` does not need it, because `fetchCopy` cannot throw `ContentError`. |
+| 5 | fixed | Each dropped question is logged in dev. A card with fewer than two answers, or with an answer that has an empty value or label, is dropped. A second free text is dropped and logged. |
+| 6 | fixed | C2 now also reads quiz titles and answer labels, and dimension names, descriptions and band lines. |
+| 7 | fixed | The generator emits `COPY_LISTS`. `mergeCopy` keeps an entry when all of the list's fields are filled, keeps only those fields, and drops `_key`. |
+| 8 | fixed | `COPY_BOUNDS` and `CONFIG_BOUNDS` are read from each field's schema validation. All nine number settings and both `scoreSteps` now have bounds. A CMS value outside its bounds takes the fallback, in `mergeCopy` and `toAppConfig`, and B1 enforces the same bounds. Falling back instead of clamping is sound: a value outside the bounds is an editing slip, and the default is the known-good value. |
+| 9 | fixed | `restructureSteps` keeps only the schema's answer keys, plus `_key` and `_type`. |
+
+Defects the fixes introduced, or points they leave open (none blocks; both minor):
+
+| # | Severity | File and line | What | The fix |
+| --- | --- | --- | --- | --- |
+| R1 | minor | `good-partner/src/utils/sanity/merge-copy.ts` `mergeCopy(..., shape = {})` | The third argument is optional, but without it the CMS's quotes are always dropped (no list fields means the fallback `[]`), and no number has bounds. Only `fetchCopy` passes it today. A later caller, such as F4's fixtures merging a CMS sample, would silently lose quotes. | Make `shape` required, or default it to `{ bounds: COPY_BOUNDS, lists: COPY_LISTS }` (the module would then import the generated file by its relative path, as `normalise.ts` does). |
+| R2 | minor (note for F4 and S2) | `good-partner/src/utils/sanity/normalise.ts` `toSequences` | Good content is not refused. The error fires only when a program has no usable sequence at all, so a program that lacks one profile still succeeds without that profile, and the caller must handle a missing profile. One case fails instead: a published program with no sequences yet makes `useSequences(id)` error, while `usePrograms` still offers that program for matching. `check:content` F1 stops this happening in `revision`. | No change in F3. F4 and S2 should treat a `ContentError` from `useSequences` as "this program cannot start", not as a screen-wide failure, if they ever query a program the user has not chosen. |
+
+The new `boundsOf` records `min`, `max`, `integer` and `positive`. It does not record `greaterThan` or
+`lessThan`, so a field bounded with those would be left unbounded. No field uses them today.

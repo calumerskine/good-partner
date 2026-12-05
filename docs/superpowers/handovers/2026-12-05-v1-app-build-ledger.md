@@ -167,3 +167,9 @@ Format: what was decided, why, what it costs if wrong.
   readers fall back to dataset `production`, whose shape the app no longer understands), 7 minor.
   Fix round 1 sent with rulings: throw `ContentError`; default to `revision`; the import refuses any
   dataset but `revision` without `ALLOW_DATASET=<name>`; all seven minors fixed.
+- 09:35 F3 fix round 1 merged (`23baf3d`, branch head `b567fe2`); checks green (336 offline,
+  `check:content` 9318). Re-review: all nine fixed, approved. **F3 complete** (`f776e67..23baf3d`,
+  review clean after one fix round, 1 parked). Parked (minor, for wave 4's tidy): `mergeCopy`'s
+  third argument is optional, and a caller that omits it loses CMS quotes and number bounds; make
+  it required or default it. Note for F4 and S2: a published program with no sequence makes
+  `useSequences` error; read it as "this program cannot start".
