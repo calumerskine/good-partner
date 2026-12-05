@@ -26,7 +26,7 @@ import { haptics } from "@/utils/haptics";
 import { daysTaken } from "@/utils/loop/position";
 import { scores } from "@/utils/loop/scores";
 import { MOMENT } from "./motion";
-import { bonusStep, programCompleteEvent } from "./rules";
+import { bonusStep, momentShows, programCompleteEvent } from "./rules";
 import { StageSeals } from "./stage-seals";
 
 /** The graph's largest size (the lab's 330), and the room the bonus line under it takes. */
@@ -65,9 +65,19 @@ export function ProgramMomentContent({
   const run = loop.run?.id === runId ? loop.run : (loop.history.find((r) => r.id === runId) ?? null);
   const program = run ? (programs.data?.find((p) => p.programId === run.programId) ?? null) : null;
   const dimensions = config.data?.dimensions ?? null;
-  const ready =
-    loop.status === "ready" && run !== null && program !== null && dimensions !== null && loop.scores !== null && loop.baseline !== null;
-  const loading = !ready && loop.status !== "error" && !programs.isError && !config.isError;
+  const shows = momentShows({
+    loop: loop.status,
+    programsPending: programs.isPending,
+    configPending: config.isPending,
+    run: run !== null,
+    program: program !== null,
+    dimensions: dimensions !== null,
+    baseline: loop.baseline !== null,
+    scores: loop.scores !== null,
+  });
+  const ready = shows === "scene";
+  // Only a pending query holds Continue; once settled, a scene that cannot be drawn leaves it live (review 1).
+  const loading = shows === "waiting";
 
   // Everything the scene says, once it can be drawn.
   const view = (() => {

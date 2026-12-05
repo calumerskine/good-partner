@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { BackHandler, View } from "react-native";
 import { Rise, RiseHold } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { OtherProgramsSheet } from "@/components/program/other-programs-sheet";
+import { TextAction } from "@/components/program/text-action";
 import { useAppNav } from "@/components/shell/nav";
 import { useRegionHeading } from "@/components/stage/region";
 import { useOptionalStage } from "@/components/stage/stage";
@@ -12,7 +13,7 @@ import { objectType, ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { EFFORT_FILLED, EffortBars } from "@/components/ui/effort-meter";
 import { IconButton } from "@/components/ui/icon-button";
-import { Link, LinkRow } from "@/components/ui/link";
+import { LinkRow } from "@/components/ui/link";
 import { NavyCard } from "@/components/ui/navy";
 import { Notice } from "@/components/ui/notice";
 import { Segmented } from "@/components/ui/segmented";
@@ -38,8 +39,8 @@ const STAGE_SIZE = 5;
 /**
  * The `next` region (14 §4.4): a subscriber's next program. The state asked again, one recommended program as the
  * screen's one navy card, Start this program, the others behind See other programs. Starting saves the state
- * answered and enrols a second run, then Today. Android's back here is the home scene's (to Today), so this
- * registers none (Rulings §0.2).
+ * answered and enrols a second run, then Today. Android's back here is the home scene's (to Today, Rulings §0.2),
+ * except while a start is pending, when this holds it.
  */
 export function NextProgramRegion(): ReactNode {
   return <NextProgramContent />;
@@ -121,6 +122,15 @@ export function NextProgramContent({
       entitlements: loop.entitlements,
     }) === "open";
 
+  // Android back while a start is pending is held, as the close is: the shell's handler would pan to Today and a
+  // failure's notice would land on a region that has left. Registered only while pending, so it is the latest
+  // listener and wins; the rest of the time back is the shell's (Rulings §0.2).
+  useEffect(() => {
+    if (!pending) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => sub.remove();
+  }, [pending]);
+
   const close = () => {
     if (!pending) nav.goToday();
   };
@@ -172,9 +182,19 @@ export function NextProgramContent({
     </View>
   );
 
+  const inert = pending || loading;
   const control = (
     <Rise index={1}>
-      <View pointerEvents={pending || loading ? "none" : "auto"} style={{ opacity: loading ? 0.5 : 1 }}>
+      {/* Segmented takes no `disabled`: while inert it is one element, said as disabled, so a screen reader can
+          neither reach a choice nor miss that it cannot (TalkBack's click skips hit testing; changeState guards). */}
+      <View
+        pointerEvents={inert ? "none" : "auto"}
+        style={{ opacity: loading ? 0.5 : 1 }}
+        accessible={inert}
+        accessibilityRole={inert ? "radiogroup" : undefined}
+        accessibilityLabel={inert ? `${np.stateLabel}, ${copy.onboarding.setup.stateOptions[state]}` : undefined}
+        accessibilityState={inert ? { disabled: true } : undefined}
+      >
         <Segmented<RelationshipState>
           label={np.stateLabel}
           options={STATES.map((v) => ({ value: v, label: copy.onboarding.setup.stateOptions[v] }))}
@@ -226,11 +246,15 @@ export function NextProgramContent({
       </Button>
       {!loading && !errored && choice.showLink ? (
         <LinkRow>
-          <View pointerEvents={pending ? "none" : "auto"} style={{ opacity: pending ? 0.5 : 1 }}>
-            <Link tone="quiet" onPress={() => setSheet(true)}>
-              {ps.otherProgramsCta}
-            </Link>
-          </View>
+          <TextAction
+            tone="quiet"
+            disabled={pending}
+            onPress={() => {
+              if (!pending) setSheet(true);
+            }}
+          >
+            {ps.otherProgramsCta}
+          </TextAction>
         </LinkRow>
       ) : null}
     </>

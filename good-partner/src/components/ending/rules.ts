@@ -52,6 +52,28 @@ export function bonusStep(i: ScoreInput & { primary: DimensionId; score: (i: Sco
   return { dimension: i.primary, from, to };
 }
 
+/**
+ * What the program moment shows. `scene` when everything it draws is there; `waiting` (Continue holds its
+ * spinner) only while a query it needs is still pending; otherwise `ground`: the night ground with Continue live,
+ * as on an error, so a program gone from the CMS, a missing baseline or scores, or an unknown run never traps the
+ * user on a screen with no way on.
+ */
+export function momentShows(i: {
+  loop: "loading" | "error" | "ready";
+  programsPending: boolean;
+  configPending: boolean;
+  run: boolean;
+  program: boolean;
+  dimensions: boolean;
+  baseline: boolean;
+  scores: boolean;
+}): "scene" | "waiting" | "ground" {
+  if (i.loop === "ready" && i.run && i.program && i.dimensions && i.baseline && i.scores) return "scene";
+  if (i.loop === "error") return "ground";
+  if (i.loop === "loading" || i.programsPending || i.configPending) return "waiting";
+  return "ground";
+}
+
 /** The event Continue acknowledges: this run's `program_complete`, else null. */
 export function programCompleteEvent(pending: MilestoneEvent[], runId: string): string | null {
   return pending.find((e) => e.type === "program_complete" && e.runId === runId)?.id ?? null;

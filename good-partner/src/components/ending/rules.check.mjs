@@ -10,6 +10,7 @@ import {
   letterLength,
   letterLimit,
   lockedLabel,
+  momentShows,
   nextChoice,
   priorRunCount,
   programCompleteEvent,
@@ -169,4 +170,32 @@ test("lockedLabel: one, else other with the count", () => {
   const copy = { one: "Unlocks after 1 more program", other: "Unlocks after {count} more programs" };
   assert.equal(lockedLabel(1, copy), "Unlocks after 1 more program");
   assert.equal(lockedLabel(2, copy), "Unlocks after 2 more programs");
+});
+
+// What the moment shows (fix round 1, finding 1): the scene, a wait while something is still loading, or the bare
+// ground with Continue live once everything has settled and the scene still cannot be drawn.
+const ALL = { loop: "ready", programsPending: false, configPending: false, run: true, program: true, dimensions: true, baseline: true, scores: true };
+
+test("momentShows: everything there draws the scene", () => {
+  assert.equal(momentShows(ALL), "scene");
+});
+
+test("momentShows: a pending loop, programs or config waits", () => {
+  assert.equal(momentShows({ ...ALL, loop: "loading", run: false }), "waiting");
+  assert.equal(momentShows({ ...ALL, programsPending: true, program: false }), "waiting");
+  assert.equal(momentShows({ ...ALL, configPending: true, dimensions: false }), "waiting");
+});
+
+test("momentShows: settled with something missing is the ground with Continue live, never a wait", () => {
+  assert.equal(momentShows({ ...ALL, program: false }), "ground");
+  assert.equal(momentShows({ ...ALL, baseline: false }), "ground");
+  assert.equal(momentShows({ ...ALL, scores: false }), "ground");
+  assert.equal(momentShows({ ...ALL, run: false }), "ground");
+  assert.equal(momentShows({ ...ALL, dimensions: false }), "ground");
+});
+
+test("momentShows: an error is the ground", () => {
+  assert.equal(momentShows({ ...ALL, loop: "error", run: false, baseline: false, scores: false }), "ground");
+  // Continue stays live on an error even while another query is still on its way.
+  assert.equal(momentShows({ ...ALL, loop: "error", programsPending: true, run: false }), "ground");
 });

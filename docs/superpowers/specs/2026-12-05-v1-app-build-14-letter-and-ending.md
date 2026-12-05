@@ -679,8 +679,10 @@ needed changing for it.
 | §4.4 start | The offer started on is held on screen (`starting`) until `goToday()` | The new run makes the offer re-rank under the pan |
 | §4.4 error | Retry refetches every active query, not only programs | The failure may be a program's sequences; S1 and S2 retry the same way |
 | §4.4 control and link while pending | Wrapped inert and dimmed | Neither `Segmented` nor `Link` takes `disabled` |
-| §4.4 hardware back | No `BackHandler` | Rulings §0.2: the shell's `planBack` on `next` |
+| §4.4 hardware back | No `BackHandler`, except one that swallows back while a start is pending (fix round 1) | Rulings §0.2: the shell's `planBack` on `next`; the narrow exception keeps a failed start's notice on the screen it was tried on |
 | §4.4 `priorRuns` | `priorRunCount(loop.run, loop.history)`: the run in hand and the history | `history` holds completed runs only (`pickRun`) and the run in hand is completed here, so it is the count of completed runs Rulings §12 asks for |
+| §5.2 the seal's and the opening's springs | Until fix round 1 the envelope's landing spring ran to `go` (2600) and the note's to `end` (960), snapping to rest there; `envelope.ms` and `note.ms` tuned nothing. Since `bded59c` each rests at its leg's end (`at + ms`) | Undeclared at first (code review, "not declared"); the residual at the snap is under a pixel either way |
+| §5.2 the opening at 0 ms | The disc is not drawn being pressed at the opening's start: the returned envelope arrives already pressed (`press: 1`) and the opening starts from that | The spec contradicts itself: §5.2 check 6 requires `press: 1` on arrival; the build follows the check |
 | §8 `LETTER` | The scenario reads the fixtures' `FIXTURE_LETTER` (the lab's `LETTER`) | One copy of the dev string; the sealed stills read the same words from the profile |
 | §8 "nothing left that fits" | `finished` at program 7, strained, with `Scenario.edit` putting a completed run of program 2 (no completions) before the fixture's own | No fixture has two programs done; it goes first so the fixture's run stays the one in hand |
 
@@ -691,7 +693,9 @@ needed changing for it.
 
 ### Foreign edits
 
-None. `question-card.tsx` (S7's per §3) was deleted with nothing importing it; `envelope.tsx` was not
+`hooks/use-letter.ts` (F4's), in fix round 1: `seal` checks `letterOk` against `letterLimit(...)`, the clamp
+the screen gates on, not the raw CMS number. One import and one line; the exported shape is unchanged.
+Otherwise none. `question-card.tsx` (S7's per §3) was deleted with nothing importing it; `envelope.tsx` was not
 touched (F5 shipped `scheme`).
 
 ### Contract amendments
@@ -712,3 +716,18 @@ Nothing in this slice has been run on a device or simulator. Unseen:
   sheet over the region, and a start landing (pan to Today while the new run deals).
 - Every gallery still of §8, in particular "nothing left that fits" (program 7 must exist in the CMS
   and rank nothing open for strained once programs 2 and 7 are done) and "it feels better now".
+
+### Fix round 1
+
+From `docs/superpowers/reviews/2026-12-05-v1-app-build-code-review-14-letter-and-ending.md`, after merging
+`feat/v1-app`.
+
+| # | Finding | Commit | Fix |
+| --- | --- | --- | --- |
+| 1 | The moment's Continue held a spinner for good when its data had settled but the scene could not be drawn | `41ef233` | `momentShows` (rules.ts, 4 new cases, failing first): `scene`, `waiting` only while the loop, programs or config is pending, else `ground` with Continue live (an error included, even with another query pending). A program missing from the CMS, a null baseline or scores, or an unknown run now leave a way on |
+| 2 | The opened letter's focus moved only on the `foot` cue, which Reduce Motion and a skip never fire | `7c46a8d` | Focus moves once the phase is `open`, the path every opening ends on, a letter already opened included |
+| 3 | Under Reduce Motion the sealed scene's focus was sent before its button existed | `bc338b9` | An effect on the `sealed` phase moves focus; the announcement stays on the cue |
+| 4 | Controls held during a start were inert to touch only | `a86763c` | See other programs is S2's `TextAction`, disabled and guarded; the state control is one element said as disabled while inert |
+| 5 | Android back during a pending start panned away from the failure | `e49df63` | A `BackHandler` registered only while pending swallows back (the latest listener wins over the shell's `HomeBack`); `home-scene.tsx` untouched |
+| 6 | `useLetter.seal` checked the raw CMS limit | `6aabd5b` | Foreign edit above |
+| 7 | `SEAL.envelope.ms` and `OPEN.note.ms` governed nothing | `bded59c` | The springs rest at `at + ms`; 2 new cases in `note-pose.check.mjs`, failing first |

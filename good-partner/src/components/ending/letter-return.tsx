@@ -94,7 +94,6 @@ export function LetterReturnContent({
     onCue: (id) => {
       if (id !== "foot") return;
       setFootShown(true);
-      if (dateLine.current) AccessibilityInfo.sendAccessibilityEvent(dateLine.current, "focus");
     },
     onEnd: () => {
       // A skip and Reduce Motion fire no `foot`: the end brings Continue too.
@@ -120,6 +119,15 @@ export function LetterReturnContent({
     arrive.play();
     if (envelopeButton.current) AccessibilityInfo.sendAccessibilityEvent(envelopeButton.current, "focus");
   }, [hasLetter, phase, arrive]);
+
+  // Focus goes to the date line once the letter is open, however it got there: the end of the scene, a skip, Reduce
+  // Motion's fade (which fires no `foot`), or a letter already opened. The phase is the path that always runs.
+  const focusedOpen = useRef(false);
+  useEffect(() => {
+    if (phase !== "open" || focusedOpen.current || !dateLine.current) return;
+    focusedOpen.current = true;
+    AccessibilityInfo.sendAccessibilityEvent(dateLine.current, "focus");
+  });
 
   // Opened before this screen first read (or opened in the gallery): at rest, no scene.
   const rested = useRef(initialPhase === "open");
