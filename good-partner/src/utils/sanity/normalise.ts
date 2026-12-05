@@ -1,12 +1,15 @@
 // Raw GROQ results to the content contract (A §6.4). Pure, so Node checks load it: `@/` only as types, the
 // fallback by relative path. An invalid entry is dropped, never guessed; `check:content` holds every rule here,
-// so in `revision` nothing is dropped. In a dev build each drop is logged.
+// so in `revision` nothing is dropped. In a dev build each drop is logged. Content a screen cannot run on (no
+// dimensions, no quiz, no programs, no actions, no sequence) throws `ContentError`, so the screen shows its error
+// state with a retry, never an empty success.
 import type { DimensionId, FeedbackType, Intensity, Moment, ProfileKey, RelationshipState } from '@/types/domain'
 import type { Action } from '@/utils/sanity/types/action'
 import type { AppConfig, Dimension } from '@/utils/sanity/types/app-config'
 import type { OnboardingContent, OnboardingQuestion } from '@/utils/sanity/types/onboarding'
 import type { Program, ProgramSequence, Stage } from '@/utils/sanity/types/program'
-import { CONFIG_FALLBACK } from '../../constants/copy/generated.ts'
+import { CONFIG_BOUNDS, CONFIG_FALLBACK } from '../../constants/copy/generated.ts'
+import { inBounds } from './merge-copy.ts'
 
 /** Content the app cannot draw from (config without its six dimensions), told apart from a network failure. */
 export class ContentError extends Error {
@@ -66,8 +69,10 @@ export function toAppConfig(raw: unknown): AppConfig {
   return {
     dimensions,
     scoreSteps: {
-      perAction: finite(steps.perAction) ? steps.perAction : fallback.perAction,
-      completionBonus: finite(steps.completionBonus) ? steps.completionBonus : fallback.completionBonus,
+      perAction: inBounds(steps.perAction, CONFIG_BOUNDS['scoreSteps.perAction']) ? steps.perAction : fallback.perAction,
+      completionBonus: inBounds(steps.completionBonus, CONFIG_BOUNDS['scoreSteps.completionBonus'])
+        ? steps.completionBonus
+        : fallback.completionBonus,
     },
   }
 }
@@ -98,6 +103,7 @@ export function toPrograms(raw: unknown): Program[] {
       stages: stages.map((s): Stage => ({ theme: s.theme as string, intent: s.intent as string, intensity: s.intensity as Intensity })) as Program['stages'],
     })
   }
+  if (!out.length) throw new ContentError('no usable program: matching has nothing to offer')
   return out.sort((a, b) => a.programId - b.programId)
 }
 
@@ -128,6 +134,7 @@ export function toActions(raw: unknown): Record<string, Action> {
       feedbackType: a.feedbackType as FeedbackType,
     }
   }
+  if (!Object.keys(out).length) throw new ContentError('no usable action: Today has nothing to deal')
   return out
 }
 
@@ -148,6 +155,7 @@ export function toSequences(raw: unknown): ProgramSequence[] {
       slots: slots.map((x) => ({ action: x.action as string, backup: x.backup as string, alternate: x.alternate as string })),
     })
   }
+  if (!out.length) throw new ContentError('the program has no usable sequence: it cannot be started')
   return out
 }
 
@@ -170,12 +178,33 @@ function toQuestion(q: Raw): OnboardingQuestion {
   }
 }
 
+/** A card the quiz can deal: at least two answers, each with a value and a label. */
+const dealable = (q: Raw) => {
+  const options = list(q.options)
+  return options.length >= 2 && options.every((o) => isObj(o) && filled(o.value) && filled(o.label))
+}
+
 export function toOnboarding(raw: unknown): OnboardingContent {
-  const asked = list(isObj(raw) ? raw.questions : undefined).filter((q): q is Raw => isObj(q) && filled(q.key))
-  const cards = asked.filter((q) => q.type === 'select_one' && q.isOpenText !== true).map(toQuestion)
-  const free = asked.find((q) => q.isOpenText === true)
+  if (!isObj(raw)) throw new ContentError('onboardingFlow is missing or unpublished')
+  const cards: OnboardingQuestion[] = []
+  let free: Raw | undefined
+  for (const q of list(raw.questions)) {
+    if (!isObj(q) || !filled(q.key)) { dropped('a question', 'no key'); continue }
+    const where = `question ${q.key}`
+    if (q.isOpenText === true) {
+      if (q.type !== 'text') dropped(where, `the free text must be type text, not "${String(q.type)}"`)
+      else if (free) dropped(where, `a second free text (the first is ${String(free.key)})`)
+      else free = q
+      continue
+    }
+    if (q.type !== 'select_one') { dropped(where, `type "${String(q.type)}" is neither a card nor the free text`); continue }
+    if (!dealable(q)) { dropped(where, 'fewer than two answers, or an answer with no value or label'); continue }
+    cards.push(toQuestion(q))
+  }
+  if (!cards.length) throw new ContentError('the quiz has no cards')
+  if (!free) throw new ContentError('the quiz has no free text')
   return {
-    questions: free ? [...cards, toQuestion(free)] : cards,
-    keys: { ...SETUP_KEYS, openText: free ? text(free.key) : '' },
+    questions: [...cards, toQuestion(free)],
+    keys: { ...SETUP_KEYS, openText: text(free.key) },
   }
 }
