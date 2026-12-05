@@ -228,13 +228,6 @@ export const SUPERSEDED = {
   'todayPage.programScreen.freeBlock': ['Stage 1 is free: your first 5 actions. You decide after that. No card needed today.'],
 }
 
-/** Copy fields with no reader left, by document id. They leave the schema and the dataset together, so the Studio
- *  shows no unknown field. Round 2: Today no longer shows the action number or the weekly count. Round 4: the first
- *  Today has no intro line; the program screen's free block carries the rhythm instead. */
-export const RETIRED = {
-  todayPage: ['position.actionNumberFirst', 'position.weeklyCount', 'position.firstTimeIntro'],
-}
-
 export const REASON_IN_DIFFICULTY = {
   2: 'Things are hard right now, so we start by steadying you.',
   // DRAFT (final lab build, 2026-12-04). Program 7 borrowed program 2's line, which reads wrongly on the
@@ -244,4 +237,139 @@ export const REASON_IN_DIFFICULTY = {
 /** A program's reason that has since been replaced: moved to the new line only where the dataset still holds this. */
 export const REASON_SUPERSEDED = {
   7: ['Things are hard right now, so we start by steadying you.'],
+}
+
+// --- the v1 shape (F3: the Studio and `revision` brought to what the app reads) ---------------------------
+
+/** The setup screen's three answers, stored under the keys the old quiz used. Not quiz questions any more. */
+export const SETUP_KEYS = ['living_situation', 'relationship_state', 'relationship_age_months']
+
+/** Lines of the 26 November build that a v1 screen still shows, moved into named v1 sections. By document id:
+ *  target path (new) to source path (old). The import copies an editor's value from source to target where the
+ *  target is still empty, before seeding, so a rewording survives the move; the source then leaves with the
+ *  schema. `todayPage.nextProgram` keeps its own path and only loses `emptyState._type`. */
+export const MOVES = {
+  todayPage: {
+    'card.flipHint': 'cardFlipHint',
+    'card.backHint': 'cardBackHint',
+    'card.sourcesMore': 'sourcesMore',
+    'status.noProgramTitle': 'noProgramState.heading',
+    'status.noProgramCta': 'noProgramState.cta',
+    'status.saveFailed': 'writeFailedNotice',
+  },
+  paywallPage: {
+    'legal.restore': 'restoreLabel',
+    'legal.terms': 'termsLabel',
+    'legal.privacy': 'privacyLabel',
+    'legal.termsUrl': 'termsUrl',
+    'legal.privacyUrl': 'privacyUrl',
+    'store.loading': 'loadingPlansLabel',
+    'store.noOfferingTitle': 'noOfferingState.heading',
+    'store.noOfferingBody': 'noOfferingState.body',
+    'store.noOfferingCta': 'noOfferingState.cta',
+    'store.purchaseError': 'purchaseErrorMessage',
+    'store.restoreError': 'restoreErrorMessage',
+  },
+  profilePage: {
+    'kept.living.cohabitants': 'livingSituationLabels.cohabitants',
+    'kept.living.separated': 'livingSituationLabels.separated',
+    'kept.living.ldr': 'livingSituationLabels.ldr',
+    'kept.yearsTogether': 'yearsTogether',
+    'kept.yearTogether': 'yearTogether',
+    'kept.blindSpotDiffer': 'blindSpotDiffer',
+    'kept.blindSpotMatch': 'blindSpotMatch',
+    'kept.chartTitle': 'chartTitle',
+    'kept.pro': 'proLabel',
+    'kept.statActions': 'statActionsLabel',
+    'kept.statFocus': 'statFocusLabel',
+    'kept.empty': 'statEmptyValue',
+    'kept.strongest': 'strengthLabel',
+    'kept.grow': 'focusLabel',
+    'kept.blindSpot': 'blindSpotLabel',
+    'kept.manage': 'manageSubscriptionLabel',
+    'kept.signOut': 'signOutLabel',
+    'kept.cancel': 'signOutCancelLabel',
+    'kept.chartA11y': 'chartLabel',
+    'kept.chartValueA11y': 'chartValueLabel',
+    'kept.notificationsOff': 'reminderDeniedState.heading',
+    'kept.openSettings': 'reminderDeniedState.cta',
+    'kept.noScores': 'noScoresState.heading',
+    'kept.loadError': 'errorState.heading',
+  },
+}
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+const at = (o, path) => path.split('.').reduce((v, k) => (isObj(v) ? v[k] : undefined), o)
+const blank = (v) => v === undefined || v === null || (typeof v === 'string' && !v.trim())
+
+/** The document with each move applied where the target is blank and the source is not. Never mutates. */
+export function applyMoves(doc, moves = {}) {
+  const out = structuredClone(doc)
+  const moved = []
+  for (const [target, source] of Object.entries(moves)) {
+    const value = at(doc, source)
+    if (blank(value) || !blank(at(doc, target))) continue
+    const keys = target.split('.'), last = keys.pop()
+    let parent = out
+    for (const k of keys) parent = isObj(parent[k]) ? parent[k] : (parent[k] = {})
+    parent[last] = structuredClone(value)
+    moved.push(`${target} <- ${source}`)
+  }
+  return {doc: out, moved}
+}
+
+/** The value with every key its definition lacks removed, recursively through object fields. `_type` goes too:
+ *  an inline object stores none (it was `screenState` on three of them). Arrays are left as they are.
+ *  defs: the field definitions of the level, as defineField returns them. */
+export function pruneToFields(value, defs, where) {
+  const removed = []
+  const walk = (v, fields, path, top) => {
+    if (!isObj(v)) return v
+    const byName = new Map(fields.map((f) => [f.name, f]))
+    const out = {}
+    for (const [k, x] of Object.entries(v)) {
+      const keepUnderscore = k.startsWith('_') && (top || k !== '_type')
+      if (keepUnderscore) { out[k] = x; continue }
+      const def = byName.get(k)
+      if (!def) { removed.push(`${path}.${k}`); continue }
+      out[k] = def.type === 'object' && Array.isArray(def.fields) ? walk(x, def.fields, `${path}.${k}`, false) : x
+    }
+    return out
+  }
+  return {value: walk(value, defs, where, true), removed}
+}
+
+const STEP_KINDS = ['welcome', 'setup', 'results', 'program', 'account']
+/** `onboardingFlow.steps` in the v1 shape: welcome, setup, one quiz step (13 cards, then the free text), results,
+ *  program, account. Questions are gathered from every quiz step in order; the setup's three leave; each keeps
+ *  only the fields the schema defines. The free text takes `freeTextTitle`, so the two titles never disagree.
+ *  Given its own output it returns it unchanged. */
+export function restructureSteps(steps, freeTextTitle) {
+  const errors = []
+  const asked = (steps ?? []).filter((s) => s?._type === 'quizStep').flatMap((s) => s.questions ?? [])
+    .filter((q) => !SETUP_KEYS.includes(q.key))
+  const keep = (q) => {
+    const out = {}
+    for (const k of ['_key', '_type', 'key', 'title', 'type', 'dimension', 'isBlindSpot', 'isOpenText', 'options'])
+      if (q[k] !== undefined) out[k] = k === 'options' ? q.options.map((o) => ({...o})) : q[k]
+    return out
+  }
+  const cards = asked.filter((q) => q.type === 'select_one' && !q.isOpenText).map(keep)
+  const texts = asked.filter((q) => q.isOpenText).map(keep)
+  if (cards.length !== 13) errors.push(`the quiz has ${cards.length} cards, expected 13`)
+  if (cards.filter((q) => q.isBlindSpot).length !== 1) errors.push('expected exactly one blind-spot card')
+  if (texts.length !== 1) errors.push(`expected exactly one free-text question, found ${texts.length}`)
+  const stray = asked.filter((q) => !(q.type === 'select_one' && !q.isOpenText) && !q.isOpenText)
+  for (const q of stray) errors.push(`question "${q.key}" (${q.type}) is neither a card nor the free text`)
+  const free = texts[0] ? {...texts[0], title: freeTextTitle} : undefined
+  const marker = (kind) => ({_key: kind, _type: 'flowStep', kind})
+  return {
+    steps: [
+      marker('welcome'),
+      marker('setup'),
+      {_key: 'quiz', _type: 'quizStep', questions: free ? [...cards, free] : cards},
+      ...STEP_KINDS.slice(2).map(marker),
+    ],
+    errors,
+  }
 }
