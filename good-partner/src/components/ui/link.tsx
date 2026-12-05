@@ -12,6 +12,8 @@ type LinkProps = {
   /** Default `accent`. `quiet` and `danger` are the lab's text links under a
    *  card or in a sheet (`.r1links`): 15/20 SemiBold, at least 40 tall. */
   tone?: LinkTone;
+  /** `accent` only: the link inside a quiet row (the lab's `.quietrow .link`), 14/20 SemiBold and underlined. */
+  underline?: boolean;
 };
 
 /** Complete literals, so Tailwind can read each class. */
@@ -27,7 +29,7 @@ const DANGER_TEXT = "text-danger dark:text-danger-dark";
  * link. `quiet`: muted, for the secondary ways out (Swap, Not today, Sign
  * out). `danger`: the same in danger (Delete account).
  */
-export function Link({ onPress, children, className, tone = "accent" }: LinkProps) {
+export function Link({ onPress, children, className, tone = "accent", underline = false }: LinkProps) {
   const onNavy = useOnNavy();
   const quietish = tone !== "accent";
   return (
@@ -45,7 +47,17 @@ export function Link({ onPress, children, className, tone = "accent" }: LinkProp
         className,
       )}
     >
-      {tone === "accent" ? (
+      {tone === "accent" && underline ? (
+        <ThemedText
+          className={cn(
+            objectType.rowLink,
+            "underline",
+            onNavy ? "text-navy-ink dark:text-navy-ink-dark" : "text-accent dark:text-accent-dark",
+          )}
+        >
+          {children}
+        </ThemedText>
+      ) : tone === "accent" ? (
         <ThemedText
           type="overline"
           className={

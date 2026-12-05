@@ -72,6 +72,8 @@ export const objectType = {
   deltaNowNight: "text-[24px] leading-[28px] font-gabarito-extra-bold tabular-nums",
   segment: "text-[15px] leading-[19px] font-gabarito-semi-bold",
   link: "text-[15px] leading-[20px] font-gabarito-semi-bold",
+  /** The one link inside a quiet row (the lab's `.quietrow .link`), underlined by `Link`'s `underline`. */
+  rowLink: "text-[14px] leading-[20px] font-gabarito-semi-bold",
   settingValue: "text-[17px] leading-[22px] font-gabarito-extra-bold tabular-nums",
 } as const;
 
