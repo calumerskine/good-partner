@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { card, done, locked } from "../loop/fixtures.mjs";
-import { readResponse, routeTap } from "./tap-rules.ts";
+import { readResponse, routeTap, tapExpired } from "./tap-rules.ts";
 
 const DEFAULT = "expo.modules.notifications.actions.DEFAULT";
 const KEY = "2026-12-02";
@@ -82,4 +82,12 @@ test("taps: with no user on it, only a plain tap (the old app's) still opens Tod
   assert.deepEqual(routeTap(tap("open", { type: "morning", uid: null }), active), { kind: "open", type: "morning" });
   assert.deepEqual(routeTap(tap("notToday", { uid: null }), active), { kind: "ignore" });
   assert.deepEqual(routeTap(tap("didIt", { uid: null }), active), { kind: "ignore" });
+});
+
+test("taps: one that waited longer than the nav would hold it is dropped, a Not today never", () => {
+  const t0 = 1_000_000;
+  assert.equal(tapExpired(tap("open", { type: "day1" }), t0, t0 + 10_000), false);
+  assert.equal(tapExpired(tap("open", { type: "day1" }), t0, t0 + 10_001), true);
+  assert.equal(tapExpired(tap("didIt"), t0, t0 + 60_000), true);
+  assert.equal(tapExpired(tap("notToday"), t0, t0 + 60 * 60_000), false);
 });

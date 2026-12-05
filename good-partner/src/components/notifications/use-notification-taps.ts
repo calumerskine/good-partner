@@ -8,11 +8,11 @@ import { useEntitlements } from "@/hooks/use-entitlements";
 import { readLoop, useLoop } from "@/hooks/use-loop";
 import { readNotToday, removeNotToday } from "@/utils/notifications/device-store";
 import { readLastResponse, subscribeTaps, takeTaps, tapsVersion } from "@/utils/notifications/listener";
-import { routeTap } from "@/utils/notifications/tap-rules";
+import { routeTap, tapExpired } from "@/utils/notifications/tap-rules";
 
 /**
  * Hands each tap to the nav (12 §4.5), once the loop is ready and the entitlements known (the routing reads both),
- * oldest first: on mount (after the cold-start read), on each new tap, and on each return to the foreground. Every
+ * oldest first (a tap that waited longer than the nav would hold it is dropped): on mount (after the cold-start read), on each new tap, and on each return to the foreground. Every
  * drain runs from a passive effect, never a layout one: the nav marks home and its newest handler in layout effects,
  * which a child's layout effect would run before (06 "Fix round 1" #2).
  *
@@ -36,7 +36,9 @@ export function useNotificationTaps(): void {
     const at = readLoop(qc, userId);
     if (!at.ready || at.entitlements.loading) return;
     let closing = false;
-    for (const tap of takeTaps()) {
+    const epoch = Date.now();
+    for (const { tap, arrivedAt } of takeTaps()) {
+      if (tapExpired(tap, arrivedAt, epoch)) continue;
       const route = routeTap(tap, { key: at.key, view: at.view, userId });
       if (route.kind === "open") nav.handleNotification(route.type);
       else if (route.kind === "didIt") nav.handleNotification("evening", "didIt");

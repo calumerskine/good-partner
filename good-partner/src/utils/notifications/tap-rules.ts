@@ -2,7 +2,7 @@
 // types; checked by tap-rules.check.mjs. Where each type then goes is F4's (`nav.handleNotification`).
 import type { DayKey } from "@/types/domain";
 import type { NotificationType, TodayView } from "@/utils/loop/types";
-import { ACTION_DID_IT, ACTION_NOT_TODAY } from "./config.ts";
+import { ACTION_DID_IT, ACTION_NOT_TODAY, TAP_MAX_AGE_MS } from "./config.ts";
 
 /** `uid`: the user the notification was set for; null on one with no such field (the old app's). */
 export type Tap = { id: string; type: NotificationType; key: DayKey | null; action: "open" | "didIt" | "notToday"; uid: string | null };
@@ -39,4 +39,9 @@ export function routeTap(tap: Tap, now: { key: DayKey; view: TodayView; userId: 
   if (tap.action === "didIt") return today ? { kind: "didIt" } : { kind: "open", type: "evening" };
   if (tap.action === "notToday") return today ? { kind: "notToday" } : { kind: "ignore" };
   return { kind: "open", type: tap.type };
+}
+
+/** A tap that waited too long for the loop: dropped, unless it is a Not today (its stored record carries it). */
+export function tapExpired(tap: Pick<Tap, "action">, arrivedAt: number, now: number): boolean {
+  return tap.action !== "notToday" && now - arrivedAt > TAP_MAX_AGE_MS;
 }

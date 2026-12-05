@@ -5,7 +5,8 @@ import * as Notifications from "expo-notifications";
 import { writeNotToday } from "./device-store";
 import { readResponse, type Tap } from "./tap-rules";
 
-const queue: Tap[] = [];
+/** Each tap with the moment it reached JS. */
+const queue: { tap: Tap; arrivedAt: number }[] = [];
 const seen = new Set<string>();
 const listeners = new Set<() => void>();
 let version = 0;
@@ -28,7 +29,7 @@ function push(r: Notifications.NotificationResponse): void {
   }
   if (seen.has(tap.id)) return;
   seen.add(tap.id);
-  queue.push(tap);
+  queue.push({ tap, arrivedAt: Date.now() });
   if (tap.action === "notToday" && tap.key) void writeNotToday({ key: tap.key, at: Date.now(), uid: tap.uid });
   version += 1;
   for (const l of listeners) l();
@@ -40,8 +41,8 @@ try {
   // No native module: no notification can be tapped either.
 }
 
-/** Every tap not yet handled, oldest first; the queue is emptied. */
-export function takeTaps(): Tap[] {
+/** Every tap not yet handled, oldest first, with when it arrived; the queue is emptied. */
+export function takeTaps(): { tap: Tap; arrivedAt: number }[] {
   return queue.splice(0);
 }
 
