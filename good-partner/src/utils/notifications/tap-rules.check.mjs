@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { card, done, locked } from "../loop/fixtures.mjs";
-import { readResponse, routeTap, tapExpired } from "./tap-rules.ts";
+import { readResponse, recordFate, routeTap, tapExpired } from "./tap-rules.ts";
 
 const DEFAULT = "expo.modules.notifications.actions.DEFAULT";
 const KEY = "2026-12-02";
@@ -90,4 +90,16 @@ test("taps: one that waited longer than the nav would hold it is dropped, a Not 
   assert.equal(tapExpired(tap("open", { type: "day1" }), t0, t0 + 10_001), true);
   assert.equal(tapExpired(tap("didIt"), t0, t0 + 60_000), true);
   assert.equal(tapExpired(tap("notToday"), t0, t0 + 60 * 60_000), false);
+});
+
+test("taps: the stored Not today is judged on its own record, never removed by another ignored tap", () => {
+  const today = { key: KEY, uid: U };
+  // Yesterday's Not today (ignored) and today's landed in one drain: today's record still stands and is sent.
+  assert.deepEqual(routeTap(tap("notToday", { key: "2026-12-01" }), active), { kind: "ignore" });
+  assert.equal(recordFate(today, active, false), "send");
+  assert.equal(recordFate(today, active, true), "keep");
+  assert.equal(recordFate({ key: "2026-12-01", uid: U }, active, false), "remove");
+  assert.equal(recordFate(today, { key: KEY, view: card(2, "closed"), userId: U }, false), "remove");
+  assert.equal(recordFate(today, { ...active, userId: "user-b" }, false), "remove");
+  assert.equal(recordFate({ key: KEY, uid: null }, active, false), "remove");
 });

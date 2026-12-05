@@ -45,3 +45,18 @@ export function routeTap(tap: Tap, now: { key: DayKey; view: TodayView; userId: 
 export function tapExpired(tap: Pick<Tap, "action">, arrivedAt: number, now: number): boolean {
   return tap.action !== "notToday" && now - arrivedAt > TAP_MAX_AGE_MS;
 }
+
+/**
+ * The stored Not today record at a drain, judged on its own: sent again while its day, its user and an open card
+ * still match (`keep` when this drain already sent one), removed otherwise. An ignored tap never removes it: an old
+ * evening's Not today landing in the same drain must not delete today's record before its write is done.
+ */
+export function recordFate(
+  record: { key: DayKey; uid: string | null },
+  now: { key: DayKey; view: TodayView; userId: string | null },
+  sentThisDrain: boolean,
+): "send" | "keep" | "remove" {
+  const route = routeTap({ id: "stored", type: "evening", key: record.key, action: "notToday", uid: record.uid }, now);
+  if (route.kind !== "notToday") return "remove";
+  return sentThisDrain ? "keep" : "send";
+}

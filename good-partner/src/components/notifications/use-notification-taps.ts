@@ -8,7 +8,7 @@ import { useEntitlements } from "@/hooks/use-entitlements";
 import { readLoop, useLoop } from "@/hooks/use-loop";
 import { readNotToday, removeNotToday } from "@/utils/notifications/device-store";
 import { readLastResponse, subscribeTaps, takeTaps, tapsVersion } from "@/utils/notifications/listener";
-import { routeTap, tapExpired } from "@/utils/notifications/tap-rules";
+import { recordFate, routeTap, tapExpired } from "@/utils/notifications/tap-rules";
 
 /**
  * Hands each tap to the nav (12 §4.5), once the loop is ready and the entitlements known (the routing reads both),
@@ -17,7 +17,7 @@ import { routeTap, tapExpired } from "@/utils/notifications/tap-rules";
  * which a child's layout effect would run before (06 "Fix round 1" #2).
  *
  * A stored Not today record is sent once per drain while it stands, so a write cut short is redone; it is removed
- * once its day has passed, the day is closed, or the tap is ignored.
+ * once its day has passed, the day is closed or it is another user's (`recordFate`), never by another ignored tap.
  */
 export function useNotificationTaps(): void {
   const qc = useQueryClient();
@@ -45,19 +45,16 @@ export function useNotificationTaps(): void {
       else if (route.kind === "notToday") {
         if (!closing) nav.handleNotification("evening", "notToday");
         closing = true;
-      } else void removeNotToday();
+      }
     }
     void readNotToday().then((record) => {
       if (!record) return;
       // Decided after an await: read the cache, not the render.
       const now = readLoop(qc, userId);
       if (!now.ready) return;
-      const route = routeTap({ id: "stored", type: "evening", key: record.key, action: "notToday", uid: record.uid }, { ...now, userId });
-      if (route.kind !== "notToday" || now.row.state === "closed") {
-        void removeNotToday();
-        return;
-      }
-      if (!closing) nav.handleNotification("evening", "notToday");
+      const fate = recordFate(record, { key: now.key, view: now.view, userId }, closing);
+      if (fate === "remove") void removeNotToday();
+      else if (fate === "send") nav.handleNotification("evening", "notToday");
     });
   });
 
