@@ -352,3 +352,6 @@ Format: what was decided, why, what it costs if wrong.
   fallback (it would need a ref on F5's `IconButton`): the program, account and sign-in steps
   leave arrival focus to the platform. Every arriving step now ignores touches for the step guard
   (250 ms), which covers S2's and S3b's screens inside the wizard. Scoped re-review running.
+- 18:00 S4 fix round 2 merged (branch head `a92b17b`); checks green (603). Retry now always
+  refetches the profile and the config, plus the tab's own failed queries; read by the controller.
+  **S4 complete** (review approved after two fix rounds). Worktree and branch `v1-me` removed.
