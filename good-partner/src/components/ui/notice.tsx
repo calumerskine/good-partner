@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { AccessibilityInfo, View } from "react-native";
+import { AccessibilityInfo, Platform, View } from "react-native";
 import Animated, { withTiming, type EntryExitAnimationFunction } from "react-native-reanimated";
 import { fadeAway } from "@/components/animation";
 import { ThemedText } from "@/components/themed-text";
@@ -27,9 +27,11 @@ const riseIn: EntryExitAnimationFunction = () => {
  * changes and leaves over `duration.fast`. A failure is `InlineNotice`'s.
  */
 export function Notice({ text }: NoticeProps) {
+  // iOS has no live region, so it is told; Android reads the live region once on its own.
   useEffect(() => {
-    if (text) AccessibilityInfo.announceForAccessibility(text);
+    if (text && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(text);
   }, [text]);
+  if (!text) return null;
   return (
     <View className="items-center" accessibilityLiveRegion="polite">
       <Animated.View

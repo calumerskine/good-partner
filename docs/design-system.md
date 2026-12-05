@@ -102,7 +102,11 @@ timeline with more than two cues is a pure function with a check (`spiderCues`).
 moments get weight and a landing (the spider's draw and step, the tile landing, the score
 popping in, on `spring.pop`); anything repeated stays quick (stepper ticks, segmented, row
 presses). Every animated part snaps to its end on a touch-down and has a Reduce Motion form
-that lands on the final state. The spider and the tiles play once per session or per value.
+that lands on the final state. The spider and the tiles play once per session or per value; a chart
+whose draw or step has already played (by itself or another chart) arrives at its end state
+(`spiderPlan`). Overshoot comes from springs only: the spider's shape lands on
+`PartsMotion.spider.land` (damping ratio 0.65, about 7% over), the spring that stands in for the
+lab's `spDraw` bezier.
 
 ## Dark theme
 

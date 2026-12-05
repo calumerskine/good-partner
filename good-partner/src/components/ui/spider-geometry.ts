@@ -17,21 +17,29 @@ export function pointAt(i: number, r: number, c: number): Point {
   return { x: c + r * Math.cos(a), y: c + r * Math.sin(a) };
 }
 
-/** The polygon on `values` (0 to 100, in drawing order): a score `s` sits at `R·s/100`. */
+/** A score held to the web: 0 to 100 (anything else, NaN included, lands on the nearest edge or 0). */
+export function clampScore(v: number): number {
+  "worklet";
+  if (!(v > 0)) return 0;
+  return v > 100 ? 100 : v;
+}
+
+/** The polygon on `values` (0 to 100, clamped, in drawing order): a score `s` sits at `R·s/100`. */
 export function polygon(values: number[], width: number, labels: boolean): Point[] {
   "worklet";
   const c = width / 2;
   const R = webRadius(width, labels);
   const out: Point[] = [];
-  for (let i = 0; i < values.length; i++) out.push(pointAt(i, (R * values[i]) / 100, c));
+  for (let i = 0; i < values.length; i++) out.push(pointAt(i, (R * clampScore(values[i])) / 100, c));
   return out;
 }
 
-/** `values` with the one at `index` part way from `from` to `to` (`p` 0 to 1); the others untouched. */
+/** `values` with the one at `index` part way from `from` to `to` (`p` 0 to 1); the others untouched. Every value
+ *  is held to 0 to 100. */
 export function stepValues(values: number[], index: number, from: number, to: number, p: number): number[] {
   "worklet";
-  const out = values.slice();
-  if (index >= 0 && index < out.length) out[index] = from + (to - from) * p;
+  const out: number[] = [];
+  for (let i = 0; i < values.length; i++) out.push(clampScore(i === index ? from + (to - from) * p : values[i]));
   return out;
 }
 
@@ -89,6 +97,39 @@ export function spiderCues(
     pop: stepAt === null ? null : stepAt + s.popAt,
     ring: stepAt === null ? null : stepAt + s.ringAt,
   };
+}
+
+/** When the last cue has finished (ms after `active`): the ring outlasts the pop's spring, so it bounds the step. */
+export function spiderEnd(c: SpiderCues, d: SpiderDrawTimes, s: SpiderStepTimes, m: SpiderMarkTimes): number {
+  const ends = [
+    c.axes === null ? 0 : c.axes + d.axes,
+    c.labels === null ? 0 : c.labels + d.labels,
+    c.line === null ? 0 : c.line + d.line,
+    c.fill === null ? 0 : c.fill + d.fill,
+    c.mark === null ? 0 : c.mark + m.ms,
+    c.step === null ? 0 : c.step + s.ms,
+    c.ring === null ? 0 : c.ring + s.ringMs,
+  ];
+  return Math.max(...ends);
+}
+
+/**
+ * What one part of the chart (its draw, or its step) does when the chart is active: `play` it, `land` it at its
+ * end state at once, or do `none` (not asked for, or this chart has already handled this key). A key already
+ * played this session, by this chart or any other, lands: it is never left at its start.
+ */
+export type SpiderPlan = "play" | "land" | "none";
+export function spiderPlan({ wanted, key, startedKey, played, reduceMotion }: {
+  wanted: boolean; key: string; startedKey: string | null; played: { has(k: string): boolean }; reduceMotion: boolean
+}): SpiderPlan {
+  if (!wanted || startedKey === key) return "none";
+  if (reduceMotion || played.has(key)) return "land";
+  return "play";
+}
+
+/** A spring's damping ratio: below 1 it overshoots, by `exp(-ζπ/√(1-ζ²))`. */
+export function dampingRatio({ damping, stiffness, mass }: { damping: number; stiffness: number; mass: number }): number {
+  return damping / (2 * Math.sqrt(stiffness * mass));
 }
 
 /** What a draw is remembered by for the session: the scores in drawing order, `id:score` joined. */
