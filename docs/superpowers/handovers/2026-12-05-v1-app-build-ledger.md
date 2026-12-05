@@ -87,3 +87,19 @@ Format: what was decided, why, what it costs if wrong.
    spec writers running together. Why: a stalled night helps nobody. From now the critical path
    runs first (06, the reconciliation, F1 to F5, F4) and reviews are staggered. Cost: slower wall
    clock inside a window, but less chance of every agent stopping at once.
+- 06:40 All three spec reviews are in and committed (`docs/superpowers/reviews/2026-12-05-v1-app-build-spec-review-*.md`).
+  Every spec is "ready" or "ready with fixes". Must-fix count: 07 one, 09 one, 10 four, 13 one,
+  14 one; none in the foundations. Builders read their section as binding corrections. The
+  corrections for 02 and 03 were sent to the two builders already at work.
+- 06:55 F2 Rules built on `feat/v1-rules` (head `97a0377`) and merged (`a3ff1be`): 22 modules under
+  `utils/loop/`, 75 exports, the lab's 56 cases plus the app's own. Typecheck 0, lint 0,
+  `npm run check` 266 pass. Both review corrections applied. Its code review is running
+  (`docs/superpowers/reviews/2026-12-05-v1-app-build-code-review-03-rules.md`); fixes, if any, go
+  back to the same builder on the same branch and are merged again.
+
+## Rulings (continued)
+
+9. **A slice is merged when its own checks are green, and code-reviewed after the merge.** Why: the
+   next wave is cut from the integration branch, and waiting for each review would hold it. Fixes
+   land as a second merge from the slice's branch. Cost: a later slice may be cut from a tree with
+   a defect the review then finds; it picks the fix up at its own merge.
