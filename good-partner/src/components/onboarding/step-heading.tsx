@@ -22,7 +22,9 @@ export function useStepHeading(): (node: HostInstance | null) => void {
   const region = useRegionHeading();
   return (node) => {
     region(node);
-    if (slotRef && node) slotRef.current = node;
+    // Cleared when the heading goes (the old step detaches before the new one attaches), so a step that draws
+    // no `StepHead` (the program, account and sign-in screens) leaves nothing to focus rather than a detached one.
+    if (slotRef) slotRef.current = node;
   };
 }
 
