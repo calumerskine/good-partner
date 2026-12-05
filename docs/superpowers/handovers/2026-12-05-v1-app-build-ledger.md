@@ -190,3 +190,8 @@ Format: what was decided, why, what it costs if wrong.
   Typecheck 0, lint 0, `npm run check` 363 pass. Nothing run on a device: its "As built" lists
   what the device pass must look at. Code review running. The F4 builder was told to merge it in.
   **All four foundations are merged.**
+- 10:30 F5 Parts code review: spec compliance pass (every prop matches the amendments), quality
+  **changes needed**: 1 critical (a spider whose draw or step already played on another mounted
+  chart never plays or settles: invisible, or its point left at the old score), 1 important (the
+  spider takes the full width of a row), 6 minor. Fix round 1 sent; exported names stay fixed
+  because the shell is being built against them.
