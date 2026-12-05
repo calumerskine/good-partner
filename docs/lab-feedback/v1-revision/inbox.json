@@ -60,8 +60,13 @@
       "context": null,
       "build": "dpl_JDs63p1nECRMWnEhYrPPRu4t3eZb",
       "createdAt": "2026-12-02T13:47:30.921Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:23:53.715Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_fc8bf68fc7",
@@ -83,8 +88,13 @@
       "context": null,
       "build": "dpl_JDs63p1nECRMWnEhYrPPRu4t3eZb",
       "createdAt": "2026-12-02T13:48:17.803Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:16:49.520Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_37b466da63",
@@ -106,8 +116,13 @@
       "context": null,
       "build": "dpl_JDs63p1nECRMWnEhYrPPRu4t3eZb",
       "createdAt": "2026-12-02T13:48:55.697Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:16:54.800Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_4698325856",
@@ -129,8 +144,13 @@
       "context": null,
       "build": "dpl_JDs63p1nECRMWnEhYrPPRu4t3eZb",
       "createdAt": "2026-12-02T13:52:39.401Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:17:04.185Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_208c228ce8",
@@ -152,8 +172,13 @@
       "context": null,
       "build": "dpl_JDs63p1nECRMWnEhYrPPRu4t3eZb",
       "createdAt": "2026-12-02T13:53:57.628Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:17:08.497Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_91f243040f",
@@ -175,8 +200,13 @@
       "context": null,
       "build": "dpl_JDs63p1nECRMWnEhYrPPRu4t3eZb",
       "createdAt": "2026-12-02T14:03:44.966Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:17:20.308Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_5a3d304781",
@@ -198,8 +228,13 @@
       "context": null,
       "build": "dpl_JDs63p1nECRMWnEhYrPPRu4t3eZb",
       "createdAt": "2026-12-02T14:05:08.498Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:17:39.116Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_cf162c5d18",
@@ -221,8 +256,13 @@
       "context": null,
       "build": "dpl_JDs63p1nECRMWnEhYrPPRu4t3eZb",
       "createdAt": "2026-12-02T15:41:53.148Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:21:49.444Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_65026a7905",
@@ -244,8 +284,13 @@
       "context": null,
       "build": "dpl_JDs63p1nECRMWnEhYrPPRu4t3eZb",
       "createdAt": "2026-12-02T15:42:37.318Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:21:36.542Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_b06f33abda",
@@ -290,8 +335,13 @@
       "context": null,
       "build": "dpl_JDs63p1nECRMWnEhYrPPRu4t3eZb",
       "createdAt": "2026-12-02T15:44:11.268Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:22:27.545Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_fc95026a36",
@@ -313,8 +363,13 @@
       "context": null,
       "build": "dpl_JDs63p1nECRMWnEhYrPPRu4t3eZb",
       "createdAt": "2026-12-02T15:49:11.028Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:17:49.049Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_88615a2bf4",
@@ -490,8 +545,13 @@
       "context": null,
       "build": "dpl_EtUobC1FnjFm3Lwaha6e3FGugbPP",
       "createdAt": "2026-12-03T14:28:14.379Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:23:43.019Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_86b9160025",
@@ -559,8 +619,13 @@
       "context": null,
       "build": "dpl_EtUobC1FnjFm3Lwaha6e3FGugbPP",
       "createdAt": "2026-12-03T14:43:49.595Z",
-      "status": "open",
-      "resolution": null
+      "status": "addressed",
+      "resolution": {
+        "by": "Valentin",
+        "at": "2026-12-04T17:23:13.650Z",
+        "note": "Closed in the lab by Valentin.",
+        "ref": ""
+      }
     },
     {
       "id": "c_351c312ade",
@@ -597,6 +662,80 @@
       "context": null,
       "build": "dpl_EtUobC1FnjFm3Lwaha6e3FGugbPP",
       "createdAt": "2026-12-04T13:34:19.262Z",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "c_e76508fa60",
+      "parent": "c_351c312ade",
+      "author": "Valentin",
+      "body": "Yes, that's fine, but in terms of placement, it should below the \"your note\" card and outside of the \"one more today\" button section",
+      "verdict": null,
+      "anchor": null,
+      "quote": "",
+      "context": null,
+      "build": "dpl_5Ph2zH6abD79t5cgMar7msZpzouQ",
+      "createdAt": "2026-12-04T17:07:24.298Z",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "c_f40d25aaf0",
+      "parent": "c_fc1cda64c2",
+      "author": "Valentin",
+      "body": "Ok, now it's taking a bit too long, can we do halfway ?",
+      "verdict": null,
+      "anchor": null,
+      "quote": "",
+      "context": null,
+      "build": "dpl_5Ph2zH6abD79t5cgMar7msZpzouQ",
+      "createdAt": "2026-12-04T17:14:38.289Z",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "c_f6e0d92737",
+      "parent": null,
+      "author": "Valentin",
+      "body": "Remove this as it's competing for attention on the main screen, i'll add a word for this in the onboarding",
+      "verdict": null,
+      "anchor": {
+        "sec": "first",
+        "secTitle": "First time, and the ask",
+        "secIndex": 7,
+        "kind": "shot",
+        "key": "s-today-first-time",
+        "label": "today.first-time",
+        "x": 0.275,
+        "y": 0.356
+      },
+      "quote": "One action a day, 5 days a week. Take a day off whenever you need.",
+      "context": null,
+      "build": "dpl_5Ph2zH6abD79t5cgMar7msZpzouQ",
+      "createdAt": "2026-12-04T17:37:22.633Z",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "c_304ae2d1b2",
+      "parent": null,
+      "author": "Valentin",
+      "body": "Change this to \"Complete 5 actions to get through Stage 1, one a day, at your own pace.\"",
+      "verdict": null,
+      "anchor": {
+        "sec": "ob-program",
+        "secTitle": "The program screen, locked form",
+        "secIndex": 4,
+        "kind": "shot",
+        "key": "s-program-locked-form",
+        "label": "program · locked form",
+        "x": 0.427,
+        "y": 0.881
+      },
+      "quote": "Stage 1 is free: your first 5 actions. You decide after that. No card needed today.",
+      "context": null,
+      "build": "dpl_5Ph2zH6abD79t5cgMar7msZpzouQ",
+      "createdAt": "2026-12-04T17:38:01.661Z",
       "status": "open",
       "resolution": null
     }
