@@ -220,3 +220,19 @@ Format: what was decided, why, what it costs if wrong.
 13. **Wave 3 runs at most three builders at once,** in the merge order of the architecture's §7,
     reviews staggered behind them. Why: ruling 8; two windows were already spent to the limit.
     Cost: a longer wall clock.
+- 14:20 F4 Shell built on `feat/v1-shell` (head `f076572`) and merged (`cb283a1`): tasks 7, 9, 10
+  and 11 finished by the second builder, "As built" written. Typecheck 0, lint 0, `npm run check`
+  471 pass on the merged tree. **The walk (task 12) did not run:** no simulator has a development
+  build installed, so by amendments A2 it moves to wave 4 (`maestro test maestro/shell-smoke.yaml`).
+  The builder corrected the inherited task 7 work: the loop never became ready on stubs (the
+  milestone replay now calls `useLoop()` so its queries stay live); the held notification tap now
+  watches the query cache with a 10 s drop; `purchased()` goes through F2's `afterPurchase`. For the
+  reviewer first: the dev door has never run against a real database; `useNextOffer`'s two defaults
+  (`thriving` with no relationship state, level scores with no baseline). Its code review is running.
+  **All five foundations are merged; wave 3 is cut from `cb283a1`.**
+- 14:25 Wave 3, first three builders dispatched, largest first: S1 Today (`feat/v1-today`), S2
+  Program screen (`feat/v1-program`), S3a Onboarding (`feat/v1-onboarding`). Then S3b, S4, S5, S6,
+  S7 as each slot frees. The worktree helper is
+  `/private/tmp/claude-501/s/076372438240/scratchpad/new-slice-worktree.sh` (scratch; it is ten
+  lines: `git worktree add` from `feat/v1-app`, then clone-copy the three `node_modules`, the env
+  files, `expo-env.d.ts` and `.vercel` from the `v1-app` worktree).
