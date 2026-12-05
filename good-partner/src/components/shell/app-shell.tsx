@@ -72,7 +72,9 @@ export function AppShell() {
 
   if (authLoading || config.isLoading) return null;
 
-  if (config.isError || !config.data) {
+  // On data, not status: a failed background refetch keeps the config it had, and must not unmount the stage.
+  if (!config.data) {
+    if (!config.isError) return null;
     return (
       <ErrorState
         heading={chrome.genericErrorState.heading}
@@ -84,7 +86,7 @@ export function AppShell() {
   }
 
   if (!stageMounted && session) {
-    if (profile.isError || runs.isError) {
+    if ((profile.isError && profile.data === undefined) || (runs.isError && runs.data === undefined)) {
       return (
         <ErrorState
           heading={chrome.genericErrorState.heading}

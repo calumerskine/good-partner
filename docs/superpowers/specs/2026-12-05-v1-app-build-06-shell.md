@@ -1261,6 +1261,25 @@ Checks: `nav-rules` (24 cases), `adapt`, `adapt-zone`, `derive-loop`, `store-rul
 | Dev panel | Adds "close any" (`force(null)`) and `openEnding` | A forced moment on an active run has no way out (its `openEnding` is a no-op by §4.3) |
 | `localTeardown(userId)` | Exported from `use-sign-out.ts`; the dead session uses it and then `nukeLocalDatabase`, so a deleted account's SQLite onboarding answers go too | Carried from another slice's note |
 
+### Fix round 1 (code review 06)
+
+| # | Fix | Where |
+| --- | --- | --- |
+| 1 | The host's back swallow registers in a layout effect, so every screen's own handler (passive, registered later) wins, also on the first screen | `full-screen-host.tsx` |
+| 2 | The nav writes `home` and its latest notification handler in layout effects: a child's mount effect on the commit home appears reads `home: true`, so a cold-start tap is held, not dropped, and the replay decides at once. **S5: drain taps from a passive effect, never a layout effect** (a child's layout effect runs before the nav's) | `nav.tsx` |
+| 3 | `saveFeedback`, `saveNote` and `remind` run in order per action, each with its own value (an identical call shares the running one); the other five stay one at a time. The guard is the pure `hooks/loop/in-flight.ts` with `in-flight.check.mjs` | `use-loop-actions.ts` |
+| 4 | Gate 2 shows the error screen only with no config at all; gate 3 likewise only with no profile or runs | `app-shell.tsx` |
+| 5 | The ending's `start` step is single-flight (`m.current.starting`) | `nav.tsx` |
+| 6 | `useCompleteOnboarding` returns the running promise to a second call | `use-complete-onboarding.ts` |
+| 7 | `localTeardown` resets the dev clock offset and entitlement override on a dev build | `use-sign-out.ts` |
+| 8 | The night hold depends on `night` only; `setNight` is read through a ref | `full-screen-frame.tsx` |
+| 9 | The sandbox forces every query disabled with a rejecting `queryFn` (over a hook's own) and seeds the two store queries with null; its check gains the case | `sandbox-client.ts` |
+| 10 | `useNextOffer` reads sequences only when the run in hand is completed or a state is given; otherwise it fetches nothing and stays `loading` | `use-next-offer.ts` |
+| 11 | The moment and letter marks and the spent replay live in the nav's ref and are reset when the user changes without a reload | `nav.tsx` |
+
+`MilestoneReplay` must stay mounted after S1 lands: `readLoop` is ready only while something observes
+the days and swaps queries.
+
 ### Foreign edits
 
 | File (owner) | Edit |

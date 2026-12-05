@@ -25,6 +25,7 @@ import { eventsQueryKey } from "@/utils/supabase/api/event-queue";
 import { runsQueryKey } from "@/utils/supabase/api/runs";
 import { insertSwap, swapsQueryKey } from "@/utils/supabase/api/swaps";
 import { wallToInstant } from "./loop/adapt";
+import { createGuard } from "./loop/in-flight";
 import { LoopError } from "./loop/loop-error";
 import { refuseInSandbox, SandboxError, useOverrides, type Overrides } from "./overrides";
 import { readLoop } from "./use-loop";
@@ -52,16 +53,9 @@ export type LoopActions = {
   swap(reason: SwapReason | null): Promise<{ replacement: Action; left: number }>;
 };
 
-/** One call of each action at a time: a second call while one runs gets the running promise. */
-const inFlight = new Map<string, Promise<unknown>>();
-
-function once<T>(name: string, run: () => Promise<T>): Promise<T> {
-  const running = inFlight.get(name);
-  if (running) return running as Promise<T>;
-  const p = run().finally(() => inFlight.delete(name));
-  inFlight.set(name, p);
-  return p;
-}
+/** One call of each action at a time (`once`); the three whose arguments matter run in order instead, so the last
+ *  value asked for is the one written (`inOrder`). Shared by every caller. */
+const { once, inOrder } = createGuard();
 
 /**
  * Runs an action. Inside a fixture it rejects before any call. A database error (anything but our own two)
@@ -138,7 +132,7 @@ export function useLoopActions(): LoopActions {
       ),
 
     remind: (at) =>
-      once("remind", () =>
+      inOrder("remind", String(at), () =>
         guarded(qc, o, async () => {
           const { loop, view } = card();
           if (view.state !== "active") throw new LoopError("no-card");
@@ -241,7 +235,7 @@ export function useLoopActions(): LoopActions {
       ),
 
     saveFeedback: (id, feedback) =>
-      once("saveFeedback", () =>
+      inOrder("saveFeedback", `${id}:${feedback}`, () =>
         guarded(qc, o, async () => {
           await updateCompletion(id, { feedback });
           track("feedback_given", { feedback });
@@ -251,7 +245,7 @@ export function useLoopActions(): LoopActions {
       ),
 
     saveNote: (id, note) =>
-      once("saveNote", () =>
+      inOrder("saveNote", `${id}:${note}`, () =>
         guarded(qc, o, async () => {
           const text = (note ?? "").trim();
           if ([...text].length > copyNow().today.feedback.noteLimit) throw new LoopError("too-long");

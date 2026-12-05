@@ -37,6 +37,31 @@ test("sandbox: nothing unseeded is fetched", async () => {
   assert.equal(fetched, 0);
   unsub();
 });
+test("sandbox: a hook that passes its own enabled and queryFn still fetches nothing, seeded or not", async () => {
+  const qc = createSandboxClient(fixture, content);
+  let fetched = 0;
+  const queryFn = async () => {
+    fetched++;
+    return "real";
+  };
+  const seeded = new QueryObserver(qc, { queryKey: KEYS.runs("fixture-user"), queryFn, enabled: true, staleTime: 0 });
+  const unseeded = new QueryObserver(qc, { queryKey: KEYS.customerInfo, queryFn, enabled: true });
+  const a = seeded.subscribe(() => {});
+  const b = unseeded.subscribe(() => {});
+  await qc.invalidateQueries({ queryKey: ["db"] });
+  await qc.refetchQueries();
+  await assert.rejects(qc.fetchQuery({ queryKey: ["db", "other"], queryFn, staleTime: 0 }), /nothing fetches/);
+  await tick();
+  assert.equal(fetched, 0);
+  assert.deepEqual(qc.getQueryData(KEYS.runs("fixture-user")), fixture.runs);
+  a();
+  b();
+});
+test("sandbox: the store's two queries are seeded with null", () => {
+  const qc = createSandboxClient(fixture, content);
+  assert.equal(qc.getQueryData(KEYS.customerInfo), null);
+  assert.equal(qc.getQueryData(KEYS.offerings), null);
+});
 test("sandbox: a mutation throws before it writes", async () => {
   const qc = createSandboxClient(fixture, content);
   let wrote = false;
@@ -68,6 +93,8 @@ test("sandbox: the keys above are the ones F1 and F3 declare", () => {
     ["../../utils/supabase/api/event-queue.ts", "['db', 'events', userId]"],
     ["../../utils/supabase/api/days.ts", "['db', 'days', runId]"],
     ["../../utils/supabase/api/swaps.ts", "['db', 'swaps', runId]"],
+    ["../../hooks/query-keys.ts", '["revenuecat", "customer-info"]'],
+    ["../../hooks/query-keys.ts", '["revenuecat", "offerings"]'],
   ];
   for (const [file, key] of want) assert.ok(src(file).includes(key), `${file} declares ${key}`);
 });
