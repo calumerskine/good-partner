@@ -800,3 +800,9 @@ the Intro's ring and slab geometry round a picked token; the status bar going ba
 other-programs sheet covering the HUD in the wizard region; the question card's swap at 150 ms against the
 350 ms one tap. Nothing was run on a device or simulator in this slice; the 19 stills compile and are listed in
 `scenarios/onboarding.tsx`.
+
+### Screen review fixes (`2026-12-05-v1-app-build-screens-program-onboarding.md`)
+
+- **M9: Skip is the quiet link.** `footLinkTone` (`flow.ts`, a case in `flow.check.mjs`, seen failing first): the
+  free text's Skip is the quiet `.r1links` link with no extra top padding; Welcome's sign-in stays the accent `.link`
+  6 under the button. The HUD's link carries its tone (foreign edit to `scenes/onboarding-scene.tsx`).
