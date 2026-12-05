@@ -9,15 +9,3 @@ export async function deleteAccount(): Promise<void> {
   if (error) throw error
 }
 
-/**
- * Whether another account already has this address. Provisional (S3b may stop
- * calling it). Ten checks a day per user and thirty per client address; past
- * either it throws GP301
- * (`DB_ERROR.emailChecksSpent`).
- */
-export async function emailInUse(email: string): Promise<boolean> {
-  const { data, error } = await supabase.rpc('email_in_use', { p_email: email })
-  if (error) throw error
-  if (data === null || data === undefined) throw new Error('email_in_use returned nothing')
-  return data
-}

@@ -867,3 +867,16 @@ pass.
 Checks after the round: `supabase db reset` exit 0; `npm run check:db` exit 0, 21 notices (the last
 `21 sweep passed (pg_cron job scheduled)`); typecheck and lint clean; `npm run check` 194 tests, 194
 pass.
+
+### Wave 4 (schema pass)
+
+- **Second migration, `20261205000002_analysis_calls.sql`** (idempotent): the analysis spend cap of ruling 18
+  (`private.analysis_calls`, `private.analysis_call_days`, `public.take_analysis_call`, service role only), moved
+  unchanged in substance from `supabase/pending/account-analysis-calls.sql` (deleted); and `email_in_use()` dropped
+  with `private.email_checks` and the sweep's clearing of it (Supabase Auth answers a taken address with
+  `email_exists`, so it had no caller). `GP301` is retired (`errors.check.mjs` lists it in `RETIRED`), the
+  `emailInUse` wrapper and the `database.ts` row are gone. Smoke case 19 is now the cap: 5 a user a day, 500 in
+  all, the UTC day boundary, no execute or read for `authenticated` or `anon`, the cascade on account delete
+  keeping the day's total; and that `email_in_use` and its table are gone. Seen failing before
+  `supabase migration up`; 21 notices after. Generated types diffed: no public table changed;
+  `take_analysis_call` left out of `database.ts` on purpose (the app cannot execute it).

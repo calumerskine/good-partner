@@ -6,7 +6,7 @@ import { clearPendingAuth, setPendingAuth } from "./pending-auth";
 
 // Every call here (10 §4.4) throws `AuthFailure`, never a raw Supabase error. A cancelled native prompt is not a
 // failure: it resolves `{ kind: 'cancelled' }`. Claiming an email is Branch A of the spike (As built): the auth
-// server answers a taken address with `email_exists` at submit and sends nothing, so `email_in_use` is not called.
+// server answers a taken address with `email_exists` at submit and sends nothing (the old `email_in_use` was dropped for it).
 
 export { AuthFailure } from "./auth-rules";
 

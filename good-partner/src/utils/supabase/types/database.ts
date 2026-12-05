@@ -5,14 +5,16 @@
 // narrowed unions below are what the app relies on.
 //
 // Written against supabase/migrations/20261205000001_v1_revision.sql on
-// 2026-12-05. The diff rule: generate to a temp file outside the repo
+// 2026-12-05; 20261205000002 changes no public table (diffed 2026-12-05). The diff rule: generate to a temp file outside the repo
 //   supabase gen types typescript --local > "$TMPDIR/database.generated.ts"
 // (from the repo root) and compare. Every table and column there appears here
 // with the same nullability and the same Insert optionality; a type may only be
 // narrowed, never widened or changed. Never pipe the generated file over this one.
 // `Update` lists only what a client may change (RLS and the freeze triggers
-// refuse the rest). Generated Functions left out on purpose: none (helpers and
-// triggers live in the `private` schema, which the API does not expose).
+// refuse the rest). Generated Functions left out on purpose: take_analysis_call
+// (20261205000002; the service role's, for the edge function; the app cannot
+// execute it). Helpers and triggers live in the `private` schema, which the API
+// does not expose.
 // The check lists themselves are in ./values.ts, checked against the SQL.
 
 import type {
@@ -325,7 +327,6 @@ export type Database = {
     Views: Record<string, never>
     Functions: {
       delete_account: { Args: Record<string, never>; Returns: undefined }
-      email_in_use: { Args: { p_email: string }; Returns: boolean }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>

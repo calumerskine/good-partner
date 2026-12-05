@@ -21,7 +21,7 @@ export function verifiedOf(status: number, body: unknown, sub: string): "ok" | "
 }
 
 /**
- * The answer of `take_analysis_call` (supabase/pending/account-analysis-calls.sql). Only a plain `true` grants the
+ * The answer of `take_analysis_call` (supabase/migrations/20261205000002_analysis_calls.sql). Only a plain `true` grants the
  * call; `false` is a full count; anything else (no table yet, no key, the database down) is a count that could not
  * be read, and the caller reads the fallback (ruling 18).
  */
