@@ -510,6 +510,8 @@ declare
   cid uuid := (select c.id from public.user_action_completions c
                  join public.user_programs p on p.id = c.user_program_id
                 where c.user_id = pg_temp.uid('smoke1@test.local') and p.program_id = 1 and c.slot = 1);
+  u2  uuid := pg_temp.uid('smoke2@test.local');
+  r2  uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke1@test.local') and program_id = 2);
   c   public.user_action_completions;
   n   int;
 begin
@@ -525,6 +527,13 @@ begin
   assert c.feedback = 'smiled' and c.note = 'we laughed' and c.celebration_line = 'A good start.',
     'freeze: feedback, note or celebration_line did not stick';
 
+  begin update public.user_action_completions set user_id = u2 where id = cid;
+    assert false, 'freeze: user_id changed';
+  exception when sqlstate 'GP010' then null; end;
+  begin update public.user_action_completions
+           set user_program_id = r2 where id = cid;
+    assert false, 'freeze: user_program_id changed';
+  exception when sqlstate 'GP010' then null; end;
   begin update public.user_action_completions set slot = 2 where id = cid;
     assert false, 'freeze: slot changed';
   exception when sqlstate 'GP010' then null; end;
@@ -652,6 +661,22 @@ begin
   exception when sqlstate '42501' then null;
   end;
 
+  -- A completion on u1's run. The before-insert trigger runs before the
+  -- policy's check and would answer GP001 first (case 10), so it is switched
+  -- off here (inside this rolled-back transaction) to prove the policy alone.
+  reset role;
+  alter table public.user_action_completions disable trigger user_action_completions_check;
+  set local role authenticated;
+  begin
+    insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key, user_id)
+    values (run, 3, 'b03', 'presence', date '2026-03-01', u2);
+    assert false, 'RLS: u2 inserted a completion on u1''s run';
+  exception when sqlstate '42501' then null;
+  end;
+  reset role;
+  alter table public.user_action_completions enable trigger user_action_completions_check;
+  set local role authenticated;
+
   -- The swap's before-insert trigger runs before the policy's check, so the
   -- trigger's own ownership rule answers first.
   begin
@@ -729,12 +754,23 @@ do $$
 declare
   u1 uuid := pg_temp.uid('smoke1@test.local');
   b  boolean;
+  i  int;
 begin
   perform pg_temp.claims(u1);
   set local role authenticated;
   assert public.email_in_use('  SMOKE2@Test.Local ') = true, 'email_in_use: u2''s address not found';
   assert public.email_in_use('nobody@test.local') = false, 'email_in_use: an unknown address found';
   assert public.email_in_use('smoke1@test.local') = false, 'email_in_use: the caller''s own address counted';
+
+  -- Ten checks a day per caller: three made above, seven more pass, the eleventh is refused.
+  for i in 4..10 loop
+    perform public.email_in_use('someone' || i || '@test.local');
+  end loop;
+  begin
+    b := public.email_in_use('eleventh@test.local');
+    assert false, 'email_in_use: an eleventh check in a day was answered';
+  exception when sqlstate 'GP301' then null;
+  end;
   reset role;
 
   perform pg_temp.claims(null);

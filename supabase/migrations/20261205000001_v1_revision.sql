@@ -246,7 +246,11 @@ create policy "users can read own completions"
 
 create policy "users can insert own completions"
   on public.user_action_completions for insert
-  with check (user_id = auth.uid());
+  with check (
+    user_id = auth.uid()
+    and exists (select 1 from public.user_programs p
+                 where p.id = user_program_id and p.user_id = auth.uid())
+  );
 
 create policy "users can update own completions"
   on public.user_action_completions for update
@@ -391,7 +395,9 @@ begin
   -- 2. Lock the run: two racing inserts on one run are serialised here.
   select * into r from public.user_programs p where p.id = new.user_program_id for update;
 
-  -- The racing loser sees the winner's row once it holds the lock.
+  -- Rule 1 again, now the lock is held: of two racing inserts of one slot (a
+  -- double tap), the loser sees the winner's row here and reads as a repeat,
+  -- not as out of order.
   if exists (select 1 from public.user_action_completions c
               where c.user_program_id = new.user_program_id and c.slot = new.slot) then
     raise exception 'completion: slot % is already done', new.slot using errcode = '23505';
@@ -510,6 +516,7 @@ begin
   -- 1. Lock the run.
   select * into r from public.user_programs p where p.id = new.user_program_id for update;
 
+  -- Rule 0 again, now the lock is held, so a racing duplicate reads as a repeat.
   if exists (select 1 from public.user_swaps s
               where s.user_program_id = new.user_program_id and s.slot = new.slot) then
     raise exception 'swap: slot % is already swapped', new.slot using errcode = '23505';
@@ -624,19 +631,41 @@ grant execute on function public.delete_account() to authenticated;
 -- Whether a user other than the caller already has this address. A guest's
 -- unconfirmed address sits in email_change, not email, so a pending claim is
 -- not an account. Provisional: S3b may stop calling it.
+--
+-- A guest gets an authenticated JWT in one request, so each caller may ask at
+-- most ten times a (UTC) day; the eleventh raises GP301. Any install can still
+-- learn whether ten addresses a day have accounts.
+create table private.email_checks (
+  user_id  uuid primary key references auth.users(id) on delete cascade,
+  day      date not null,
+  n        integer not null
+);
+
 create or replace function public.email_in_use(p_email text)
 returns boolean
 language plpgsql
-stable
+volatile
 security definer
 set search_path = ''
 as $$
 declare
-  me uuid := auth.uid();
+  me    uuid := auth.uid();
+  spent integer;
 begin
   if me is null then
     raise exception 'email_in_use: not signed in' using errcode = '42501';
   end if;
+
+  insert into private.email_checks as c (user_id, day, n)
+  values (me, current_date, 1)
+  on conflict (user_id) do update
+    set n   = case when c.day = excluded.day then c.n + 1 else 1 end,
+        day = excluded.day
+  returning c.n into spent;
+  if spent > 10 then
+    raise exception 'email_in_use: too many checks' using errcode = 'GP301';
+  end if;
+
   return exists (
     select 1 from auth.users u
      where u.id <> me
