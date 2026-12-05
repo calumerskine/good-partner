@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { Canvas, Circle, DashPathEffect, Group, Path, Skia } from "@shopify/react-native-skia";
 import Animated, {
-  Easing,
   Extrapolation,
   cancelAnimation,
   interpolate,
@@ -38,6 +37,8 @@ import {
   pointAt,
   polygon,
   spiderCues,
+  spiderEnd,
+  spiderPlan,
   stepSignature,
   stepValues,
   vertexRadius,
@@ -192,7 +193,7 @@ export function Spider({
   const pop = useSharedValue(1);
   const ring = useSharedValue(stepDone ? 1 : 0);
   const all = [axes, names, line, fill, markIn, travel, turned, pop, ring];
-  // 1 while a draw or a step is playing. A touch only lands a play under way: one before `active` (a tap on
+  // 1 from a play's start until its last cue ends (`spiderEnd`), else 0. A touch only lands a play under way: one before `active` (a tap on
   // Today before the Feedback closes) must not jump the step to its end.
   const running = useSharedValue(0);
   const skip = useSharedValue(0);
@@ -204,37 +205,52 @@ export function Spider({
 
   useEffect(() => {
     if (!active || !ready) return;
-    const playDraw = draw && started.current.draw !== drawKey && !played.has(drawKey);
-    const playStep = hasStep && started.current.step !== stepKey && !played.has(stepKey);
+    const drawPlan = spiderPlan({ wanted: draw, key: drawKey, startedKey: started.current.draw, played, reduceMotion });
+    const stepPlan = spiderPlan({ wanted: hasStep, key: stepKey, startedKey: started.current.step, played, reduceMotion });
     if (draw) started.current.draw = drawKey;
     if (hasStep) started.current.step = stepKey;
-    if (!playDraw && !playStep) return;
-    if (playDraw) played.add(drawKey);
-    if (playStep) played.add(stepKey);
-    running.set(1);
-    if (reduceMotion) {
-      for (const v of [axes, names, line, fill, markIn, travel, turned, pop, ring]) {
+    const land = (values: SharedValue<number>[]) => {
+      for (const v of values) {
         cancelAnimation(v);
         v.set(1);
       }
-      return;
-    }
+    };
+    // Played already (here or by another chart), or Reduce Motion: arrive at the end, never stay at the start.
+    if (drawPlan === "land") land([axes, names, line, fill, markIn]);
+    if (stepPlan === "land") land([travel, turned, pop, ring]);
+    const playDraw = drawPlan === "play";
+    const playStep = stepPlan === "play";
+    if (!playDraw && !playStep) return;
+    if (playDraw) played.add(drawKey);
+    if (playStep) played.add(stepKey);
     const cues = spiderCues(
       { draw: playDraw, step: playStep, mark: hasMark, delay },
       Motion.spider,
       PartsMotion.spider.step,
       PartsMotion.spider.mark,
     );
+    // Running until the last cue ends; a touch in that time lands everything.
+    cancelAnimation(running);
+    running.set(1);
+    running.set(
+      withDelay(
+        spiderEnd(cues, Motion.spider, PartsMotion.spider.step, PartsMotion.spider.mark),
+        withTiming(0, { duration: Motion.duration.instant }),
+      ),
+    );
     const { spider } = Motion;
-    const out = Motion.easing.out;
-    const timed = (v: SharedValue<number>, at: number | null, duration: number, easing = out) => {
+    const timed = (v: SharedValue<number>, at: number | null, duration: number) => {
       if (at === null) return;
       v.set(0);
-      v.set(withDelay(at, withTiming(1, { duration, easing })));
+      v.set(withDelay(at, withTiming(1, { duration, easing: Motion.easing.out })));
     };
     timed(axes, cues.axes, spider.axes);
     timed(names, cues.labels, spider.labels);
-    timed(line, cues.line, spider.line, Easing.bezier(...PartsMotion.spider.land));
+    if (cues.line !== null) {
+      // The shape lands: a spring with the lab's little give (overshoot comes from springs only).
+      line.set(0);
+      line.set(withDelay(cues.line, withSpring(1, PartsMotion.spider.land)));
+    }
     timed(fill, cues.fill, spider.fill);
     timed(markIn, cues.mark, PartsMotion.spider.mark.ms);
     timed(travel, cues.step, PartsMotion.spider.step.ms);
@@ -257,6 +273,14 @@ export function Spider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, ready, drawKey, stepKey, draw, hasStep, hasMark, delay, reduceMotion]);
 
+  // Gone: nothing keeps running on the UI thread, and no count calls back into a chart that has left.
+  useEffect(
+    () => () => {
+      for (const v of [axes, names, line, fill, markIn, travel, turned, pop, ring, running]) cancelAnimation(v);
+    },
+    [axes, names, line, fill, markIn, travel, turned, pop, ring, running],
+  );
+
   useSnapOnTouch([skip]);
   useAnimatedReaction(
     () => skip.get(),
@@ -268,6 +292,8 @@ export function Spider({
         cancelAnimation(v);
         v.set(1);
       }
+      cancelAnimation(running);
+      running.set(0);
     },
   );
   const snap = () => skip.set(1);
@@ -317,7 +343,7 @@ export function Spider({
   const label = (i: number) => dimensions[i]?.name ?? "";
 
   return (
-    <View className="items-center gap-[4px]" style={styles.outer}>
+    <View className="items-center gap-[4px]" style={[styles.outer, { maxWidth: size }]}>
       <View
         accessible
         accessibilityRole="image"

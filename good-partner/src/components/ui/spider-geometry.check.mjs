@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  clampScore,
+  dampingRatio,
   drawSignature,
   flagAbove,
   flagAnchor,
@@ -9,6 +11,8 @@ import {
   pointAt,
   polygon,
   spiderCues,
+  spiderEnd,
+  spiderPlan,
   stepSignature,
   stepValues,
   vertexRadius,
@@ -108,4 +112,43 @@ test("the parts' motion numbers are the spec's", () => {
   assert.equal(PartsMotion.tile.tickAt, 140);
   assert.deepEqual(PartsMotion.notice, { ms: 250, rise: 12 });
   assert.deepEqual(PartsMotion.stepper.hold, { after: 350, every: 70 });
+});
+
+test("scores outside 0 to 100 are held to the web", () => {
+  assert.equal(clampScore(-5), 0); assert.equal(clampScore(140), 100); assert.equal(clampScore(NaN), 0); assert.equal(clampScore(42), 42);
+  const pts = polygon([140, -20, 50, 100, 0, 100], 300, true);
+  near(dist(pts[0], 150), 90, "140 sits on the outer ring");
+  near(dist(pts[1], 150), 0, "-20 sits on the centre");
+  assert.deepEqual(stepValues([120, 20], 1, 90, 130, 1), [100, 100]);
+  assert.deepEqual(stepValues([10, 20], 1, -10, 50, 0), [10, 0]);
+});
+
+const SET = (...keys) => new Set(keys);
+
+test("a draw or step plays the first time, and lands when it has played before", () => {
+  const base = { wanted: true, key: "s:expression:54:56", startedKey: null, reduceMotion: false };
+  assert.equal(spiderPlan({ ...base, played: SET() }), "play", "first play");
+  // A second chart with the same key (the Done strip beside the stage moment): it arrives at the end.
+  assert.equal(spiderPlan({ ...base, played: SET("s:expression:54:56") }), "land", "second chart, same key");
+  // This chart's scores change to a set already drawn this session: it lands, it is not left blank.
+  assert.equal(spiderPlan({ ...base, key: "d:presence:40", startedKey: "d:presence:38", played: SET("d:presence:40") }), "land");
+  assert.equal(spiderPlan({ ...base, key: "d:presence:41", startedKey: "d:presence:40", played: SET("d:presence:40") }), "play", "a new set plays");
+  assert.equal(spiderPlan({ ...base, reduceMotion: true, played: SET() }), "land", "Reduce Motion lands");
+  assert.equal(spiderPlan({ ...base, startedKey: base.key, played: SET(base.key) }), "none", "this chart has handled it");
+  assert.equal(spiderPlan({ ...base, wanted: false, played: SET() }), "none", "not asked for");
+});
+
+test("the play ends when its last cue does", () => {
+  const S = PartsMotion.spider;
+  const step = spiderCues({ draw: false, step: true, mark: false, delay: 300 }, DRAW, S.step, S.mark);
+  assert.equal(spiderEnd(step, DRAW, S.step, S.mark), 300 + 260 + 600);
+  const both = spiderCues({ draw: true, step: false, mark: true, delay: 0 }, DRAW, S.step, S.mark);
+  assert.equal(spiderEnd(both, DRAW, S.step, S.mark), 820 + 320);
+});
+
+test("the shape lands on a spring that overshoots a little, like the lab's curve", () => {
+  const z = dampingRatio(PartsMotion.spider.land);
+  assert.ok(z > 0.55 && z < 0.75, `damping ratio ${z}`);
+  const over = Math.exp((-z * Math.PI) / Math.sqrt(1 - z * z));
+  assert.ok(over > 0.04 && over < 0.1, `overshoot ${over}`);
 });
