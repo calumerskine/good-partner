@@ -269,3 +269,17 @@ Format: what was decided, why, what it costs if wrong.
     controller,** who reads the diff and runs the check, without a third reviewer pass. Why: the
     review already approved the slice and named the exact case. Cost if wrong: a defect in a
     twenty-line guard, which wave 4's final review still reads.
+- 15:45 S2 Program screen code review: spec compliance pass, quality **changes needed**: 0
+  critical, 1 important, 4 minor. Both foreign edits and `DoneActionPanel` accepted. Important:
+  "Continue my program" does nothing for a free user on actions 1 to 4, because the screen pins the
+  button whenever a stage is locked (spec 08, D §9, the lab) and F4's gate rule opens only when the
+  next slot is locked. The four minors went back to the S2 builder as fix round 1.
+
+## Rulings (continued)
+
+15. **The gate paywall opens whenever a locked stage is ahead,** not only when the next slot is
+    locked: `planPaywall`'s `gate` case falls back to the first locked stage-opening slot. Sent to
+    the F4 builder with its fix round 2. Why: D §9 and the lab pin "Continue my program" from action
+    1, and a pinned button that does nothing is the worse reading. Nothing else calls `gate` from a
+    view that should stay closed. Cost if wrong: a free user who taps it at action 2 gets the
+    paywall's first-seen date stamped then, which starts the "return" variant a few days earlier.
