@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BackHandler, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -52,7 +52,10 @@ export function FullScreenHost() {
   const up = layers.length > 0;
   useCoverHud(up);
   useModalOverlay(up);
-  useEffect(() => {
+  // A layout effect: every layout effect of a commit runs before any passive one, so the swallow is registered
+  // before the screen's own handler (the frame's, or the screen's) even on the commit that raises the first
+  // screen, and that later handler wins.
+  useLayoutEffect(() => {
     if (!up) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
     return () => sub.remove();
