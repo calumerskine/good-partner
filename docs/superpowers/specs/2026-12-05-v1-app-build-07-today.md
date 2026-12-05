@@ -820,13 +820,17 @@ from the baseline of 471.
    applied on a wrapper outside the deal's transforms, so the two compose. Intent and pull-after-purchase
    run on the next frame (`requestAnimationFrame`), because lint forbids calling `setState` from an
    effect.
-6. **The tile's `justDelay` is 250 (full) or 150 (short), not 340 or 240.** `StageTiles` starts its
-   delay when the tile turns done, which is at the gate (90). So the tile lands on the beat's `tile`
-   cue: 90 + 250 = 340, and 90 + 150 = 240.
-7. **The beat uses one `useClip` per form**, each with its own cue table. Skip's only peak is
-   `feedback`; the tile lands by itself, and haptics not yet fired are dropped. In the reduced form,
-   under Reduce Motion, `useClip` lands the clip at once, so the Feedback rises after `reduce.fade`
-   rather than after the gate plus 400. With only a screen reader on, the reduced form plays 0 to 400.
+6. **The tile lands on the beat's `tile` cue** (fix round 1, review important 2). `StageTiles` is
+   told the slot from the press, with a hold long enough to keep today's look, and a delay of 0 when
+   the clip's `tile` cue fires: 340 (full) or 240 (short) on the beat's clock, which waits at the gate.
+   That is independent of when the completion reaches the cache. It is let go when the Feedback rises,
+   so a remount of the header later does not pop it again.
+7. **The beat uses one `useClip` for full and one for short**, each with its own cue table. A skip
+   fires the `tile` and `feedback` peaks and drops the haptics that `skipTo` names. The reduced form
+   moves nothing and does not run through `useClip`, whose Reduce Motion path would fire every cue at
+   once. At the gate it plays `success`, and the Feedback rises 400 ms later (a timer, cleared on skip
+   and unmount). `contactAt` and `shiftFromContact` stay as §5.2 specifies them, but the runtime gate
+   is `useClip`'s, which freezes the clock at 90 instead of shifting the cues.
 8. **Error copy.** Errors use `Copy.chrome.genericErrorState` and `retryCta`. Failures use
    `Copy.today.status.saveFailed`. There are no `errorHeading`, `errorBody`, `writeFailed` or
    `noProgramHeading` gaps; `status.noProgramTitle` is used instead.
@@ -852,7 +856,10 @@ from the baseline of 471.
 
 ### Foreign edits
 
-None. F4 already provided `utils/local/today.ts` with the four functions of amendment 1.
+- `components/ui/ledge.tsx` (fix round 1): an optional `accessibilityHint` prop, passed to the
+  pressable form only. Every export is unchanged. The program pill uses it for `pillHint`.
+
+F4 already provided `utils/local/today.ts` with the four functions of amendment 1.
 
 ### Copy gaps (`constants/copy-gaps/today.ts`)
 
@@ -865,6 +872,7 @@ None. F4 already provided `utils/local/today.ts` with the four functions of amen
 | `cardFrontA11y`, `cardBackA11y` | |
 | `cardBackHead` | "{hint} · {dimension}" |
 | `clockEarlier`, `clockLater`, `clockField` | Shared keys |
+| `clockDone` | "Done", the bar over the number pad; shared with `me.ts` |
 | `scoreA11y` | "{dimension}, {from} to {to}" |
 | `chartA11y` | |
 
@@ -886,3 +894,25 @@ Nothing. There is no migration, and no Sanity write.
 - The score strip's layout at 92.
 - Pull after purchase with the real paywall.
 - A cold start's `fade` against a tab return's `none`.
+
+### Fix round 1
+
+These are the review's 13 findings (`2026-12-05-v1-app-build-code-review-07-today.md`). Each is
+fixed except minor 11, which is the kit gap of item 4.
+
+- **Custom page.** It passes `field`, takes `clockDone` and follows the typed time through
+  `customChosen`.
+- **Header tile.** It lands on the cue.
+- **Reduced form.** The Feedback rises at the gate plus 400 ms.
+- **Feedback sheet.** It closes once, and its links wait while a save is out.
+- **Focus.** It moves to the Done card when the Feedback closes.
+- **Flip.** It resets on every new card.
+- **Closed card.** It lifts on I did it after all.
+- **Rest chart.** It waits for the Feedback.
+- **Did it on a stale device.** When another device already saved the action, Did it lands on Done
+  and shows no failure.
+- **Intent.** It waits while a write is out (`intentStep`'s `busy`).
+- **Pill hint.** It is passed as a real hint.
+- **Burst.** Its cue and its white come from `motion.ts` and the theme.
+- **Remind me.** It hides when the later page would be empty.
+
