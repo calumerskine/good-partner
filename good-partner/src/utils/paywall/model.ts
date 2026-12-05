@@ -28,6 +28,12 @@ export const CAPTION_SEPARATOR = " · ";
 
 export type PaywallModel = {
   status: "loading" | "ready" | "none";
+  /**
+   * Why a showing is `none` (null otherwise). `store`: the store has nothing to sell (no offering, or no annual
+   * price in it); a Retry may bring it. `copy`: the offering is there but its copy cannot be drawn (a template with
+   * no price token, an empty button); a Retry refetches a healthy offering and changes nothing, so none is offered.
+   */
+  noneReason: "store" | "copy" | null;
   head: { headline: string; subhead: string | null; line: string | null };
   about:
     | { kind: "chip"; name: string; line: string; stage: number | null }
@@ -117,6 +123,11 @@ export function paywallModel(i: {
   const status: PaywallModel["status"] = offer.status === "ready" && !sellable ? "none" : offer.status;
   const ready = status === "ready";
   const none = status === "none";
+  const noneReason: PaywallModel["noneReason"] = !none
+    ? null
+    : offer.status === "none" || P.annual === undefined
+      ? "store"
+      : "copy";
 
   // 1. The header. The offering's headline replaces the copy's on launch and standard only.
   const pricingVariant = variant === "launch" || variant === "standard";
@@ -182,6 +193,7 @@ export function paywallModel(i: {
 
   return {
     status,
+    noneReason,
     head,
     about,
     mathsBox,

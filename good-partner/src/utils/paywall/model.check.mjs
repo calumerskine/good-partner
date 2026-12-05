@@ -268,3 +268,24 @@ test("the upgrade's one-shot is not offered for a recommended program already he
   assert.deepEqual(n.oneShot.target, { kind: "oneShot", programId: 5 });
   assert.equal(model({ held: [2] }).oneShot, null);
 });
+
+// Review 13, re-review N1: a `none` the copy causes is not store trouble, and a Retry cannot mend it.
+test("none says why: the store has nothing, or the copy cannot be drawn", () => {
+  assert.equal(model().noneReason, null);
+  assert.equal(model({ offer: offer({ status: "loading" }), pricesFinished: {}, pricesNext: {} }).noneReason, null);
+  // The store answered with no offering.
+  assert.equal(model({ offer: offer({ status: "none" }) }).noneReason, "store");
+  // The offering is there but carries no annual price: the store's, and a refetch may bring it.
+  const { annual: _, ...noAnnual } = PRICES;
+  const m = model({ pricesFinished: noAnnual });
+  assert.equal(m.status, "none");
+  assert.equal(m.noneReason, "store");
+  // A healthy offering the copy cannot draw: a typo'd token, no token, an empty button.
+  for (const body of [{ annualPrice: "{anual} / year" }, { annualPrice: "Per year" }, { cta: "" }, { cta: "  " }]) {
+    const c = model({ copy: withBody(body) });
+    assert.equal(c.status, "none", JSON.stringify(body));
+    assert.equal(c.noneReason, "copy", JSON.stringify(body));
+  }
+  // The credit form failing on its copy falls back to annual and sells: not none.
+  assert.equal(creditCase(withVariant("upgrade", { cta: "" })).noneReason, null);
+});
