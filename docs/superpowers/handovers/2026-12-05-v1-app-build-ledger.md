@@ -257,3 +257,15 @@ Format: what was decided, why, what it costs if wrong.
   effect runs first); **`MilestoneReplay` stays mounted after S1 lands** (the cached loop is ready
   only while something observes the days and swaps queries); `useNextOffer` with an active run and
   no `state` passed stays at `loading` (S7 passes a state).
+- 15:35 F4 re-review: spec compliance pass, quality **approved**. Ten of eleven fixed; finding 3
+  partly, with one new minor defect: a feedback, note or reminder call that repeats the arguments of
+  a call still running shares its promise even when another value was queued after it (Smiled,
+  Talked, Smiled leaves Talked). Fix round 2 sent: share only with the newest call for that action,
+  with the A, B, A case in `in-flight.check.mjs`.
+
+## Rulings (continued)
+
+14. **A fix round of one pure function with its own failing-first check case is closed by the
+    controller,** who reads the diff and runs the check, without a third reviewer pass. Why: the
+    review already approved the slice and named the exact case. Cost if wrong: a defect in a
+    twenty-line guard, which wave 4's final review still reads.

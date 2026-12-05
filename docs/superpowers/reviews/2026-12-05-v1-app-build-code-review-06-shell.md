@@ -101,3 +101,35 @@ findings below sit.
   refetching `customerInfoQueryKey` before `afterPurchase` decides.
 - The clock driver at the morning boundary with the app open, and foreground's `refreshSession()`.
 - Sign out and delete reloading cleanly, and the dead-session path.
+
+## Re-review of fix round 1
+
+Fix diff `f076572..36eef6b` (merged at `2591328`), read against the eleven findings above. I ran
+`in-flight.check.mjs` (4 pass) and `sandbox-client.check.mjs` (7 pass), and a scratch script against
+`createGuard` for the case in row 3.
+
+Spec compliance: pass
+Quality: approved
+
+| # | Verdict | What I checked |
+| --- | --- | --- |
+| 1 | fixed | `full-screen-host.tsx` registers the swallow in `useLayoutEffect` on `[up]`. Every layout effect of a commit runs before any passive one, so on the commit that raises the first screen the host is registered before the frame's (passive) handler and the frame's wins. A screen that registers its own handler from a layout effect would still lose on the first commit; none does, and the comment says to use a passive effect. |
+| 2 | fixed | `m.current.home` and `handleRef` are written in the provider's layout effects, which run before any child's passive effect, so S5's drain on host mount and `MilestoneReplay`'s first `replay()` read `home: true` in the commit where home appears. The remaining limit (a child must not decide from its own layout effect) is stated in the code and in "As built". S5's builder should be told: 12 §4.5's drain must stay in a passive effect. |
+| 3 | partly fixed | `createGuard().inOrder` serialises each lane, so "Smiled" then "Talked" writes both, in order, and the last lands (checked). **New defect, minor:** a call shares any running call with the same arguments, not only the lane's latest. Smiled, Talked, Smiled in quick succession: the third call returns the first's promise while Talked is queued behind it, so the rows end on "Talked" while the user's last choice was "Smiled". My script gives `written: ['smiled', 'talked']`, with the third promise identical to the first. The same holds for a note edited A, B, A, or a reminder time changed back. Fix: share only when the running call with those arguments is the lane's tail (keep the tail's key beside it in `tails`); otherwise queue a new call. Add the A, B, A case to `in-flight.check.mjs`. `didIt`, `onIt`, `notToday`, `oneMore` and `swap` keep the name-only `once`. |
+| 4 | fixed | Gate 2 is now `!config.data`, with the error state only when `isError`; a refetch error with data keeps the stage. Gate 3 uses the same rule for profile and runs, which only matters before the latch and is correct there. |
+| 5 | fixed | `m.current.starting` guards the `start` step and is cleared in `finally`, after either outcome. |
+| 6 | fixed | A module-level `running` promise makes `useCompleteOnboarding` single-flight. It is cleared in `finally`, so a failed call can be retried. A second call while one runs gets the first's result even if its `result` differs; that is the double-tap case it is meant for, and S3b's button disables while pending anyway. |
+| 7 | fixed | Under `__DEV__`, `localTeardown` calls `setDevClockOffset(0)` and `setDevEntitlements('store')`, which also rewrite the `kv` mirror, so the reload starts clean. The dead-session and delete paths share it. |
+| 8 | fixed | The hold depends on `[night, onStage]` and calls `setNight` through a ref updated in a passive effect declared before it, so it reads the current controller. A camera move no longer releases and retakes the count. |
+| 9 | fixed | `defaultQueryOptions` is wrapped so every query (observers, `useQueries`, `fetchQuery`, `prefetchQuery`) gets `enabled: false` and a rejecting `queryFn`, overriding the hook's own options. `pending()` and `failed()` skip the wrap through a synchronous `building` flag (`fetchQuery` takes its options synchronously, so the flag is set for the whole read). The two store queries are seeded with null. The check holds a hook that passes `enabled: true` and `staleTime: 0`, an invalidation of `['db']`, a full refetch and a `fetchQuery`, with nothing fetched and the seed intact. |
+| 10 | fixed | The sequence queries are `enabled` only when the caller names a state or the run in hand is completed; otherwise the hook returns `status: 'loading'` with empty lists and fetches nothing. In a fixture it still reads `o.cannotStart`. The consumers are unaffected: S6 reads it only for `upgrade`, where the run is completed, and S7's region is on camera only after a completed run or with `chosen` set. Worth one line in 06's contract table: with an active run and no state, `loading` means "not asked", not "on its way". |
+| 11 | fixed | `replaySpent`, `momentSeen` and `letterOpened` live in the nav's ref with a `user` field, and a layout effect on `userId` clears them when the user changes. |
+
+**Contract.** No exported name, prop or hook return shape that a feature slice compiles against
+changed. `useNextOffer`, `useLoopActions`, `useCompleteOnboarding` and `FullScreenFrame` keep their
+signatures. The new exports are internal: `createGuard` (`hooks/loop/in-flight.ts`), `SANDBOX_FETCH`,
+and the `customerInfo` and `offerings` fields of `SANDBOX_KEYS`.
+
+**Introduced by the fixes.** One minor defect, row 3's A, B, A case. Nothing else.
+
+**Notes outside the fix round.** None new.
