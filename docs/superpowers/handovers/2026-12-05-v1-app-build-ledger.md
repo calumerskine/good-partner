@@ -347,3 +347,8 @@ Format: what was decided, why, what it costs if wrong.
 - 17:40 S4 re-review: spec compliance pass, quality **approved**. Four of five fixed; Retry partly
   (it picks what to refetch from the whole query cache, so an unrelated failed query hides the
   profile and config). One-line fix sent back as round 2, closed by the controller as ruling 14.
+- 17:50 S3a fix round 1 merged (branch head `dc8ad8e`); typecheck 0, lint 0, `npm run check`
+  green on the merged tree. All eight reported fixed; finding 4 without the suggested focus
+  fallback (it would need a ref on F5's `IconButton`): the program, account and sign-in steps
+  leave arrival focus to the platform. Every arriving step now ignores touches for the step guard
+  (250 ms), which covers S2's and S3b's screens inside the wizard. Scoped re-review running.
