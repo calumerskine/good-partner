@@ -304,3 +304,10 @@ Format: what was decided, why, what it costs if wrong.
   contract unchanged. **S2 complete** (`70f46c7..65fef68`, review clean after one fix round).
   Notes for wave 4: `TextAction` has no navy form (every use today is on paper). Worktree and
   branch `v1-program` removed.
+- 16:40 S4 Me built on `feat/v1-me` (head `b8544a5`) and merged. Typecheck 0, lint 0,
+  `npm run check` green on the merged tree (count in the next entry). No foreign edits; eleven copy
+  gaps. Three clock words (`clockEarlier`, `clockLater`, `clockField`) are shared with S1 and S5:
+  wave 4's content pass makes the three slices use one set. `Copy.me.kept.loadError` has no reader.
+  Three buttons work only once S3b and S5 land (resend the link; turn on notifications; open
+  settings). Its code review is running. S5 Notifications builder dispatched
+  (`feat/v1-notifications`).
