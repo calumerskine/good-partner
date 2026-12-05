@@ -389,6 +389,13 @@ begin
 
   begin
     insert into public.user_swaps (user_program_id, slot, program_id, profile, original_action_id, replacement_action_id, kind)
+    values (run, 2, 2, 'ldr', 'b02', 'x02', 'alternate');
+    assert false, 'a swap with the wrong profile was not rejected';
+  exception when sqlstate 'GP106' then null;
+  end;
+
+  begin
+    insert into public.user_swaps (user_program_id, slot, program_id, profile, original_action_id, replacement_action_id, kind)
     values (run, 2, 2, 'canonical', 'b03', 'x02', 'alternate');
     assert false, 'a swap with the wrong original was not rejected';
   exception when sqlstate 'GP104' then null;
@@ -432,6 +439,17 @@ begin
     values (r4, 1, 1, 'ldr', 'a01', 'x01', 'backup');
     assert false, 'a swap on a done slot was not rejected';
   exception when sqlstate 'GP103' then null;
+  end;
+  reset role;
+
+  -- A run no longer active: smoke3's, abandoned in case 10.
+  perform pg_temp.claims(pg_temp.uid('smoke3@test.local'));
+  set local role authenticated;
+  begin
+    insert into public.user_swaps (user_program_id, slot, program_id, profile, original_action_id, replacement_action_id, kind)
+    values ((select id from public.user_programs where program_id = 1), 5, 1, 'canonical', 'a05', 'x05', 'backup');
+    assert false, 'a swap on an abandoned run was not rejected';
+  exception when sqlstate 'GP101' then null;
   end;
   reset role;
 
@@ -634,6 +652,9 @@ declare
   u1  uuid := pg_temp.uid('smoke1@test.local');
   u2  uuid := pg_temp.uid('smoke2@test.local');
   run uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke1@test.local') and program_id = 2);
+  u4  uuid := pg_temp.uid('smoke4@test.local');
+  r4  uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke4@test.local'));
+  seq text[];
   n   int;
 begin
   perform pg_temp.claims(u2);
@@ -699,9 +720,39 @@ begin
   update public.profiles set sealed_letter = 'forged' where id = u1;
   get diagnostics n = row_count;
   assert n = 0, format('RLS: u2 updated u1''s profile (%s rows)', n);
-  update public.user_programs set program_name = 'forged';
+  -- Writing as another user: u2 sends smoke4's user_id on smoke4's run, with
+  -- the run's true next slot and action. The triggers pass (the run is that
+  -- user_id's); only the policies' user_id = auth.uid() refuses.
+  begin
+    insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key, user_id)
+    values (r4, 2, 'a02', 'presence', date '2026-01-06', u4);
+    assert false, 'RLS: u2 inserted a completion as smoke4';
+  exception when sqlstate '42501' then null;
+  end;
+  begin
+    insert into public.user_swaps (user_program_id, slot, user_id, program_id, profile,
+                                   original_action_id, replacement_action_id, kind)
+    values (r4, 3, u4, 1, 'ldr', 'a03', 'x03', 'backup');
+    assert false, 'RLS: u2 inserted a swap as smoke4';
+  exception when sqlstate '42501' then null;
+  end;
+  reset role;
+
+  -- No client updates a run, not even its owner: the frozen sequence and the
+  -- status are the triggers' alone.
+  perform pg_temp.claims(u1);
+  set local role authenticated;
+  update public.user_programs set sequence[1] = 'zz' where user_id = u1;
   get diagnostics n = row_count;
-  assert n = 0, format('RLS: a run was updated by a client (%s rows)', n);
+  assert n = 0, format('RLS: u1 rewrote the sequence of %s of its runs', n);
+  update public.user_programs set status = 'abandoned', completed_at = now() where user_id = u1;
+  get diagnostics n = row_count;
+  assert n = 0, format('RLS: u1 changed the status of %s of its runs', n);
+  reset role;
+  select sequence into seq from public.user_programs where id = run;
+  assert seq[1] = 'x01', format('RLS: the run''s slot 1 is now %s', seq[1]);
+  select count(*) into n from public.user_programs where id = run and status = 'active';
+  assert n = 1, 'RLS: the run is no longer active';
 
   reset role;
   raise notice '17 RLS isolation passed';
@@ -755,6 +806,7 @@ declare
   u1 uuid := pg_temp.uid('smoke1@test.local');
   b  boolean;
   i  int;
+  j  int;
 begin
   perform pg_temp.claims(u1);
   set local role authenticated;
@@ -784,6 +836,34 @@ begin
     'email_in_use: anon can execute it';
   assert has_function_privilege('authenticated', 'public.email_in_use(text)', 'execute'),
     'email_in_use: authenticated cannot execute it';
+
+  -- Thirty checks a day per client address, across users. Four fresh users
+  -- behind one address: three spend their ten (30 in all), the fourth's first
+  -- check is refused; with no header the same user is answered.
+  perform set_config('request.headers', '{"x-forwarded-for": "203.0.113.7, 10.0.0.1"}', true);
+  for i in 7..10 loop
+    perform pg_temp.mk_user('smoke' || i || '@test.local');
+  end loop;
+  for i in 7..9 loop
+    perform pg_temp.claims(pg_temp.uid('smoke' || i || '@test.local'));
+    set local role authenticated;
+    for j in 1..10 loop
+      perform public.email_in_use('ip' || j || '@test.local');
+    end loop;
+    reset role;
+  end loop;
+  perform pg_temp.claims(pg_temp.uid('smoke10@test.local'));
+  set local role authenticated;
+  begin
+    b := public.email_in_use('ip31@test.local');
+    assert false, 'email_in_use: a 31st check from one address was answered';
+  exception when sqlstate 'GP301' then null;
+  end;
+  perform set_config('request.headers', '', true);
+  b := public.email_in_use('ip31@test.local');
+  reset role;
+  assert (select count(*) from private.email_checks where ip_hash like '%203.0.113.7%') = 0,
+    'email_in_use: the address is stored in the clear';
 
   raise notice '19 email_in_use passed';
 end $$;
@@ -872,13 +952,20 @@ declare
   new_bare  uuid := pg_temp.mk_user(null, true,  now() - interval '1 day');
   real_old  uuid := pg_temp.mk_user('smoke6@test.local', false, now() - interval '31 days');
   n         int;
+  due       int;
   has_cron  boolean;
 begin
   insert into public.user_programs (user_id, program_id, program_name, profile, sequence, enrolled_on)
   values (old_run, 1, 'Showing up fully', 'canonical', pg_temp.seq('a'), date '2026-01-05');
 
+  -- Old guests already in the database (a dev's) are swept too: count what is due first.
+  select count(*) into due from auth.users u
+   where u.is_anonymous and u.created_at < now() - interval '30 days'
+     and not exists (select 1 from public.user_programs p where p.user_id = u.id);
+  assert due >= 1, 'sweep: the test''s old guest is not due';
+
   n := private.sweep_anonymous_users();
-  assert n = 1, format('sweep: removed %s users, expected 1', n);
+  assert n = due, format('sweep: removed %s users, %s were due', n, due);
 
   select count(*) into n from auth.users where id = old_bare;
   assert n = 0, 'sweep: the old guest with no run is still there';
