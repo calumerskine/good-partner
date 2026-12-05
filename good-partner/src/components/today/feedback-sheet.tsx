@@ -91,11 +91,21 @@ export function FeedbackSheet({
         {flow.sheetError ? <Notice text={flow.sheetError} /> : null}
         <LinkRow>
           {fb.noteOpen ? null : (
-            <Link tone="quiet" onPress={fb.openNote}>
+            <Link
+              tone="quiet"
+              onPress={() => {
+                if (!busy) fb.openNote();
+              }}
+            >
               {f.addNote}
             </Link>
           )}
-          <Link tone="quiet" onPress={fb.close}>
+          <Link
+            tone="quiet"
+            onPress={() => {
+              if (!busy) fb.close();
+            }}
+          >
             {f.skip}
           </Link>
         </LinkRow>

@@ -370,3 +370,124 @@ Format: what was decided, why, what it costs if wrong.
   flag that lifts only when the host mounts again; how a stored "Not today" is sent (once per
   drain, again on each foreground while it stands). Its code review is running. S7 Letter and
   ending builder dispatched (`feat/v1-ending`): the last slice.
+- 18:25 S5 merged as `40d2753`: `npm run check` 650 pass.
+- 18:30 S3b Account built on `feat/v1-account` (head `e176c44`) and merged. Typecheck 0, lint 0,
+  `npm run check` green on the merged tree. **The spike's answer:** on the local stack a guest's
+  `updateUser({ email })` on a taken address returns `422 email_exists`, sends no mail and ignores
+  case, so Branch A is built and `email_in_use()` has no caller (wave 4 may drop it; the blocked
+  list's product question 4 falls away with it). `resend({ type: 'email_change' })` sends nothing
+  for a guest, so the resend re-runs `updateUser`. The function served locally with no key: a
+  guest gets the fallback, the anon key gets 401. No foreign edits; eight copy gaps. `signOut()`
+  is now this device only. Two machine properties are read more loosely than the spec's text, and
+  the shell may route an existing account home before `AccountStep.onDone` runs (answers then stay
+  in SQLite until sign-out): both for its review. Its code review is running.
+- 18:35 S3b merged as `923ee0c`: `npm run check` 694 pass.
+- 18:35 S1 Today code review: spec compliance pass, quality **changes needed**: 0 critical, 2
+  important, 11 minor. Important: the When sheet's Custom page has the same iOS keyboard trap as
+  S4's clock sheet (no `field` on `Sheet`, no Done label, the button not following the typed time);
+  the header tile lands before the card slams on a real network, because `StageTiles` starts its
+  delay when the completion enters the cache and the beat's gate opens after the refetches (the
+  builder's 250 / 150 departure was not accepted). Fix round 1 sent, all thirteen.
+- 18:35 Reviews of S5 and S3b dispatched; S7 Letter and ending builder dispatched
+  (`feat/v1-ending`). Every slice is now built or building.
+- 18:55 S1 fix round 1 merged (branch head `1b0fd7e`); typecheck 0, lint 0, `npm run check` green
+  on the merged tree. Twelve of thirteen reported fixed. The tile is now driven from the beat (held
+  at the press, released on the `tile` cue), and the 250 / 150 departure is withdrawn. Foreign
+  edit: `components/ui/ledge.tsx` takes an optional `accessibilityHint` on its pressable form.
+  **Parked for wave 4 (a kit gap):** the ring pulse on today's tile needs
+  `StageTiles.pulse?: number`. To re-check now that S5 is merged: the scenario
+  `today.active · notifications refused` seeds only the notice. Scoped re-review running.
+- 19:10 S6 Paywall built on `feat/v1-paywall` (head `f378221`) and merged. Typecheck 0, lint 0,
+  `npm run check` green on the merged tree. No foreign edits; three copy gaps. The RevenueCat
+  dashboard objects were not created (ruling 16): "As built" lists them in order (the eight
+  program entitlements, Test Store products, prices, attachments, the `launch` and `standard`
+  offerings with metadata, their packages; `default` untouched). The dev `.env.local` needs the
+  Test Store app's `test_` key before the paywall shows anything but its no-offering form. A
+  deferred (Ask to Buy) purchase still opens no letter; a fix is recorded, not built. Its code
+  review is running.
+- 19:20 S1 re-review: spec compliance pass, quality approved; twelve fixed, one parked, no new
+  defect. The tile's hold and release and the read-after-failure path were traced and hold.
+  **S1 complete** (review clean after one fix round, 1 parked). **Parked for wave 4:** the ring
+  pulse on today's tile (`StageTiles.pulse?: number`, F5's part). Worktree and branch `v1-today`
+  removed.
+- 19:30 S3b Account code review: spec compliance pass, quality **changes needed**: 0 critical, 3
+  important, 6 minor. Important: (1) login CSRF through the deep link: `useAuthLink` honours any
+  session or `token_hash` link, so an attacker's link can put a victim inside the attacker's
+  account with the victim's answers written into it; (2) nothing limits what the edge function can
+  spend: one guest token can call the model without end, and the public key mints guests; (3) on
+  iOS the code screen's Verify button sits under the number pad with no way to submit. The
+  builder's looser machine properties were confirmed. Fix round 1 sent with rulings 17 and 18.
+
+## Rulings (continued)
+
+17. **A sign-in link is honoured only on the device that asked for it.** A pending sign-in or
+    claim is recorded on the device; a link's session is adopted only if its `sub` is the user
+    already held or its email matches the pending record; a `token_hash` link with no pending
+    record is ignored without a server call. Why: D §7 has the link opened on the phone and the
+    code typed from anywhere else, so nothing is lost. Cost if wrong: a link opened on a second
+    device does nothing, and that user types the code instead.
+18. **The analysis function is capped: 5 model calls per user per day and 500 in all,** counted in
+    a table (`supabase/pending/account-analysis-calls.sql`, applied by wave 4's second migration),
+    failing to the authored fallback when the cap is reached or the count cannot be read. Why: the
+    anon key ships in the app and mints guests, so without a cap the owner's model key can be spent
+    by anyone. Cost if wrong: on a day with more than 500 new users, the later ones see the
+    fallback analysis; the numbers are two constants in the function.
+- 19:40 S5 Notifications code review: spec compliance pass, quality **changes needed**: 0
+  critical, 1 important, 5 minor. Important: sign-out, delete and the other-user clear cancel only
+  scheduled notifications; one already delivered stays in the shade with no user id in its payload,
+  so the next user's day can be closed by the last user's "Not today". The builder's seven flagged
+  points were judged sound. Fix round 1 sent.
+- 19:55 S5 fix round 1 merged (branch head `9baad9f`); typecheck 0, lint 0, `npm run check` green
+  on the merged tree. All six reported fixed: the clear dismisses delivered notifications, each
+  carries `data.uid`, and `routeTap` ignores a tap or action for anyone but the signed-in user.
+  Scoped re-review running.
+- 20:05 S5 fix round 1 merged as `7046d0d`: `npm run check` 761 pass.
+- 20:05 S6 Paywall code review: spec compliance pass, quality **changes needed**: 0 critical, 2
+  important, 6 minor. The money paths were traced: no way found to charge a user and leave them
+  locked, or to unlock without the store's answer. Important: (1) the screen can sell one product
+  while showing another, or sell with no price on screen, when a CMS line or price template cannot
+  be filled; (2) `paywall_viewed` and `paywall_dismissed` are sent by both the nav and the screen,
+  so views double and the conversion rate reads half. Fix round 1 sent with ruling 19. One minor is
+  F4's (`useStoreOffer` drops cached offerings after a failed refetch): sent to the F4 builder as
+  its fix round 3, with a sweep of the shell's paths for the same stale-data pattern (now seen
+  three times: the config gate, the onboarding scene, the store offer). For wave 4: the
+  written-price rule should also run over the Sanity copy in `check:content`.
+
+## Rulings (continued)
+
+19. **A buy control exists only when the price it charges and its own label are on screen;** a
+    paywall form that cannot be drawn whole sells nothing. And **the nav owns `paywall_viewed` and
+    `paywall_dismissed`;** the screen owns purchase and restore events. Why: a CMS typo must never
+    sell the wrong product, and one event needs one sender. Cost if wrong: a bad CMS line shows the
+    way-through form instead of a paywall until it is fixed.
+- 20:15 S5 re-review: spec compliance pass, quality approved; all six fixed, no new defect.
+  **S5 complete** (review clean after one fix round). For the device pass: a cold start whose
+  loop takes longer than 10 s to be ready loses a Did it or a plain tap (the nav's own rule).
+  Worktree and branch `v1-notifications` removed.
+
+## Resumed 2026-12-05 18:50 (the second resume)
+
+- 18:50 Picked up by Calum's word ("resume the v1 rebuild"). State read from this ledger and `git`:
+  the session had stopped at about 15:15 by the commits' own clock (the entries above from 14:00 on
+  run ahead of the wall clock again; the order is right, the times are not). No agent was live.
+  Found: F4's fix round 3 finished on `feat/v1-shell` (`8144c02`); S6's fix round 1 finished on
+  `feat/v1-paywall` (`244527f`); S3b's fix round 1 cut off after six commits on `feat/v1-account`
+  (`fcf8f33`, no cap on the analysis function yet, no "As built" entry); S7 cut off after eight
+  commits on `feat/v1-ending` (`9a64789`) with `next-program-region.tsx` uncommitted.
+- 18:55 F4 fix round 3 merged (`284f57c`) and S6 fix round 1 merged (`9325796`); typecheck 0, lint 0,
+  `npm run check` 772 pass on the merged tree. F4's round 3 read by the controller (ruling 14; one
+  pure function, `storeOfferFromQuery`, with its failing-first cases, and `useNextOffer` counting an
+  error only with no data): sound. **F4 complete through round 3** (`80737a0..8144c02`).
+- 19:00 Dispatched: a fresh S3b builder to finish fix round 1 in `v1-account`; a fresh S7 builder
+  to finish the slice in `v1-ending`; the scoped re-review of S6's fix round 1. Both builders merge
+  `feat/v1-app` into their branch first.
+
+## Rulings (continued)
+
+20. **Ruling 16 stands for this session too:** nothing hosted is changed (the remote Supabase
+    project, the function deploy, RevenueCat, EAS, and the `revision` dataset's content pass) until
+    Calum says so in this session. Wave 4 runs everything local first (the merge check, the copy
+    gaps into the schema and the import script, the pending SQL into a second migration on the
+    local stack, the simulator pass, the reviews, the docs) and asks once for the rest. Why: "resume"
+    is a word to continue the build, not a fresh grant over hosted services. Cost: `check:content`
+    stays red on the gap fields until the dataset is written.

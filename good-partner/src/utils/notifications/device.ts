@@ -89,26 +89,30 @@ export async function pendingIds(): Promise<string[] | null> {
 }
 
 /** Cancels, then schedules. An item being set again is cancelled first, so nothing relies on the system replacing
- *  a pending identifier. One failed call does not stop the rest. */
-export async function apply(diff: { cancel: string[]; schedule: DeviceItem[] }): Promise<void> {
+ *  a pending identifier. One failed call does not stop the rest; the ids whose scheduling failed are returned. */
+export async function apply(diff: { cancel: string[]; schedule: DeviceItem[] }, userId: string): Promise<string[]> {
+  const failed: string[] = [];
   for (const id of diff.cancel) await safely(() => Notifications.cancelScheduledNotificationAsync(id), undefined);
   for (const item of diff.schedule) {
     await safely(() => Notifications.cancelScheduledNotificationAsync(item.id), undefined);
-    await safely(
+    const set = await safely(
       () =>
         Notifications.scheduleNotificationAsync({
           identifier: item.id,
           content: {
             body: item.body,
-            data: { type: item.type, key: item.key, ...(item.date ? { date: item.date } : {}) },
+            // The user it is for: a tap on it once someone else is signed in does nothing.
+            data: { type: item.type, key: item.key, uid: userId, ...(item.date ? { date: item.date } : {}) },
             ...(item.category ? { categoryIdentifier: CATEGORY_EVENING } : {}),
             sound: PLAY_SOUND ? "default" : false,
           },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(item.fireAt), channelId: CHANNEL_ID },
         }),
-      "",
+      null,
     );
+    if (set === null) failed.push(item.id);
   }
+  return failed;
 }
 
 // The old app's serial queue: passes run one at a time, in the order asked, so the last one asked is the one the
@@ -128,8 +132,10 @@ export function deviceHalted(): boolean {
   return halted;
 }
 
+/** Nothing scheduled, nothing left in the notification centre, nothing stored. */
 async function clearAll(): Promise<void> {
   await safely(() => Notifications.cancelAllScheduledNotificationsAsync(), undefined);
+  await safely(() => Notifications.dismissAllNotificationsAsync(), undefined);
   await removeDeviceList();
   await removeNotToday();
 }
@@ -145,7 +151,7 @@ export function prepareDevice(userId: string): Promise<void> {
   });
 }
 
-/** Leaves nothing scheduled and nothing stored, for sign-out and delete account (amendment A2). Waits for a pass in
+/** Leaves nothing scheduled, nothing delivered in the notification centre and nothing stored, for sign-out and delete account (amendment A2). Waits for a pass in
  *  flight, and stops any later one, so nothing of this user's lands after it. */
 export async function clearDeviceNotifications(): Promise<void> {
   halted = true;

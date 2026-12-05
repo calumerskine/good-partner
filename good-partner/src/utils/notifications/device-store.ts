@@ -73,14 +73,16 @@ export async function removeDeviceList(): Promise<void> {
   }
 }
 
-export type NotTodayRecord = { key: DayKey; at: number };
+/** `uid`: the user the notification was set for (null on one that carried none). */
+export type NotTodayRecord = { key: DayKey; at: number; uid: string | null };
 
 export async function readNotToday(): Promise<NotTodayRecord | null> {
   try {
     const raw = await AsyncStorage.getItem(NOT_TODAY_KEY);
     if (!raw) return null;
     const v = JSON.parse(raw) as Partial<NotTodayRecord>;
-    return typeof v.key === "string" && typeof v.at === "number" ? { key: v.key, at: v.at } : null;
+    if (typeof v.key !== "string" || typeof v.at !== "number") return null;
+    return { key: v.key, at: v.at, uid: typeof v.uid === "string" ? v.uid : null };
   } catch {
     return null;
   }

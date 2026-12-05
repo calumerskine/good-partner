@@ -37,12 +37,13 @@ export function WhenSheet({ flow, now }: { flow: TodayFlow; now: number }) {
       onClose={flow.close}
       accessibilityLabel={title}
       locked={flow.busy !== null}
+      field={page === "custom"}
     >
       <View className="gap-[16px]">
         <SheetHeader
           title={title}
           sub={
-            page === "custom" && onNextDate(when.held, now)
+            page === "custom" && onNextDate(when.chosen, now)
               ? gaps.customTomorrow
               : undefined
           }
@@ -76,10 +77,12 @@ export function WhenSheet({ flow, now }: { flow: TodayFlow; now: number }) {
               value={clockValue(when.held)}
               onChange={when.step}
               accept={when.accept}
+              onDraft={when.draft}
               labels={{
                 earlier: gaps.clockEarlier,
                 later: gaps.clockLater,
                 field: gaps.clockField,
+                done: gaps.clockDone,
               }}
             />
             <Button
@@ -88,7 +91,7 @@ export function WhenSheet({ flow, now }: { flow: TodayFlow; now: number }) {
               loading={flow.busy !== null}
             >
               {fill(copy.today.notifications.askCta, {
-                time: clockOf(when.held),
+                time: clockOf(when.chosen),
               })}
             </Button>
           </View>

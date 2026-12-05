@@ -1,7 +1,8 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/utils/notifications/diff-plan.check.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { diffPlan, MAX_PENDING } from "./diff-plan.ts";
+import { diffPlan, keptAfterApply, MAX_PENDING } from "./diff-plan.ts";
+import { sentTypes } from "./device-list.ts";
 
 const H = 3_600_000;
 const NOW = Date.parse("2026-12-02T10:00:00Z");
@@ -100,4 +101,16 @@ test("diff 11: seventy wanted: sixty scheduled, the earliest", () => {
 test("diff: a repeated id is scheduled once", () => {
   const d = diffPlan({ items: [], pendingIds: [] }, [A, A], NOW);
   assert.deepEqual(ids(d.schedule), [A.id]);
+});
+
+test("diff: a schedule call that failed is not kept, so it never counts as gone out", () => {
+  const day1 = item("day1", 23);
+  const d = diffPlan({ items: [], pendingIds: [] }, [day1, B], NOW);
+  const kept = keptAfterApply(d.next, [day1.id]);
+  assert.deepEqual(ids(kept), [B.id]);
+  // The system cannot say what is pending at the next open, a day later: day1 was never set, so it is not sent.
+  assert.deepEqual(sentTypes(kept, NOW + 48 * H), ["morning"]);
+  const again = diffPlan({ items: kept, pendingIds: null }, [item("day1", 47)], NOW + 24 * H);
+  assert.deepEqual(ids(again.schedule), [item("day1", 47).id]);
+  assert.equal(keptAfterApply(d.next, []), d.next);
 });

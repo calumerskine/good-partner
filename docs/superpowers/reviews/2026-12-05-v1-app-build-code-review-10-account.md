@@ -1,0 +1,106 @@
+---
+name: v1-app-build-code-review-10-account
+description: Code review of slice S3b Account and sign-in as merged into feat/v1-app (6fc7a6a..e176c44), against the contract amendments §0, §7 and §8, review B's "10 Account (S3b)" and "Across these specs", spec 10 with its "As built", and architecture §3, §4.1 and §9. Spec compliance passes. All four must-fixes are built as corrected, and every contract name matches. Three important defects need a fix round. First, an attacker-supplied `goodpartner://` link signs the device in to the attacker's account, and at the account step it enrols the victim's answers into it. Second, nothing limits what one guest token can make the edge function spend. Third, on iOS the code screen's Verify button sits under a number pad that has no return key. Seven minor findings.
+---
+
+# v1 app build: code review, S3b Account and sign-in
+
+Spec compliance: pass
+Quality: changes needed
+
+Read: the diff `6fc7a6a..e176c44` (12 commits; the docs are excluded) and the merged tree on `feat/v1-app`. I read it
+against amendments §0, §7 and §8, review B's "10 Account (S3b)" and "Across these specs", spec 10 (all of it,
+including "As built"), Arch §3, §4.1 and §9, and the code it plugs into: `account-slot.tsx`, `onboarding-scene.tsx`,
+`app-shell.tsx`, `hand-off.ts`, `stage/region.tsx`, `use-complete-onboarding.ts`, `use-sign-out.ts`,
+`use-delete-account.ts`, `screen-shell.tsx` and `supabase/config.toml`. I re-ran the four checks (`machine`,
+`analysis`, `auth-rules`, `analysis-view`): 40 pass.
+
+**What holds.**
+
+- **The contract.** `AccountStep({ result, onDone, onSignIn, registerBack })` and
+  `SignInFlow({ onSignedIn, onBack, registerBack })` match. So does
+  `useAnalysis(input, cached): { status, text }`. `useAuthLink(): void` matches, and so does every
+  `api/auth.ts` function, including `signInWithApple` and `signInWithGoogle` as `AuthOutcome`, with `AuthFailure`
+  re-exported. `auth-rules.ts` holds exactly amendment B's list and no `accountOf`. `sessionKind` takes F4's
+  `UserLike`. `Existing = { onboarded, anyRun }` and `enrolPlan` follow Rulings §8. `readExisting` uses
+  `status !== 'abandoned'`.
+- **The four must-fixes.**
+  - Row 1: `callerOk` requires `role === 'authenticated'` and a non-empty `sub`. It runs before the body is read,
+    and it has its cases in the check.
+  - Row 2: no top row, and `registerBack` works as ruled.
+  - Row 3:
+    - (a) `form` + `signedInElsewhere` goes to `reading`, and both screens listen in every state.
+    - (b) `claimEmail` calls `getUser()` after `ensureGuestSession()` and refuses with `not_a_guest` before
+      `updateUser`.
+    - (c) The walk asserts that no email `auth` follows a `signedInElsewhere`.
+  - Row 4: the prompt check tests only for the em dash.
+- **The should-fixes.** Both are built. The grep of row 5 prints nothing. For row 6, the spike's step 10 showed
+  that `resend({ type: 'email_change' })` sends nothing for a guest. So `resendConfirmation` re-runs `updateUser`,
+  which the spike showed does send.
+- **The function.**
+  - The key is read only from `Deno.env`.
+  - There is no `EXPO_PUBLIC_ANTHROPIC` or `sk-ant` anywhere outside the spec's own prose.
+  - Each request logs one line, which holds only the outcome. Error lines hold only a status or an error name.
+  - `parseInput` rejects every bound that M §3.9 names. Its months bound is 1200, per amendments §1.
+  - The function's `<their_words>` wrapper strips the closing tag out of the free text.
+  - Its `accepts` is the same text as F2's `analysisAccepts`. The agreement corpus catches a change to the
+    60-word bound, the sentence count, the em dash, digits and names.
+- **Sign-out** uses `scope: 'local'`.
+- **Ownership.** Every path is S3b's. The extra `use-account-machine.ts` is inside `account/`. `config.toml` and the
+  migrations are untouched.
+- **Hooks.** Every hook in `AccountStep`, `SignInFlow` and the fields runs before any early return.
+- **Copy.** It comes from `useCopy()` or `copy-gaps/account.ts`.
+
+| # | Severity | File and line | What is wrong | A failing scenario | The fix |
+| --- | --- | --- | --- | --- | --- |
+| 1 | important | `hooks/use-auth-link.ts` 10 to 24, 31 to 42; `account/account-step.tsx` 136 to 139; `account/machine.ts` 77 | **Login CSRF through the deep link.** Any `goodpartner://#access_token=…&refresh_token=…` link is accepted, and so is any `?token_hash=…&type=magiclink` link. The handler calls `setSession` or `verifyOtp` with whatever the link carries. Nothing ties the link to a sign-in or a claim started on this device, or to the user it already holds. Only the `code` form is safe, because it needs the PKCE verifier stored on the device. Review B row 3 (a) added `form` + `signedInElsewhere` → `readUser` → `enrol`, which turns this into a data leak. | An attacker signs up to their own account and copies its session tokens, or an unused magic-link `token_hash`. They send the victim a link: "confirm your email". The victim is on the account step's form, or opens the app at it, and taps the link. The device now holds the attacker's session, and `signedInElsewhere` reads it. The attacker's account has no run, so `enrolPlan` enrols, and `useCompleteOnboarding` writes the victim's scores, together-months, state and program into the attacker's profile. The shell then takes the victim home in the attacker's account, where every later completion is also written. The same link opened by a signed-in user switches accounts silently. That skips sign-out's teardown: notifications, device flags, SQLite and the dev overrides stay. | Accept an auth link only when it fits what this device is doing. (1) Decode the access token's payload; no verification is needed, because the server verifies on use. If a settled session is held and the payload's `sub` differs from it, refuse: emit `failed`, and call no `setSession`. (2) If a guest or no session is held, accept only while a sign-in mail or a claim is pending. `sendSignInEmail` and `claimEmail` record the pending address in AsyncStorage, so a cold start still has it. The token's `email`, or for a claim its `sub`, must match that address or the guest. For a `tokenHash`, run `verifyOtp` and check the user it returns the same way. If it does not match, sign out locally and restore nothing. Put the decision in a pure `linkFits({ link claims, held user, pending })` in `auth-rules.ts`, with check cases. Note the residual risk in "As built" (switching to PKCE would close it fully). |
+| 2 | important | `supabase/functions/results-analysis/index.ts` 31 to 74; `input.ts` 75 to 86 | **Nothing bounds what one caller can spend.** `callerOk` keeps out the bare anon key, but anyone holding that public key can mint a guest. The rate limit is 30 guests an hour per IP. One guest token, which refreshes indefinitely, can then call the function without limit. Each call is a Haiku request with up to about 7 k characters in and 300 tokens out. Neither the function nor the hand-back says anything about spend or a cap. | `signInAnonymously()` from a script with the bundled key, then a loop of POSTs with a valid body under that one token. Every call reaches the model, and the owner's key pays. | Within the slice: a per-`sub` throttle in the function. It needs storage F1 owns, so it is an amendment. The function holds the service key only as the platform's default secret. Until then: (a) say it plainly in the hand-back: one guest can call without limit. Ask the owner to set a monthly spend limit on the Anthropic workspace that holds `ANTHROPIC_API_KEY`, before `supabase secrets set`. (b) Add an in-isolate `Map<sub, timestamps>` that answers the fallback (outcome `throttled`) past, for example, 5 calls a minute per `sub`. It is weak across isolates but stops a naive loop. (c) Ask F1 for a counter table or `pg_net`-free rpc in the second migration. |
+| 3 | important | `account/code-screen.tsx` 31 to 45; `account/field.tsx` 139 to 153; `onboarding/screen-shell.tsx` 78, 130 | **On iOS the code screen's only submit is under the keyboard, and the keyboard has no return key.** `CodeField` has `autoFocus` and `keyboardType="number-pad"`, which on iOS has no return or done key. `ScreenShell`'s footer does not ride the keyboard (`footerRidesKeyboard` defaults to `false`; only the scroll view insets). The code is never submitted on the sixth digit (Risks 8). "As built" judges the footer by the email field, which does submit on "go". That does not hold for the code field. | An existing address at the account step leads to the code screen, and the number pad comes up at once. The user types or autofills six digits. "Continue" is hidden behind the pad. The only way to it is to tap blank space so the keyboard drops, which nothing on screen suggests. This is the only way in for a taken address that does not use the link. | Keep the button and lift it. Inside `CodeScreen`, which is S3b's, pad the footer by the keyboard height with Reanimated's `useAnimatedKeyboard` (iOS only, since Android resizes). The S3a HUD lift is not needed for a footer the screen draws itself. Or add `returnKeyType="done"` with an `InputAccessoryView` "Continue" on iOS. Either way, keep the device pass item. Doing the same for the account form's footer is optional, since "go" covers it. |
+| 4 | minor | `account/machine.ts` 103, 109; `account/account-step.tsx` 71 to 72; `sign-in-flow.tsx` 58 to 59 | Results are not tagged with the request that produced them. A failed **resend** is dispatched as `failed`, and in `verifying` that means "the verify failed". It returns the screen to `code` while the verify is still out. The verify's later `outcome signedInExisting` then arrives in `code`, which ignores it. The resend link is not guarded while its own request is out either. | On the code screen, the user taps "Send it again". The remote `max_frequency` is 1 minute, so the request comes back `rateLimited` a moment later. In that moment the user autofills the code and taps Continue. The resend failure moves `verifying` to `code` with "Too many emails". The verify then succeeds, but its outcome is dropped. The device is signed in and the screen stays on the code screen. A second Continue spends a used code and shows "wrong code". | Give the resend its own result events (`resent` and `resendFailed`). In `verifying`, take only the verify's `failed`. Ignore `resend` while a resend is out: add `sending: boolean` to the `code` state. Add a walk property: "in `verifying`, no event but `outcome`, `failed`-from-verify or `signedInElsewhere` leaves it". |
+| 5 | minor | `account/machine.ts` 83 to 92; `utils/supabase/api/auth.ts` 145 to 156 | `linking` has no `signedInElsewhere` row, so a link that settles the user while a claim is out is dropped. The claim then either fails with `not_a_guest`, or (the window between `getUser()` and `updateUser`) runs `updateUser` under the new account. In that second case `double_confirm_changes` mails both addresses, so nothing changes without the owner confirming, but the mail still goes out. | The user is in `linking('email')` and opens a sign-in link from an earlier attempt. The form shows "That didn't go through". Every later "Continue with email" fails the same way, because the session is no longer a guest. Leaving needs Back and then forward, where `arrived settled` reads the user. | Add `linking` + `signedInElsewhere`: remember it (`linking` gains `settled: true`), so the claim's result leads to `readUser`. In the component, treat `AuthFailure('unknown', 'not_a_guest')` as `signedInElsewhere`. In `claimEmail`, pass the guest's access token from `getSession()` before `getUser`, so that `updateUser` cannot run under a different session. If the held session's user id changed in between, refuse. |
+| 6 | minor | `account/account-step.tsx` 74 to 97; `components/stage/region-kept.ts`; `components/shell/hand-off.ts` 30 to 52 | This is the builder's question about leaving before `onDone`. As traced, it mostly does not lose `onDone`. The wizard region unmounts when the shell cuts home, but `run` is a closure, and `onDone` is `host.finish` from `useOnboardingScene`, which lives in `AppStage`. So the resolved `readUser` still calls `finish()`, which clears SQLite and then `onComplete()`. A release with nothing held is ignored. Two real gaps remain. (a) If `readExisting` or `complete()` rejects after the unmount, the dispatch goes to a dead machine, nobody presses retry, and the answers stay in SQLite until sign-out. (b) Take an account with a run but no stamp. The shell flips it home, then `enrol` calls `beginHandOff()`. `held` flips the scene back to onboarding, which remounts a fresh `AccountStep` that reads and enters too. The scene goes home, then onboarding, then home, and `finish()` runs twice. | (b): sign in at the account step with Apple to an account whose stamp write once failed. | (a) Harmless, so note it in "As built". (b) In `AccountStep`, skip `enrol` when `read.existing.anyRun`, since F4's call would only write the stamp and the shell already heals it. Or make `finish` idempotent on the scene side. |
+| 7 | minor | `hooks/use-analysis.ts` 38 to 49 | The query function uses `signal`, so react-query v5 cancels the fetch when Results unmounts before an answer. The query goes back to idle, and the next mount fetches again. The function may already have spent a model call on the first request. "Once per input" holds only while Results stays mounted. | Results shows the skeleton. The user goes back to the free-text step within the 4 s and returns unchanged, with the same key. A second POST goes to the function. | Do not hand `signal` to `invoke` (the `timeout` already bounds the fetch). Or settle the key as `fallback` on unmount while it is still loading. |
+| 8 | minor | `supabase/functions/results-analysis/input.ts` 71 to 86 | `callerOk` never checks the signature. Its safety rests on the gateway's `verify_jwt`, which is a default and is not pinned in `config.toml` (F1's file). The app's `.env.local` carries an `sb_publishable_…` key, and with the new signing keys the platform's guidance is to deploy with `--no-verify-jwt` and verify in the function. If that is ever done, a hand-made unsigned token with `role: authenticated` passes. Finding 2 makes the gain small, since anyone can mint a guest anyway. This is a suspicion about the hosted project, not something traced on it. | Deploy with `--no-verify-jwt`, then `curl` with `Bearer <base64url({})>.<base64url({role:"authenticated",sub:"x"})>.x`. The call reaches the model. | Verify in the function: `createClient(SUPABASE_URL, SUPABASE_ANON_KEY).auth.getClaims(token)` (JWKS), or `auth.getUser(token)`, before `callerOk`'s role test. Keep `callerOk` as the pure role and `sub` rule. Write in the hand-back that `verify_jwt` must stay on until then. |
+| 9 | minor | `account/field.tsx` 141, 148 | `maxLength={6}` cuts the raw text before `onChangeText` strips non-digits. A pasted `123 456` or `123-456` becomes `12345`. | The user pastes the code from a mail client that inserts a space. | Drop `maxLength` and keep `.replace(/\D/g, "").slice(0, 6)`. |
+
+## The builder's questions, judged
+
+- **Leaving before `onDone`.** See finding 6. `onDone` still runs after the unmount, so SQLite is cleared on the
+  normal path.
+- **Property 3.** The check counts any effective settling event between `needsCode` and `enrol`. **Property 4**
+  lets `enter` follow a failed `enrol` when the retry's re-read finds the account complete. Both are sound. The
+  literal forms reject legal paths: Back, then Apple onto the guest; and a lost response whose writes landed.
+  Property 2 still forces `enrolFailed`, then `retry`, then `read` between two enrols.
+- **The walk.** It extends only events that change the state or emit an effect. That is sound: a no-op leaves the
+  state as it was, so dropping it reaches no new state, and a property that asks for an earlier event is then
+  stricter, not looser. The weakness is elsewhere. The model treats every `outcome` and `failed` as belonging to
+  the current request, which is how finding 4 slips past it.
+- **The events `resend`, `resent` and `edit`.** They are needed and correct, apart from finding 4.
+- **The resend re-running `updateUser` for a guest's claim.** Correct, and backed by the spike's steps 10 and 10b.
+  The account step's own resend, for a taken address, correctly re-sends the sign-in mail.
+- **The footer not riding the keyboard.** Acceptable on the email screens, which submit on "go". It is not
+  acceptable on the code screen: see finding 3.
+- **The 32 pt code field.** Acceptable. Six digits at 32 pt with 10 px tracking fit inside 343 pt. Record the
+  difference from the lab's 28 pt for wave 4's UI review.
+- **The Apple and Google fallback.** It re-prompts only when the reused token's refusal maps to `unknown`, so a
+  network failure or a rate limit is shown rather than re-prompted. That is right. Whether Google's SDK returns
+  the same cached token on the second prompt can only be seen on a device.
+- **The onboarding review's note on Results' announcement.** With nothing cached, `useAnalysis` returns
+  `loading` on its first render. The query has no data and no error yet, and the timer runs in an effect, so this
+  holds even at `timeoutMs` 0. It returns text on the first render only when the key has been seen before:
+  through `cached`, the module `settled` map, or react-query's cache (`gcTime: Infinity`). So "announce only when
+  the text followed the skeleton" is a correct test for a first showing.
+
+## Could not verify without a device or the hosted project
+
+- Sign in with Apple and Google, linked onto a real guest, and each `identity_already_exists` path. Also whether the
+  hosted auth server accepts a reused ID token, and what Google's second prompt returns.
+- Whether the hosted project's JWT signing keys and `verify_jwt` let a guest's token through the gateway, and
+  refuse the publishable key (finding 8). Also whether the hosted `updateUser` on a taken address answers
+  `email_exists` as it does locally.
+- The claim and sign-in links opened on the phone, warm and from a cold start. Whether expo-router does anything
+  with a `goodpartner://#access_token=…` URL besides `useAuthLink`.
+- The keyboard over the code field (finding 3), and iOS one-time-code autofill into it.
+- The edge runtime's request-size cap before `req.json()` reads the body.
+- The analysis with a real key: its words, its latency against 4 s, and the refusal and `max_tokens` paths.
+- VoiceOver hearing the failure notices, and Android back inside S3a's host on both side screens.

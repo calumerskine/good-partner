@@ -2,7 +2,7 @@ import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query"
 import { fetchOfferings, isRevenueCatConfigured } from "@/utils/revenuecat";
 import { useOverrides } from "./overrides";
 import { storeOfferingsQueryKey } from "./query-keys";
-import { NO_OFFER, storeOfferOf, type StoreOffer } from "./store-rules";
+import { storeOfferFromQuery, type storeOfferOf, type StoreOffer } from "./store-rules";
 
 export type { StoreOffer } from "./store-rules";
 
@@ -19,23 +19,19 @@ export const storeOfferingsQuery = queryOptions({
   retry: 1,
 });
 
-const LOADING: StoreOffer = { ...NO_OFFER, status: "loading" };
-
 /** `none` with no key or a failed fetch, `loading` while pending, else the offering's. A fixture's inside one. */
 export function useStoreOffer(): StoreOffer {
   const o = useOverrides();
   const q = useQuery(storeOfferingsQuery);
   if (o) return o.storeOffer;
-  if (!isRevenueCatConfigured || q.isError) return NO_OFFER;
-  if (q.isPending) return LOADING;
-  return storeOfferOf(q.data);
+  return storeOfferFromQuery({ configured: isRevenueCatConfigured, data: q.data, failed: q.isError });
 }
 
 /** The same answer outside React, from the cache (the nav's facts). */
 export function readStoreOffer(qc: QueryClient): StoreOffer {
-  if (!isRevenueCatConfigured) return NO_OFFER;
-  const state = qc.getQueryState(storeOfferingsQueryKey);
-  const data = qc.getQueryData(storeOfferingsQueryKey) as Parameters<typeof storeOfferOf>[0] | undefined;
-  if (data !== undefined) return storeOfferOf(data);
-  return state?.status === "error" ? NO_OFFER : LOADING;
+  return storeOfferFromQuery({
+    configured: isRevenueCatConfigured,
+    data: qc.getQueryData(storeOfferingsQueryKey) as Parameters<typeof storeOfferOf>[0] | undefined,
+    failed: qc.getQueryState(storeOfferingsQueryKey)?.status === "error",
+  });
 }

@@ -1,100 +1,213 @@
-import * as AppleAuthentication from 'expo-apple-authentication'
-import {
-  GoogleSignin,
-  isErrorWithCode,
-  isSuccessResponse,
-  statusCodes,
-} from '@react-native-google-signin/google-signin'
-import { supabase } from '@/utils/supabase/client'
+import * as AppleAuthentication from "expo-apple-authentication";
+import { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } from "@react-native-google-signin/google-signin";
+import { supabase } from "@/utils/supabase/client";
+import { AUTH_REDIRECT, AuthFailure, authFailureOf, isTaken, normalizeEmail, sessionKind } from "./auth-rules";
 
-// The social helpers resolve to `null` when the user backs out, so a cancel is
-// never rendered as a failure. A result without a `session` means the account
-// exists but can't be used until the email is confirmed.
+// Every call here (10 §4.4) throws `AuthFailure`, never a raw Supabase error. A cancelled native prompt is not a
+// failure: it resolves `{ kind: 'cancelled' }`. Claiming an email is Branch A of the spike (As built): the auth
+// server answers a taken address with `email_exists` at submit and sends nothing, so `email_in_use` is not called.
 
-export async function signInWithApple() {
-  let credential: AppleAuthentication.AppleAuthenticationCredential
+export { AuthFailure } from "./auth-rules";
+
+export type AuthOutcome = { kind: "linked" | "signedInExisting" | "needsCode" | "cancelled" };
+
+type During = Parameters<typeof authFailureOf>[1];
+
+/** Runs `fn`, turning anything it throws into an `AuthFailure` for `during`. */
+async function guarded<T>(during: During, fn: () => Promise<T>): Promise<T> {
   try {
-    credential = await AppleAuthentication.signInAsync({
-      requestedScopes: [
-        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-        AppleAuthentication.AppleAuthenticationScope.EMAIL,
-      ],
-    })
+    return await fn();
   } catch (e) {
-    if (isErrorWithCode(e) && e.code === 'ERR_REQUEST_CANCELED') return null
-    throw e
+    throw authFailureOf(e, during);
   }
-  if (!credential.identityToken) throw new Error('Apple sign-in failed: no identity token')
-  const { data, error } = await supabase.auth.signInWithIdToken({
-    provider: 'apple',
-    token: credential.identityToken,
-  })
-  if (error) throw error
-  return data
 }
 
-export async function signInWithGoogle() {
-  await GoogleSignin.hasPlayServices()
-  let response
+// ── The native prompts: an ID token, or null when the user backed out ──
+
+async function appleToken(): Promise<string | null> {
+  let credential: AppleAuthentication.AppleAuthenticationCredential;
   try {
-    response = await GoogleSignin.signIn()
+    credential = await AppleAuthentication.signInAsync({
+      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
+    });
   } catch (e) {
-    if (isErrorWithCode(e) && e.code === statusCodes.SIGN_IN_CANCELLED) return null
-    throw e
+    if (isErrorWithCode(e) && e.code === "ERR_REQUEST_CANCELED") return null;
+    throw e;
+  }
+  if (!credential.identityToken) throw new AuthFailure("unknown", "no_identity_token");
+  return credential.identityToken;
+}
+
+async function googleToken(): Promise<string | null> {
+  await GoogleSignin.hasPlayServices();
+  let response;
+  try {
+    response = await GoogleSignin.signIn();
+  } catch (e) {
+    if (isErrorWithCode(e) && e.code === statusCodes.SIGN_IN_CANCELLED) return null;
+    throw e;
   }
   // v13+ resolves `{ type: 'cancelled' }` instead of throwing on a back-tap.
-  if (!isSuccessResponse(response)) return null
-  const idToken = response.data.idToken
-  if (!idToken) throw new Error('Google sign-in failed: no ID token')
-  const { data, error } = await supabase.auth.signInWithIdToken({
-    provider: 'google',
-    token: idToken,
-  })
-  if (error) throw error
-  return data
+  if (!isSuccessResponse(response)) return null;
+  if (!response.data.idToken) throw new AuthFailure("unknown", "no_id_token");
+  return response.data.idToken;
+}
+
+type Provider = "apple" | "google";
+const PROMPT: Record<Provider, () => Promise<string | null>> = { apple: appleToken, google: googleToken };
+
+async function signInWithToken(provider: Provider, token: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithIdToken({ provider, token });
+  if (error) throw error;
+}
+
+/** Sign in (no link): the session held, a guest included, is replaced. */
+async function signInWith(provider: Provider): Promise<AuthOutcome> {
+  return guarded("link", async () => {
+    const token = await PROMPT[provider]();
+    if (token === null) return { kind: "cancelled" };
+    await signInWithToken(provider, token);
+    return { kind: "signedInExisting" };
+  });
 }
 
 /**
- * Ends the session. Supabase drops the stored session even when the revoke
- * call fails (offline), so this never leaves the device half signed in. The
- * Google sign-out only clears the SDK's cached account, so the next Google
- * sign-in offers the account picker rather than silently reusing this one.
+ * Links the provider onto the guest. If the identity already has an account, signs in to it with the same token
+ * (the guest is discarded); if the server refuses the reused token, the prompt runs once more (Risks 5). With no
+ * guest, it is a plain sign-in.
  */
-export async function signOut() {
-  await supabase.auth.signOut()
-  await GoogleSignin.signOut().catch(() => {})
+async function linkWith(provider: Provider): Promise<AuthOutcome> {
+  return guarded("link", async () => {
+    const token = await PROMPT[provider]();
+    if (token === null) return { kind: "cancelled" };
+    const { data } = await supabase.auth.getSession();
+    if (!data.session?.user.is_anonymous) {
+      await signInWithToken(provider, token);
+      return { kind: "signedInExisting" };
+    }
+    const linked = await supabase.auth.linkIdentity({ provider, token });
+    if (!linked.error) return { kind: "linked" };
+    if (!isTaken(linked.error)) throw linked.error;
+    const reused = await supabase.auth.signInWithIdToken({ provider, token });
+    if (!reused.error) return { kind: "signedInExisting" };
+    // Only a refusal of the token itself earns a second prompt; a lost connection or a limit is shown.
+    if (authFailureOf(reused.error, "link").reason !== "unknown") throw reused.error;
+    const again = await PROMPT[provider]();
+    if (again === null) return { kind: "cancelled" };
+    await signInWithToken(provider, again);
+    return { kind: "signedInExisting" };
+  });
 }
 
-// ── Stubbed by F4 for S3b (Rulings §4.1 A4). Each rejects until S3b builds it. ──
-
-export type AuthOutcome = { kind: 'linked' | 'signedInExisting' | 'needsCode' | 'cancelled' }
-
-const notBuilt = (): Promise<never> => Promise.reject(new Error('not built'))
-
-/** The anonymous session onboarding runs under; resolves the user id. */
-export function ensureGuestSession(): Promise<string> {
-  return notBuilt()
-}
 export function linkApple(): Promise<AuthOutcome> {
-  return notBuilt()
+  return linkWith("apple");
 }
 export function linkGoogle(): Promise<AuthOutcome> {
-  return notBuilt()
+  return linkWith("google");
 }
-export function claimEmail(email: string): Promise<AuthOutcome> {
-  void email
-  return notBuilt()
+/** "Already have an account?": `signedInExisting` or `cancelled`. */
+export function signInWithApple(): Promise<AuthOutcome> {
+  return signInWith("apple");
 }
+export function signInWithGoogle(): Promise<AuthOutcome> {
+  return signInWith("google");
+}
+
+// ── The guest ──
+
+let guestInFlight: Promise<string> | null = null;
+
+/** The session onboarding runs under: any session held, else a new anonymous one. Resolves the user id. Concurrent
+ *  calls share one request. */
+export function ensureGuestSession(): Promise<string> {
+  if (guestInFlight) return guestInFlight;
+  const p = guarded("claim", async () => {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) return data.session.user.id;
+    const anon = await supabase.auth.signInAnonymously();
+    if (anon.error) throw anon.error;
+    if (!anon.data.user) throw new AuthFailure("unknown", "no_user");
+    return anon.data.user.id;
+  }).finally(() => {
+    if (guestInFlight === p) guestInFlight = null;
+  });
+  guestInFlight = p;
+  return p;
+}
+
+// ── Email ──
+
+/**
+ * Claims the address on the guest: `linked`, and the mail's code or link confirms it later. An address that has
+ * an account gets the sign-in code instead: `needsCode`. Refuses (`unknown`) when the session held is not a bare
+ * guest, so a real account's address is never changed from here (review B, 10 row 3).
+ */
+export async function claimEmail(email: string): Promise<AuthOutcome> {
+  const address = normalizeEmail(email);
+  await ensureGuestSession();
+  const taken = await guarded("claim", async () => {
+    const { data, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    if (sessionKind(data.user) !== "guest") throw new AuthFailure("unknown", "not_a_guest");
+    const claimed = await supabase.auth.updateUser({ email: address }, { emailRedirectTo: AUTH_REDIRECT });
+    if (!claimed.error) return false;
+    if (isTaken(claimed.error)) return true;
+    throw claimed.error;
+  });
+  if (!taken) return { kind: "linked" };
+  await sendSignInEmail(address);
+  return { kind: "needsCode" };
+}
+
+/** The sign-in mail (link and six-digit code) to an address that has an account; `noAccount` otherwise. */
 export function sendSignInEmail(email: string): Promise<void> {
-  void email
-  return notBuilt()
+  return guarded("send", async () => {
+    const { error } = await supabase.auth.signInWithOtp({
+      email: normalizeEmail(email),
+      options: { shouldCreateUser: false, emailRedirectTo: AUTH_REDIRECT },
+    });
+    if (error) throw error;
+  });
 }
+
+/** The six-digit code from the sign-in mail. */
 export function verifyEmailCode(email: string, code: string): Promise<AuthOutcome> {
-  void email
-  void code
-  return notBuilt()
+  return guarded("code", async () => {
+    const { error } = await supabase.auth.verifyOtp({ email: normalizeEmail(email), token: code, type: "email" });
+    if (error) throw error;
+    return { kind: "signedInExisting" };
+  });
 }
-/** The Me tab's "Send the link again". */
+
+/**
+ * The Me tab's "Send the link again". A guest's claim is re-sent by claiming again under the session: the spike
+ * showed `resend({ type: 'email_change' })` sends nothing for an anonymous user (review B, 10 row 6).
+ */
 export function resendConfirmation(): Promise<void> {
-  return notBuilt()
+  return guarded("send", async () => {
+    const { data, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    const user = data.user;
+    if (user?.new_email) {
+      const again = await supabase.auth.updateUser({ email: user.new_email }, { emailRedirectTo: AUTH_REDIRECT });
+      if (again.error) throw again.error;
+      return;
+    }
+    if (user?.email && !user.email_confirmed_at) {
+      const sent = await supabase.auth.resend({ type: "signup", email: user.email, options: { emailRedirectTo: AUTH_REDIRECT } });
+      if (sent.error) throw sent.error;
+      return;
+    }
+    throw new AuthFailure("unknown", "no_pending_address");
+  });
+}
+
+/**
+ * Ends the session on this device only (`scope: 'local'`, Rulings row 74): other devices stay signed in. Supabase
+ * drops the stored session even when the call fails (offline). The Google sign-out clears the SDK's cached account,
+ * so the next Google sign-in offers the account picker.
+ */
+export async function signOut(): Promise<void> {
+  await supabase.auth.signOut({ scope: "local" });
+  await GoogleSignin.signOut().catch(() => {});
 }

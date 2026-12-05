@@ -77,6 +77,8 @@ export type LedgeProps = {
   accessibilityRole?: "button" | "radio" | "checkbox" | "link" | "tab";
   accessibilityState?: { selected?: boolean; checked?: boolean; disabled?: boolean; busy?: boolean };
   accessibilityLabel?: string;
+  /** What pressing it does, when the label alone does not say (pressable only). */
+  accessibilityHint?: string;
   testID?: string;
 };
 
@@ -232,6 +234,7 @@ function PressableLedge({
   accessibilityRole = "button",
   accessibilityState,
   accessibilityLabel,
+  accessibilityHint,
   testID,
 }: LedgeProps & { onPress: () => void }) {
   const reduceMotion = useReduceMotion();
@@ -346,6 +349,7 @@ function PressableLedge({
       accessibilityRole={accessibilityRole}
       accessibilityState={{ ...accessibilityState, disabled }}
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       testID={testID}
       className={className}
     >
