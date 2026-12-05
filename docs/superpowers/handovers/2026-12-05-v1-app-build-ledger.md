@@ -319,3 +319,9 @@ Format: what was decided, why, what it costs if wrong.
   Continue can land on the program screen's Start and skip the matched program. The builder's
   `firstGap` change and its save timing were confirmed. Fix round 1 sent, the seam with S3b held
   fixed.
+- 17:05 S4 Me code review: spec compliance pass, quality **changes needed**: 0 critical, 1
+  important, 4 minor. Important: on iOS, typing a time in the clock sheet traps the user (the sheet
+  does not rise with the keyboard and the stepper has no Done bar, so the pad covers the field and
+  Save). The builder's five choices and the tests for #42/#51 and "120 years" were confirmed. Fix
+  round 1 sent. Worth checking in S1 and S5 at their reviews: any other sheet that holds a typed
+  field needs `field` on `Sheet` and a Done label.
