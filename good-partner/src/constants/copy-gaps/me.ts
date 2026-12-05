@@ -16,6 +16,9 @@ export const gaps = {
   clockLater: "Later",
   /** config.chrome.clockField: the clock stepper's typed field, spoken. */
   clockField: "Time, on the 24-hour clock",
+  /** config.chrome.clockDone: the bar over the number pad that commits a typed time (onboarding's `setup.typingDone`
+   *  says the same word under its own key; the content pass joins them). */
+  clockDone: "Done",
   /** profilePage.settings.saveFailed: the clock sheet's notice after a failed save. */
   saveFailed: "Couldn't save the time. Try again.",
   /** profilePage.identity.resendFailed: under the confirm row after a failed resend. */
