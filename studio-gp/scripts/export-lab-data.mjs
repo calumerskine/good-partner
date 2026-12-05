@@ -15,21 +15,20 @@ const QUERY = `{
   "dimensions": *[_id == "config"][0].dimensions[]{ "id": id.current, name, description, "bands": scoreBands[]{ min, max, copy } },
   "config": *[_id == "config"][0]{ scoreSteps, formats, "effort": chrome.effortLabels },
   "today": *[_id == "todayPage"][0]{ position, moments, states, whenSheet, swap, feedback, celebrationLines,
-    nextCard, locked, programEnd, nextProgram, programScreen, notifications, "flipHint": cardFlipHint, "backHint": cardBackHint, "minutesUnit": minutesUnit },
+    nextCard, locked, programEnd, nextProgram, programScreen, notifications, "flipHint": card.flipHint, "backHint": card.backHint },
   "paywall": *[_id == "paywallPage"][0]{ body, variants, sealedLetter, reminders,
-    "legal": { "restore": restoreLabel, "terms": termsLabel, "privacy": privacyLabel } },
+    "legal": legal{ restore, terms, privacy } },
   "me": *[_id == "profilePage"][0]{ progress, identity, settings, account,
-    "kept": { "living": livingSituationLabels, yearsTogether, yearTogether, "pro": proLabel, "statActions": statActionsLabel, "statFocus": statFocusLabel,
-      chartTitle, "strongest": strengthLabel, "grow": focusLabel, "blindSpot": blindSpotLabel, blindSpotDiffer, blindSpotMatch,
-      "manage": manageSubscriptionLabel, "signOut": signOutLabel, "cancel": signOutCancelLabel,
-      "empty": statEmptyValue, "notificationsOff": reminderDeniedState.heading, "openSettings": reminderDeniedState.cta, "noScores": noScoresState.heading } },
+    "kept": kept{ living, yearsTogether, yearTogether, pro, statActions, statFocus, chartTitle, strongest, grow, blindSpot,
+      blindSpotDiffer, blindSpotMatch, manage, signOut, cancel, empty, notificationsOff, openSettings, noScores } },
   "programs": *[_type == "program"] | order(programId){ "id": programId, name, "primary": primaryDimension,
     "supporting": supportingDimension, "eligibility": eligibilityCriteria, "minCompleted": minCompletedPrograms,
     "reason": reasonInDifficulty, "next": nextPrograms[]->programId, stages[]{ theme, intent, intensity } },
   "actions": *[_type == "action"] | order(actionId){ "id": actionId, "t": title, "b": description, "why": rationale,
     "src": sources, "m": estimatedMinutes, "mo": momentTag, "i": intensityLevel, "f": feedbackType, "d": primaryDimensionTag },
   "onboarding": *[_id == "onboardingFlow"][0]{ welcome, setup, intro, quiz, freeText, results, account, signIn,
-    "asked": steps[_type == "quizStep"].questions[]{ key, title, dimension, isBlindSpot, isOpenText,
+    "steps": steps[]{ _type, kind },
+    "asked": steps[_type == "quizStep"][0].questions[]{ key, title, dimension, isBlindSpot, isOpenText,
       options[]{ value, label, score, mapsToDimension } } },
   "sequences": *[_type == "programSequence"]{ "key": string(program->programId) + "-" + profile,
     "slots": slots[]{ "a": action->actionId, "b": backup->actionId, "x": alternate->actionId } }
@@ -58,16 +57,18 @@ for (const [key, value] of Object.entries(result.me?.kept ?? {})) if (!value) pr
 for (const key of ['cohabitants', 'separated', 'ldr']) if (!result.me?.kept?.living?.[key]) problems.push(`profilePage has no label for living "${key}"`)
 for (const d of result.dimensions ?? []) if (!d.description) problems.push(`dimension ${d.id} has no description: run the import`)
 for (const d of result.dimensions ?? []) for (const score of [0, 39, 40, 60, 61, 100]) if (!d.bands?.some((b) => score >= b.min && score <= b.max && b.copy)) problems.push(`dimension ${d.id} has no band line for a score of ${score}`)
-// Onboarding: the quiz steps flattened to thirteen cards in order (twelve scored, then the blind spot). The three
-// setup questions and the free text have their own screens, so they leave the list; setup keeps their keys.
+// Onboarding: the one quiz step's thirteen cards in order (twelve scored, then the blind spot). The free text has its
+// own screen, so it leaves the list. The setup screen stores its answers under the old quiz's three keys.
 const SETUP_KEYS = ['living_situation', 'relationship_state', 'relationship_age_months']
 const ONBOARDING_COPY = ['welcome', 'setup', 'intro', 'quiz', 'freeText', 'results', 'account', 'signIn']
-const {asked = [], ...onboardingCopy} = result.onboarding ?? {}
+const STEPS = ['flowStep:welcome', 'flowStep:setup', 'quizStep:', 'flowStep:results', 'flowStep:program', 'flowStep:account']
+const {asked = [], steps = [], ...onboardingCopy} = result.onboarding ?? {}
 // Questions keep the app's field names, so LOOP.quizScores is the app's calculate-scores.ts line for line.
-const questions = asked.filter((q) => !SETUP_KEYS.includes(q.key) && !q.isOpenText)
+const questions = asked.filter((q) => !q.isOpenText)
 const openText = asked.find((q) => q.isOpenText)
 for (const key of ONBOARDING_COPY) if (!onboardingCopy[key]) problems.push(`onboardingFlow.${key} is empty`)
-for (const key of SETUP_KEYS) if (!asked.some((q) => q.key === key)) problems.push(`the quiz has no ${key} question`)
+if ((steps ?? []).map((s) => `${s._type}:${s.kind ?? ''}`).join() !== STEPS.join())
+  problems.push(`onboardingFlow.steps is not welcome, setup, the quiz, results, program, account: run the import`)
 if (questions.length !== 13) problems.push(`${questions.length} question cards, expected 13`)
 if (questions.filter((q) => q.isBlindSpot).length !== 1) problems.push('expected exactly one blind-spot question')
 if (!openText) problems.push('the quiz has no free-text question')
