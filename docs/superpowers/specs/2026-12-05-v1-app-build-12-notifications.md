@@ -580,3 +580,74 @@ first run.
 
 ## As built
 
+5 December 2026, on `feat/v1-notifications`. Tasks 1 to 12 are built; typecheck and lint at zero,
+`npm run check` 604 pass (557 before the slice; 47 added).
+
+### What was built
+
+Every file of §7 with the exports of §5 and §6, replacing F4's four stubs (`NotificationsHost`,
+`useNotificationAsk`, `useCanRemindLater`, `useNotificationPermission`, and the no-op
+`clearDeviceNotifications`). The exported shapes of the hooks are the stubs' exactly; the Me tab's calls
+compile unchanged.
+
+- **Pure, each with its check:** `diff-plan` (the eleven cases plus a repeated id), `device-list` (parse,
+  prune, the counts, `canRemindLater` over them), `plan-device` (the eleven cases including the 35-day and
+  16-day walks, plus the signature), `tap-rules` (every branch, including Did it the next morning and Not
+  today on a done or closed card), `privacy` (unit cases, then the nine lines and two action words of
+  `COPY_FALLBACK` against all 107 action titles, 8 program names and their stage themes: no clash),
+  `ask-rules`.
+- **Device:** `device.ts` holds every `expo-notifications` call, each wrapped (sync throws and rejections);
+  `device-store.ts` the AsyncStorage list with its in-memory snapshot and the Not today record;
+  `listener.ts` the module-scope response listener and queue; `ask-store.ts` the one ask in flight.
+- **Hooks and host:** `useNotificationSync` (gate, wanted list, signature, debounced pass on the device
+  queue, foreground), `useNotificationTaps` (cold start, drain, the Not today record), the ask sheet and
+  offers row, `useNotificationAsk`, `useCanRemindLater`, `useNotificationPermission`, and the host that
+  runs them and draws only the ask sheet.
+- **Gallery:** group `notifications`, every row of §8 (below for the plan row).
+
+### Where it differs from the spec, and why
+
+| Point | As built | Why |
+| --- | --- | --- |
+| A1 launch pricing | `useStoreOffer()` (`launch`, `launchEnds`; loading is `status === 'loading'`), as Rulings §10 | The ruling; `use-launch-pricing.ts` is not built |
+| Foreground handler | `shouldPlaySound: Platform.OS === 'android' ? PLAY_SOUND : false` | Review 12 #1: on Android a silent foreground notification shows no banner |
+| An item set again (a CMS edit) | The diff schedules it without cancelling (case 7); `apply` cancels each scheduled id first, then schedules | The review: nothing relies on the system replacing a pending identifier |
+| The `notifications · the plan` still | Six scenarios, `notifications · the plan · <fixture>`, one per fixture | A scenario holds one fixture |
+| `AskSheet` props | `onRemind(t)` takes the time the button names | A time still being typed names the button (Me's `chosenClock` rule) and must be what is stored; the sheet keeps the draft, the host the held time |
+| The foreground | The sync and the taps each subscribe to `AppState` (the sync also invalidates the permission) | An effect event cannot be handed from one hook to another; one subscription each keeps every drain in a passive effect |
+| `nowEpoch` | `Date.now()` in the pass (as §4.1 step 5); `fromWall(loop.now)` during render (signature, `useCanRemindLater`) | `fireAt` is a real instant; render stays pure and follows the loop's clock |
+| Taps routed by | `readLoop(qc, userId)` at the moment of the drain, not the render's loop | Rulings §0.4; a return to the foreground the next morning must not route by yesterday's key |
+| Not today, "once per record per session" | Within one drain the queued tap and the stored record send it once; each later drain (each foreground) sends it again while the record stands and the row is not closed; the record goes once its day has passed, the row is closed, or the tap is ignored | §4.5's two sentences read together |
+| `clearDeviceNotifications` | Also halts every later pass until a host mounts again; the host's other-user clear is `prepareDevice(userId)`, queued before the first pass | A debounced pass could otherwise land between the clear and the reload of sign-out. `cancelAllScheduledNotificationsAsync` is in one helper, reached by those two only |
+| `useNotificationPermission` inside a fixture | `request()` and `openSettings()` do nothing; `ask()` resolves `notNow` | The gallery must never raise the system prompt |
+| The ask's offers box | `settings.offers` is read from `loop.profile.offersOptIn` in the sync (the same value `useSettings` returns) | Saves a second loop derivation in the host; the ask itself uses `useSettings` |
+| `ask()` deciding | After awaiting the permission read, from the cache (`ensureQueryData`, the profile query) | A first I'm on it before the permission read lands must not skip the ask |
+
+### Foreign edits
+
+None. A2 was already wired by F4: `localTeardown` awaits `clearDeviceNotifications()` for both sign-out
+and delete account.
+
+### Copy gaps (`constants/copy-gaps/notifications.ts`)
+
+| Key | Words | Proposed CMS path |
+| --- | --- | --- |
+| `channelName` | "Reminders" | `today.notifications.channelName` |
+| `clockEarlier` | "Earlier" | `config.chrome.clockEarlier` (same key and words as S4's, Rulings §0.1) |
+| `clockLater` | "Later" | `config.chrome.clockLater` |
+| `clockField` | "Time, on the 24-hour clock" | `config.chrome.clockField` |
+
+### Pending for the database
+
+Nothing. `notification_asks` and `offers_opt_in` are written through F1's `updateProfile`.
+
+### Left for the device pass
+
+All of §12: real delivery at the planned minutes on both platforms; the evening notification held down
+with its two buttons; Did it from a killed app reaching the Feedback; Not today with the app
+backgrounded and killed (and whether `getLastNotificationResponse` returns a background action at the
+next launch); a cold-start tap on each type (the nav holds it for 10 s); the system prompt after "Remind
+me at", and on Android 13 the prompt only after the channel; categories surviving a relaunch; the
+sound; **the banner while the app is open, on Android too** (review 12 #1); a time-zone change setting
+every time again; the old build's reminders cleared on the first run (they are unknown pending ids). The
+gallery stills were type-checked, not looked at: no Metro or simulator in this slice.
