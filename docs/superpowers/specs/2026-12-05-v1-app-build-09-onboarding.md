@@ -712,7 +712,7 @@ row 5).
 Tasks 1 to 15, in order, Part A then Part B; every file of §7 except the two input deletes (D0 left neither
 file). The scene derives its HUD from the flow; the wizard draws only the step on screen, keyed, with its
 entrance; the eight steps and the two hosts are in `steps/`; the flow resumes from SQLite and saves as it goes.
-`flow.check.mjs` (13 cases at the cut), `motion.check.mjs` (6), `derive.check.mjs` (9). `npm run check`: 499 pass (471 at
+`flow.check.mjs` (13 cases at the cut), `motion.check.mjs` (6 at the cut), `derive.check.mjs` (9). `npm run check`: 499 pass (471 at
 the cut). No foreign edit.
 
 ### Where it differs from the spec, and why
