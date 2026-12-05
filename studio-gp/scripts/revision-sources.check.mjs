@@ -101,6 +101,13 @@ test('restructureSteps: the old flow becomes the six v1 steps, 13 cards then the
   assert.equal(qs[0].options[0]._key, 'o-rarely')
 })
 
+test('restructureSteps: an answer keeps only its schema fields', () => {
+  const steps = oldSteps()
+  steps[2].questions[0].options[0].weight = 3
+  const {steps: out} = restructureSteps(steps, 'x')
+  assert.deepEqual(Object.keys(out[2].questions[0].options[0]).sort(), ['_key', '_type', 'label', 'score', 'value'])
+})
+
 test('restructureSteps: over its own output it changes nothing', () => {
   const once = restructureSteps(oldSteps(), 'New title').steps
   const twice = restructureSteps(once, 'New title')
