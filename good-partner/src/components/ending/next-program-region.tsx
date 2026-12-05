@@ -1,10 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BackHandler, View } from "react-native";
 import { Rise, RiseHold } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { OtherProgramsSheet } from "@/components/program/other-programs-sheet";
-import { TextAction } from "@/components/program/text-action";
+import { TextAction } from "@/components/ui/text-action";
 import { useAppNav } from "@/components/shell/nav";
 import { useRegionHeading } from "@/components/stage/region";
 import { useOptionalStage } from "@/components/stage/stage";
@@ -30,11 +30,33 @@ import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { canStart } from "@/utils/loop/access";
 import type { Program } from "@/utils/sanity/types/program";
-import { lockedLabel, nextChoice, priorRunCount, type Offered } from "./rules";
+import { lockedLabel, nextChoice, priorRunCount, startHoldLeft, type Offered } from "./rules";
 
 const STATES: RelationshipState[] = ["thriving", "drifting", "strained"];
 /** Actions in a stage. */
 const STAGE_SIZE = 5;
+
+/**
+ * A start outlives the region (code review 14, N2): once the hold lets back go, the camera leaves and the region
+ * unmounts while `enrolProgram` may still be running. `since` keeps the start pending for a region that comes back;
+ * `late` keeps a failure that landed while the region was away, to be shown when the user returns.
+ */
+type StartRecord = { since: number | null; late: string | null };
+let startRecord: StartRecord = { since: null, late: null };
+const startListeners = new Set<() => void>();
+const startStore = {
+  get: (): StartRecord => startRecord,
+  set(next: Partial<StartRecord>): void {
+    startRecord = { ...startRecord, ...next };
+    startListeners.forEach((l) => l());
+  },
+  subscribe(l: () => void): () => void {
+    startListeners.add(l);
+    return () => {
+      startListeners.delete(l);
+    };
+  },
+};
 
 /**
  * The `next` region (14 §4.4): a subscriber's next program. The state asked again, one recommended program as the
@@ -75,8 +97,12 @@ export function NextProgramContent({
   const [chosen, setChosen] = useState<RelationshipState | null>(initialState ?? null);
   const [pick, setPick] = useState<number | null>(null);
   const [sheet, setSheet] = useState(initialSheet);
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
+  const record = useSyncExternalStore(startStore.subscribe, startStore.get);
+  const pending = record.since !== null;
+  /** The pending start has held back and the close for `START_HOLD_MS`: both work again. */
+  const [released, setReleased] = useState(false);
+  const holding = pending && !released;
+  const [failed, setFailed] = useState<string | null>(() => startStore.get().late);
   // Once the answer or the pick has changed, the card re-deals at the quick pace.
   const [redealt, setRedealt] = useState(false);
   /** What was being started: held on screen while the start lands, so nothing re-deals under the pan. */
@@ -93,7 +119,8 @@ export function NextProgramContent({
       setChosen(null);
       setPick(null);
       setSheet(false);
-      setFailed(null);
+      // A failure that landed while the region was away is shown on the way back.
+      setFailed(startStore.get().late);
       setRedealt(false);
       setStarting(null);
       setFinished(null);
@@ -122,17 +149,42 @@ export function NextProgramContent({
       entitlements: loop.entitlements,
     }) === "open";
 
-  // Android back while a start is pending is held, as the close is: the shell's handler would pan to Today and a
-  // failure's notice would land on a region that has left. Registered only while pending, so it is the latest
-  // listener and wins; the rest of the time back is the shell's (Rulings §0.2).
+  // Whether the region is on screen, for a start that settles after the user has left.
+  const live = useRef(active);
   useEffect(() => {
-    if (!pending) return;
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
-    return () => sub.remove();
-  }, [pending]);
+    live.current = active;
+    return () => {
+      live.current = false;
+    };
+  }, [active]);
+
+  // A late failure, now on screen, is the region's own again.
+  useEffect(() => {
+    if (active && failed !== null && startStore.get().late === failed) startStore.set({ late: null });
+  }, [active, failed]);
+
+  // Android back while a start is pending is held, as the close is: the shell's handler would pan to Today. The
+  // hold is capped (`START_HOLD_MS`): a stalled start must not trap the user, so after the cap back is the shell's
+  // again and a failure that lands later waits for the user's return. Registered only while held, so it is the
+  // latest listener and wins; the rest of the time back is the shell's (Rulings §0.2).
+  const since = record.since;
+  useEffect(() => {
+    if (since === null) return;
+    const left = startHoldLeft(since, Date.now());
+    const sub = left > 0 ? BackHandler.addEventListener("hardwareBackPress", () => true) : null;
+    const timer = setTimeout(() => {
+      sub?.remove();
+      setReleased(true);
+    }, left);
+    return () => {
+      clearTimeout(timer);
+      sub?.remove();
+      setReleased(false);
+    };
+  }, [since]);
 
   const close = () => {
-    if (!pending) nav.goToday();
+    if (!holding) nav.goToday();
   };
 
   const changeState = (v: RelationshipState) => {
@@ -153,24 +205,30 @@ export function NextProgramContent({
 
   const start = async () => {
     if (pending || !shown || !open) return;
-    setPending(true);
+    startStore.set({ since: Date.now(), late: null });
     setFailed(null);
     setStarting(shown);
     try {
       await enrol({ programId: shown.program.programId, state });
-      nav.goToday();
+      // A user who left during a long start is not pulled back from wherever they went.
+      if (live.current) nav.goToday();
     } catch {
-      haptics.warn();
+      const message = fill(np.startError, { program: shown.program.name });
       setStarting(null);
-      setFailed(fill(np.startError, { program: shown.program.name }));
+      if (live.current) {
+        haptics.warn();
+        setFailed(message);
+      } else {
+        startStore.set({ late: message });
+      }
     } finally {
-      setPending(false);
+      startStore.set({ since: null });
     }
   };
 
   const head = (
     <View className="gap-[16px]">
-      <IconButton name="x" onPress={close} disabled={pending} accessibilityLabel={np.backA11y} />
+      <IconButton name="x" onPress={close} disabled={holding} accessibilityLabel={np.backA11y} />
       <Rise index={0}>
         <View className="gap-[4px]">
           {finished ? <ThemedText type="overline">{fill(np.overline, { program: finished })}</ThemedText> : null}

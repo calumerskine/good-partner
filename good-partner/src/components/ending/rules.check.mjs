@@ -1,5 +1,5 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/components/ending/rules.check.mjs
-// The ending's rules (14 §5.4): the letter's limit, the bonus as the moment draws it, the event Continue
+// The ending's rules (14 §5.4): the letter's length and cut, the bonus as the moment draws it, the event Continue
 // acknowledges, the count of earlier runs, and what the next-program screen draws.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -8,25 +8,18 @@ import {
   bonusStep,
   cutToLimit,
   letterLength,
-  letterLimit,
   lockedLabel,
   momentShows,
   nextChoice,
   priorRunCount,
+  START_HOLD_MS,
+  startHoldLeft,
   programCompleteEvent,
 } from "./rules.ts";
 
 const STEPS = { perAction: 1, completionBonus: 5 };
 const BASE = { presence: 42, expression: 38, initiative: 51, resilience: 47, curiosity: 55, reliability: 47 };
 const done = (dimension, n) => Array.from({ length: n }, () => ({ dimension }));
-
-test("letterLimit: the CMS number between 40 and the column's 160", () => {
-  assert.equal(letterLimit(undefined), 160);
-  assert.equal(letterLimit(null), 160);
-  assert.equal(letterLimit(500), 160);
-  assert.equal(letterLimit(120), 120);
-  assert.equal(letterLimit(10), 40);
-});
 
 test("the letter is counted and cut in code points, so an emoji is one", () => {
   assert.equal(letterLength("ab😀"), 3);
@@ -198,4 +191,17 @@ test("momentShows: an error is the ground", () => {
   assert.equal(momentShows({ ...ALL, loop: "error", run: false, baseline: false, scores: false }), "ground");
   // Continue stays live on an error even while another query is still on its way.
   assert.equal(momentShows({ ...ALL, loop: "error", programsPending: true, run: false }), "ground");
+});
+
+test("startHoldLeft: back and the close are held while a start is pending, for at most 10 s (review 14, N2)", () => {
+  assert.equal(START_HOLD_MS, 10_000);
+  const t = 1_000_000;
+  assert.equal(startHoldLeft(null, t), 0);
+  assert.equal(startHoldLeft(t, t), 10_000);
+  assert.equal(startHoldLeft(t, t + 4_000), 6_000);
+  assert.equal(startHoldLeft(t, t + 9_999), 1);
+  assert.equal(startHoldLeft(t, t + 10_000), 0);
+  assert.equal(startHoldLeft(t, t + 60_000), 0);
+  // A clock that went back reads as just started, never as more than the cap.
+  assert.equal(startHoldLeft(t, t - 5_000), 10_000);
 });

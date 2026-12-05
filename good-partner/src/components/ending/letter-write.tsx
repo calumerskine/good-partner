@@ -21,11 +21,11 @@ import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { Colors } from "@/theme";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
-import { letterOk } from "@/utils/loop/paywall";
+import { letterLimit, letterOk } from "@/utils/loop/paywall";
 import { LetterField, useNoteLean } from "./letter-field";
 import { GUARD, LEAN, SEAL } from "./motion";
 import { NotePaper } from "./note-paper";
-import { letterLength, letterLimit } from "./rules";
+import { letterLength } from "./rules";
 
 const CUES = sealCues(SEAL);
 

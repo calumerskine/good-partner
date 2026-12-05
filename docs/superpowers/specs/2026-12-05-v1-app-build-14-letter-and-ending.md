@@ -731,3 +731,19 @@ From `docs/superpowers/reviews/2026-12-05-v1-app-build-code-review-14-letter-and
 | 5 | Android back during a pending start panned away from the failure | `e49df63` | A `BackHandler` registered only while pending swallows back (the latest listener wins over the shell's `HomeBack`); `home-scene.tsx` untouched |
 | 6 | `useLetter.seal` checked the raw CMS limit | `6aabd5b` | Foreign edit above |
 | 7 | `SEAL.envelope.ms` and `OPEN.note.ms` governed nothing | `bded59c` | The springs rest at `at + ms`; 2 new cases in `note-pose.check.mjs`, failing first |
+
+### Wave 4 (parked items)
+
+- **`TextAction` is a shared part:** moved from `components/program/text-action.tsx` to
+  `components/ui/text-action.tsx` unchanged; the program screen, its done sheet and `next-program-region.tsx` import
+  it from there (re-review N1).
+- **`letterLimit` lives beside `letterOk`** in `utils/loop/paywall.ts` (with `LETTER_MAX`); `hooks/use-letter.ts`
+  and `letter-write.tsx` import both from there, so the hook no longer reaches into this slice. Its cases moved to
+  `paywall.check.mjs`, plus a case that a CMS 30 is a 40 limit for the gate and the seal alike (seen failing first:
+  the export was missing).
+- **The pending start's hold is capped (re-review N2):** `startHoldLeft(since, now)` and `START_HOLD_MS` (10 s, the
+  nav's tap hold) in `rules.ts`, 7 cases seen failing first. Back is swallowed and the close disabled only while the
+  hold has time left; then both work. The start's `since` and a failure that lands after the region was left
+  (`late`) are kept in a small module store in `next-program-region.tsx`, so a region that comes back still shows the
+  start pending, or shows the late failure's notice; a late success no longer pans a user who left. Device pass:
+  stall a start (a captive portal), wait 10 s, back, return.

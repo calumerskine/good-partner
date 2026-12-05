@@ -1,20 +1,10 @@
-// The ending's own rules (14 §5.4): the letter's limit, the completion bonus as the moment draws it, the event
+// The ending's own rules (14 §5.4): the letter's length and cut (its limit is `letterLimit` in
+// utils/loop/paywall.ts), the completion bonus as the moment draws it, the event
 // Continue acknowledges, and what the next-program screen draws. Pure: imports `@/` only as types. Checked by
 // rules.check.mjs.
 import type { DimensionId, Scores } from "@/types/domain";
 import type { Program } from "@/utils/sanity/types/program";
 import type { MilestoneEvent } from "@/utils/supabase/api/rows";
-
-/** M §3.1: the column's cap. */
-export const LETTER_MAX = 160;
-/** Below this the note card would hold too little to be worth sealing: a CMS slip, never a choice. */
-const LETTER_MIN = 40;
-
-/** The letter's limit: the CMS number, never above the column's cap, never below 40. */
-export function letterLimit(cms: number | null | undefined): number {
-  if (cms === null || cms === undefined || !Number.isFinite(cms)) return LETTER_MAX;
-  return Math.max(LETTER_MIN, Math.min(LETTER_MAX, Math.floor(cms)));
-}
 
 /** The letter cut to `limit` code points, as `letterOk` counts them (a field's `maxLength` counts UTF-16 units). */
 export function cutToLimit(text: string, limit: number): string {
@@ -109,4 +99,13 @@ export function nextChoice(i: {
 /** A locked program's line: `one` for one program to go, else `other` with `{count}` filled. */
 export function lockedLabel(toGo: number, copy: { one: string; other: string }): string {
   return toGo === 1 ? copy.one : copy.other.split("{count}").join(String(toGo));
+}
+
+/** How long a pending start holds Android back and the close (code review 14, N2): the nav's hold on a tap. */
+export const START_HOLD_MS = 10_000;
+
+/** Ms the hold has left for a start pending since `since` (0: not held). A start that stalls longer lets back go. */
+export function startHoldLeft(since: number | null, now: number): number {
+  if (since === null) return 0;
+  return Math.max(0, START_HOLD_MS - Math.max(0, now - since));
 }

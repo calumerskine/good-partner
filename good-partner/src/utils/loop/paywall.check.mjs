@@ -1,7 +1,7 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/utils/loop/paywall.check.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { afterPurchase, letterOk, paywallBlocks, paywallVariant, SOFT_OFFER_WAIT, softOfferDue, softOfferWait, softOfferWindow } from "./paywall.ts";
+import { afterPurchase, LETTER_MAX, letterLimit, letterOk, paywallBlocks, paywallVariant, SOFT_OFFER_WAIT, softOfferDue, softOfferWait, softOfferWindow } from "./paywall.ts";
 import { card, done, ent } from "./fixtures.mjs";
 
 test("round 3: one tap moves on, the beat of Did it, and the soft offer's wait · paywall", () => {
@@ -80,4 +80,18 @@ test("the sealed letter: once, after any purchase, and only something written ca
 test("the sealed letter: the limit counts characters, not code units", () => {
   assert.equal(letterOk("😀".repeat(160)), true); // 320 UTF-16 units, 160 characters: the column takes it
   assert.equal(letterOk("😀".repeat(161)), false);
+});
+
+test("letterLimit: the CMS number between 40 and the column's 160, beside letterOk (moved from the ending's rules)", () => {
+  assert.equal(LETTER_MAX, 160);
+  assert.equal(letterLimit(undefined), 160);
+  assert.equal(letterLimit(null), 160);
+  assert.equal(letterLimit(NaN), 160);
+  assert.equal(letterLimit(500), 160);
+  assert.equal(letterLimit(120), 120);
+  assert.equal(letterLimit(120.7), 120);
+  assert.equal(letterLimit(10), 40);
+  // The screen's gate and the hook's seal agree: a CMS 30 is a 40 limit for both.
+  assert.equal(letterOk("x".repeat(35), letterLimit(30)), true);
+  assert.equal(letterOk("x".repeat(41), letterLimit(30)), false);
 });

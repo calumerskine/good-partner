@@ -3,7 +3,8 @@ import { objectType, ThemedText } from "@/components/themed-text";
 import { cn } from "@/utils/cn";
 
 /**
- * A text control that acts in place (opens a sheet, switches a sheet into writing): F5's `Link` look, but
+ * A shared part (promoted from S2's `components/program/` in wave 4; used by the program screen, its done sheet and
+ * the next-program screen). A text control that acts in place (opens a sheet, switches a sheet into writing): F5's `Link` look, but
  * announced as a button and able to be disabled. `accent`: the `Link` default (overline, lavender). `quiet`:
  * the lab's `.r1links` (15/20 semibold, muted, at least 40 tall).
  */

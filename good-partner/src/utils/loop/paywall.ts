@@ -67,9 +67,21 @@ export function afterPurchase({ letterAsked }: { letterAsked: boolean }): "lette
   return letterAsked ? "today" : "letter";
 }
 
+/** M §3.1: the sealed letter column's cap. */
+export const LETTER_MAX = 160;
+/** Below this the note card would hold too little to be worth sealing: a CMS slip, never a choice. */
+const LETTER_MIN = 40;
+
+/** The letter's limit: the CMS number, never above the column's cap, never below 40. The write screen gates Seal it
+ *  and the hook's `seal` re-checks with the same number (code review 14, finding 6). */
+export function letterLimit(cms: number | null | undefined): number {
+  if (cms === null || cms === undefined || !Number.isFinite(cms)) return LETTER_MAX;
+  return Math.max(LETTER_MIN, Math.min(LETTER_MAX, Math.floor(cms)));
+}
+
 /** Seal it is live once something is written, within the limit. The limit counts characters (code points), as the
  *  column's char_length check does, not UTF-16 units. */
-export function letterOk(text: string | null | undefined, limit = 160): boolean {
+export function letterOk(text: string | null | undefined, limit = LETTER_MAX): boolean {
   const t = String(text ?? "").trim();
   const n = [...t].length;
   return n > 0 && n <= limit;
