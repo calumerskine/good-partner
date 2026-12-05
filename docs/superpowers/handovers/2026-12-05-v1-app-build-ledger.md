@@ -283,3 +283,10 @@ Format: what was decided, why, what it costs if wrong.
     1, and a pinned button that does nothing is the worse reading. Nothing else calls `gate` from a
     view that should stay closed. Cost if wrong: a free user who taps it at action 2 gets the
     paywall's first-seen date stamped then, which starts the "return" variant a few days earlier.
+- 15:55 F4 fix round 2 merged (`80737a0`, branch head `de9f975`); typecheck 0, lint 0,
+  `npm run check` 504 pass. The guard fix read by the controller (ruling 14): a call shares only
+  the lane's newest call with the same arguments; the A, B, A case failed before it and passes now.
+  The gate rule as ruling 15, its check case failing first too. **F4 complete**
+  (`02347ed..80737a0`, review approved after two fix rounds). Worktree `v1-shell` kept until wave 3
+  is merged, in case a feature slice's review sends a shell fix back. Still for wave 4: the walk
+  (`maestro test maestro/shell-smoke.yaml`), which has never run.
