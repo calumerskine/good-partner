@@ -7,10 +7,11 @@
 #     Android: emulator/device visible to `adb devices` with a debug build
 #   - Metro running (`npx expo start` / `npx expo run:ios|run:android` already up)
 #   - Maestro installed (`brew install maestro`)
-#   - Signed-in onboarded session recommended for Today / Profile
+#   - No session needed: every scenario renders from F4's fixtures over the
+#     live CMS content, in a sandbox where nothing fetches or writes
 #
-# Opens the __DEV__ "UI" chip → gallery of unique layouts (quiz types
-# deduped; celebrations mocked). The Maestro flow is shared by both platforms.
+# Opens the __DEV__ "UI" chip → the gallery of every slice's scenarios
+# (components/dev/scenarios.ts). The Maestro flow is shared by both platforms.
 #
 # Usage (from good-partner/):
 #   npm run capture:ui                        # iOS (default)

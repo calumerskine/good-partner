@@ -155,6 +155,7 @@ function HomeTools({ onClose, attempt }: { onClose(): void; attempt: Attempt }) 
           onPress={run(() => internal.force({ screen: "letterReturn" }))}
         />
         <Chip id="dev-ending" label="openEnding" onPress={run(() => nav.openEnding())} />
+        <Chip id="dev-full-none" label="close any" onPress={run(() => internal.force(null))} />
       </Group>
       <Group title="openPaywall (planned, stamps)">
         {TRIGGERS.map((t) => (
