@@ -32,8 +32,21 @@ const run = (id, programId, slots, o = {}) => ({
   swaps: [],
   ...o,
 });
-const action = (id) => ({ actionId: id, title: id.toUpperCase(), description: "", rationale: "", sources: [], dimension: "presence", moment: "solo", intensity: "easy", estimatedMinutes: 5, feedbackType: "reaction" });
-const ACTIONS = Object.fromEntries([...sequence, "swapped"].map((id) => [id, action(id)]));
+const action = (id) => ({
+  actionId: id,
+  title: id.toUpperCase(),
+  description: "",
+  rationale: "",
+  sources: [],
+  dimension: "presence",
+  moment: "solo",
+  intensity: "easy",
+  estimatedMinutes: 5,
+  feedbackType: "reaction",
+});
+const ACTIONS = Object.fromEntries(
+  [...sequence, "swapped"].map((id) => [id, action(id)]),
+);
 const program = (programId) => ({
   programId,
   name: `P${programId}`,
@@ -43,13 +56,29 @@ const program = (programId) => ({
   minCompletedPrograms: 0,
   nextPrograms: [],
   reasonInDifficulty: null,
-  stages: [1, 2, 3, 4].map((n) => ({ theme: `Theme ${programId}.${n}`, intent: "", intensity: "easy" })),
+  stages: [1, 2, 3, 4].map((n) => ({
+    theme: `Theme ${programId}.${n}`,
+    intent: "",
+    intensity: "easy",
+  })),
 });
 const PROGRAMS = [program(1), program(2)];
 const NOW = run("r2", 2, [1, 2, 3, 4, 5, 6]);
-const EARLIER = run("r1", 1, Array.from({ length: 20 }, (_, i) => i + 1), { status: "completed" });
+const EARLIER = run(
+  "r1",
+  1,
+  Array.from({ length: 20 }, (_, i) => i + 1),
+  { status: "completed" },
+);
 const RUNS = [NOW, EARLIER];
-const view = (target, o = {}) => doneActionView({ target, runs: RUNS, actions: ACTIONS, programs: PROGRAMS, ...o });
+const view = (target, o = {}) =>
+  doneActionView({
+    target,
+    runs: RUNS,
+    actions: ACTIONS,
+    programs: PROGRAMS,
+    ...o,
+  });
 
 test("a target in the run in hand: its completion, its action, its stage and theme, the total", () => {
   const v = view({ runId: "r2", slot: 3 });
@@ -68,8 +97,15 @@ test("a target in an earlier run reads that run's program", () => {
 });
 
 test("a swapped slot reads the completion's actionId, not the sequence's", () => {
-  const swapped = run("r3", 2, [], { completions: [completion("r3", 2, { actionId: "swapped" })] });
-  const v = doneActionView({ target: { runId: "r3", slot: 2 }, runs: [swapped], actions: ACTIONS, programs: PROGRAMS });
+  const swapped = run("r3", 2, [], {
+    completions: [completion("r3", 2, { actionId: "swapped" })],
+  });
+  const v = doneActionView({
+    target: { runId: "r3", slot: 2 },
+    runs: [swapped],
+    actions: ACTIONS,
+    programs: PROGRAMS,
+  });
   assert.equal(v.action.actionId, "swapped");
 });
 
@@ -86,19 +122,31 @@ test("no target, an unknown run, an undone slot, actions not loaded, a missing a
   assert.equal(view({ runId: "r2", slot: 1 }, { actions: undefined }), null);
   assert.equal(view({ runId: "r2", slot: 1 }, { actions: {} }), null);
   assert.equal(view({ runId: "r2", slot: 1 }, { programs: undefined }), null);
-  assert.equal(view({ runId: "r2", slot: 1 }, { programs: [program(1)] }), null);
+  assert.equal(
+    view({ runId: "r2", slot: 1 }, { programs: [program(1)] }),
+    null,
+  );
 });
 
 test("noteChange: the same text is no save", () => {
-  assert.deepEqual(noteChange("He noticed.", "He noticed.", 500), { save: false, value: "He noticed." });
+  assert.deepEqual(noteChange("He noticed.", "He noticed.", 500), {
+    save: false,
+    value: "He noticed.",
+  });
 });
 
 test("noteChange: whitespace around a saved note is no save", () => {
-  assert.deepEqual(noteChange("He noticed.", "  He noticed.\n", 500), { save: false, value: "He noticed." });
+  assert.deepEqual(noteChange("He noticed.", "  He noticed.\n", 500), {
+    save: false,
+    value: "He noticed.",
+  });
 });
 
 test("noteChange: blank over a note clears it, and saves", () => {
-  assert.deepEqual(noteChange("He noticed.", "   ", 500), { save: true, value: null });
+  assert.deepEqual(noteChange("He noticed.", "   ", 500), {
+    save: true,
+    value: null,
+  });
 });
 
 test("noteChange: blank over no note is no save", () => {
@@ -107,11 +155,31 @@ test("noteChange: blank over no note is no save", () => {
 });
 
 test("noteChange: new text saves, trimmed", () => {
-  assert.deepEqual(noteChange(null, " Tea. ", 500), { save: true, value: "Tea." });
-  assert.deepEqual(noteChange("Tea.", "Tea, then a walk.", 500), { save: true, value: "Tea, then a walk." });
+  assert.deepEqual(noteChange(null, " Tea. ", 500), {
+    save: true,
+    value: "Tea.",
+  });
+  assert.deepEqual(noteChange("Tea.", "Tea, then a walk.", 500), {
+    save: true,
+    value: "Tea, then a walk.",
+  });
 });
 
 test("noteChange: text over the limit is cut to the limit, counted in code points", () => {
-  assert.deepEqual(noteChange(null, "abcdefgh", 5), { save: true, value: "abcde" });
+  assert.deepEqual(noteChange(null, "abcdefgh", 5), {
+    save: true,
+    value: "abcde",
+  });
   assert.equal([...noteChange(null, "😀😀😀😀", 3).value].length, 3);
+});
+
+test("total follows the run's sequence length, not a fixed 20", () => {
+  const short = run("r4", 2, [1], { sequence: sequence.slice(0, 12) });
+  const v = doneActionView({
+    target: { runId: "r4", slot: 1 },
+    runs: [short],
+    actions: ACTIONS,
+    programs: PROGRAMS,
+  });
+  assert.equal(v.total, 12);
 });

@@ -9,7 +9,7 @@ import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { Link, LinkRow } from "@/components/ui/link";
+import { LinkRow } from "@/components/ui/link";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { gaps } from "@/constants/copy-gaps/program";
 import { useCopy } from "@/hooks/use-copy";
@@ -22,11 +22,10 @@ import { PROGRAM_SWAP } from "./motion";
 import { previewRows, programRows } from "./program-rows";
 import { ReasonCard } from "./reason-card";
 import { StageList } from "./stage-list";
+import { TextAction } from "./text-action";
 
 /** Actions in a stage. */
 const STAGE_SIZE = 5;
-/** A link that takes no press while Start is in flight. */
-const DISABLED_OPACITY = 0.5;
 
 export type ProgramScreenProps =
   | { form: "live" }
@@ -108,17 +107,13 @@ function LockedForm({
           </Button>
           {showOthers ? (
             <LinkRow>
-              <View
-                pointerEvents={starting ? "none" : "auto"}
-                style={starting ? { opacity: DISABLED_OPACITY } : undefined}
+              <TextAction
+                tone="quiet"
+                disabled={starting}
+                onPress={onSeeOthers}
               >
-                <Link
-                  tone="quiet"
-                  onPress={() => (starting ? undefined : onSeeOthers())}
-                >
-                  {ps.otherProgramsCta}
-                </Link>
-              </View>
+                {ps.otherProgramsCta}
+              </TextAction>
             </LinkRow>
           ) : null}
         </>

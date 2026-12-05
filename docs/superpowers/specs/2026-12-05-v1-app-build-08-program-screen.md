@@ -540,8 +540,9 @@ spoken tile labels with VoiceOver and TalkBack.
 
 Every file of §7, with the exports of §6. Tasks 1 to 8 in order, each green.
 
-- **Rules** (`program-rows.ts`, `row-tone.ts`, `done-action.ts`, `motion.ts`): every case of §5, 25 in all.
-  `npm run check`: 496 pass (471 before).
+- **Rules** (`program-rows.ts`, `row-tone.ts`, `done-action.ts`, `motion.ts`): every case of §5, plus three
+  from the code review that kill its surviving mutations (the slot-6 guard, `access(first)`, `total`): 28 in
+  all. `npm run check`: 499 pass (471 before).
 - **The live form** on `board`: back icon in its own first row, eyebrow, the name as the region's heading,
   `StageList` from `programRows`, a done tile calling `nav.openDoneAction`, Continue my program pinned when
   `anyLocked`. The loading skeleton, the error view with retry (`refetchQueries({ type: 'active' })`), no run,
@@ -565,8 +566,9 @@ Every file of §7, with the exports of §6. Tasks 1 to 8 in order, each green.
 | `ProgramRegion` and Android back | Renders `ProgramScreen form="live"` and nothing else; no `BackHandler` | Rulings §0.2: the home scene's `HomeBack` owns back on `board` (§4.2's first paragraph is superseded) |
 | `StageList` | Passes `divider` on rows two to four and draws no rule itself; takes `stages`, `form`, `total`, `onPressDone` | Rulings §6. `total` feeds the spoken tile lines |
 | Live rows' spoken intensity | `intensityLabel` = the effort word (no `intensityWord`, no `preview`) | Rulings §6 forbids the word and `preview` on the live form, not the spoken label; without it the bars are silent |
-| The Edit / Add a note control | F5's `Link` (accent, 14/20) on the right of the note card's row, not a text `Button` | `Button` is full width at 19/24 bold; the lab's `.link` is accent 14/20, which `Link` is |
-| See other programs while starting | `Link tone="quiet"` in a `LinkRow`, inside a view that takes no touches and fades to 0.5; the press is also guarded | `Link` has no `disabled`; not announced as disabled to a screen reader (device pass) |
+| The Edit / Add a note control | `TextAction` (`components/program/text-action.tsx`): `Link`'s accent look, announced as a button, on the right of the note card's row, not a full-width text `Button` | `Button` is full width at 19/24 bold; the lab's `.link` is accent 14/20. It acts in place, so it is a button, not a link (review 4) |
+| See other programs while starting | `TextAction tone="quiet"` in a `LinkRow`: the `.r1links` look, role button, `disabled` with `accessibilityState` and 0.5 opacity while starting | `Link` has no `disabled`; a local part keeps F5's file untouched (review 3) |
+| A done tile whose sheet cannot be drawn | Once the loop is ready and actions and programs are loaded, a non-null target with no view (an action retired after it was done) calls `onClose()`; the sheet stays closed, as §4.6's `null` row says | Otherwise the nav kept `doneAction` set and the soft offer read a sheet as up (review 2). The tile still presses; it now does nothing visible |
 | The locked form's scroll to top on a new program | `ScreenShell` is keyed on `programId`, so a new program is a new scroll view at its top | `ScreenShell` (S3a, frozen props) exposes no scroll ref. The footer remounts with it, which shows nothing |
 | The fade on a new program | Reanimated `FadeIn.duration(PROGRAM_SWAP.fadeMs)` as `entering` of the body, only after the program has changed since mount; none under Reduce Motion | §4.3 |
 | Text sizes off the six roles | `ProgramRow`'s name is `button` with `text-[16px] leading-[22px]` (16/22 bold); `FreeBlock` is `objectType.link` with `text-[14px]` (14/20 semibold) | Neither names a Gabarito family outside `ThemedText` |
@@ -598,7 +600,7 @@ Nothing: no column, no migration, no pending SQL.
 
 §11, plus: the note field's `autoFocus` raising the keyboard inside the rising sheet (and the panel riding
 it on a small phone); VoiceOver and TalkBack focus returning to the header after Save; the See other
-programs link while Start is in flight (not announced disabled); the other-programs sheet with seven or
+programs control while Start is in flight; the other-programs sheet with seven or
 more rows on a small phone (the `Sheet` does not scroll); the locked form's remount on a new program (no
 flash of the footer); a lapsed subscriber's done tiles in a locked row opening their sheet; review note 2
 (a free user's lock appears only once the store answers).
