@@ -220,7 +220,14 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
         className="flex-1 bg-canvas dark:bg-canvas-dark"
         testID={`ui-capture-${active.id}`}
       >
-        <ScenarioView key={active.id} scenario={active} content={load.content} />
+        {/* Its own native view (never flattened): a screen that is modal to the
+            screen reader (`accessibilityViewIsModal`, the full-screen frame and
+            the paywall's layer) hides only its siblings, so the chrome below
+            stays readable and pressable for the capture loop, and the real
+            screen's modal is untouched. */}
+        <View className="flex-1" collapsable={false}>
+          <ScenarioView key={active.id} scenario={active} content={load.content} />
+        </View>
         {/* Gallery chrome lives in the home-indicator band, so it never covers
             the screen it is inspecting. Not the status bar: iOS keeps taps there. */}
         <View
