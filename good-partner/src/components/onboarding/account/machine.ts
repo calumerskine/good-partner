@@ -61,7 +61,7 @@ const CODE = /^\d{6}$/;
 type Step = { state: State; effects: Effect[] };
 const stay = (state: State): Step => ({ state, effects: [] });
 const toRead = (from: "submit" | "arrival"): Step => ({ state: { at: "reading", from }, effects: [{ kind: "readUser" }] });
-const toCode = (email: string): State => ({ at: "code", email, error: null, resent: false });
+const toCode = (email: string, error: NoticeReason | null = null): State => ({ at: "code", email, error, resent: false });
 
 export function step(s: State, e: Event): Step {
   switch (s.at) {
@@ -101,7 +101,7 @@ export function step(s: State, e: Event): Step {
 
     case "verifying":
       if (e.type === "outcome" && e.kind === "signedInExisting") return toRead("submit");
-      if (e.type === "failed") return stay({ ...toCode(s.email), error: e.reason });
+      if (e.type === "failed") return stay(toCode(s.email, e.reason));
       if (e.type === "signedInElsewhere") return toRead("submit");
       return stay(s);
 
