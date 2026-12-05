@@ -122,11 +122,12 @@ async function buy(qc: QueryClient, pkg: PurchasesPackage): Promise<PurchaseOutc
   return { kind };
 }
 
-/** Buys a target's package. Never rejects: every error maps to an outcome. A target with no SDK package (no key,
- *  the gallery's fake store, a fixture) is `failed` without calling the SDK. */
+/** Buys a target's package. Never rejects: every error maps to an outcome. A target with no SDK package (no key),
+ *  or any call under a fixture or a `StoreOverride`, is `failed` without calling the SDK. */
 export function usePurchase(): UseMutationResult<PurchaseOutcome, never, BuyTarget> {
   const qc = useQueryClient();
-  const sandbox = useOverrides() !== null;
+  // A fixture or a `StoreOverride` above: the screen shows stand-in prices, so nothing real is ever bought.
+  const sandbox = useOverrides() !== null || use(OverrideCtx) !== null;
   return useMutation<PurchaseOutcome, never, BuyTarget>({
     mutationFn: async (target) => {
       if (inFlight) return { kind: "cancelled" };
@@ -145,7 +146,7 @@ export function usePurchase(): UseMutationResult<PurchaseOutcome, never, BuyTarg
 /** Restores. `restored` when it added access, `nothing` when it added none, `failed` on an error or with no key. */
 export function useRestore(): UseMutationResult<RestoreOutcome, never, void> {
   const qc = useQueryClient();
-  const sandbox = useOverrides() !== null;
+  const sandbox = useOverrides() !== null || use(OverrideCtx) !== null;
   return useMutation<RestoreOutcome, never, void>({
     mutationFn: async () => {
       if (inFlight || sandbox || !isRevenueCatConfigured) return { kind: "failed" };
