@@ -712,8 +712,16 @@ row 5).
 Tasks 1 to 15, in order, Part A then Part B; every file of §7 except the two input deletes (D0 left neither
 file). The scene derives its HUD from the flow; the wizard draws only the step on screen, keyed, with its
 entrance; the eight steps and the two hosts are in `steps/`; the flow resumes from SQLite and saves as it goes.
-`flow.check.mjs` (13 cases at the cut), `motion.check.mjs` (6 at the cut), `derive.check.mjs` (9). `npm run check`: 499 pass (471 at
-the cut). No foreign edit.
+`flow.check.mjs` (14 cases), `motion.check.mjs` (7), `derive.check.mjs` (9). `npm run check`: 501 pass (471 at
+the cut, 499 before fix round 1). No foreign edit.
+
+Fix round 1 (the code review's eight findings): the error screen only with no data; the step guard on the
+program step's own buttons and a touch-free `delay.stepGuard` on every arriving step; a snapshot pending when
+the camera leaves the wizard is dropped; the heading slot is cleared when its step goes, so the program, account
+and sign-in steps focus nothing rather than a detached title (no fallback to the HUD's Back: F's `IconButton`
+takes no ref); `maxYearsOf` caps the years at 99; the analysis is announced only when written on that card;
+`motion.check.mjs` compares `ONB` with `constants/motion.ts`; `flow.check.mjs` covers `signedIn` with the setup
+short and a hydrate dropping `side` and `sheet`.
 
 ### Where it differs from the spec, and why
 
