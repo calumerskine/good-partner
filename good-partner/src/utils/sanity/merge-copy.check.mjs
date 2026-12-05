@@ -12,26 +12,28 @@ const FALLBACK = {
   nested: { inner: { word: 'Word' } },
 }
 const SHAPE = { bounds: { 's.limit': { min: 1, max: 30, integer: true } }, lists: { quotes: ['quote', 'attribution'] } }
+/** A shape that names nothing: numbers unbounded, no list fields. */
+const NONE = { bounds: {}, lists: {} }
 
 test('null, undefined, a string and [] return the fallback', () => {
-  assert.equal(mergeCopy(FALLBACK, null), FALLBACK)
-  for (const raw of [undefined, 'x', []]) assert.deepEqual(mergeCopy(FALLBACK, raw), FALLBACK)
+  assert.equal(mergeCopy(FALLBACK, null, NONE), FALLBACK)
+  for (const raw of [undefined, 'x', []]) assert.deepEqual(mergeCopy(FALLBACK, raw, NONE), FALLBACK)
 })
 
 test("a filled string wins; '', '   ', a number and null take the fallback", () => {
-  assert.equal(mergeCopy(FALLBACK, { s: { line: ' Hi ' } }).s.line, ' Hi ')
-  for (const line of ['', '   ', 3, null]) assert.equal(mergeCopy(FALLBACK, { s: { line } }).s.line, 'Hello')
+  assert.equal(mergeCopy(FALLBACK, { s: { line: ' Hi ' } }, NONE).s.line, ' Hi ')
+  for (const line of ['', '   ', 3, null]) assert.equal(mergeCopy(FALLBACK, { s: { line } }, NONE).s.line, 'Hello')
 })
 
 test("a clock takes '07:30' and refuses '7:30', '24:00' and 'soon'", () => {
-  assert.equal(mergeCopy(FALLBACK, { s: { at: '07:30' } }).s.at, '07:30')
-  for (const at of ['7:30', '24:00', 'soon']) assert.equal(mergeCopy(FALLBACK, { s: { at } }).s.at, '18:30')
+  assert.equal(mergeCopy(FALLBACK, { s: { at: '07:30' } }, NONE).s.at, '07:30')
+  for (const at of ['7:30', '24:00', 'soon']) assert.equal(mergeCopy(FALLBACK, { s: { at } }, NONE).s.at, '18:30')
 })
 
 test("a number takes 0 and 12 and refuses '4', NaN and null", () => {
-  assert.equal(mergeCopy(FALLBACK, { s: { limit: 0 } }).s.limit, 0)
-  assert.equal(mergeCopy(FALLBACK, { s: { limit: 12 } }).s.limit, 12)
-  for (const limit of ['4', NaN, null]) assert.equal(mergeCopy(FALLBACK, { s: { limit } }).s.limit, 4)
+  assert.equal(mergeCopy(FALLBACK, { s: { limit: 0 } }, NONE).s.limit, 0)
+  assert.equal(mergeCopy(FALLBACK, { s: { limit: 12 } }, NONE).s.limit, 12)
+  for (const limit of ['4', NaN, null]) assert.equal(mergeCopy(FALLBACK, { s: { limit } }, NONE).s.limit, 4)
 })
 
 test('a number outside its schema bounds takes the fallback: zero, negative, too big, not whole', () => {
@@ -56,13 +58,13 @@ test('the real bounds: a zero or negative wait, swap count or repeat window fall
 })
 
 test("a pool keeps its non-empty lines; [] and ['', ' '] take the fallback", () => {
-  assert.deepEqual(mergeCopy(FALLBACK, { pool: ['a', '', 'b'] }).pool, ['a', 'b'])
-  for (const pool of [[], ['', ' ']]) assert.deepEqual(mergeCopy(FALLBACK, { pool }).pool, ['one', 'two'])
+  assert.deepEqual(mergeCopy(FALLBACK, { pool: ['a', '', 'b'] }, NONE).pool, ['a', 'b'])
+  for (const pool of [[], ['', ' ']]) assert.deepEqual(mergeCopy(FALLBACK, { pool }, NONE).pool, ['one', 'two'])
 })
 
 test("choices keep the fallback's values and order, with each non-empty CMS label", () => {
   const raw = { reasons: [{ _key: 'b', value: 'b', label: 'Bee' }, { value: 'a', label: '' }, { value: 'x', label: 'X' }] }
-  assert.deepEqual(mergeCopy(FALLBACK, raw).reasons, [{ value: 'a', label: 'A' }, { value: 'b', label: 'Bee' }])
+  assert.deepEqual(mergeCopy(FALLBACK, raw, NONE).reasons, [{ value: 'a', label: 'A' }, { value: 'b', label: 'Bee' }])
 })
 
 test('quotes: [] stays []; a half-filled entry is dropped; _key and unknown fields are stripped', () => {
@@ -74,12 +76,12 @@ test('quotes: [] stays []; a half-filled entry is dropped; _key and unknown fiel
 test('a list merges by the fields its schema names, whatever they are', () => {
   const fb = { people: [] }
   const raw = { people: [{ name: 'A', role: 'B' }, { name: 'C' }] }
-  assert.deepEqual(mergeCopy(fb, raw, { lists: { people: ['name', 'role'] } }).people, [{ name: 'A', role: 'B' }])
+  assert.deepEqual(mergeCopy(fb, raw, { bounds: {}, lists: { people: ['name', 'role'] } }).people, [{ name: 'A', role: 'B' }])
   assert.deepEqual(COPY_LISTS['paywall.body.quotes'], ['quote', 'attribution'])
 })
 
 test("a key the fallback lacks is dropped; a nested section missing in the CMS is the fallback's", () => {
-  const out = mergeCopy(FALLBACK, { extra: 'x', s: { line: 'Hi', stray: 1 }, nested: 'oops' })
+  const out = mergeCopy(FALLBACK, { extra: 'x', s: { line: 'Hi', stray: 1 }, nested: 'oops' }, NONE)
   assert.ok(!('extra' in out))
   assert.ok(!('stray' in out.s))
   assert.deepEqual(out.nested, FALLBACK.nested)

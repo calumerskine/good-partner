@@ -6,8 +6,10 @@ const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
 type Raw = Record<string, unknown>
 export type Bounds = { min?: number; max?: number; integer?: boolean }
 /** What the fallback alone cannot say, both generated from the schema: each number's bounds and each list's
- *  entry fields, by path from the root (`today.swap.perProgram`, `paywall.body.quotes`). */
-export type CopyShape = { bounds?: Record<string, Bounds>; lists?: Record<string, readonly string[]> }
+ *  entry fields, by path from the root (`today.swap.perProgram`, `paywall.body.quotes`). Required, both halves:
+ *  without them a CMS number is taken unbounded and every CMS list entry is dropped. The app passes
+ *  `{ bounds: COPY_BOUNDS, lists: COPY_LISTS }`. */
+export type CopyShape = { bounds: Record<string, Bounds>; lists: Record<string, readonly string[]> }
 
 const isObj = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v)
 const isChoice = (v: unknown): v is { value: string; label: string } =>
@@ -26,12 +28,12 @@ function leaf(fallback: unknown, raw: unknown, path: string, shape: CopyShape): 
     if (CLOCK.test(fallback)) return typeof raw === 'string' && CLOCK.test(raw) ? raw : fallback
     return filled(raw) ? raw : fallback
   }
-  if (typeof fallback === 'number') return inBounds(raw, shape.bounds?.[path]) ? raw : fallback
+  if (typeof fallback === 'number') return inBounds(raw, shape.bounds[path]) ? raw : fallback
   if (Array.isArray(fallback)) {
     // A list of entries (its fallback is empty): keep each entry whose fields are all filled, by name, without _key.
     if (fallback.length === 0) {
       if (!Array.isArray(raw)) return fallback
-      const fields = shape.lists?.[path] ?? []
+      const fields = shape.lists[path] ?? []
       if (!fields.length) return fallback
       return raw
         .filter((e): e is Raw => isObj(e) && fields.every((f) => filled(e[f])))
@@ -61,7 +63,7 @@ function leaf(fallback: unknown, raw: unknown, path: string, shape: CopyShape): 
 
 /** The fallback's shape with each CMS value that is filled and well-formed. `null`, or anything that is not an
  *  object, returns the fallback itself. */
-export function mergeCopy<T>(fallback: T, raw: unknown, shape: CopyShape = {}): T {
+export function mergeCopy<T>(fallback: T, raw: unknown, shape: CopyShape): T {
   if (!isObj(raw)) return fallback
   return leaf(fallback, raw, '', shape) as T
 }
