@@ -147,7 +147,8 @@ export function PaywallScreen(p: {
       ) : null}
       {model.status === "none" ? (
         <View className="items-center gap-[4px]">
-          {isRevenueCatConfigured ? (
+          {/* A copy fault (review 13, N1): the offering is healthy, so a refetch would change nothing. */}
+          {isRevenueCatConfigured && model.noneReason === "store" ? (
             <Button onPress={() => store.refetch()} disabled={store.refetching}>
               {copy.chrome.retryCta}
             </Button>

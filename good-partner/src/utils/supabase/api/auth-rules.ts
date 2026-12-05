@@ -121,6 +121,22 @@ export function sessionKind(user: UserLike | null): SessionKind {
   return "settled";
 }
 
+/** The user a session holds, as the link flows read it. */
+export type HeldUser = { id: string; isAnonymous: boolean } | null;
+
+/**
+ * After the Apple or Google prompt returns, what `linkApple` / `linkGoogle` do with its token (code review 10, outside
+ * the round). With a guest at the start, the identity is linked only if the session still holds that same guest. The
+ * same user no longer a guest (their claim confirmed mid-prompt, on any device) is `settled`: the account is theirs,
+ * and the session is left alone, so a retry cannot swap it for the provider's (review 16, m2). Another user, or none,
+ * on the device reads as cancelled. With no guest at the start, it is a plain sign-in.
+ */
+export function linkStep(started: HeldUser, now: HeldUser): "link" | "signIn" | "settled" | "cancelled" {
+  if (!started?.isAnonymous) return "signIn";
+  if (now === null || now.id !== started.id) return "cancelled";
+  return now.isAnonymous ? "link" : "settled";
+}
+
 // ── Whose link is it (code review 10, finding 1) ──
 // An implicit-flow link carries a session, so anyone can mail one. A link is honoured only when it belongs to this
 // device: its user is the one held (the guest's own claim), or its address is the one this device just asked a
@@ -196,10 +212,17 @@ export function linkFits(input: { claims: LinkClaims | null; heldSub: string | n
 // or past it never checks: it refreshes with the link's refresh token and keeps whatever that returns. So the
 // payload is trusted only when the token is live, and the user the server returned is judged again after.
 
-/** The token's `exp` is in the future, so `setSession` will have the server verify it. */
+/**
+ * How far ahead a link token's `exp` must be. `setSession` awaits initialisation and the auth lock before it reads
+ * the clock again; a token that expires in that wait takes the refresh branch with the link's refresh token (code
+ * review 10, M1). Genuine links carry an `exp` an hour ahead.
+ */
+export const TOKEN_MARGIN_MS = 60_000;
+
+/** The token's `exp` is at least `TOKEN_MARGIN_MS` ahead, so `setSession` will have the server verify it. */
 export function tokenLive(claims: LinkClaims | null, now: number): boolean {
   const exp = claims?.exp;
-  return typeof exp === "number" && Number.isFinite(exp) && exp * 1000 > now;
+  return typeof exp === "number" && Number.isFinite(exp) && exp * 1000 > now + TOKEN_MARGIN_MS;
 }
 
 /**

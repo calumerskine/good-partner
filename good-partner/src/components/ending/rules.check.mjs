@@ -1,5 +1,5 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/components/ending/rules.check.mjs
-// The ending's rules (14 §5.4): the letter's limit, the bonus as the moment draws it, the event Continue
+// The ending's rules (14 §5.4): the letter's length and cut, the bonus as the moment draws it, the event Continue
 // acknowledges, the count of earlier runs, and what the next-program screen draws.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -8,25 +8,21 @@ import {
   bonusStep,
   cutToLimit,
   letterLength,
-  letterLimit,
   lockedLabel,
   momentShows,
   nextChoice,
   priorRunCount,
+  START_HOLD_MS,
+  START_IDLE,
+  startReaction,
+  startStep,
+  startHoldLeft,
   programCompleteEvent,
 } from "./rules.ts";
 
 const STEPS = { perAction: 1, completionBonus: 5 };
 const BASE = { presence: 42, expression: 38, initiative: 51, resilience: 47, curiosity: 55, reliability: 47 };
 const done = (dimension, n) => Array.from({ length: n }, () => ({ dimension }));
-
-test("letterLimit: the CMS number between 40 and the column's 160", () => {
-  assert.equal(letterLimit(undefined), 160);
-  assert.equal(letterLimit(null), 160);
-  assert.equal(letterLimit(500), 160);
-  assert.equal(letterLimit(120), 120);
-  assert.equal(letterLimit(10), 40);
-});
 
 test("the letter is counted and cut in code points, so an emoji is one", () => {
   assert.equal(letterLength("ab😀"), 3);
@@ -198,4 +194,72 @@ test("momentShows: an error is the ground", () => {
   assert.equal(momentShows({ ...ALL, loop: "error", run: false, baseline: false, scores: false }), "ground");
   // Continue stays live on an error even while another query is still on its way.
   assert.equal(momentShows({ ...ALL, loop: "error", programsPending: true, run: false }), "ground");
+});
+
+test("startHoldLeft: back and the close are held while a start is pending, for at most 10 s (review 14, N2)", () => {
+  assert.equal(START_HOLD_MS, 10_000);
+  const t = 1_000_000;
+  assert.equal(startHoldLeft(null, t), 0);
+  assert.equal(startHoldLeft(t, t), 10_000);
+  assert.equal(startHoldLeft(t, t + 4_000), 6_000);
+  assert.equal(startHoldLeft(t, t + 9_999), 1);
+  assert.equal(startHoldLeft(t, t + 10_000), 0);
+  assert.equal(startHoldLeft(t, t + 60_000), 0);
+  // A clock that went back reads as just started, never as more than the cap.
+  assert.equal(startHoldLeft(t, t - 5_000), 10_000);
+});
+
+// Code review 16, I1 and m3: a start outlives the screen that began it. Its outcome goes to the store, and whichever
+// next-program screen is showing reacts to it, only for the run and user it belongs to.
+test("startStep: start, a second start refused while one is pending, settle, taken", () => {
+  const from = { runId: "r1", userId: "u1" };
+  const a = startStep(START_IDLE, { type: "start", at: 100, ...from });
+  assert.deepEqual(a, { since: 100, from, outcome: null });
+  assert.equal(startStep(a, { type: "start", at: 200, ...from }), a, "a second start while one is pending is refused");
+  const failed = startStep(a, { type: "settle", outcome: { kind: "failed", message: "No" } });
+  assert.deepEqual(failed, { since: null, from, outcome: { kind: "failed", message: "No" } });
+  const landed = startStep(a, { type: "settle", outcome: { kind: "landed", runId: "r2" } });
+  assert.deepEqual(landed.outcome, { kind: "landed", runId: "r2" });
+  assert.equal(landed.since, null);
+  assert.deepEqual(startStep(failed, { type: "taken" }), { since: null, from, outcome: null });
+  // A settle with nothing pending (a reload in between) changes nothing.
+  assert.equal(startStep(START_IDLE, { type: "settle", outcome: { kind: "landed", runId: "r2" } }), START_IDLE);
+  // A new start once settled is allowed and clears the old outcome.
+  assert.deepEqual(startStep(failed, { type: "start", at: 300, ...from }), { since: 300, from, outcome: null });
+});
+
+test("startReaction: the screen showing acts on the outcome; away, it waits; a stale one is dropped", () => {
+  const from = { runId: "r1", userId: "u1" };
+  const failed = { since: null, from, outcome: { kind: "failed", message: "No" } };
+  const landed = { since: null, from, outcome: { kind: "landed", runId: "r2" } };
+  const at = (o) => ({ active: true, userId: "u1", ready: true, run: { id: "r1", status: "completed" }, ...o });
+  const loading = { ready: false, run: null };
+  // Nothing settled yet, or still pending.
+  assert.deepEqual(startReaction(START_IDLE, at()), { kind: "none" });
+  assert.deepEqual(startReaction({ since: 5, from, outcome: null }, at()), { kind: "none" });
+  // Away: any outcome waits for a screen.
+  assert.deepEqual(startReaction(failed, at({ active: false })), { kind: "none" });
+  assert.deepEqual(startReaction(landed, at({ active: false, run: { id: "r2", status: "active" } })), { kind: "none" });
+
+  // A failure, on the run it was tried from: shown (a settle while showing, or a return).
+  assert.deepEqual(startReaction(failed, at()), { kind: "fail", message: "No" });
+  // m3: a failure from another run's end, or another user, is dropped.
+  assert.deepEqual(startReaction(failed, at({ run: { id: "r9", status: "completed" } })), { kind: "drop" });
+  assert.deepEqual(startReaction(failed, at({ userId: "u2" })), { kind: "drop" });
+  assert.deepEqual(startReaction(failed, at({ userId: "u2", ...loading })), { kind: "drop" });
+  // Review 16, m5: a loop not ready (loading, or an error with no run) is never a reason to drop: it waits.
+  assert.deepEqual(startReaction(failed, at(loading)), { kind: "none" });
+  assert.deepEqual(startReaction(failed, at({ ready: false, run: { id: "r1", status: "completed" } })), { kind: "none" });
+
+  // Review 16, C1: a same-user landing goes to Today at once, a loading loop included (the new run's days and swaps
+  // are not fetched yet when the settle lands).
+  assert.deepEqual(startReaction(landed, at(loading)), { kind: "today" });
+  assert.deepEqual(startReaction(landed, at({ run: { id: "r2", status: "active" } })), { kind: "today" });
+  assert.deepEqual(startReaction(landed, at()), { kind: "today" }, "ready, still on the finished run");
+  // Dropped only when the loop is ready on a third run, or on the new run already completed (a later end).
+  assert.deepEqual(startReaction(landed, at({ run: { id: "r3", status: "active" } })), { kind: "drop" });
+  assert.deepEqual(startReaction(landed, at({ run: { id: "r2", status: "completed" } })), { kind: "drop" });
+  // Another user's landing is dropped.
+  assert.deepEqual(startReaction(landed, at({ userId: "u2", run: { id: "r2", status: "active" } })), { kind: "drop" });
+  assert.deepEqual(startReaction(landed, at({ userId: "u2", ...loading })), { kind: "drop" });
 });

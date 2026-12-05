@@ -1042,3 +1042,23 @@ passes. `check:db` not run (no applied SQL changed).
 **Left for the device pass.** The N1 crafted link (no `exp`, the pending address, an attacker's refresh token) is
 refused with nothing adopted; a real claim link and sign-in link, warm and cold, still adopted; a `token_hash` link
 does nothing; the function's `late` path and the model's shortened timeout on the hosted project.
+
+### Wave 4 (parked items)
+
+- **`tokenLive` margin (re-review 2, M1):** a link token's `exp` must be more than `TOKEN_MARGIN_MS` (60 s) ahead, so
+  a token cannot expire during `setSession`'s wait and take the refresh branch. Case: `exp` at now + 1, 59 and 60 s
+  refused, + 61 s live. Seen failing first.
+- **Deletion clears the pending sign-in record:** `localTeardown` (shared by sign-out and account deletion) now
+  calls `clearPendingAuth()`; sign-out already did through `api/auth.signOut`. A wiring case in
+  `auth-rules.check.mjs` reads the teardown. Seen failing first.
+- **`linkApple` / `linkGoogle` pin the guest:** the session's user is read before the prompt; after it, the pure rule
+  `linkStep(started, now)` links only if the same guest is still held, answers `cancelled` if another user, a
+  settled one or none is held, and a plain sign-in when there was no guest at the start. Seven cases, seen failing
+  against the old behaviour.
+- The secondary Supabase `email_in_use` lookup is gone (wave 4's second migration); a taken address is still answered
+  by Auth's `email_exists` at submit.
+- **Fix round 1 of the tidy review (review 16, m2):** `linkStep` has a fourth answer, `settled`, for the same user
+  no longer anonymous when the prompt returns (their claim confirmed mid-prompt, on this device or another).
+  `linkWith` then answers `signedInExisting` without touching the session, and the account step reads that account,
+  so a retry cannot swap the claimed account for the provider's. The case was changed from `cancelled` and seen
+  failing first.

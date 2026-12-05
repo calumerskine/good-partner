@@ -878,3 +878,11 @@ and the real terms and privacy URLs (both currently point at the site's home pag
 | 8 | The written-price check missed ISO codes | `hasHardPrice` also knows ISO codes and `R$`-style signs on either side of a figure (cases "35 USD", "R$ 20", "USD35", "A$5"; not "P1Y", "3 USDA"). A template that carries a written price is never filled, so such a CMS line hides its slot at run time. Checking the copy held in Sanity itself belongs to the content check (`check:content`) and moves to integration |
 
 `npm run check`: 671 pass.
+
+### Wave 4 (parked N1)
+
+- **A `none` says why** (re-review N1): `PaywallModel.noneReason` is `store` when the store has nothing (no offering,
+  or no annual price in it) and `copy` when a healthy offering's copy cannot be drawn (no price token in
+  `body.annualPrice`, an empty `body.cta`); null unless `none`. The screen shows the same way-through form (the
+  `noOffering` lines and the close link) in both, and its Retry only for `store`. No new line. One case of 9 asserts,
+  seen failing first. N2 (a price typed into raw CMS text) stays with `check:content`.

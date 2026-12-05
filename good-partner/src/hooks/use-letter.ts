@@ -1,10 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { letterLimit } from "@/components/ending/rules";
 import { useAuth } from "@/contexts/auth-context";
 import type { Instant } from "@/types/domain";
 import { track } from "@/utils/analytics";
 import { nowDate } from "@/utils/local/clock";
-import { letterOk } from "@/utils/loop/paywall";
+import { letterLimit, letterOk } from "@/utils/loop/paywall";
 import { profileQueryKey, updateProfile, type ProfileRow } from "@/utils/supabase/api/profile";
 import { refuseInSandbox, useOverrides } from "./overrides";
 import { useCopy } from "./use-copy";

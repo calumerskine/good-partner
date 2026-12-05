@@ -731,3 +731,35 @@ From `docs/superpowers/reviews/2026-12-05-v1-app-build-code-review-14-letter-and
 | 5 | Android back during a pending start panned away from the failure | `e49df63` | A `BackHandler` registered only while pending swallows back (the latest listener wins over the shell's `HomeBack`); `home-scene.tsx` untouched |
 | 6 | `useLetter.seal` checked the raw CMS limit | `6aabd5b` | Foreign edit above |
 | 7 | `SEAL.envelope.ms` and `OPEN.note.ms` governed nothing | `bded59c` | The springs rest at `at + ms`; 2 new cases in `note-pose.check.mjs`, failing first |
+
+### Wave 4 (parked items)
+
+- **`TextAction` is a shared part:** moved from `components/program/text-action.tsx` to
+  `components/ui/text-action.tsx` unchanged; the program screen, its done sheet and `next-program-region.tsx` import
+  it from there (re-review N1).
+- **`letterLimit` lives beside `letterOk`** in `utils/loop/paywall.ts` (with `LETTER_MAX`); `hooks/use-letter.ts`
+  and `letter-write.tsx` import both from there, so the hook no longer reaches into this slice. Its cases moved to
+  `paywall.check.mjs`, plus a case that a CMS 30 is a 40 limit for the gate and the seal alike (seen failing first:
+  the export was missing).
+- **The pending start's hold is capped (re-review N2):** `startHoldLeft(since, now)` and `START_HOLD_MS` (10 s, the
+  nav's tap hold) in `rules.ts`, 7 cases seen failing first. Back is swallowed and the close disabled only while the
+  hold has time left; then both work. The start's `since` and a failure that lands after the region was left
+  (`late`) are kept in a small module store in `next-program-region.tsx`, so a region that comes back still shows the
+  start pending, or shows the late failure's notice; a late success no longer pans a user who left. Device pass:
+  stall a start (a captive portal), wait 10 s, back, return.
+- **Fix round 1 of the tidy review (review 16, I1 and m3):** a start's settle is driven by the store, not by the
+  closure of the screen that began it. The pure `startStep` (start; a second start refused while one is pending;
+  settle; taken) and `startReaction` (none, fail, today, drop) live in `rules.ts`, 2 tests with 23 asserts, seen
+  failing first. The start writes `{ kind: "failed", message }` or `{ kind: "landed", runId }`. The screen on
+  display, whether the original or one mounted on a return, shows the failure with its haptic or pans to Today, then
+  marks the outcome taken. A failure is tied to the completed run and the user it was tried from, and a landing to
+  its new run while that run is active, so a stale outcome is dropped rather than shown at a later program's end. A
+  landing waits while the loop is still on the old run (the refetch reaching it). Device pass: stall, back after
+  10 s, re-enter, let it fail; and the same letting it succeed.
+- **Fix round 2 of the tidy review (re-review C1 and m5):** `startReaction` now takes the loop's `ready`. A loop
+  that is loading or in error is never a reason to drop. After the runs refetch, the new run's days and swaps are
+  still loading, and the loop reads `loading` with no run. A same-user landing therefore goes to Today at once. It
+  is dropped only when the loop is ready on a third run, or on the new run already completed (a later program's end:
+  kept from round 1 so a stale landing never pans away from a later ending). A failure waits while the loop is not
+  ready, then shows on its run or drops. Another user's outcome is dropped either way. The cases were rewritten,
+  and the m5 case was seen failing first. Device pass: an unstalled start reaches Today on the first tap.

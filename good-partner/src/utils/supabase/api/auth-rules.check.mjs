@@ -9,6 +9,7 @@ import {
   authFailureOf,
   isTaken,
   jwtClaims,
+  linkStep,
   linkFits,
   mayAdopt,
   normalizeEmail,
@@ -18,6 +19,7 @@ import {
   pendingOf,
   sessionKind,
   tokenLive,
+  TOKEN_MARGIN_MS,
 } from "./auth-rules.ts";
 
 test("AUTH_REDIRECT is the exact entry in the redirect list", () => {
@@ -206,6 +208,15 @@ test("tokenLive: only an exp in the future", () => {
   assert.equal(tokenLive(null, NOW), false);
 });
 
+test("tokenLive: exp must be at least 60 s ahead (review 10, M1: a token that expires during setSession's wait takes the refresh branch)", () => {
+  const nowS = Math.floor(NOW / 1000);
+  assert.equal(tokenLive({ sub: "u", email: null, exp: nowS + 1 }, NOW), false);
+  assert.equal(tokenLive({ sub: "u", email: null, exp: nowS + 59 }, NOW), false);
+  assert.equal(tokenLive({ sub: "u", email: null, exp: nowS + 60 }, NOW), false);
+  assert.equal(tokenLive({ sub: "u", email: null, exp: nowS + 61 }, NOW), true);
+  assert.equal(TOKEN_MARGIN_MS, 60_000);
+});
+
 test("mayAdopt: a forged unsigned token with the pending address and no exp is refused (auth-js would refresh with the link's refresh token)", () => {
   const forged = { kind: "session", accessToken: `${b64url({ alg: "none" })}.${b64url({ sub: "x", email: VICTIM.email })}.x`, refreshToken: "attacker" };
   assert.equal(mayAdopt(ctx(forged, VICTIM_GUEST, PENDING_SAM)), false);
@@ -246,4 +257,30 @@ test("adoptedFits: the user the server returned must be the token's and still fi
   // The guest's own claim: the held id, whatever is pending.
   const own = jwtClaims(jwt({ sub: VICTIM_GUEST, exp: IN_10_MIN }));
   assert.equal(adoptedFits({ expected: own, user: { sub: VICTIM_GUEST, email: VICTIM.email }, heldSub: VICTIM_GUEST, pending: null, now: NOW }), true);
+});
+
+test("the teardown sign-out and account deletion share clears the pending sign-in record (review 10, outside the round)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
+  const teardown = read("../../../hooks/use-sign-out.ts");
+  const body = teardown.slice(teardown.indexOf("export async function localTeardown"));
+  assert.match(body.slice(0, body.indexOf("\n}\n")), /clearPendingAuth\(\)/, "localTeardown clears the pending record");
+  assert.match(read("../../../hooks/use-delete-account.ts"), /await localTeardown\(/, "deletion runs the teardown");
+});
+
+test("linkStep: a link is made only onto the guest the flow began with (review 10: link* did not pin the guest)", () => {
+  const g = { id: "guest", isAnonymous: true };
+  assert.equal(linkStep(g, g), "link");
+  assert.equal(linkStep(g, { id: "guest", isAnonymous: true }), "link");
+  // A link adopted mid-prompt put another user on the device: not ours to link onto.
+  assert.equal(linkStep(g, { id: "other", isAnonymous: false }), "cancelled");
+  assert.equal(linkStep(g, { id: "other", isAnonymous: true }), "cancelled");
+  // The guest's own claim confirmed mid-prompt (on any device): that account is the user's, and the session is not
+  // touched, so a retry cannot replace it with the provider's (review 16, m2).
+  assert.equal(linkStep(g, { id: "guest", isAnonymous: false }), "settled");
+  // Signed out mid-prompt.
+  assert.equal(linkStep(g, null), "cancelled");
+  // No guest at the start: a plain sign-in, as before.
+  assert.equal(linkStep(null, null), "signIn");
+  assert.equal(linkStep({ id: "sam", isAnonymous: false }, { id: "sam", isAnonymous: false }), "signIn");
 });

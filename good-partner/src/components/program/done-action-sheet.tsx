@@ -17,7 +17,7 @@ import { useLoopActions } from "@/hooks/use-loop-actions";
 import { usePrograms } from "@/hooks/use-programs";
 import { actionMeta, stageTitle } from "@/utils/content/format";
 import { fill } from "@/utils/fill";
-import { TextAction } from "./text-action";
+import { TextAction } from "@/components/ui/text-action";
 import { doneActionView, noteChange, type DoneActionView } from "./done-action";
 
 type Target = { runId: string; slot: number } | null;

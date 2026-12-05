@@ -800,94 +800,114 @@ begin
   raise notice '18 profile constraints passed';
 end $$;
 
--- 19. email_in_use (provisional) -----------------------------------------------
+-- 19. take_analysis_call: the analysis spend cap (ruling 18) -------------------
+-- The edge function calls it with the service role (here: the test's own role,
+-- which owns nothing the function checks). Days are UTC days.
 do $$
 declare
-  u1 uuid := pg_temp.uid('smoke1@test.local');
-  b  boolean;
-  i  int;
-  j  int;
+  u1    uuid := pg_temp.uid('smoke1@test.local');
+  u7    uuid := pg_temp.mk_user('smoke7@test.local');
+  u8    uuid := pg_temp.mk_user('smoke8@test.local');
+  today date := (now() at time zone 'utc')::date;
+  i     int;
+  n     int;
+  b     boolean;
 begin
+  -- Start from a known count: the local database may hold real calls today.
+  delete from private.analysis_call_days where day = today;
+
+  -- Five a user a day; the sixth is refused and counts nowhere.
+  for i in 1..5 loop
+    assert public.take_analysis_call(u7, 5, 500), format('cap: call %s of 5 refused', i);
+  end loop;
+  assert not public.take_analysis_call(u7, 5, 500), 'cap: a sixth call in a day was granted';
+  select c.n into n from private.analysis_calls c where c.user_id = u7 and c.day = today;
+  assert n = 5, format('cap: the user count reads %s, expected 5', n);
+  select d.n into n from private.analysis_call_days d where d.day = today;
+  assert n = 5, format('cap: the refused call was counted (the day reads %s)', n);
+  assert public.take_analysis_call(u8, 5, 500), 'cap: one user''s count held another';
+
+  -- 500 in all a day: at 499 one more passes, then everyone is refused.
+  update private.analysis_call_days set n = 499 where day = today;
+  assert public.take_analysis_call(u1, 5, 500), 'cap: the 500th call of the day was refused';
+  assert not public.take_analysis_call(u1, 5, 500), 'cap: a 501st call of the day was granted';
+  assert not public.take_analysis_call(u8, 5, 500), 'cap: the day total did not hold another user';
+  select d.n into n from private.analysis_call_days d where d.day = today;
+  assert n = 500, format('cap: the day reads %s past the total, expected 500', n);
+
+  -- The day boundary: yesterday's full counts do not hold today, and the
+  -- user's earlier day is dropped on their next call.
+  delete from private.analysis_calls where user_id = u8;
+  insert into private.analysis_calls (user_id, day, n) values (u8, today - 1, 5);
+  update private.analysis_call_days set n = 0 where day = today;
+  insert into private.analysis_call_days (day, n) values (today - 1, 500)
+    on conflict (day) do update set n = 500;
+  assert public.take_analysis_call(u8, 5, 500), 'cap: yesterday''s full counts held today';
+  assert not exists (select 1 from private.analysis_calls where user_id = u8 and day < today),
+    'cap: the user''s earlier day was kept';
+  select c.n into n from private.analysis_calls c where c.user_id = u8 and c.day = today;
+  assert n = 1, format('cap: the new day starts at %s, expected 1', n);
+  select d.n into n from private.analysis_call_days d where d.day = today - 1;
+  assert n = 500, 'cap: yesterday''s total changed';
+
+  begin
+    b := public.take_analysis_call(null, 5, 500);
+    assert false, 'cap: ran with no user';
+  exception when sqlstate '22004' then null; end;
+
+  -- Neither a signed-in user nor anon can execute it or read the counts.
+  assert not has_function_privilege('authenticated', 'public.take_analysis_call(uuid, integer, integer)', 'execute'),
+    'cap: authenticated can execute take_analysis_call';
+  assert not has_function_privilege('anon', 'public.take_analysis_call(uuid, integer, integer)', 'execute'),
+    'cap: anon can execute take_analysis_call';
+  assert has_function_privilege('service_role', 'public.take_analysis_call(uuid, integer, integer)', 'execute'),
+    'cap: service_role cannot execute take_analysis_call';
+
   perform pg_temp.claims(u1);
   set local role authenticated;
-  assert public.email_in_use('  SMOKE2@Test.Local ') = true, 'email_in_use: u2''s address not found';
-  assert public.email_in_use('nobody@test.local') = false, 'email_in_use: an unknown address found';
-  assert public.email_in_use('smoke1@test.local') = false, 'email_in_use: the caller''s own address counted';
-
-  -- Ten checks a day per caller: three made above, seven more pass, the eleventh is refused.
-  for i in 4..10 loop
-    perform public.email_in_use('someone' || i || '@test.local');
-  end loop;
   begin
-    b := public.email_in_use('eleventh@test.local');
-    assert false, 'email_in_use: an eleventh check in a day was answered';
-  exception when sqlstate 'GP301' then null;
-  end;
+    b := public.take_analysis_call(u1, 5, 500);
+    assert false, 'cap: a signed-in user executed take_analysis_call';
+  exception when sqlstate '42501' then null; end;
+  begin
+    perform 1 from private.analysis_calls;
+    assert false, 'cap: a signed-in user read analysis_calls';
+  exception when sqlstate '42501' then null; end;
+  begin
+    perform 1 from private.analysis_call_days;
+    assert false, 'cap: a signed-in user read analysis_call_days';
+  exception when sqlstate '42501' then null; end;
   reset role;
 
   perform pg_temp.claims(null);
+  set local role anon;
   begin
-    b := public.email_in_use('smoke2@test.local');
-    assert false, 'email_in_use: ran with no claims';
-  exception when sqlstate '42501' then null;
-  end;
-
-  assert not has_function_privilege('anon', 'public.email_in_use(text)', 'execute'),
-    'email_in_use: anon can execute it';
-  assert has_function_privilege('authenticated', 'public.email_in_use(text)', 'execute'),
-    'email_in_use: authenticated cannot execute it';
-
-  -- Thirty checks a day per client address, across users. The address is the
-  -- last x-forwarded-for entry (the gateway's), so a caller who varies the
-  -- first entry on every call is still counted against the last. Three fresh
-  -- users spend their ten (30 in all), the fourth's first check is refused.
-  for i in 7..10 loop
-    perform pg_temp.mk_user('smoke' || i || '@test.local');
-  end loop;
-  for i in 7..9 loop
-    perform pg_temp.claims(pg_temp.uid('smoke' || i || '@test.local'));
-    set local role authenticated;
-    for j in 1..10 loop
-      perform set_config('request.headers',
-        json_build_object('x-forwarded-for', '198.18.' || i || '.' || j || ', 203.0.113.7')::text, true);
-      perform public.email_in_use('ip' || j || '@test.local');
-    end loop;
-    reset role;
-  end loop;
-  perform pg_temp.claims(pg_temp.uid('smoke10@test.local'));
-  set local role authenticated;
-  perform set_config('request.headers', '{"x-forwarded-for": "198.18.99.99, 203.0.113.7"}', true);
+    b := public.take_analysis_call(u1, 5, 500);
+    assert false, 'cap: anon executed take_analysis_call';
+  exception when sqlstate '42501' then null; end;
   begin
-    b := public.email_in_use('ip31@test.local');
-    assert false, 'email_in_use: a 31st check from one address was answered (spoofed first entry)';
-  exception when sqlstate 'GP301' then null;
-  end;
-
-  -- cf-connecting-ip wins over x-forwarded-for: a fresh address is answered
-  -- although the x-forwarded-for address is spent.
-  perform set_config('request.headers',
-    '{"cf-connecting-ip": "198.51.100.9", "x-forwarded-for": "203.0.113.7"}', true);
-  b := public.email_in_use('ip31@test.local');
-  -- ... and when cf-connecting-ip names the spent address, it is refused.
-  perform set_config('request.headers',
-    '{"cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "198.51.100.10"}', true);
+    perform 1 from private.analysis_calls;
+    assert false, 'cap: anon read analysis_calls';
+  exception when sqlstate '42501' then null; end;
   begin
-    b := public.email_in_use('ip32@test.local');
-    assert false, 'email_in_use: cf-connecting-ip did not decide the address';
-  exception when sqlstate 'GP301' then null;
-  end;
-
-  -- No header: only the per-user cap.
-  perform set_config('request.headers', '', true);
-  b := public.email_in_use('ip33@test.local');
+    perform 1 from private.analysis_call_days;
+    assert false, 'cap: anon read analysis_call_days';
+  exception when sqlstate '42501' then null; end;
   reset role;
-  assert (select count(*) from private.email_checks where ip_hash like '%203.0.113.7%') = 0,
-    'email_in_use: the address is stored in the clear';
-  assert (select count(*) from private.email_checks
-           where ip_hash = encode(sha256(convert_to('198.18.7.1', 'UTF8')), 'hex')) = 0,
-    'email_in_use: a client-sent first x-forwarded-for entry was counted';
 
-  raise notice '19 email_in_use passed';
+  -- Deleting an account takes its counts with it, and keeps the day's total.
+  update private.analysis_call_days set n = 7 where day = today;
+  delete from auth.users where id = u7;
+  assert not exists (select 1 from private.analysis_calls where user_id = u7),
+    'cap: a deleted user''s counts were kept';
+  select d.n into n from private.analysis_call_days d where d.day = today;
+  assert n = 7, 'cap: deleting a user changed the day''s total';
+
+  -- email_in_use is gone, with its table.
+  assert to_regprocedure('public.email_in_use(text)') is null, 'email_in_use still exists';
+  assert to_regclass('private.email_checks') is null, 'private.email_checks still exists';
+
+  raise notice '19 take_analysis_call passed';
 end $$;
 
 -- 20. delete_account and the cascade ------------------------------------------
@@ -986,16 +1006,8 @@ begin
      and not exists (select 1 from public.user_programs p where p.user_id = u.id);
   assert due >= 1, 'sweep: the test''s old guest is not due';
 
-  insert into private.email_checks (ip_hash, day, n)
-  values ('smoke-old-address', current_date - 3, 1), ('smoke-recent-address', current_date - 1, 1);
-
   n := private.sweep_anonymous_users();
   assert n = due, format('sweep: removed %s users, %s were due', n, due);
-
-  assert not exists (select 1 from private.email_checks where ip_hash = 'smoke-old-address'),
-    'sweep: an address row three days old was kept';
-  assert exists (select 1 from private.email_checks where ip_hash = 'smoke-recent-address'),
-    'sweep: an address row one day old was removed';
 
   select count(*) into n from auth.users where id = old_bare;
   assert n = 0, 'sweep: the old guest with no run is still there';

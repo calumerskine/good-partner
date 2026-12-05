@@ -319,6 +319,10 @@ function TilesGroup({ press }: { press: (name: string) => () => void }) {
       <Replayable>
         {(k) => <StageTiles key={k} variant="today" tiles={ALL_DONE} justDone={5} justDelay={340} label={tileLabel} />}
       </Replayable>
+      <Heading>Today · tile 8, its ring pulses once at 420 ms</Heading>
+      <Replayable>
+        {(k) => <StageTiles key={k} variant="today" tiles={LIVE} pulse={8} pulseDelay={420} label={tileLabel} />}
+      </Replayable>
       <Heading>Today · done tiles inert (no handler)</Heading>
       <StageTiles variant="today" tiles={LIVE} label={tileLabel} />
       <Heading>Program · 2 done, current, 2 later</Heading>

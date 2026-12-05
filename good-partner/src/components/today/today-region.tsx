@@ -56,6 +56,7 @@ import {
   dealKindOf,
   dealMark,
   intentStep,
+  ringPulseOf,
   swapShown,
   swapsLeft,
   type Body,
@@ -370,6 +371,7 @@ export function TodayRegion({
 
   const program = loop.program!;
   const position = loop.position!;
+  const pulse = ringPulseOf(dealing?.kind ?? "none", position.tiles, TodayMotion.ringPulse);
   const doneBeat = beat.run
     ? { pose: beat.pose, t: beat.t, form: beat.run.form }
     : null;
@@ -444,6 +446,8 @@ export function TodayRegion({
               arrive={riseKey !== "" && riseKey === dealing?.id}
               justDone={beat.tile?.slot ?? null}
               justDelay={beat.tile?.delay ?? 0}
+              pulse={pulse?.tile ?? null}
+              pulseDelay={pulse?.delay ?? 0}
               onPill={flow.openProgram}
               onDoneTile={flow.openDoneAction}
             />

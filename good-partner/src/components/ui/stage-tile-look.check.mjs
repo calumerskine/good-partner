@@ -1,7 +1,7 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/components/ui/stage-tile-look.check.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { tileLook } from "./stage-tile-look.ts";
+import { pulses, ringPulseFrame, tileLook } from "./stage-tile-look.ts";
 
 const STATES = ["done", "current", "later"];
 
@@ -47,4 +47,24 @@ test("every face on one row sits on the same floor", () => {
     }));
     assert.equal(new Set(floors).size, 1, `${variant}: ${floors}`);
   }
+});
+
+test("pulses: only the tile named, only while it is current, never under Reduce Motion (today-ring-pulse)", () => {
+  assert.equal(pulses({ pulse: 3, n: 3, state: "current", reduceMotion: false }), true);
+  assert.equal(pulses({ pulse: 3, n: 4, state: "current", reduceMotion: false }), false);
+  assert.equal(pulses({ pulse: 3, n: 3, state: "done", reduceMotion: false }), false);
+  assert.equal(pulses({ pulse: 3, n: 3, state: "later", reduceMotion: false }), false);
+  assert.equal(pulses({ pulse: null, n: 3, state: "current", reduceMotion: false }), false);
+  assert.equal(pulses({ pulse: undefined, n: 3, state: "current", reduceMotion: false }), false);
+  assert.equal(pulses({ pulse: 3, n: 3, state: "current", reduceMotion: true }), false);
+});
+
+test("ringPulseFrame: the second ring grows 1 to 1.22 and fades 0.5 to 0, hidden before it starts", () => {
+  const at = (p) => ringPulseFrame(p, 1.22, 0.5);
+  assert.deepEqual(at(0), { scale: 1, opacity: 0 });
+  const start = at(0.0001);
+  assert.ok(Math.abs(start.scale - 1) < 0.001 && Math.abs(start.opacity - 0.5) < 0.001);
+  const mid = at(0.5);
+  assert.ok(Math.abs(mid.scale - 1.11) < 1e-9 && Math.abs(mid.opacity - 0.25) < 1e-9);
+  assert.deepEqual(at(1), { scale: 1.22, opacity: 0 });
 });

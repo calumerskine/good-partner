@@ -21,7 +21,7 @@ import { PROGRAM_SWAP } from "./motion";
 import { previewRows, programRows } from "./program-rows";
 import { ReasonCard } from "./reason-card";
 import { StageList } from "./stage-list";
-import { TextAction } from "./text-action";
+import { TextAction } from "@/components/ui/text-action";
 
 /** Actions in a stage. */
 const STAGE_SIZE = 5;

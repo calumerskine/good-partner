@@ -1,10 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BackHandler, View } from "react-native";
 import { Rise, RiseHold } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { OtherProgramsSheet } from "@/components/program/other-programs-sheet";
-import { TextAction } from "@/components/program/text-action";
+import { TextAction } from "@/components/ui/text-action";
 import { useAppNav } from "@/components/shell/nav";
 import { useRegionHeading } from "@/components/stage/region";
 import { useOptionalStage } from "@/components/stage/stage";
@@ -18,6 +18,7 @@ import { NavyCard } from "@/components/ui/navy";
 import { Notice } from "@/components/ui/notice";
 import { Segmented } from "@/components/ui/segmented";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { useAuth } from "@/contexts/auth-context";
 import { useCopy } from "@/hooks/use-copy";
 import { useEnrol } from "@/hooks/use-enrol";
 import { useLoop } from "@/hooks/use-loop";
@@ -30,11 +31,48 @@ import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { canStart } from "@/utils/loop/access";
 import type { Program } from "@/utils/sanity/types/program";
-import { lockedLabel, nextChoice, priorRunCount, type Offered } from "./rules";
+import {
+  lockedLabel,
+  nextChoice,
+  priorRunCount,
+  START_IDLE,
+  startHoldLeft,
+  startReaction,
+  startStep,
+  type Offered,
+  type StartEvent,
+  type StartOutcome,
+  type StartRecord,
+} from "./rules";
 
 const STATES: RelationshipState[] = ["thriving", "drifting", "strained"];
 /** Actions in a stage. */
 const STAGE_SIZE = 5;
+
+/**
+ * A start outlives the region (code review 14, N2; review 16, I1): once the hold lets back go, the camera leaves and
+ * the region unmounts while `enrolProgram` may still be running, and a later visit mounts a new screen. The start
+ * writes its state and its outcome here (`startStep`), and whichever screen is showing reacts (`startReaction`).
+ */
+let startRecord: StartRecord = START_IDLE;
+const startListeners = new Set<() => void>();
+const startStore = {
+  get: (): StartRecord => startRecord,
+  dispatch(e: StartEvent): StartRecord {
+    const next = startStep(startRecord, e);
+    if (next !== startRecord) {
+      startRecord = next;
+      startListeners.forEach((l) => l());
+    }
+    return next;
+  },
+  subscribe(l: () => void): () => void {
+    startListeners.add(l);
+    return () => {
+      startListeners.delete(l);
+    };
+  },
+};
 
 /**
  * The `next` region (14 §4.4): a subscriber's next program. The state asked again, one recommended program as the
@@ -71,11 +109,16 @@ export function NextProgramContent({
   const programs = usePrograms();
   const enrol = useEnrol();
   const qc = useQueryClient();
+  const { userId } = useAuth();
 
   const [chosen, setChosen] = useState<RelationshipState | null>(initialState ?? null);
   const [pick, setPick] = useState<number | null>(null);
   const [sheet, setSheet] = useState(initialSheet);
-  const [pending, setPending] = useState(false);
+  const record = useSyncExternalStore(startStore.subscribe, startStore.get);
+  const pending = record.since !== null;
+  /** The pending start has held back and the close for `START_HOLD_MS`: both work again. */
+  const [released, setReleased] = useState(false);
+  const holding = pending && !released;
   const [failed, setFailed] = useState<string | null>(null);
   // Once the answer or the pick has changed, the card re-deals at the quick pace.
   const [redealt, setRedealt] = useState(false);
@@ -93,6 +136,7 @@ export function NextProgramContent({
       setChosen(null);
       setPick(null);
       setSheet(false);
+      // A failure that landed while the region was away is shown on the way back (the reaction below).
       setFailed(null);
       setRedealt(false);
       setStarting(null);
@@ -122,17 +166,51 @@ export function NextProgramContent({
       entitlements: loop.entitlements,
     }) === "open";
 
-  // Android back while a start is pending is held, as the close is: the shell's handler would pan to Today and a
-  // failure's notice would land on a region that has left. Registered only while pending, so it is the latest
-  // listener and wins; the rest of the time back is the shell's (Rulings §0.2).
+  // How a start ended, for the screen on display: this one, or one mounted after the user left and came back. A
+  // failure is shown while the loop is on the run it was tried from; a landing pans to Today; a stale one is dropped.
+  const reaction = startReaction(record, {
+    active,
+    userId,
+    ready: loop.status === "ready",
+    run: loop.run ? { id: loop.run.id, status: loop.run.status } : null,
+  });
+  const [took, setTook] = useState<StartOutcome | null>(null);
+  if (reaction.kind === "fail" && took !== record.outcome) {
+    setTook(record.outcome);
+    setStarting(null);
+    setFailed(reaction.message);
+  }
+  const outcome = record.outcome;
+  const react = reaction.kind;
   useEffect(() => {
-    if (!pending) return;
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
-    return () => sub.remove();
-  }, [pending]);
+    if (react === "none") return;
+    if (react === "fail") haptics.warn();
+    if (react === "today") nav.goToday();
+    if (outcome !== null && startStore.get().outcome === outcome) startStore.dispatch({ type: "taken" });
+  }, [react, outcome, nav]);
+
+  // Android back while a start is pending is held, as the close is: the shell's handler would pan to Today. The
+  // hold is capped (`START_HOLD_MS`): a stalled start must not trap the user, so after the cap back is the shell's
+  // again and a failure that lands later waits for the user's return. Registered only while held, so it is the
+  // latest listener and wins; the rest of the time back is the shell's (Rulings §0.2).
+  const since = record.since;
+  useEffect(() => {
+    if (since === null) return;
+    const left = startHoldLeft(since, Date.now());
+    const sub = left > 0 ? BackHandler.addEventListener("hardwareBackPress", () => true) : null;
+    const timer = setTimeout(() => {
+      sub?.remove();
+      setReleased(true);
+    }, left);
+    return () => {
+      clearTimeout(timer);
+      sub?.remove();
+      setReleased(false);
+    };
+  }, [since]);
 
   const close = () => {
-    if (!pending) nav.goToday();
+    if (!holding) nav.goToday();
   };
 
   const changeState = (v: RelationshipState) => {
@@ -153,24 +231,26 @@ export function NextProgramContent({
 
   const start = async () => {
     if (pending || !shown || !open) return;
-    setPending(true);
+    const before = startStore.get();
+    const at = startStore.dispatch({ type: "start", at: Date.now(), runId: loop.run?.id ?? null, userId });
+    // Refused: a start is already pending (another screen's).
+    if (at === before) return;
     setFailed(null);
     setStarting(shown);
+    // The outcome goes to the store, not to this screen: the screen showing when it settles reacts to it. A user who
+    // has left is not pulled back from wherever they went; one who came back sees it.
     try {
-      await enrol({ programId: shown.program.programId, state });
-      nav.goToday();
+      const run = await enrol({ programId: shown.program.programId, state });
+      startStore.dispatch({ type: "settle", outcome: { kind: "landed", runId: run.id } });
     } catch {
-      haptics.warn();
-      setStarting(null);
-      setFailed(fill(np.startError, { program: shown.program.name }));
-    } finally {
-      setPending(false);
+      const message = fill(np.startError, { program: shown.program.name });
+      startStore.dispatch({ type: "settle", outcome: { kind: "failed", message } });
     }
   };
 
   const head = (
     <View className="gap-[16px]">
-      <IconButton name="x" onPress={close} disabled={pending} accessibilityLabel={np.backA11y} />
+      <IconButton name="x" onPress={close} disabled={holding} accessibilityLabel={np.backA11y} />
       <Rise index={0}>
         <View className="gap-[4px]">
           {finished ? <ThemedText type="overline">{fill(np.overline, { program: finished })}</ThemedText> : null}

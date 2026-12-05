@@ -1,20 +1,10 @@
-// The ending's own rules (14 §5.4): the letter's limit, the completion bonus as the moment draws it, the event
+// The ending's own rules (14 §5.4): the letter's length and cut (its limit is `letterLimit` in
+// utils/loop/paywall.ts), the completion bonus as the moment draws it, the event
 // Continue acknowledges, and what the next-program screen draws. Pure: imports `@/` only as types. Checked by
 // rules.check.mjs.
 import type { DimensionId, Scores } from "@/types/domain";
 import type { Program } from "@/utils/sanity/types/program";
 import type { MilestoneEvent } from "@/utils/supabase/api/rows";
-
-/** M §3.1: the column's cap. */
-export const LETTER_MAX = 160;
-/** Below this the note card would hold too little to be worth sealing: a CMS slip, never a choice. */
-const LETTER_MIN = 40;
-
-/** The letter's limit: the CMS number, never above the column's cap, never below 40. */
-export function letterLimit(cms: number | null | undefined): number {
-  if (cms === null || cms === undefined || !Number.isFinite(cms)) return LETTER_MAX;
-  return Math.max(LETTER_MIN, Math.min(LETTER_MAX, Math.floor(cms)));
-}
 
 /** The letter cut to `limit` code points, as `letterOk` counts them (a field's `maxLength` counts UTF-16 units). */
 export function cutToLimit(text: string, limit: number): string {
@@ -109,4 +99,73 @@ export function nextChoice(i: {
 /** A locked program's line: `one` for one program to go, else `other` with `{count}` filled. */
 export function lockedLabel(toGo: number, copy: { one: string; other: string }): string {
   return toGo === 1 ? copy.one : copy.other.split("{count}").join(String(toGo));
+}
+
+/** How long a pending start holds Android back and the close (code review 14, N2): the nav's hold on a tap. */
+export const START_HOLD_MS = 10_000;
+
+/** Ms the hold has left for a start pending since `since` (0: not held). A start that stalls longer lets back go. */
+export function startHoldLeft(since: number | null, now: number): number {
+  if (since === null) return 0;
+  return Math.max(0, START_HOLD_MS - Math.max(0, now - since));
+}
+
+// ── A start that outlives its screen (code review 16, I1 and m3) ──
+// The next-program screen unmounts when the camera leaves it, and a stalled start can be left after the hold. The
+// start's state lives in a module store; these are its transitions and what the screen on display does with them.
+
+/** How a start ended: its failure line, or the run it began. */
+export type StartOutcome = { kind: "failed"; message: string } | { kind: "landed"; runId: string };
+
+/** `since`: pending since then. `from`: the completed run and the user the start was made from. */
+export type StartRecord = {
+  since: number | null;
+  from: { runId: string | null; userId: string | null } | null;
+  outcome: StartOutcome | null;
+};
+
+export const START_IDLE: StartRecord = { since: null, from: null, outcome: null };
+
+export type StartEvent =
+  | { type: "start"; at: number; runId: string | null; userId: string | null }
+  | { type: "settle"; outcome: StartOutcome }
+  | { type: "taken" };
+
+/** The store's transitions. A second start while one is pending is refused (the same record comes back). */
+export function startStep(r: StartRecord, e: StartEvent): StartRecord {
+  switch (e.type) {
+    case "start":
+      if (r.since !== null) return r;
+      return { since: e.at, from: { runId: e.runId, userId: e.userId }, outcome: null };
+    case "settle":
+      if (r.since === null) return r;
+      return { since: null, from: r.from, outcome: e.outcome };
+    case "taken":
+      return r.outcome === null ? r : { ...r, outcome: null };
+  }
+}
+
+/**
+ * What a next-program screen does with the store (code review 16, I1, m3; re-review C1, m5). Away (`active` false):
+ * nothing, the outcome waits for a screen. Another user's outcome is dropped. A loop that is not `ready` (loading,
+ * or an error) is never a reason to drop:
+ * - a failure waits for it, then is shown while the loop is on the run it was tried from, and dropped on any other;
+ * - a landing goes to Today at once (right after the runs refetch, the new run's days and swaps are still loading
+ *   and the loop reads `loading` with no run). It is dropped only when the loop is ready on a third run, or on the new
+ *   run already completed (a later program's end), so nothing pans away from a later ending.
+ */
+export function startReaction(
+  r: StartRecord,
+  at: { active: boolean; userId: string | null; ready: boolean; run: { id: string; status: string } | null },
+): { kind: "none" } | { kind: "fail"; message: string } | { kind: "today" } | { kind: "drop" } {
+  const o = r.outcome;
+  if (o === null || !at.active) return { kind: "none" };
+  if (r.from === null || r.from.userId !== at.userId) return { kind: "drop" };
+  const run = at.ready ? at.run : null;
+  if (o.kind === "failed") {
+    if (!at.ready) return { kind: "none" };
+    return run !== null && run.id === r.from.runId ? { kind: "fail", message: o.message } : { kind: "drop" };
+  }
+  if (run === null || run.id === r.from.runId) return { kind: "today" };
+  return run.id === o.runId && run.status !== "completed" ? { kind: "today" } : { kind: "drop" };
 }

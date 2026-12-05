@@ -149,3 +149,18 @@ export function dealKindOf(i: {
   if (!i.reduced) return kind;
   return kind === "fade" || kind === "none" ? "none" : "fade";
 }
+
+/**
+ * `today-ring-pulse` (07 §4.4): which header tile pulses once for a deal, and after how long from the deal's start.
+ * The current tile, at `at.arrive` on an arrive and `at.dealt` (contact + 10) after One more today; nothing on a swap
+ * (07: "no ring pulse"), a fade (Reduce Motion) or no deal.
+ */
+export function ringPulseOf(
+  kind: DealKind,
+  tiles: { n: number; state: string }[],
+  at: { arrive: number; dealt: number },
+): { tile: number; delay: number } | null {
+  const delay = kind === "arrive" ? at.arrive : kind === "oneMore" ? at.dealt : null;
+  const current = tiles.find((t) => t.state === "current");
+  return delay === null || !current ? null : { tile: current.n, delay };
+}

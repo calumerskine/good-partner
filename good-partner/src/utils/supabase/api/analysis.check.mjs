@@ -247,10 +247,10 @@ test("the function asks who the caller is and takes a slot before the model, and
   assert.ok(!/log\([^)]*token/i.test(src), "no token in a log line");
 });
 
-test("the pending cap SQL: counted per user and per day, reachable by the service role only", () => {
-  const sql = readFileSync(fileURLToPath(new URL("../../../../../supabase/pending/account-analysis-calls.sql", import.meta.url)), "utf8");
-  assert.match(sql, /create table private\.analysis_calls\b/);
-  assert.match(sql, /create table private\.analysis_call_days\b/);
+test("the cap migration: counted per user and per day, reachable by the service role only", () => {
+  const sql = readFileSync(fileURLToPath(new URL("../../../../../supabase/migrations/20261205000002_analysis_calls.sql", import.meta.url)), "utf8");
+  assert.match(sql, /create table if not exists private\.analysis_calls\b/);
+  assert.match(sql, /create table if not exists private\.analysis_call_days\b/);
   assert.match(sql, /references auth\.users\(id\) on delete cascade/);
   assert.match(sql, /function public\.take_analysis_call\(p_user uuid, p_per_user integer, p_all integer\)/);
   assert.match(sql, /security definer/);
