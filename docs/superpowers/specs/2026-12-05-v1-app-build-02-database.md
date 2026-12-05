@@ -717,3 +717,108 @@ None. The additions in §6 are optional exports and tightenings within A §6.2.
 
 ## As built
 
+Built 2026-12-05 on `feat/v1-db` (worktree `.claude/worktrees/v1-db`, not `v1-database` as §1 names it).
+
+### Final checks
+
+- `supabase db reset`: exit 0, all six migrations and the seed applied. pg_cron loaded locally:
+  `cron.job` holds `gp-sweep-anonymous-users` (`17 3 * * *`); no "not scheduled" notice.
+- `npm run check:db`: exit 0, 21 block notices, the last `21 sweep passed (pg_cron job scheduled)`.
+- `npm run typecheck`: exit 0, no output. `npm run lint`: exit 0, no problems.
+- `npm run check`: `tests 193, pass 193, fail 0` (includes `rows`, `errors`, `values`).
+- `rows.ts`, `errors.ts`, `values.ts` import `@/…` as `import type` only.
+- `git diff --stat feat/v1-app...HEAD`: only §7's 21 files.
+
+### The review (`2026-12-05-v1-app-build-spec-review-foundations.md`, section 02)
+
+| # | Finding | Handled |
+| --- | --- | --- |
+| 1 (should) | `email_in_use` open to enumeration | `private.email_checks (user_id pk → auth.users on delete cascade, day, n)`; `email_in_use` (now `volatile`) upserts the caller's row for `current_date` and raises `GP301` `email_in_use: too many checks` once `n > 10`. `DB_ERROR.emailChecksSpent = 'GP301'`. Smoke case 19: three checks, seven more pass, the eleventh raises `GP301`. **Flag for the owner: any app install (a guest is one request away) can still learn whether ten addresses a day have accounts.** |
+| 2 (should) | Repeat check before the run lock | Both triggers run the repeat check before the lock (so a retry on a completed run still reads as a repeat) and again right after it, raising `23505`; commented in the functions. No new smoke case (a race cannot be shown in one transaction). |
+| 3 (should) | Completion insert policy did not check the run | The insert policy is now `user_days`'s: `user_id = auth.uid() and exists (run is the caller's)`. Smoke case 17 proves it: because the before-insert trigger answers first (`GP001`, case 10), case 17 disables `user_action_completions_check` inside the rolled-back transaction, inserts as u2 on u1's run, and gets `42501`. |
+| 4 (note) | "23 fields" | Read as 21; `rows.check` asserts 21. |
+| 5 (note) | GP103 needs a third user | The done-slot swap runs on `smoke4`. |
+| 6 (note) | Freeze list lacks `user_id`, `user_program_id` | Both added to case 14 (`GP010`). |
+| 7 (note) | Remote `otp_expiry` not pinned | `otp_expiry = 3600` added to `[remotes.production.auth.email]`. |
+
+### What differs from the spec, and decisions
+
+- **Email confirmations turned on** (`[auth.email] enable_confirmations = true`, local, and pinned
+  in `[remotes.production.auth.email]`). Not in §4.13. With it off (the old local value), GoTrue
+  applied an anonymous user's `PUT /auth/v1/user {email}` at once, with no mail: the guest became
+  `is_anonymous = false` on an unproven address. With it on, the address waits in `email_change`
+  and the mail carries the code. Password sign-up would now need confirming too; S3b drops it, and
+  the seed users are already confirmed. The hosted default is already on, so the remote pin
+  should change nothing; wave 4's `config diff` will show it.
+- **Swap on another user's run answers `GP101`, not `42501`** (case 17). Postgres runs BEFORE ROW
+  triggers before the RLS `WITH CHECK`, so the swap trigger's own ownership rule speaks first. The
+  write is refused either way. Same for completions (`GP001`), hence the trigger switch-off in 17.
+- **Repeat check after the lock** was already in the first draft and is now the review's rule.
+- **Smoke-test layout.** Case 3 inserts all 20 completions on u1's run (slots 3 and 9 pulled
+  forward onto the days of 2 and 8). Cases 4 to 8 run on `smoke3`, whose run has slots 1 to 3 done
+  (an unnumbered setup block between 3 and 4). Case 10 proves "not your run" (u2 on smoke3's run)
+  and "not active" (smoke3's run set `abandoned` by the postgres role). Extra assertions beyond
+  §5.4: a seventh baseline key is refused; clients cannot update `user_programs`; `user_id`
+  defaults to the caller; `completed_at` ignores a client value; `authenticated` cannot execute the
+  sweep. Test helpers are `pg_temp` functions, gone at the end of the session.
+- **`private.valid_sequence`** also requires the array's lower bound to be 1, so `sequence[slot]`
+  always means slot.
+- **Named constraints** beyond §4: `user_event_queue_payload_check`, `user_swaps_replacement_differs`,
+  indexes `user_action_completions_run_day_idx`, `…_user_idx`, `user_days_user_idx`,
+  `user_swaps_user_idx`, `user_event_queue_pending_idx`.
+- **Row types** (`RunRow` etc.) are declared in `api/rows.ts` and re-exported by each api file
+  (`runs.ts` exports `RunRow`, and so on), so the contract's import paths hold and there is no
+  import cycle. `rows.ts` also exports `toSwapInsert` as §5.1 lists.
+- **`database.ts`**: `user_days.Update` leaves out `user_id` as well as the key (nothing should move
+  a day to another owner); the `DimensionScores` and `Reflection` exports are gone (no importer).
+  `insertCompletion` sends `pulled_forward` and `celebration_line` as given.
+- **Template path**: `content_path = "./supabase/templates/<name>.html"` works (the mails arrive in
+  our wording); the `./templates/` fallback was not needed.
+
+### The diff (task 8)
+
+`supabase gen types typescript --local` to `$TMPDIR`, both files formatted with prettier and
+compared table by table with a script: six tables (`profiles`, `user_programs`,
+`user_action_completions`, `user_days`, `user_swaps`, `user_event_queue`), **no missing table or
+column, no nullability difference, no Insert optionality difference**. Generated `Functions`:
+exactly `delete_account` and `email_in_use` (helpers are in `private`), so none left out. Narrowed,
+never widened: 16 Row columns (`baseline_scores` Json to `Scores`, `payload` Json to its object,
+and every check-listed text column to its union). `sequence` is `string[]` in both.
+
+### Task proofs
+
+- Task 1: the migration applies; `cron.job` shows the job; `delete from auth.users` in a definer
+  function and the `private` helpers under a check as `authenticated` both work (cases 13, 18, 20).
+- Task 2: with rule 5 (`GP004`) removed in a scratch copy, case 8 fails
+  (`a third action on 01-06 was not rejected`); restored. `values`, `rows` and `errors` checks were
+  each seen failing once (a dropped tuple value, a broken `toClock`, an unknown code).
+- Task 3: after reset, `free@` has 5 completions, 1 event, 0 pending; `test@` 2 completions, 0
+  events; `POST /auth/v1/token?grant_type=password` returns 200 for both.
+- Task 4 (after `supabase stop && supabase start`): `POST /auth/v1/signup {}` gives
+  `is_anonymous: true`; with its token `PUT /auth/v1/user {email}` puts "Confirm your email for The
+  Good Partner" in Mailpit with a six-digit code, the user still anonymous with `email_change` set;
+  `POST /auth/v1/otp` for a seed user puts "Your sign-in code for The Good Partner" with a code. No
+  em dash in any template.
+
+### Foreign edits, copy gaps, pending SQL
+
+None. Nothing under `utils/supabase/api/` or `types/` was left over from D0 beyond `auth.ts`.
+`api/auth-rules.ts` was not created (S3b's). Auth mail wording lives in `supabase/templates/*` and
+the subjects in `config.toml` (§4.14): for wave 4's copy pass.
+
+### Blocked
+
+Nothing. pg_cron loads locally; whether it loads on the hosted plan is wave 4's push to see (the
+`do` block only notices if not).
+
+### For the next slices and the integrator
+
+- F4: seed users `test@goodpartner.local` / `free@goodpartner.local`, password `password123`.
+  `useLoopActions.swap` must reset an Active day itself. After `deleteAccount`, sign out locally.
+  `dbErrorKind` tells a repeat (`repeat`) from a rule; `insertRun`, `insertCompletion`,
+  `insertSwap` already resolve a retried write.
+- S3b: `emailInUse` throws `GP301` after ten calls a day per user. A guest's `updateUser({ email })`
+  sends `email_change`; verify with `type: 'email_change'`.
+- Wave 4: push the migration and config (`config diff` first: `enable_confirmations`, `otp_length`
+  6, `otp_expiry`, anonymous sign-ins, manual linking, templates, redirect glob). Risk §12 row 2
+  (`delete from auth.users` owned by `postgres` on hosted) is unproven remotely.
