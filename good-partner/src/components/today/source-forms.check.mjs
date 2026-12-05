@@ -46,16 +46,18 @@ test("empty, blank and missing input gives none; empty segments are dropped", ()
 
 const copy = { line: "From {source}", more: "+{n}" };
 
-test("sourcesLine: first short form, then +n for the rest", () => {
-  assert.equal(
-    sourcesLine("A (2001), x; B (2002), y; C (2003)", copy),
-    "From A (2001) +2",
+// The card back draws the first citation whole and lets it wrap, then the count of the rest in bold
+// (`actionCardR1`, parts.js: `a.src.split(";")[0]` and `<b>+n</b>`; screen review today m-3).
+test("sourcesLine: the first citation whole, then +n for the rest, apart", () => {
+  assert.deepEqual(sourcesLine("A (2001), x; B (2002), y; C (2003)", copy), {
+    line: "From A (2001), x",
+    more: "+2",
+  });
+  assert.deepEqual(
+    sourcesLine("Gottman & Silver (1999) on maintaining positive interactions during conflict; B (2002)", copy),
+    { line: "From Gottman & Silver (1999) on maintaining positive interactions during conflict", more: "+1" },
   );
-  assert.equal(
-    sourcesLine("A (2001), x; B (2002), y", copy),
-    "From A (2001) +1",
-  );
-  assert.equal(sourcesLine("A (2001), x", copy), "From A (2001)");
+  assert.deepEqual(sourcesLine("A (2001), x", copy), { line: "From A (2001), x", more: undefined });
 });
 
 test('sourcesLine: nothing to cite means no line, never "From "', () => {
@@ -65,14 +67,14 @@ test('sourcesLine: nothing to cite means no line, never "From "', () => {
 });
 
 test("sourcesLine: a citation is inserted as written, never as a replacement pattern", () => {
-  assert.equal(
-    sourcesLine("Smith $& Jones (2001), x", copy),
-    "From Smith $& Jones (2001)",
-  );
-  assert.equal(
-    sourcesLine("A $' (2001); B $` (2002)", copy),
-    "From A $' (2001) +1",
-  );
+  assert.deepEqual(sourcesLine("Smith $& Jones (2001), x", copy), {
+    line: "From Smith $& Jones (2001), x",
+    more: undefined,
+  });
+  assert.deepEqual(sourcesLine("A $' (2001); B $` (2002)", copy), {
+    line: "From A $' (2001)",
+    more: "+1",
+  });
 });
 
 test("sourceCitations: the full citations, trimmed, blanks dropped", () => {

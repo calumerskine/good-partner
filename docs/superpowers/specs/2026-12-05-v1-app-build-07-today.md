@@ -878,7 +878,8 @@ F4 already provided `utils/local/today.ts` with the four functions of amendment 
 | `scoreA11y` | "{dimension}, {from} to {to}" |
 | `chartA11y` | |
 
-The card back's sources line uses `"{source}"` as its template, plus `Copy.today.card.sourcesMore`.
+The card back's sources line uses `"{source}"` as its template, plus `Copy.today.card.sourcesMore`. Since
+screen review m-3 it draws the first citation whole (it wraps) and the count in bold, as the lab does.
 
 ### Pending for the database
 
@@ -944,3 +945,7 @@ fixed except minor 11, which is the kit gap of item 4.
   `today/flip-turn.ts`, 5 cases, seen failing first): once the side settles at 0 or 1 both are at 0°, so
   the back face is drawn flat and its text crisp. The turn, the 90° swap and the Reduce Motion cross-fade
   are unchanged. Device pass: the back face crisp at rest, and no jump at the end of a flip.
+- **Sources line (m-3).** `sourcesLine` returns the first citation whole and the "+n" apart
+  (`source-forms.check.mjs`, seen failing first); the card draws the line unclipped and the count bold.
+- **Back hint (m-4).** "Back to the action" and its icon are in the content colour, as the lab's
+  `.card-piece.back .fliphint`.

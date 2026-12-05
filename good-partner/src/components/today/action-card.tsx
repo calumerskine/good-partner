@@ -41,8 +41,8 @@ export type ActionCardProps = {
   body: string;
   /** Why it works: the back's paragraph. */
   why: string;
-  /** The back's one sources line ("Gottman (1999) +2"); absent with no sources. */
-  sources?: string;
+  /** The back's sources line: the first citation whole, and "+2" for the rest (drawn bold); absent with no sources. */
+  sources?: { line: string; more: string | undefined };
   dimensionId: string | null;
   dimensionName: string;
   /** The meta line: minutes and moment, then the intensity bars. */
@@ -317,7 +317,7 @@ export function ActionCard({
       : ({ flexGrow: 1 } as const);
 
   const navyInk = Colors[scheme].navyInk;
-  const accent = Colors[scheme].accent;
+  const content = Colors[scheme].content;
 
   return (
     <Animated.View style={beatStyle}>
@@ -499,18 +499,25 @@ export function ActionCard({
                         <View className="border-t-[2px] border-border pt-[10px] dark:border-border-dark">
                           <ThemedText
                             type="meta"
-                            numberOfLines={1}
                             className="text-content-muted dark:text-content-muted-dark"
                           >
-                            {sources}
+                            {sources.line}
+                            {sources.more ? (
+                              <ThemedText
+                                type="meta"
+                                className="font-gabarito-bold text-content-muted dark:text-content-muted-dark"
+                              >
+                                {` ${sources.more}`}
+                              </ThemedText>
+                            ) : null}
                           </ThemedText>
                         </View>
                       ) : null}
                       <View className="flex-row items-center gap-[6px] pt-[6px]">
-                        <Icon name="flip" size={16} color={accent} />
+                        <Icon name="flip" size={16} color={content} />
                         <ThemedText
                           type="meta"
-                          className="shrink text-accent dark:text-accent-dark"
+                          className="shrink text-content dark:text-content-dark"
                         >
                           {hints.back}
                         </ThemedText>
