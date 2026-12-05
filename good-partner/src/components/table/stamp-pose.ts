@@ -1,116 +1,139 @@
 /**
- * The commit as pure maths: `mark-done-commit` (`stampClip` in
- * `docs/design/ledge/effects-table.js`), ported so the card on a device
- * follows the reference's curve. Every value is a function of the commit's
- * clock `t` — the clip's own time, its hit-stop already a freeze of that
- * clock — so `useClip` drives it, its gate holds it at `waitAt` while the
- * write is pending, and a failed write plays it backwards. Worklet-safe and
- * covered by `stamp-pose.check.mjs`. Values come in as arguments (`Motion` in
- * the app, literals in the check).
+ * The beat of Did it as pure maths (07 §5.3; ledge.css `stampBeat`, `dropIn`, `stampWave`, `dip`, `riseIn`). Every
+ * value is a function of the beat's clock `t` from the press: `useClip` drives it, and its gate holds it at the top of
+ * the lift while the write is out, so everything from the slam waits with it. Worklet-safe; the numbers come in as a
+ * `BeatShape` (`TodayMotion`'s in the app, literals in `stamp-pose.check.mjs`).
  */
-import { bezierAt, jolt, springAt, type Bezier, type SpringCfg } from "./deal-pose.ts";
+import { bezierAt, type Bezier } from "./deal-pose.ts";
 
-export type StampShape = {
-  lift: { ms: number; y: number; scale: number };
-  slam: { ms: number; y: number; scale: number };
-  thudY: number;
-  mint: { ms: number };
-  checkAt: number;
-  ink: { ms: number; grow: number; alpha: number };
-  dip: { px: number; tau: number; period: number };
-  waitAt: number;
-  toss: { ms: number; arc: number; rx: number };
-  footprint: number;
-  shadow: { rest: number; peak: number; liftAtPress: number };
+export type BeatShape = {
+  /** The lift's top, reached ease-out by `at` (stampBeat 19%). */
+  lift: { at: number; scale: number; y: number };
+  /** The slam, reached ease-in by `at`: the card turns mint here (24%). */
+  slam: { at: number; scale: number; y: number };
+  /** Hit-stop: the slam's pose holds until here (39%), then settles to rest by `rest` on `settle`'s overshoot. */
+  holdTo: number;
+  rest: number;
+  /** The check's drop into the ring (`dropIn`). */
+  check: { at: number; ms: number };
+  /** The mint ring leaving the stamp (`stampWave`), full only. */
+  ring: { at: number; ms: number; scale: number; opacity: number };
+  /** The status and line rise into place, and the title under the rule fades in. */
+  line: { full: number; short: number; ms: number; y: number };
+  title: { full: number; short: number; ms: number };
+  /** The page dips `px` and comes back over `ms` from `at` (`dip`: down by 15%, held to 45%). */
+  dip: { at: number; ms: number; px: number };
+  curves: { out: Bezier; in: Bezier; settle: Bezier; drop: Bezier };
 };
 
-/**
- * Where the card goes, relative to where it is: today's tile's centre minus
- * the card's, and the tile's size over the card's.
- */
-export type StampGeom = { dx: number; dy: number; sx: number; sy: number };
-
-export type StampPose = {
-  /** The card, about its centre: px, degrees, scale. */
-  x: number;
+export type BeatPose = {
+  scale: number;
   y: number;
-  rx: number;
-  sx: number;
-  sy: number;
-  /** The card is on the table (1) or gone into the tile (0). */
-  opacity: number;
-  /** How far it is off the table, 0..1, for its shadow. */
-  air: number;
-  /** The shadow's own drop: the card's travel, without the arc. */
-  groundY: number;
-  /** The mint face over the card, 0..1, and its check's scale. */
+  /** 0 navy, 1 mint. */
   mint: number;
+  /** The check's scale, 0 to 1 with its overshoot. */
   check: number;
-  /** The ink ring on the table where the card hit. */
-  inkOpacity: number;
-  inkScale: number;
-  /** The dashed footprint the card leaves in its slot. */
-  footprint: number;
+  ringScale: number;
+  ringOpacity: number;
+  lineY: number;
+  lineOpacity: number;
+  titleOpacity: number;
+  pageY: number;
 };
 
 const clamp01 = (v: number) => {
   "worklet";
   return v < 0 ? 0 : v > 1 ? 1 : v;
 };
-
-const lerp = (a: number, b: number, u: number) => {
+const mix = (a: number, b: number, k: number) => {
   "worklet";
-  return a + (b - a) * u;
+  return a + (b - a) * k;
 };
 
-/** The commit's beats on its clock: contact (the slam's end), the gate, the landing. */
-export function stampTimes(s: StampShape): { contact: number; wait: number; land: number } {
-  "worklet";
-  const contact = s.lift.ms + s.slam.ms;
-  return { contact, wait: s.waitAt, land: s.waitAt + s.toss.ms };
-}
+export const BEAT_REST: BeatPose = {
+  scale: 1,
+  y: 0,
+  mint: 1,
+  check: 1,
+  ringScale: 1,
+  ringOpacity: 0,
+  lineY: 0,
+  lineOpacity: 1,
+  titleOpacity: 1,
+  pageY: 0,
+};
 
-/**
- * The card at `t` on the commit's clock. The press lifts it, the slam drives
- * it into the table, and from contact it is mint, rocking on `thud`, until
- * the toss carries it — on an arc, tipping, shrinking — onto today's tile.
- */
-export function stampPose(
+/** The pose at `t` ms after the press. Reduced is the pose at rest, mint, from the first frame. */
+export function beatPose(
   t: number,
-  s: StampShape,
-  springs: { thud: SpringCfg; pop: SpringCfg },
-  curves: { out: Bezier; in: Bezier; inOut: Bezier },
-  g: StampGeom,
-): StampPose {
+  form: "full" | "short" | "reduced",
+  s: BeatShape,
+): BeatPose {
   "worklet";
-  const { contact, wait, land } = stampTimes(s);
-  const l = bezierAt(curves.out, clamp01(t / s.lift.ms));
-  const sl = bezierAt(curves.in, clamp01((t - s.lift.ms) / s.slam.ms));
-  const p = bezierAt(curves.inOut, clamp01((t - wait) / s.toss.ms));
-  const arc = Math.sin(Math.PI * p);
-  const th = t >= contact && t < wait ? 1 - springAt(springs.thud, t - contact) : 0;
-  const sc = 1 + s.lift.scale * l - s.slam.scale * sl;
-  const inkQ = clamp01((t - contact) / s.ink.ms);
-  return {
-    x: g.dx * p,
-    y: -s.lift.y * l + s.slam.y * sl + s.thudY * th + g.dy * p - s.toss.arc * arc,
-    rx: s.toss.rx * arc,
-    sx: lerp(sc, g.sx, p),
-    sy: lerp(sc, g.sy, p),
-    opacity: t >= land ? 0 : 1,
-    air: Math.max(s.shadow.liftAtPress * l * (1 - sl), arc),
-    groundY: 4 * sl + g.dy * p,
-    mint: clamp01((t - contact) / s.mint.ms),
-    check: t < s.checkAt ? 0 : springAt(springs.pop, t - s.checkAt),
-    inkOpacity: t < contact ? 0 : s.ink.alpha * (1 - inkQ),
-    inkScale: 1 + s.ink.grow * bezierAt(curves.out, inkQ),
-    footprint: clamp01((t - wait) / s.footprint),
-  };
-}
+  if (form === "reduced") return BEAT_REST;
+  const c = s.curves;
 
-/** The whole table's dip from contact: one jolt, `dip.px` down, dying away. */
-export function stampDip(t: number, s: StampShape): number {
-  "worklet";
-  const { contact } = stampTimes(s);
-  return jolt(t - contact, s.dip.px, s.dip.tau, s.dip.period);
+  // The card: lift, slam, hold, settle.
+  let scale = 1;
+  let y = 0;
+  if (t <= 0) {
+    scale = 1;
+    y = 0;
+  } else if (t < s.lift.at) {
+    const k = bezierAt(c.out, t / s.lift.at);
+    scale = mix(1, s.lift.scale, k);
+    y = mix(0, s.lift.y, k);
+  } else if (t < s.slam.at) {
+    // At the top until the gate opens; the clock waits there, so this span is the fall.
+    const k = bezierAt(c.in, (t - s.lift.at) / (s.slam.at - s.lift.at));
+    scale = mix(s.lift.scale, s.slam.scale, k);
+    y = mix(s.lift.y, s.slam.y, k);
+  } else if (t < s.holdTo) {
+    scale = s.slam.scale;
+    y = s.slam.y;
+  } else if (t < s.rest) {
+    const k = bezierAt(c.settle, (t - s.holdTo) / (s.rest - s.holdTo));
+    scale = mix(s.slam.scale, 1, k);
+    y = mix(s.slam.y, 0, k);
+  }
+  const mint = t >= s.slam.at ? 1 : 0;
+
+  const check =
+    t < s.check.at ? 0 : bezierAt(c.drop, (t - s.check.at) / s.check.ms);
+
+  let ringScale = 1;
+  let ringOpacity = 0;
+  if (form === "full" && t >= s.ring.at && t < s.ring.at + s.ring.ms) {
+    const k = (t - s.ring.at) / s.ring.ms;
+    ringScale = mix(1, s.ring.scale, k);
+    ringOpacity = mix(s.ring.opacity, 0, k);
+  }
+
+  const lineAt = form === "full" ? s.line.full : s.line.short;
+  const lk = bezierAt(c.out, clamp01((t - lineAt) / s.line.ms));
+  const titleAt = form === "full" ? s.title.full : s.title.short;
+  const tk = clamp01((t - titleAt) / s.title.ms);
+
+  let pageY = 0;
+  const d = (t - s.dip.at) / s.dip.ms;
+  if (d > 0 && d < 1)
+    pageY =
+      d < 0.15
+        ? s.dip.px * (d / 0.15)
+        : d < 0.45
+          ? s.dip.px
+          : s.dip.px * (1 - (d - 0.45) / 0.55);
+
+  return {
+    scale,
+    y,
+    mint,
+    check,
+    ringScale,
+    ringOpacity,
+    lineY: mix(s.line.y, 0, lk),
+    lineOpacity: lk,
+    titleOpacity: tk,
+    pageY,
+  };
 }
