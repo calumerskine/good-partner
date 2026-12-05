@@ -83,6 +83,8 @@ export function StepperButton({ icon, accessibilityLabel, disabled, onStep, hold
         onPressOut={stop}
         disabled={disabled}
         faded={false}
+        // A self-aligned piece keeps its own height: without `fit` the face's grow takes the row's (see `Ledge`).
+        fit
         accessibilityLabel={accessibilityLabel}
         className="self-center"
         faceClassName="h-[40px] w-[40px] items-center justify-center bg-canvas-subtle dark:bg-canvas-subtle-dark"
