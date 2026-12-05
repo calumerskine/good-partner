@@ -1,4 +1,4 @@
-import { useQueryClient, type Query } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Linking, View } from "react-native";
 import RevenueCatUI from "react-native-purchases-ui";
@@ -20,9 +20,17 @@ import { useSettings } from "@/hooks/use-settings";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { keyOf, toWall } from "@/utils/loop/time";
+import { customerInfoQueryKey } from "@/hooks/query-keys";
+import { actionsQueryKey } from "@/utils/sanity/api/actions";
 import { appConfigQueryKey } from "@/utils/sanity/api/app-config";
+import { copyQueryKey } from "@/utils/sanity/api/copy";
+import { programsQueryKey } from "@/utils/sanity/api/programs";
+import { completionsQueryKey } from "@/utils/supabase/api/completions";
+import { daysQueryKey } from "@/utils/supabase/api/days";
 import { resendConfirmation } from "@/utils/supabase/api/auth";
 import { profileQueryKey } from "@/utils/supabase/api/profile";
+import { runsQueryKey } from "@/utils/supabase/api/runs";
+import { swapsQueryKey } from "@/utils/supabase/api/swaps";
 import { AccountFoot } from "./account-foot";
 import { ConfirmRow } from "./confirm-row";
 import { DeleteAccountSheet } from "./delete-account-sheet";
@@ -96,17 +104,28 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
 
   const kept = copy.me.kept;
   const close = () => setSheet(null);
-  // What failed is fetched again. An error with no failed query (scores that miss a config dimension) can only
-  // change with the profile or the config, so those two are fetched again then.
+  // The profile and the config are always fetched again: an error with no failed query (scores that miss a config
+  // dimension) can only change with them. On top, whichever of the tab's own queries failed. Queries the tab does
+  // not read (the store offer, another region's) never decide what Retry does.
   const retry = async () => {
     if (retrying) return;
-    const failed = (q: Query) => q.state.status === "error";
-    const anyFailed = qc.getQueryCache().findAll({ predicate: failed }).length > 0;
-    const keys: readonly (readonly unknown[])[] = [appConfigQueryKey, ...(userId ? [profileQueryKey(userId)] : [])];
+    const uid = userId ?? "";
+    const runId = loop.run?.id ?? "";
+    const always: (readonly unknown[])[] = [appConfigQueryKey, ...(userId ? [profileQueryKey(uid)] : [])];
+    const own: (readonly unknown[])[] = [
+      runsQueryKey(uid),
+      completionsQueryKey(uid),
+      daysQueryKey(runId),
+      swapsQueryKey(runId),
+      programsQueryKey,
+      actionsQueryKey,
+      copyQueryKey,
+      customerInfoQueryKey,
+    ];
+    const failed = own.filter((k) => qc.getQueryState(k)?.status === "error");
     setRetrying(true);
     try {
-      if (anyFailed) await qc.refetchQueries({ predicate: failed });
-      else await Promise.all(keys.map((queryKey) => qc.refetchQueries({ queryKey })));
+      await Promise.all([...always, ...failed].map((queryKey) => qc.refetchQueries({ queryKey, exact: true })));
     } finally {
       setRetrying(false);
     }
