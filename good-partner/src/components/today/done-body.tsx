@@ -22,6 +22,7 @@ import type { CompletionRow } from "@/utils/supabase/api/rows";
 import { DoneCard, type DoneBeat } from "./done-card";
 import { NextLine } from "./next-line";
 import { ScoreStrip } from "./score-strip";
+import { TodayLayout } from "./layout";
 import { stepFor } from "./score-step";
 import { StageMoment } from "./stage-moment";
 import { doneBlocks, tailItems } from "./today-screen";
@@ -113,7 +114,7 @@ export function DoneContent({
         focusRef={focusRef}
       />
       <Animated.View
-        style={[{ flexGrow: 1, gap: 24 }, rest]}
+        style={[{ flexGrow: 1, gap: TodayLayout.gap }, rest]}
         pointerEvents={revealed ? "auto" : "none"}
         accessibilityElementsHidden={!revealed}
         importantForAccessibility={revealed ? "auto" : "no-hide-descendants"}
@@ -163,7 +164,7 @@ export function DoneContent({
             );
           if (b === "note" && completion?.note)
             return (
-              <Card key={b} className="gap-[8px]">
+              <Card key={b} className="gap-[4px]">
                 <View className="flex-row items-center justify-between">
                   <ThemedText
                     type="meta"
@@ -171,7 +172,7 @@ export function DoneContent({
                   >
                     {t.feedback.yourNote}
                   </ThemedText>
-                  <Link tone="quiet" onPress={() => flow.note.open(completion)}>
+                  <Link onPress={() => flow.note.open(completion)}>
                     {t.feedback.editNote}
                   </Link>
                 </View>

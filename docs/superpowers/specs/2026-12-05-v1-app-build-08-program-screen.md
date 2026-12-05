@@ -604,3 +604,17 @@ programs control while Start is in flight; the other-programs sheet with seven o
 more rows on a small phone (the `Sheet` does not scroll); the locked form's remount on a new program (no
 flash of the footer); a lapsed subscriber's done tiles in a locked row opening their sheet; review note 2
 (a free user's lock appears only once the store answers).
+
+### Screen review fixes (`2026-12-05-v1-app-build-screens-program-onboarding.md`)
+
+- **M2: the current tile, as the lab builds it.** On the program screen the current tile is a flat lavender face with
+  a 2 pt `action-soft-ledge` outline, no ring and no lift: it stands on the row's baseline, 4 pt under its neighbours'
+  faces. That is the lab as built, not spec 05's ring wrapper: the v2 `.solid > .face` shadow overrides
+  `.tile-piece.today`'s ring, and `.ledge.static` has neither slab nor margin (sampled from lab-31, light and dark).
+  `tileLook("program", "current")` now gives `ring: false`, `lift: 0` and a new `softEdge: true`, which `StageTiles`
+  draws through the face's border class (`stage-tile-look.check.mjs` changed first, seen failing). Today's tiles are
+  unchanged. Spec 05's "every face on one floor" rule now excludes this tile.
+- **M1, the foot's gaps (the rule above the foot is another builder's).** The locked form's pinned foot is 4 apart,
+  the lab's `.r1phone .foot { gap: 4px }`, where §4.3 said 12; it is wrapped in its own View so `ScreenShell`'s
+  footer is untouched. The same rule is applied to Today's card footer (with the lab's 6 under a notice), the HUD
+  footer, the account form's and the code screen's foot.

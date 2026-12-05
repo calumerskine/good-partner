@@ -9,6 +9,12 @@ type AppleButtonProps = {
   loading?: boolean;
   /** `signIn` (default): "Sign in with Apple". `continue`: "Continue with Apple", the account step's. */
   type?: "continue" | "signIn";
+  /**
+   * Dimmed, no press, and announced as a disabled button under `disabledLabel` (Apple's own button cannot be marked
+   * disabled, so the wrapper speaks for it while it is off).
+   */
+  disabled?: boolean;
+  disabledLabel?: string;
 };
 
 /**
@@ -16,14 +22,19 @@ type AppleButtonProps = {
  * hand-rolled one would have to reproduce to pass review. iOS only; the caller
  * is responsible for not rendering it elsewhere.
  */
-export function AppleButton({ onPress, loading, type = "signIn" }: AppleButtonProps) {
+export function AppleButton({ onPress, loading, type = "signIn", disabled = false, disabledLabel }: AppleButtonProps) {
   const scheme = useColorScheme();
+  const off = loading || disabled;
 
   return (
     <View
-      pointerEvents={loading ? "none" : "auto"}
+      pointerEvents={off ? "none" : "auto"}
+      accessible={disabled}
+      accessibilityRole={disabled ? "button" : undefined}
+      accessibilityLabel={disabled ? disabledLabel : undefined}
+      accessibilityState={disabled ? { disabled: true } : undefined}
       // The same footprint as a filled button's slab, so a stack keeps its rhythm.
-      style={{ opacity: loading ? 0.5 : 1, marginBottom: Depth.control }}
+      style={{ opacity: off ? 0.5 : 1, marginBottom: Depth.control }}
     >
       <AppleAuthentication.AppleAuthenticationButton
         buttonType={

@@ -12,6 +12,8 @@ type LinkProps = {
   /** Default `accent`. `quiet` and `danger` are the lab's text links under a
    *  card or in a sheet (`.r1links`): 15/20 SemiBold, at least 40 tall. */
   tone?: LinkTone;
+  /** Dimmed, no press, announced as disabled. */
+  disabled?: boolean;
 };
 
 /** Complete literals, so Tailwind can read each class. */
@@ -27,7 +29,7 @@ const DANGER_TEXT = "text-danger dark:text-danger-dark";
  * link. `quiet`: muted, for the secondary ways out (Swap, Not today, Sign
  * out). `danger`: the same in danger (Delete account).
  */
-export function Link({ onPress, children, className, tone = "accent" }: LinkProps) {
+export function Link({ onPress, children, className, tone = "accent", disabled = false }: LinkProps) {
   const onNavy = useOnNavy();
   const quietish = tone !== "accent";
   return (
@@ -42,8 +44,11 @@ export function Link({ onPress, children, className, tone = "accent" }: LinkProp
       className={cn(
         "items-center active:opacity-60",
         quietish && "min-h-[40px] justify-center px-[2px]",
+        disabled && "opacity-50",
         className,
       )}
+      disabled={disabled}
+      accessibilityState={{ disabled }}
     >
       {tone === "accent" ? (
         <ThemedText

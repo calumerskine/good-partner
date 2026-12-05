@@ -5,7 +5,7 @@ import { HudFooter, HudTop } from "@/components/onboarding/onboarding-hud";
 import { useHandsFree } from "@/components/onboarding/use-hands-free";
 import { useOnboardingFlow } from "@/components/onboarding/use-onboarding-flow";
 import { Wizard, type OnboardingPreview, type StepProps } from "@/components/onboarding/wizard";
-import { hudFor, maxYearsOf, type Ctx, type CtaKey } from "@/components/onboarding/flow";
+import { footLinkTone, hudFor, maxYearsOf, type Ctx, type CtaKey } from "@/components/onboarding/flow";
 import { Region } from "@/components/stage/region";
 import type { StageController, StageHud } from "@/components/stage/stage";
 import { Motion } from "@/constants/motion";
@@ -166,9 +166,17 @@ export function useOnboardingScene(o: {
       }
       link={
         f.link === "signIn"
-          ? { label: O.welcome.signInLink, onPress: () => pressed(() => dispatch({ type: "signIn" })) }
+          ? {
+              label: O.welcome.signInLink,
+              onPress: () => pressed(() => dispatch({ type: "signIn" })),
+              tone: footLinkTone("signIn"),
+            }
           : f.link === "skip"
-            ? { label: O.freeText.skip, onPress: () => pressed(() => dispatch({ type: "skip" })) }
+            ? {
+                label: O.freeText.skip,
+                onPress: () => pressed(() => dispatch({ type: "skip" })),
+                tone: footLinkTone("skip"),
+              }
             : null
       }
     />

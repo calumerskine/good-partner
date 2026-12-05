@@ -65,6 +65,14 @@ export type Hud = {
   footer: null | { cta: CtaKey; enabled: boolean; link: "signIn" | "skip" | null; lifts: boolean };
 };
 
+/**
+ * The footer link's tone: Welcome's sign-in is the accent link under the button (`.link`), the free text's Skip the
+ * quiet link of the lab's `.r1links`, as the other secondary ways on (See other programs, the account's sign-in).
+ */
+export function footLinkTone(link: "signIn" | "skip"): "accent" | "quiet" {
+  return link === "skip" ? "quiet" : "accent";
+}
+
 const LIVING: readonly LivingSituation[] = ["cohabitants", "separated", "ldr"];
 const STATES: readonly RelationshipState[] = ["thriving", "drifting", "strained"];
 const DIMS: readonly DimensionId[] = ["presence", "expression", "initiative", "resilience", "curiosity", "reliability"];

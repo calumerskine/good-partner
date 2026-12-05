@@ -99,7 +99,8 @@ function LockedForm({
       // A new program is a new scroll, at its top.
       key={program.programId}
       footer={
-        <>
+        // The lab's `.r1phone .foot`: 4 apart.
+        <View className="gap-[4px]">
           <FreeBlock text={ps.freeBlock} />
           <Button onPress={onStart} loading={starting} haptic="press">
             {ps.startCta}
@@ -115,7 +116,7 @@ function LockedForm({
               </TextAction>
             </LinkRow>
           ) : null}
-        </>
+        </View>
       }
     >
       <Animated.View

@@ -800,3 +800,20 @@ the Intro's ring and slab geometry round a picked token; the status bar going ba
 other-programs sheet covering the HUD in the wizard region; the question card's swap at 150 ms against the
 350 ms one tap. Nothing was run on a device or simulator in this slice; the 19 stills compile and are listed in
 `scenarios/onboarding.tsx`.
+
+### Screen review fixes (`2026-12-05-v1-app-build-screens-program-onboarding.md`)
+
+- **M9: Skip is the quiet link.** `footLinkTone` (`flow.ts`, a case in `flow.check.mjs`, seen failing first): the
+  free text's Skip is the quiet `.r1links` link with no extra top padding; Welcome's sign-in stays the accent `.link`
+  6 under the button. The HUD's link carries its tone (foreign edit to `scenes/onboarding-scene.tsx`).
+- **M8: option labels.** The quiz's option rows set their label as `label` (16/22 Medium) in both states, the lab's
+  `pick` (`.t-label`); a chosen row keeps the action ink and no longer turns SemiBold.
+- **M7: the intro's two facts.** 14/18 Medium in the content colour with content-coloured icons, the lab's `.metax`,
+  through a new `objectType.metaFact` (added to spec 05's table); they were `meta` 13/18 muted.
+- **M6: Welcome's height and ring.** The art and copy are set from the top, as the lab's `.stage` (not centred in
+  the region): the art box 14 under the content's top and 14 over a further 24 to the copy (`ONB.welcome.artTop`,
+  `.artBelow`; the stage's net 4 plus `.wart:has(.wring)`'s 10 / 14 margins). On the iPhone 17e this should put the
+  ring's top near the lab's ~70 pt rather than ~147. The hexagon's outline is `navyMuted` at 0.3 (`.wring polygon`,
+  `rgb(187 207 255 / .3)`), where it was the opaque `navyTrack`, so it brightens over the glow as the lab's does.
+- **M1, the foot's gap.** The HUD footer's button and link are 4 apart (`.r1phone .foot`), where they were 8;
+  Welcome's accent link keeps its 6 on top, the lab's `padding-top: 6px`.

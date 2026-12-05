@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
-import { ThemedText } from "@/components/themed-text";
+import { objectType, ThemedText } from "@/components/themed-text";
 import { Icon } from "@/components/ui/icon";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCopy } from "@/hooks/use-copy";
@@ -17,18 +17,18 @@ import type { StepProps } from "../wizard";
 export function IntroStep({ s, dispatch, dimensions, handsFree }: StepProps) {
   const I = useCopy().onboarding.intro;
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
-  const muted = Colors[scheme].contentMuted;
+  const ink = Colors[scheme].content;
   return (
     <ScreenShell>
       <StepHead title={I.title} sub={I.body} />
       <View className="flex-row flex-wrap gap-[14px]">
         <View className="flex-row items-center gap-[6px]">
-          <Icon name="clock" size={16} color={muted} />
-          <ThemedText type="meta">{I.timeChip}</ThemedText>
+          <Icon name="clock" size={16} color={ink} />
+          <ThemedText className={objectType.metaFact}>{I.timeChip}</ThemedText>
         </View>
         <View className="flex-row items-center gap-[6px]">
-          <Icon name="check" size={16} color={muted} />
-          <ThemedText type="meta">{I.noteChip}</ThemedText>
+          <Icon name="check" size={16} color={ink} />
+          <ThemedText className={objectType.metaFact}>{I.noteChip}</ThemedText>
         </View>
       </View>
       <DimPicker

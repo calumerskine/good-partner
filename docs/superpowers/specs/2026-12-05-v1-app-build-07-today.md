@@ -806,8 +806,10 @@ from the baseline of 471.
    and day. This keeps the header in place when Done gives way to One more today's card, so the title
    can cross-fade. It also lets the corner piece outlive every card, so a deal can measure it. The
    skeleton, error and no-program states each have their own shell. Done still passes no footer.
-2. **Corner piece colours.** It uses `action-soft` and `action-soft-ledge`, as in the lab's
-   `todayCornerR1`, rather than `accent-soft` and `accent`. It is mounted under the content through
+2. **Corner piece colours.** It uses its own tokens, `corner` and `corner-ledge` (light `#D3CBF2` on
+   `#ADA5ED`, dark `#3D3C69` on `#6A65AF`): the lab's `.r1corner` mixes the action face into the canvas,
+   38% for the piece and 72% for its ledge. (It first used `action-soft`, which is periwinkle, not the
+   lab's lavender; screen review I-2.) It is mounted under the content through
    `backdrop`, not over it through `deck`.
 3. **Where the deal is chosen.** It is chosen once per card, in a render-phase latch in the region, so
    the card mounts already knowing how it arrives. The arrive header rise is done by remounting
@@ -876,7 +878,8 @@ F4 already provided `utils/local/today.ts` with the four functions of amendment 
 | `scoreA11y` | "{dimension}, {from} to {to}" |
 | `chartA11y` | |
 
-The card back's sources line uses `"{source}"` as its template, plus `Copy.today.card.sourcesMore`.
+The card back's sources line uses `"{source}"` as its template, plus `Copy.today.card.sourcesMore`. Since
+screen review m-3 it draws the first citation whole (it wraps) and the count in bold, as the lab does.
 
 ### Pending for the database
 
@@ -934,3 +937,28 @@ fixed except minor 11, which is the kit gap of item 4.
   at 1, where `ringPulseFrame` draws nothing (the case `at(1)` gives opacity 0 already holds). This works whether the
   pulse is still waiting on its delay or mid-flight. Off a scope it does nothing. Device pass: touch at about 100 ms
   on an arrive; no ring should leave.
+
+### Screen review fixes (`2026-12-05-v1-app-build-screens-today.md`)
+
+- **Corner piece (I-2).** `corner` / `corner-ledge` tokens with the lab's mixed values, light and dark.
+- **Flip at rest (I-3).** The card and its back face are turned only while the flip turns (`flipTurn`,
+  `today/flip-turn.ts`, 5 cases, seen failing first): once the side settles at 0 or 1 both are at 0°, so
+  the back face is drawn flat and its text crisp. The turn, the 90° swap and the Reduce Motion cross-fade
+  are unchanged. Device pass: the back face crisp at rest, and no jump at the end of a flip.
+- **Sources line (m-3).** `sourcesLine` returns the first citation whole and the "+n" apart
+  (`source-forms.check.mjs`, seen failing first); the card draws the line unclipped and the count bold.
+- **Back hint (m-4).** "Back to the action" and its icon are in the content colour, as the lab's
+  `.card-piece.back .fliphint`.
+- **Carried-over line (m-2).** Left-aligned, in the content colour, 600 15/22 (`.aboveline`), through a
+  new `objectType.aboveLine` (added to spec 05's object type table).
+- **Done's room (I-4).** Today's blocks are 18 apart, the lab's `.r1phone .body` (`TodayLayout.gap`,
+  `today/layout.ts`; it was the older `.phone`'s 24), in the region, the body group and Done. The score
+  strip's card pads 12 by 16 (`.scorestrip`) and the stage moment's 14/12/16 with a 6 gap (`.stagemoment`).
+  The block order already matched the lab. On frame 18 this lifts One more today by about 36 pt, so Add a
+  note comes above the fold without the tab bar; the lab's own stills of 18 and 22 are 946 and 1024 pt
+  tall, so with the tab bar, or with a note, the tail is met by scrolling there too (the lab's note: "after
+  ... a note they are met once those are read"). Recheck once line heights apply.
+- **The note card (m-6).** "Edit" is the accent link (`.link`, sized to its text, with a hit slop), and the
+  card's rows are 4 apart (`.stack.g4`).
+- **The card footer's gap (with program/onboarding M1).** 4 apart, the lab's `.r1phone .foot`, and 6 more under a
+  notice (`.foot .notice`); it was 12. Measured on lab-12: the links' row starts 4 pt under I'm on it's slab.

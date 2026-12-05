@@ -43,6 +43,7 @@ import type { BeatForm } from "./beat";
 import { CardContent, CardFooter, type DealtAs } from "./card-body";
 import { DoneContent } from "./done-body";
 import { FeedbackSheet } from "./feedback-sheet";
+import { TodayLayout } from "./layout";
 import { LockedCard } from "./locked-card";
 import { TodayMotion } from "./motion";
 import { NoteSheet } from "./note-sheet";
@@ -438,7 +439,7 @@ export function TodayRegion({
           backdrop={<Deck anchorRef={deckRef} />}
           footer={footer}
         >
-          <Animated.View style={[{ flexGrow: 1, gap: 24 }, dip]}>
+          <Animated.View style={[{ flexGrow: 1, gap: TodayLayout.gap }, dip]}>
             <TodayHead
               key={riseKey}
               program={program}
@@ -520,7 +521,8 @@ function BodyGroup({
     <Animated.View
       key={`${body}:${dayKey}`}
       exiting={exiting}
-      className="grow gap-[24px]"
+      className="grow"
+      style={{ gap: TodayLayout.gap }}
     >
       {children}
     </Animated.View>

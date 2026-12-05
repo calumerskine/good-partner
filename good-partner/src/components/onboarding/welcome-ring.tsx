@@ -61,7 +61,8 @@ export function WelcomeRing({ dimensions, size, play }: { dimensions: DimensionI
           style="stroke"
           strokeWidth={2}
           strokeJoin="round"
-          color={Colors[scheme].navyTrack}
+          color={Colors[scheme].navyMuted}
+          opacity={ONB.welcome.lineAlpha}
           start={0}
           end={outline}
         />

@@ -56,17 +56,20 @@ export function HudFooter({
   label: string;
   enabled: boolean;
   onPress(): void;
-  link: { label: string; onPress(): void } | null;
+  link: { label: string; onPress(): void; tone: "accent" | "quiet" } | null;
   night: boolean;
   lifts: boolean;
 }) {
   const row = (
-    <View className="gap-[8px]">
+    // The lab's `.r1phone .foot`: 4 apart.
+    <View className="gap-[4px]">
       <Button variant="filled" intent="primary" dimmed={!enabled} haptic={enabled ? "tap" : "none"} onPress={onPress}>
         {label}
       </Button>
       {link ? (
-        <Link onPress={link.onPress} className="pt-[6px]">
+        // The accent link stands 6 under the button (Welcome's `padding-top: 6px`); the quiet one is the lab's
+        // `.r1links` row, already 40 tall.
+        <Link onPress={link.onPress} tone={link.tone} className={link.tone === "accent" ? "pt-[6px]" : undefined}>
           {link.label}
         </Link>
       ) : null}

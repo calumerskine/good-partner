@@ -34,7 +34,7 @@ export function CodeScreen(p: CodeScreenProps) {
   // sixth digit.
   const footer = (
     <KeyboardFooter>
-      <View pointerEvents={p.verifying ? "none" : "auto"} className="gap-[12px]">
+      <View pointerEvents={p.verifying ? "none" : "auto"} className="gap-[4px]">
         <Button onPress={p.onVerify} disabled={!six} loading={p.verifying}>
           {s.codeCta}
         </Button>

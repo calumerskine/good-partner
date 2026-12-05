@@ -9,6 +9,7 @@ import {
   decodeSaved,
   encodeSaved,
   firstGap,
+  footLinkTone,
   flowReducer,
   fresh,
   hudFor,
@@ -216,4 +217,11 @@ test("the years' bound: 70 when the CMS leaves it unset, never above 99, so enro
     { type: "together", field: "years", value: 100 },
   ].reduce((x, e) => flowReducer(wide, x, e), flow());
   assert.ok(s.years * 12 + s.months <= 1200, `${s.years}y ${s.months}m`);
+});
+
+// The lab draws Welcome's sign-in link as the accent `.link`, and the free text's Skip in the quiet `.r1links`
+// (screen review program/onboarding M9).
+test("footLinkTone: Welcome's sign-in link is the accent link, Skip the quiet one", () => {
+  assert.equal(footLinkTone("signIn"), "accent");
+  assert.equal(footLinkTone("skip"), "quiet");
 });

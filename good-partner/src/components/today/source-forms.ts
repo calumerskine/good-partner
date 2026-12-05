@@ -35,20 +35,21 @@ export function sourceCitations(sources: string | null | undefined): string[] {
 }
 
 /**
- * The card back's one caption line: "From {first short form}", plus " +{n}"
- * when there are more. `undefined` when there is nothing to cite, so no caller
- * ever draws "From " on its own. Copy templates are `{source}` and `{n}`.
+ * The card back's sources line, as the lab draws it (`actionCardR1`): the first citation whole (it wraps), then
+ * " +{n}" when there are more, kept apart so the card can set the count in bold. `undefined` when there is nothing
+ * to cite, so no caller ever draws "From " on its own. Copy templates are `{source}` and `{n}`.
  */
 export function sourcesLine(
   sources: string | null | undefined,
   copy: { line: string; more: string },
-): string | undefined {
-  const [first, ...rest] = sourceShortForms(sources);
+): { line: string; more: string | undefined } | undefined {
+  const [first, ...rest] = sourceCitations(sources);
   if (first === undefined) return undefined;
   // A function replacer: a citation is inserted as written (a string one
   // would read its `$&`, `$'` and the like as patterns).
   const line = copy.line.replace("{source}", () => first);
-  return rest.length === 0
-    ? line
-    : `${line} ${copy.more.replace("{n}", () => String(rest.length))}`;
+  return {
+    line,
+    more: rest.length === 0 ? undefined : copy.more.replace("{n}", () => String(rest.length)),
+  };
 }

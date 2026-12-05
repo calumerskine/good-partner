@@ -29,15 +29,18 @@ type GoogleButtonProps = {
   label: string;
   onPress: () => void;
   loading?: boolean;
+  /** Dimmed, no press, announced as disabled. */
+  disabled?: boolean;
 };
 
-export function GoogleButton({ label, onPress, loading }: GoogleButtonProps) {
+export function GoogleButton({ label, onPress, loading, disabled }: GoogleButtonProps) {
   return (
     <Button
       variant="outline"
       intent="neutral"
       icon={<GoogleMark />}
       loading={loading}
+      disabled={disabled}
       onPress={onPress}
     >
       {label}
