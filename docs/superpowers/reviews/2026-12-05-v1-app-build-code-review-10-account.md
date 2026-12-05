@@ -191,3 +191,56 @@ imports `link-events.ts` or `machine.ts` events.
 - A claim link and a sign-in link opened on the phone, warm and cold, that are adopted. A link for another
   address that is refused. The N1 crafted link, which should be refused once fixed.
 - The pending SQL applied by wave 4's migration, and `check:db` after it.
+
+## Re-review of fix round 2 (8f5554f..3e10964)
+
+Read: the review package (5 commits, the full diff), the builder's report, rulings 21 and 22, and the merged tree at
+`fd9537c`. I also read `GoTrueClient.setSession`, `_setSession` and `_getUser` in
+`node_modules/@supabase/auth-js`, and `auth-context.tsx`. I re-ran `auth-rules.check.mjs`: 33 pass.
+
+Spec compliance: pass
+Quality: approved (one minor, optional)
+
+| # | State | What the code does now |
+| --- | --- | --- |
+| N1 | fixed | `mayAdopt` runs before any server call and needs `tokenLive`, which requires a numeric, finite `exp` later than now; `jwtClaims` turns a non-number into null. A live `exp` sends `_setSession` down its `_getUser(access_token)` branch, so the server verifies the signature. An unsigned or forged token, whatever its `exp` (a huge one included), fails there: `setSession` returns an error, `open` throws, nothing is saved, and the screen gets `failed`. A missing or past `exp` is refused before the refresh branch can run, which closes the attack from the last re-review. After `setSession`, `adoptedFits` judges the user the server returned against the token's `sub` and the held user or pending record as they were before the link. On a mismatch the device signs out locally and the link is `notOurs`. For a session to be adopted it must be a genuine token for the held user, or for the pending address, and with confirmations on nobody holds the second without the victim's mailbox. The one remaining gap is a race that ends in a sign-out, not a takeover (M1) |
+| N2 | fixed | `mayAdopt` is false for every `token_hash` link. `open` returns `notOurs` with no `verifyOtp` and no other server call; it reads only the local session and AsyncStorage. The typed code (`verifyEmailCode`) is untouched |
+| N3 | fixed | `clearPendingAuth()` now runs in `AccountStep`'s `enter` (`account-step.tsx` 108) and in `SignInFlow`'s `readUser` (`sign-in-flow.tsx` 71). A claim's own link still fits afterwards by `sub`. "As built" is corrected |
+| N4 | fixed (device pass) | The budget is 3.5 s from the moment the handler is entered. Before the count, the function checks that 1 s would be left even if the count took its full 1 s, so a call that will be skipped is never counted. The model then gets what is left of the 3.5 s as its `timeout`. Two delays fall outside that budget: cold start before the handler runs, and the app's own `ensureGuestSession` before `invoke`. Only the device pass can show whether the remaining 0.5 s margin covers them |
+| N5 | fixed | `enrolPlan` returns `["enter"]` whenever `anyRun`, and `step` follows it with no clause of its own. A check walks all four `Existing` values through both. The amendments still carry the old wording at line 485 and in decision row 33; ruling 22 amends them, and the amendments are the controller's file to edit |
+| N6 | fixed | `pending-auth.ts` is listed under "Foreign edits", as ruling 22 accepts |
+
+### N1 attacked again
+
+- **An `exp` that is not a number, `NaN`, or a string**: refused before any call. **A huge `exp`** passes
+  `tokenLive`, but the server rejects the signature. **A forged token with a live `exp`**: `_getUser` fails,
+  `setSession` returns the error, and nothing is stored or announced. **Clock skew**: `tokenLive` and `_setSession`
+  read the same device clock, so skew alone opens nothing. The only gap is the time that passes between the two
+  reads (M1).
+- **What listeners see between `setSession` and the post-check.** In the paths that can be reached, the adopted
+  user is the token's verified `sub`, which already passed `linkFits`, so the post-check can only disagree in
+  edge cases. One is a genuine token whose `email` claim is out of date. The other is the M1 race. When it does
+  disagree, `onAuthStateChange` has already fired `SIGNED_IN`, and `AuthProvider` has run `dropUserQueries`,
+  `logInPurchaser(id)` and `identify(id)` for that user. The local sign-out then fires `SIGNED_OUT`, which runs
+  `logOutPurchaser` and `resetAnalytics`. Nothing is enrolled in that time: the link event is `notOurs`, and the
+  machine moves only on `signedIn`.
+- **What the local sign-out does to the victim.**
+  - A guest's session is lost for good (it is anonymous). The answers stay in SQLite, because this path does not
+    run sign-out's teardown, and the next claim or analysis makes a new guest.
+  - A settled user is signed out and signs in again.
+  - A claimed guest whose address is not yet confirmed can only get back in after confirming. Confirming happens
+    on the server's `/verify`, before the redirect, so that path still works even though the app then refuses
+    the link.
+
+### New defects
+
+| # | Grade | File and line | What is wrong | A failing scenario | The fix |
+| --- | --- | --- | --- | --- | --- |
+| M1 | minor | `api/auth-rules.ts` 200 to 203; `hooks/use-auth-link.ts` 26 to 33 | `tokenLive` accepts an `exp` only just ahead of now. `setSession` first awaits `initializePromise` and the auth lock, and then `_setSession` reads the clock again. A token that expires during that wait takes the refresh branch, which uses the link's refresh token. `adoptedFits` catches the switch, but only by signing the device out. | An attacker sends a token for the pending address with `exp` about 1 s ahead and their own refresh token, and the victim opens it while the lock is held, for example by an auto-refresh tick. The attacker's account is adopted for a moment: RevenueCat logs in and analytics identifies that id. The device is then signed out, and a guest is lost. Hitting that window from a mailed link is close to impossible, and the worst result is a sign-out, not a takeover. | Require a margin in `tokenLive`: `exp * 1000 > now + 60_000`. Genuine links carry an `exp` an hour ahead. Add a check case at `now + 59 s`. |
+
+Nit, not counted: in the fix round 1 row 1 of the spec's "As built", the sentence "…post-adoption checks (N1, N2)
+PKCE `code` links…" is missing a full stop.
+
+The three items from the last re-review's "outside this round" remain open, as "As built" says: deleting an account
+leaves the pending record, `linkApple` and `linkGoogle` do not pin the guest id, and `KeyboardFooter` relies on
+Android resizing the window under edge-to-edge.

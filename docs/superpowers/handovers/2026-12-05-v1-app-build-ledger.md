@@ -551,3 +551,32 @@ Format: what was decided, why, what it costs if wrong.
   edits). Fix round 1 sent to the same builder, all seven; the two that sit in F4's files (the
   letter's seal checked against the raw CMS limit in `use-letter.ts`; Android back during a pending
   start) go to it as minimal, declared foreign edits.
+- 20:20 S3b fix round 2 merged (`fd9537c`, branch head `3e10964`); typecheck 0, lint 0,
+  `npm run check` 804 pass. Re-review: spec compliance pass, quality **approved**; N1 to N6 all
+  fixed. N1 was attacked again: a forged or unsigned token now fails at the server whatever its
+  expiry, and nothing is stored. **S3b complete** (review clean after two fix rounds, 4 parked).
+  The amendments carry ruling 22's wording now. **Parked for wave 4 (minor):** M1, `tokenLive`
+  should want `exp` at least 60 s ahead (an expiry a second away can lapse while the call waits
+  for the auth lock; the post-check catches it but signs the device out, losing a guest); deleting
+  an account leaves the pending sign-in record (it expires in the hour); `linkApple` and
+  `linkGoogle` do not pin the guest id; the code screen's footer on Android edge-to-edge assumes
+  the window resizes (device pass).
+- 20:30 S7 fix round 1 merged (`f3f2c84`, branch head `8d81d63`); typecheck 0, lint 0,
+  `npm run check` 810 pass. Re-review: spec compliance pass, quality **approved**; all seven
+  fixed, no critical or important defect. One declared foreign edit: `hooks/use-letter.ts` checks
+  the seal against `letterLimit` from `components/ending/rules.ts`. **S7 complete** (review clean
+  after one fix round, 3 parked). **Parked for wave 4 (minor):** the region imports S2's
+  `TextAction` (move it to `components/ui/` as a shared part); Android back is held for as long
+  as a start is pending, with no cap (cap it at the nav's 10 s); `letterLimit` belongs in
+  `utils/loop/` so a hook does not import from a slice's folder.
+- 20:30 **Wave 3 is complete: every slice is merged and its review is clean.** Worktrees and
+  branches `v1-account`, `v1-ending`, `v1-shell` removed. Wave 4 step 1 (the merge check) ran on
+  the merged tree before the last two fix rounds: `check:db` 21 cases pass, `check:content` 9318
+  pass against `revision`, the lab's checks 56 of 56; the three offline checks are green at
+  `f3f2c84` (810).
+- 20:30 **The simulator.** A development build was made from this tree (`npx expo run:ios`, Metro
+  on port 8082, because a Metro from 24 November still holds 8081 in the main checkout; it was
+  left alone). **On the iOS 27.2 simulator the app does not launch:** UIKit ends it at start with
+  "UIScene life cycle is required for apps built with this SDK" (Xcode 27.2). The same build
+  installed on an iOS 26.3 simulator (iPhone 17e) opens. Wave 4's captures run there. This is a
+  release blocker for any build made with Xcode 27 and is on the blocked list.

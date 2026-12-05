@@ -170,3 +170,37 @@ None.
 - Every gallery still. They were type-checked and never drawn. In particular, "nothing left that fits"
   depends on the hosted ranking, and "it feels better now" on `finished` defaulting to program 2,
   strained (it does, in `fixtures.ts`).
+
+---
+
+## Re-review of fix round 1
+
+Fix diff `9a2f76f..8d81d63`, merged as `f3f2c84` (7 fix commits and the "As built" note; 10 files). I read
+it against the seven findings above and against the code it relies on: `use-clip.ts`, `BackHandler`'s
+last-registered-wins order, S2's `components/program/text-action.tsx`, and the imports of
+`components/ending/rules.ts`. Checks on the merged tree: typecheck 0, lint 0, `npm run check` 810 pass.
+
+Spec compliance: pass
+Quality: approved
+
+| # | Verdict | What I checked |
+| --- | --- | --- |
+| 1 | fixed | `momentShows` (`rules.ts`) returns `scene` only when every input is there. It returns `ground` on a loop error, checked first, so an error while another query is still pending still leaves Continue live. It returns `waiting` only while the loop is `loading` or programs or config `isPending`. In every other case it returns `ground`. `program-moment.tsx` now uses `waiting` alone as `loading`. **Every settled-but-undrawable case has a way on:** a missing program, a null baseline or scores, an unknown run, or missing dimensions all give `ground`, and there the not-ready branch draws Continue live with no spinner. It acknowledges if the event is in `pending` and hands back. **No flash while merely pending:** `useLoop` cannot be `ready` until programs and config have data (both are in `needed`). So while any of the three is pending the answer is `waiting`, and `ground` appears only once everything has settled. A failed background refetch with cached data leaves `isPending` false and `loop.status` ready, so the scene stays. The four new check cases cover each branch. |
+| 2 | fixed | Focus now moves to the date line from an effect gated on `phase === "open"`, behind a once-ref. `onEnd` sets that phase on the normal end, a skip and Reduce Motion's fade. A letter already opened sets it in the render-phase capture. The date line is mounted and no longer hidden in that phase. Focus now lands at 960 ms rather than 860 on the played path, which is harmless. |
+| 3 | fixed | The focus call moved to an effect on `phase === "sealed"`. The scene's `Pressable` renders whenever the phase is not `writing`, so it is mounted when the effect runs. This holds under Reduce Motion, where the `seal` peak fires inside `play()`, and on the played path at 1000 ms. The announcement stays on the cue. |
+| 4 | fixed | "See other programs" is now `TextAction` with `disabled={pending}` (`accessibilityState` disabled, `Pressable` disabled), and its press is also guarded by `pending`, so TalkBack's click cannot open the sheet. While inert, the state control's wrapper is one accessible element (role radiogroup, label "question, answer", disabled), and `changeState` still guards `pending`. See new minor N1 on where `TextAction` comes from. |
+| 5 | fixed | A `BackHandler` returning true is added only while `pending`. It is added after `HomeBack`'s, and RN calls the last-added listener first, so it wins. It is removed by the effect cleanup when `pending` turns false, which `finally` does on success and on failure, and on unmount. The `next` region unmounts once the camera has left. `home-scene.tsx` is untouched. See N2 for the one path where it stays. |
+| 6 | fixed | `use-letter.ts` `seal` checks `letterOk(text, letterLimit(cms))`, the same clamp the screen gates on. **No cycle, no UI pulled in:** `components/ending/rules.ts` has only `import type` statements (`@/types/domain`, the Sanity `Program` type, the Supabase `MilestoneEvent` type), so the hook gets one pure function and nothing at runtime. Nothing in `rules.ts` imports a hook, so there is no cycle with `letter-write.tsx`, which imports both. A hook (F4's) now depends on a slice's folder, which reverses the usual direction. It is declared as a foreign edit, and the builder's suggestion stands: in wave 4, move `letterLimit` next to `letterOk` in `utils/loop/paywall.ts` and have both import it from there. |
+| 7 | fixed | Each spring now rests at `at + ms`: the envelope at 820 and the note at 860. **No visible jump.** The bounce spring (damping 16, stiffness 200, ζ ≈ 0.57, decay 8/s) has at most about 1.9% left at 520 ms and about 1.4% at 560 ms, after the 1/√(1−ζ²) factor. For the envelope that is ≤ 0.65 px in y, ≤ 0.002 in scale and ≤ 0.1° in turn. For the note it is ≤ 0.65 px in y and ≤ 0.008 in scale (about 1.3 px per side on a card some 320 px wide) at 860 ms, on the same frame Continue's label cross-fades in. That is sub-pixel to barely a pixel, so it stays on the device-pass list and is not a defect. Both legs still end before their scenes' clamps (820 < 2600, 860 < 960), so check 7's "at rest at `end`" still holds. The two new check cases fail if `ms` is ignored. |
+
+### New in the code this diff touches
+
+No critical or important defects.
+
+| # | Severity | File and line | What is wrong | A failing scenario | The fix |
+| --- | --- | --- | --- | --- | --- |
+| N1 | minor | `components/ending/next-program-region.tsx` 4 (`import { TextAction } from "@/components/program/text-action"`) | `TextAction` is S2's local part, not a contract file (Arch §6.6). §4.1 lets a slice import only another slice's contract files, and this import is not declared in "As built". S7 is its only importer outside `components/program/`. | S2 restyles or renames `TextAction` for its own screen (for example, drops `quiet`). S7's foot changes or breaks without S2 knowing it has a consumer. | Declare it in "As built" as a cross-slice import for wave 4 to promote, along with `disabled` on F5's `Link`, which is the real fix. Alternatively keep a local copy in `components/ending/`. |
+| N2 | minor (a suspicion) | `next-program-region.tsx` 118 to 126 | The swallow lasts as long as `pending`. `enrolProgram` chains several fetches with no timeout. If one stalls (a captive portal, a half-open socket), back stays swallowed and the close icon stays disabled until the request settles. Before the fix, back was the only way out. | A stalled network on Start this program. The button spins, the close is disabled and back does nothing, so the user must wait for the OS socket timeout or kill the app. | Cap the hold: swallow back only for a bounded time (for example the nav's 10 s hold), or let back through once the start has been pending that long. On a release while still pending, keep `starting`, so a late failure lands with the shell's usual handling. Wave 4 can also give `enrolProgram` a timeout. |
+
+Not a defect: the inert control's label joins the question and the answer with a literal `", "`.
+That is punctuation, not copy, so it is acceptable under Arch §3.5.

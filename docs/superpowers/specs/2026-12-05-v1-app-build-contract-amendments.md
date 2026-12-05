@@ -482,12 +482,14 @@ export function SignInFlow(p: { onSignedIn(): void; onBack(): void
 // components/onboarding/account/machine.ts
 export type Existing = { onboarded: boolean; anyRun: boolean }   // anyRun: runs.some(r => r.status !== 'abandoned')
 export function enrolPlan(existing: Existing): ('enrol' | 'enter')[]
-// onboarded && anyRun: ['enter']. Every other case: ['enrol', 'enter'].
+// anyRun: ['enter'], stamped or not (ledger ruling 22; the shell writes a missing stamp in the background, §4.5).
+// No run: ['enrol', 'enter'].
 ```
 
 `readUser` dispatches `read({ onboarded: !!profile?.onboardingCompletedAt, anyRun })`. S3b decides
 only whether to call `useCompleteOnboarding`; F4's call decides what is missing and writes only
-that, so a run without a stamp, and an onboarded account with no run, both go through `enrol`.
+that, so an onboarded account with no run goes through `enrol`. (Amended by ledger ruling 22: a run
+without a stamp enters without `enrol`; the shell writes the stamp.)
 The machine check's "four combinations" are these four.
 
 Also: `AccountStep`, `SignInStart` and `CodeScreen` each draw one `ScreenShell` with their footer
@@ -613,7 +615,7 @@ G granted, C granted in a changed form, R refused.
 | 30 | 10 D | `Account` not provisional | G | Declared in `hooks/account-of.ts` | F4 |
 | 31 | 10 §7 | `AppleButton.type` | G | F5 ships it | F5 |
 | 32 | 10 §4.5 | `SignInFlow` draws its own Back | R | No top row | S3b |
-| 33 | 10 x 06 | `enrolPlan` strands a run with no stamp (shell review 8) | | `Existing.anyRun`; `enrol` unless `onboarded && anyRun`; a failed stamp does not reject | S3b, F4 |
+| 33 | 10 x 06 | `enrolPlan` strands a run with no stamp (shell review 8) | | `Existing.anyRun`; `enrol` unless `anyRun` (ledger ruling 22; first written as `onboarded && anyRun`); a failed stamp does not reject | S3b, F4 |
 | 34 | 06 §5.7 | Onboarded with no run (shell review 13) | | Scene `onboarding`; steps `answers`, `enrol`, `stamp` | F4 |
 | 35 | 06 x 10 | Guest session unmounts the stage (shell review 4) | | Gate 3 only before first mount | F4 |
 | 36 | 11 A1 | `SpiderProps.gainText` | R | `gainLabel` | S4 |
