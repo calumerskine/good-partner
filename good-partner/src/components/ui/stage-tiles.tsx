@@ -265,6 +265,8 @@ function TileBody({
         face,
         // Today's later tile: the subtle face on the card-ledge slab (`.wt.lg .tile-piece.later`).
         look.family === "neutral" && "bg-canvas-subtle dark:bg-canvas-subtle-dark",
+        // The program screen's current tile: outlined in the soft ledge (`.ledge.static:not(.hue-gray)`).
+        look.softEdge && look.family && FAMILY[look.family].softLedgeBorder,
       )}
     >
       {glyph}

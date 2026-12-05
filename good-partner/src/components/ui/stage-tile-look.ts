@@ -22,24 +22,28 @@ export type TileLook = {
   role: "button" | "image";
   /** What lifts a tile with no slab so its face lines up with its neighbours' (the sm slab is 4). */
   lift: 0 | 4;
+  /** The face's outline is the family's soft ledge, not its ledge (v2 `.ledge.static:not(.hue-gray)`). */
+  softEdge: boolean;
 };
 
 export function tileLook(variant: TileVariant, state: TileState, pressable: boolean): TileLook {
   if (variant === "today") {
     // Every tile on Today is a piece, as the owner drew it; only a done one presses.
     if (state === "done")
-      return { kind: pressable ? "pressable" : "inert", family: "done", tone: "solid", depth: "control", radius: "card", face: 54, glyph: "check", ring: false, role: pressable ? "button" : "image", lift: 0 };
+      return { kind: pressable ? "pressable" : "inert", family: "done", tone: "solid", depth: "control", radius: "card", face: 54, glyph: "check", ring: false, role: pressable ? "button" : "image", lift: 0, softEdge: false };
     if (state === "current")
-      return { kind: "inert", family: "action", tone: "solid", depth: "control", radius: "card", face: 54, glyph: "tileNumberLg", ring: true, role: "image", lift: 0 };
-    return { kind: "inert", family: "neutral", tone: "soft", depth: "control", radius: "card", face: 54, glyph: "tileNumberLgLater", ring: false, role: "image", lift: 0 };
+      return { kind: "inert", family: "action", tone: "solid", depth: "control", radius: "card", face: 54, glyph: "tileNumberLg", ring: true, role: "image", lift: 0, softEdge: false };
+    return { kind: "inert", family: "neutral", tone: "soft", depth: "control", radius: "card", face: 54, glyph: "tileNumberLgLater", ring: false, role: "image", lift: 0, softEdge: false };
   }
   if (state === "done")
     return pressable
-      ? { kind: "pressable", family: "done", tone: "solid", depth: "sm", radius: "tile", face: 56, glyph: "check", ring: false, role: "button", lift: 0 }
-      : { kind: "static", family: "done", tone: "solid", depth: null, radius: "tile", face: 56, glyph: "check", ring: false, role: "image", lift: 4 };
+      ? { kind: "pressable", family: "done", tone: "solid", depth: "sm", radius: "tile", face: 56, glyph: "check", ring: false, role: "button", lift: 0, softEdge: false }
+      : { kind: "static", family: "done", tone: "solid", depth: null, radius: "tile", face: 56, glyph: "check", ring: false, role: "image", lift: 4, softEdge: false };
+  // The lab as built: the v2 `.solid > .face` shadow overrides `.tile-piece.today`'s ring, and a static piece has no
+  // slab and no margin, so it stands on the row's baseline, outlined in the soft ledge (screen review M2).
   if (state === "current")
-    return { kind: "static", family: "action", tone: "solid", depth: null, radius: "tile", face: 56, glyph: "tileNumber", ring: true, role: "image", lift: 4 };
-  return { kind: "flat", family: null, tone: null, depth: null, radius: "tile", face: 56, glyph: "tileNumberFlat", ring: false, role: "image", lift: 4 };
+    return { kind: "static", family: "action", tone: "solid", depth: null, radius: "tile", face: 56, glyph: "tileNumber", ring: false, role: "image", lift: 0, softEdge: true };
+  return { kind: "flat", family: null, tone: null, depth: null, radius: "tile", face: 56, glyph: "tileNumberFlat", ring: false, role: "image", lift: 4, softEdge: false };
 }
 
 /** Whether tile `n` plays `today-ring-pulse`: it is the one named, it wears today's ring, and motion is on. */

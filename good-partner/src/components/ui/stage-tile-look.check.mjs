@@ -28,20 +28,26 @@ test("the families and glyphs: mint check, lavender number ringed, quiet later",
   );
 });
 
-test("on the program screen: done presses on a 4 slab, current is a flat piece ringed, later is a flat block", () => {
-  assert.deepEqual(tileLook("program", "done", true), { kind: "pressable", family: "done", tone: "solid", depth: "sm", radius: "tile", face: 56, glyph: "check", ring: false, role: "button", lift: 0 });
+test("on the program screen: done presses on a 4 slab, current is a flat piece, later is a flat block", () => {
+  assert.deepEqual(tileLook("program", "done", true), { kind: "pressable", family: "done", tone: "solid", depth: "sm", radius: "tile", face: 56, glyph: "check", ring: false, role: "button", lift: 0, softEdge: false });
   assert.equal(tileLook("program", "done", false).kind, "static");
   assert.equal(tileLook("program", "done", false).lift, 4, "a static done tile lines up with a pressable one");
   const current = tileLook("program", "current", true);
-  assert.equal(current.kind, "static"); assert.equal(current.ring, true); assert.equal(current.glyph, "tileNumber"); assert.equal(current.lift, 4);
+  assert.equal(current.kind, "static"); assert.equal(current.glyph, "tileNumber");
+  // The lab as built (`.ledge.static` in v2, screen review M2): the v2 `.solid > .face` shadow overrides the ring, the
+  // face's 2 pt outline is the soft ledge, and with no slab and no margin it stands on the row's baseline, 4 under
+  // its neighbours' faces.
+  assert.equal(current.ring, false, "no ring on the program screen");
+  assert.equal(current.softEdge, true, "outlined in the soft ledge");
+  assert.equal(current.lift, 0, "on the row's baseline");
   const later = tileLook("program", "later", true);
   assert.equal(later.kind, "flat"); assert.equal(later.glyph, "tileNumberFlat"); assert.equal(later.family, null); assert.equal(later.lift, 4);
 });
 
-test("every face on one row sits on the same floor", () => {
+test("every face on one row sits on the same floor, but the program screen's current tile", () => {
   const depth = { control: 6, sm: 4 };
   for (const variant of ["today", "program"]) {
-    const floors = STATES.flatMap((s) => [true, false].map((p) => {
+    const floors = STATES.filter((s) => !(variant === "program" && s === "current")).flatMap((s) => [true, false].map((p) => {
       const look = tileLook(variant, s, p);
       return (look.depth ? depth[look.depth] : 0) + look.lift;
     }));
