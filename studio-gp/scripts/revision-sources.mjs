@@ -339,6 +339,10 @@ export function pruneToFields(value, defs, where) {
   return {value: walk(value, defs, where, true), removed}
 }
 
+/** An answer keeps only what the schema defines (and its array key and type); a retired key goes. */
+const OPTION_KEYS = ['_key', '_type', 'value', 'label', 'score', 'mapsToDimension']
+const keepOption = (o) => Object.fromEntries(OPTION_KEYS.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]))
+
 const STEP_KINDS = ['welcome', 'setup', 'results', 'program', 'account']
 /** `onboardingFlow.steps` in the v1 shape: welcome, setup, one quiz step (13 cards, then the free text), results,
  *  program, account. Questions are gathered from every quiz step in order; the setup's three leave; each keeps
@@ -351,7 +355,7 @@ export function restructureSteps(steps, freeTextTitle) {
   const keep = (q) => {
     const out = {}
     for (const k of ['_key', '_type', 'key', 'title', 'type', 'dimension', 'isBlindSpot', 'isOpenText', 'options'])
-      if (q[k] !== undefined) out[k] = k === 'options' ? q.options.map((o) => ({...o})) : q[k]
+      if (q[k] !== undefined) out[k] = k === 'options' ? q.options.map(keepOption) : q[k]
     return out
   }
   const cards = asked.filter((q) => q.type === 'select_one' && !q.isOpenText).map(keep)

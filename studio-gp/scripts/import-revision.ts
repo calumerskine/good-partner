@@ -24,7 +24,8 @@
  *   every copy section too; each listed under "Removed (no field in the schema)".
  * - Em dashes: every one in the dataset is replaced from a hand-written table and listed below.
  *
- * It refuses `production` unless ALLOW_PRODUCTION=1: the 26 November build reads that dataset.
+ * It writes only to `revision`: any other dataset (production included) must be named outright in
+ * ALLOW_DATASET=<that name>. The 26 November build reads production.
  * One transaction; idempotent, so a second run reports nothing to do.
  */
 import {getCliClient} from 'sanity/cli'
@@ -63,8 +64,9 @@ const APPLY = process.env.APPLY === '1'
 const client = getCliClient({apiVersion: '2026-05-15', perspective: 'raw'})
 const dataset = client.config().dataset
 
-if (dataset === 'production' && process.env.ALLOW_PRODUCTION !== '1') {
-  console.error('Refusing to write to production: installed builds read it. Set ALLOW_PRODUCTION=1 at release cut-over.')
+// An allowlist, not a denylist: `revision` only. Any other dataset must be named outright in ALLOW_DATASET.
+if (dataset !== 'revision' && process.env.ALLOW_DATASET !== dataset) {
+  console.error(`Refusing dataset "${dataset}": this import writes only to revision. Set ALLOW_DATASET=${dataset} to name another.`)
   process.exit(1)
 }
 

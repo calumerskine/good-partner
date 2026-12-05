@@ -24,7 +24,7 @@ if (!projectId) {
 
 const client = createClient({
   projectId,
-  dataset: process.env.EXPO_PUBLIC_SANITY_DATASET ?? 'production',
+  dataset: process.env.EXPO_PUBLIC_SANITY_DATASET ?? 'revision', // the only shape the app reads
   apiVersion: process.env.EXPO_PUBLIC_SANITY_API_VERSION ?? '2026-05-15',
   ...(process.env.EXPO_PUBLIC_SANITY_TOKEN ? { token: process.env.EXPO_PUBLIC_SANITY_TOKEN } : {}),
   useCdn: false, // never assert against a stale CDN copy

@@ -870,6 +870,72 @@ export const CONFIG_FALLBACK: { scoreSteps: { perAction: number; completionBonus
   }
 }
 
+/** Each number setting's bounds, read off its schema validation. A CMS value outside them takes the fallback. */
+export type Bounds = { min?: number; max?: number; integer?: boolean }
+export const COPY_BOUNDS: Record<string, Bounds> = {
+  "today.position.weeklyTarget": {
+    "integer": true,
+    "min": 1,
+    "max": 7
+  },
+  "today.swap.perProgram": {
+    "integer": true,
+    "min": 0,
+    "max": 5
+  },
+  "today.feedback.noteLimit": {
+    "integer": true,
+    "min": 140,
+    "max": 2000
+  },
+  "today.celebrationLines.noRepeatWithin": {
+    "integer": true,
+    "min": 0,
+    "max": 10
+  },
+  "paywall.variants.soft.waitSeconds": {
+    "min": 1,
+    "max": 30
+  },
+  "paywall.sealedLetter.limit": {
+    "integer": true,
+    "min": 40,
+    "max": 500
+  },
+  "onboarding.setup.maxYears": {
+    "integer": true,
+    "min": 1,
+    "max": 100
+  },
+  "onboarding.freeText.limit": {
+    "integer": true,
+    "min": 60,
+    "max": 2000
+  },
+  "onboarding.results.analysisTimeout": {
+    "min": 1,
+    "max": 20
+  }
+}
+export const CONFIG_BOUNDS: Record<string, Bounds> = {
+  "scoreSteps.perAction": {
+    "min": 0,
+    "max": 10
+  },
+  "scoreSteps.completionBonus": {
+    "min": 0,
+    "max": 30
+  }
+}
+
+/** The fields of each list of entries (a fallback of []): an entry is kept when all of them are filled. */
+export const COPY_LISTS: Record<string, readonly string[]> = {
+  "paywall.body.quotes": [
+    "quote",
+    "attribution"
+  ]
+}
+
 /** Each singleton's top-level fields: any other key in the dataset is a field the schema retired. */
 export const SINGLETON_FIELDS: Record<'config' | 'todayPage' | 'paywallPage' | 'profilePage' | 'onboardingFlow', readonly string[]> = {
   "config": [
@@ -924,4 +990,4 @@ export const SINGLETON_FIELDS: Record<'config' | 'todayPage' | 'paywallPage' | '
     "signIn"
   ]
 }
-// sha256: ce23d1512809604d25bf75bfb49e1329fa0a705c05fbf1a629cce79823a17f8b
+// sha256: 7b595277a7e8374e326a099d7fa6ebc716855770a4200e99a4aafdc4a75d2c2d

@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import type { Copy } from '@/constants/copy'
 import { useCopy } from '@/hooks/use-copy'
 import { appConfigQueryKey, fetchAppConfig } from '@/utils/sanity/api/app-config'
+import { retryUnlessContent } from '@/utils/sanity/retry'
 
 /** The six dimensions and the score steps. Errors with `ContentError` when config cannot draw the spider. */
 export function useAppConfig() {
-  return useQuery({ queryKey: appConfigQueryKey, queryFn: fetchAppConfig })
+  return useQuery({ queryKey: appConfigQueryKey, queryFn: fetchAppConfig, retry: retryUnlessContent })
 }
 
 export type Chrome = Copy['chrome'] & {

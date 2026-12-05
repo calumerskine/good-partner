@@ -1,7 +1,8 @@
 // The v1 revision's content rules (F3 §5.4; M §2, §5; D §5, §7), over plain fetched data. Run by content.check.mjs,
 // which does the fetching with the app's own GROQ. Each rule is named by its id in the spec, so a failure says which.
-import { COPY_FALLBACK, SINGLETON_FIELDS } from '../src/constants/copy/generated.ts'
+import { COPY_BOUNDS, COPY_FALLBACK, SINGLETON_FIELDS } from '../src/constants/copy/generated.ts'
 import { retiredIn, stringsOf } from '../src/constants/copy/scan.ts'
+import { inBounds } from '../src/utils/sanity/merge-copy.ts'
 import { SETUP_KEYS } from '../src/utils/sanity/normalise.ts'
 
 const DIMENSIONS = ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability']
@@ -85,7 +86,10 @@ export function checkContent(data, check) {
   check(isObj(copy), 'B1 the copy query returned nothing')
   for (const [path, fallback, raw, kind] of leaves(COPY_FALLBACK, copy, 'copy')) {
     if (kind === 'string' || kind === 'clock') check(filled(raw), `B1 ${path} is empty: the app shows the fallback`)
-    if (kind === 'number') check(Number.isFinite(raw), `B1 ${path} is not a number`)
+    if (kind === 'number') {
+      const bounds = COPY_BOUNDS[path.replace(/^copy\./, '')]
+      check(inBounds(raw, bounds), `B1 ${path} ${raw} is not a number within its schema bounds ${JSON.stringify(bounds ?? {})}`)
+    }
     if (kind === 'pool') check(Array.isArray(raw) && raw.length > 0 && raw.every(filled), `B1 ${path} is empty or has an empty line`)
     if (kind === 'choices')
       for (const { value } of fallback)
@@ -117,6 +121,8 @@ export function checkContent(data, check) {
   const worded = [
     ...stringsOf(copy ?? {}, 'copy'),
     ...programs.flatMap((p) => stringsOf({ name: p.name, stages: (p.stages ?? []).map((s) => ({ theme: s?.theme, intent: s?.intent })), reason: p.reasonInDifficulty }, `program ${p.programId}`)),
+    ...(onboarding?.questions ?? []).flatMap((q) => stringsOf({ title: q?.title, options: (q?.options ?? []).map((o) => o?.label) }, `question ${q?.key}`)),
+    ...(config?.dimensions ?? []).flatMap((d) => stringsOf({ name: d?.name, description: d?.description, bands: (d?.bands ?? []).map((b) => b?.copy) }, `dimension ${d?.id}`)),
   ]
   for (const [path, s] of worded) for (const word of retiredIn(s)) check(false, `C2 ${path} uses a retired word (${word}): "${s}"`)
   check(worded.length > 0, 'C2 no words to read')

@@ -8,7 +8,7 @@
  * `SINGLETON_FIELDS`) and good-partner/src/utils/sanity/queries/copy.ts (`copyQuery`). Offline: it reads
  * only the schema modules. Run it after any change to a copy field's initialValue.
  */
-import {appCopy} from './app-copy.mjs'
+import {appCopy, boundsOf} from './app-copy.mjs'
 import {MOVES} from './revision-sources.mjs'
 import {sealed, writeOrCheck} from './generated-files.mjs'
 import {schemaTypes} from '../schemaTypes'
@@ -41,6 +41,8 @@ const out = appCopy(sections, Object.fromEntries(SINGLETONS.map((id) => [id, fie
   fallback: unknown
   groq: string
   keys: Record<string, string[]>
+  bounds: Record<string, unknown>
+  lists: Record<string, string[]>
   errors: string[]
 }
 
@@ -56,6 +58,7 @@ for (const [doc, moves] of Object.entries(MOVES as Record<string, Record<string,
 
 const steps = named(configRuleFields, 'scoreSteps').fields!
 const configFallback = {scoreSteps: Object.fromEntries(steps.map((f) => [f.name, f.initialValue]))}
+const configBounds = Object.fromEntries(steps.map((f) => [`scoreSteps.${f.name}`, boundsOf(f)]))
 for (const [k, v] of Object.entries(configFallback.scoreSteps))
   if (!Number.isFinite(v)) out.errors.push(`config.scoreSteps.${k}: no numeric initialValue`)
 
@@ -76,6 +79,12 @@ const generated = sealed(
     `export const COPY_FALLBACK: Copy = ${json(out.fallback)}\n` +
     '\n/** config.scoreSteps\' initialValues, for a config that leaves them out. */\n' +
     `export const CONFIG_FALLBACK: { scoreSteps: { perAction: number; completionBonus: number } } = ${json(configFallback)}\n` +
+    '\n/** Each number setting\'s bounds, read off its schema validation. A CMS value outside them takes the fallback. */\n' +
+    `export type Bounds = { min?: number; max?: number; integer?: boolean }\n` +
+    `export const COPY_BOUNDS: Record<string, Bounds> = ${json(out.bounds)}\n` +
+    `export const CONFIG_BOUNDS: Record<string, Bounds> = ${json(configBounds)}\n` +
+    '\n/** The fields of each list of entries (a fallback of []): an entry is kept when all of them are filled. */\n' +
+    `export const COPY_LISTS: Record<string, readonly string[]> = ${json(out.lists)}\n` +
     '\n/** Each singleton\'s top-level fields: any other key in the dataset is a field the schema retired. */\n' +
     `export const SINGLETON_FIELDS: Record<${SINGLETONS.map((s) => `'${s}'`).join(' | ')}, readonly string[]> = ${json(out.keys)}\n`,
 )

@@ -1,7 +1,8 @@
 import { createClient } from "@sanity/client";
 
 const projectId = process.env.EXPO_PUBLIC_SANITY_PROJECT_ID!;
-const dataset = process.env.EXPO_PUBLIC_SANITY_DATASET ?? "production";
+// The app reads only the v1 revision's shape, which lives in `revision`.
+const dataset = process.env.EXPO_PUBLIC_SANITY_DATASET ?? "revision";
 const apiVersion = process.env.EXPO_PUBLIC_SANITY_API_VERSION ?? "2026-05-15";
 
 /**

@@ -783,3 +783,27 @@ None.
 
 **Left for the device pass.** As §12: the dev poll with six queries, and a Studio edit reaching the app.
 
+
+### Fix round 1
+
+From `docs/superpowers/reviews/2026-12-05-v1-app-build-code-review-04-content.md` and the coordinator's
+rulings, after merging `feat/v1-app` (clean).
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| 1 | Bad content as empty success | `toOnboarding` throws `ContentError` for a missing flow, no cards, or no free text; `toPrograms`, `toActions` and `toSequences` throw when nothing usable is left. One check case each (`normalise.check.mjs`, 18 cases) |
+| 2 | Dataset default | `utils/sanity/client.ts` and `scripts/content.check.mjs` fall back to `revision`; `.env.example` says so (a one-line foreign edit the ruling asked for) |
+| 3 | Import guard | Writes only to `revision`; any other dataset needs `ALLOW_DATASET=<that name>`; `ALLOW_PRODUCTION` is gone. Seen refusing `SANITY_STUDIO_DATASET=production` |
+| 4 | ContentError retried | `utils/sanity/retry.ts` `retryUnlessContent`, set on the five content query hooks: network failures retry twice, a `ContentError` never |
+| 5 | Silent drops in `toOnboarding` | Each dropped question is logged in dev; a card with fewer than two answers, or one with an empty value or label, is dropped |
+| 6 | C2 too narrow | Also scans quiz titles and answer labels, dimension names, descriptions and band lines (a mutation run proved it fails) |
+| 7 | Lists merged by two fixed names | The generator emits `COPY_LISTS` (each list's member fields); `mergeCopy` keeps an entry by those fields |
+| 8 | Number settings unbounded | The generator reads each number's bounds off its schema validation into `COPY_BOUNDS` and `CONFIG_BOUNDS`. `mergeCopy` and `toAppConfig` take a CMS number only inside its bounds, else the fallback (outside the range falls back rather than being clamped to the edge). `check:content` B1 holds the same bounds |
+| 9 | Answers' stale keys | `restructureSteps` keeps `_key`, `_type`, `value`, `label`, `score`, `mapsToDimension` (`_type` kept: Sanity's array members carry it). The dry run on `revision` said `Nothing to do.`: no answer holds a stale key, so there was nothing to apply and no transaction |
+| - | Terms and privacy URLs are the home page | Left as they are, for the owner (ruling 4) |
+
+Checks after the round: typecheck and lint clean; `npm run check` 336 of 336; `npm run check:content`
+9318 passed (8 programs, 107 actions, 45 sequences, 14 questions); Studio checks 21 of 21, schema validate
+clean, `CHECK=1` export matches; import dry run `Nothing to do.`; lab check 56 of 56 and smoke run clean,
+lab data unchanged. The first fix commit (`bbacd2f`) is red alone (it reads `CONFIG_BOUNDS`, generated in
+the next commit); the head is green.

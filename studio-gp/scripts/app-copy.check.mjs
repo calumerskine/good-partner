@@ -8,7 +8,7 @@ const str = (name, initialValue, type = 'string') => ({name, type, initialValue}
 const DEFS = [
   str('title', 'Hello {n}'),
   str('at', '18:30'),
-  {name: 'limit', type: 'number', initialValue: 4},
+  {name: 'limit', type: 'number', initialValue: 4, validation: (rule) => rule.required().integer().min(1).max(30)},
   {name: 'pool', type: 'array', of: [{type: 'string'}], initialValue: ['a', 'b']},
   {
     name: 'reasons',
@@ -90,4 +90,10 @@ test('an empty pool, a non-empty list default and an unknown type are errors', (
 test('keys lists each singleton\'s top-level field names', () => {
   const {keys} = appCopy(SECTIONS, {config: [{name: 'title'}, {name: 'chrome'}], pageDoc: DEFS})
   assert.deepEqual(keys, {config: ['title', 'chrome'], pageDoc: ['title', 'at', 'limit', 'pool', 'reasons', 'quotes', 'nested']})
+})
+
+test('bounds are read off each number field\'s validation; lists name their member fields', () => {
+  const {bounds, lists} = appCopy(SECTIONS)
+  assert.deepEqual(bounds, {'page.limit': {integer: true, min: 1, max: 30}})
+  assert.deepEqual(lists, {'page.quotes': ['quote', 'attribution']})
 })

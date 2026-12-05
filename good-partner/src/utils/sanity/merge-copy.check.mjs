@@ -1,7 +1,7 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/utils/sanity/merge-copy.check.mjs
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { COPY_FALLBACK } from '../../constants/copy/generated.ts'
+import { COPY_BOUNDS, COPY_FALLBACK, COPY_LISTS } from '../../constants/copy/generated.ts'
 import { mergeCopy } from './merge-copy.ts'
 
 const FALLBACK = {
@@ -11,6 +11,7 @@ const FALLBACK = {
   quotes: [],
   nested: { inner: { word: 'Word' } },
 }
+const SHAPE = { bounds: { 's.limit': { min: 1, max: 30, integer: true } }, lists: { quotes: ['quote', 'attribution'] } }
 
 test('null, undefined, a string and [] return the fallback', () => {
   assert.equal(mergeCopy(FALLBACK, null), FALLBACK)
@@ -33,6 +34,27 @@ test("a number takes 0 and 12 and refuses '4', NaN and null", () => {
   for (const limit of ['4', NaN, null]) assert.equal(mergeCopy(FALLBACK, { s: { limit } }).s.limit, 4)
 })
 
+test('a number outside its schema bounds takes the fallback: zero, negative, too big, not whole', () => {
+  assert.equal(mergeCopy(FALLBACK, { s: { limit: 12 } }, SHAPE).s.limit, 12)
+  for (const limit of [0, -3, 31, 2.5]) assert.equal(mergeCopy(FALLBACK, { s: { limit } }, SHAPE).s.limit, 4)
+})
+
+test('the real bounds: a zero or negative wait, swap count or repeat window falls back', () => {
+  const shape = { bounds: COPY_BOUNDS, lists: COPY_LISTS }
+  const raw = structuredClone(COPY_FALLBACK)
+  raw.paywall.variants.soft.waitSeconds = 0
+  raw.today.swap.perProgram = -1
+  raw.today.celebrationLines.noRepeatWithin = -2
+  raw.onboarding.freeText.limit = 0
+  const out = mergeCopy(COPY_FALLBACK, raw, shape)
+  assert.equal(out.paywall.variants.soft.waitSeconds, COPY_FALLBACK.paywall.variants.soft.waitSeconds)
+  assert.equal(out.today.swap.perProgram, COPY_FALLBACK.today.swap.perProgram)
+  assert.equal(out.today.celebrationLines.noRepeatWithin, COPY_FALLBACK.today.celebrationLines.noRepeatWithin)
+  assert.equal(out.onboarding.freeText.limit, COPY_FALLBACK.onboarding.freeText.limit)
+  raw.paywall.variants.soft.waitSeconds = 6
+  assert.equal(mergeCopy(COPY_FALLBACK, raw, shape).paywall.variants.soft.waitSeconds, 6)
+})
+
 test("a pool keeps its non-empty lines; [] and ['', ' '] take the fallback", () => {
   assert.deepEqual(mergeCopy(FALLBACK, { pool: ['a', '', 'b'] }).pool, ['a', 'b'])
   for (const pool of [[], ['', ' ']]) assert.deepEqual(mergeCopy(FALLBACK, { pool }).pool, ['one', 'two'])
@@ -43,10 +65,17 @@ test("choices keep the fallback's values and order, with each non-empty CMS labe
   assert.deepEqual(mergeCopy(FALLBACK, raw).reasons, [{ value: 'a', label: 'A' }, { value: 'b', label: 'Bee' }])
 })
 
-test('quotes: [] stays []; a half-filled entry is dropped; _key is stripped', () => {
-  assert.deepEqual(mergeCopy(FALLBACK, { quotes: [] }).quotes, [])
-  const raw = { quotes: [{ _key: 'k', quote: 'Good.', attribution: 'Sam' }, { quote: 'Half', attribution: '' }] }
-  assert.deepEqual(mergeCopy(FALLBACK, raw).quotes, [{ quote: 'Good.', attribution: 'Sam' }])
+test('quotes: [] stays []; a half-filled entry is dropped; _key and unknown fields are stripped', () => {
+  assert.deepEqual(mergeCopy(FALLBACK, { quotes: [] }, SHAPE).quotes, [])
+  const raw = { quotes: [{ _key: 'k', quote: 'Good.', attribution: 'Sam', extra: 'x' }, { quote: 'Half', attribution: '' }] }
+  assert.deepEqual(mergeCopy(FALLBACK, raw, SHAPE).quotes, [{ quote: 'Good.', attribution: 'Sam' }])
+})
+
+test('a list merges by the fields its schema names, whatever they are', () => {
+  const fb = { people: [] }
+  const raw = { people: [{ name: 'A', role: 'B' }, { name: 'C' }] }
+  assert.deepEqual(mergeCopy(fb, raw, { lists: { people: ['name', 'role'] } }).people, [{ name: 'A', role: 'B' }])
+  assert.deepEqual(COPY_LISTS['paywall.body.quotes'], ['quote', 'attribution'])
 })
 
 test("a key the fallback lacks is dropped; a nested section missing in the CMS is the fallback's", () => {
@@ -57,5 +86,5 @@ test("a key the fallback lacks is dropped; a nested section missing in the CMS i
 })
 
 test('over the real COPY_FALLBACK, a full CMS merges to itself', () => {
-  assert.deepEqual(mergeCopy(COPY_FALLBACK, structuredClone(COPY_FALLBACK)), COPY_FALLBACK)
+  assert.deepEqual(mergeCopy(COPY_FALLBACK, structuredClone(COPY_FALLBACK), { bounds: COPY_BOUNDS, lists: COPY_LISTS }), COPY_FALLBACK)
 })

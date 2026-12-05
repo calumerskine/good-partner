@@ -29,6 +29,10 @@ test('config: bands are sorted by min and a missing label is empty', () => {
   assert.deepEqual(out.scoreSteps, { perAction: 2, completionBonus: 7 })
 })
 
+test('config: a scoreSteps value outside its schema bounds takes the fallback', () => {
+  assert.deepEqual(toAppConfig(config(undefined, { perAction: -1, completionBonus: 99 })).scoreSteps, CONFIG_FALLBACK.scoreSteps)
+})
+
 test('config: scoreSteps missing takes CONFIG_FALLBACK, leaf by leaf', () => {
   assert.deepEqual(toAppConfig({ dimensions: DIMS.map((d) => dim(d)) }).scoreSteps, CONFIG_FALLBACK.scoreSteps)
   assert.equal(toAppConfig(config(undefined, { perAction: 3 })).scoreSteps.completionBonus, CONFIG_FALLBACK.scoreSteps.completionBonus)
@@ -91,9 +95,10 @@ test("sequences: 19 slots or profile 'tension' is dropped", () => {
   assert.deepEqual(out.map((s) => s.profile), ['canonical'])
 })
 
+const FREE = { key: 'open_text', title: 'Free?', type: 'text', isOpenText: true }
 const card = (key, extra = {}) => ({
   key, title: `${key}?`, type: 'select_one', dimension: 'presence', isBlindSpot: null, isOpenText: null,
-  options: [{ value: 'rarely', label: 'Rarely', score: 10, mapsToDimension: null }], ...extra,
+  options: [{ value: 'rarely', label: 'Rarely', score: 10, mapsToDimension: null }, { value: 'often', label: 'Often', score: 62 }], ...extra,
 })
 
 test('onboarding: an open-text question placed first comes out last, with its key', () => {
@@ -111,10 +116,41 @@ test('onboarding: isBlindSpot null is false; the blind spot keeps mapsToDimensio
     isBlindSpot: true, dimension: null,
     options: DIMS.map((d) => ({ value: d, label: d, mapsToDimension: d })),
   })
-  const out = toOnboarding({ questions: [card('a'), blind] })
+  const out = toOnboarding({ questions: [card('a'), blind, FREE] })
   assert.equal(out.questions[0].isBlindSpot, false)
   assert.equal(out.questions[0].isOpenText, false)
   assert.equal(out.questions[1].dimension, null)
   assert.deepEqual(out.questions[1].options.map((o) => o.mapsToDimension), DIMS)
   assert.ok(out.questions[1].options.every((o) => o.score === null))
+})
+
+test('programs: none usable throws ContentError', () => {
+  assert.throws(() => toPrograms([]), ContentError)
+  assert.throws(() => toPrograms(null), ContentError)
+  assert.throws(() => toPrograms([program(1, { primaryDimension: 'focus' })]), ContentError)
+})
+
+test('actions: none usable throws ContentError', () => {
+  assert.throws(() => toActions([]), ContentError)
+  assert.throws(() => toActions([action('b', { estimatedMinutes: null })]), ContentError)
+})
+
+test('sequences: a program with no usable sequence throws ContentError', () => {
+  assert.throws(() => toSequences([]), ContentError)
+  assert.throws(() => toSequences([{ programId: 1, profile: 'canonical', slots: slots(19) }]), ContentError)
+})
+
+test('onboarding: a missing document, no cards or no free text throws ContentError', () => {
+  assert.throws(() => toOnboarding(null), ContentError)
+  assert.throws(() => toOnboarding({ questions: [FREE] }), ContentError)
+  assert.throws(() => toOnboarding({ questions: [card('a')] }), ContentError)
+})
+
+test('onboarding: a second free text, a stray type and an undealable card are dropped', () => {
+  const out = toOnboarding({ questions: [
+    card('a'), card('n', { type: 'number' }), card('one', { options: [{ value: 'x', label: 'X' }] }),
+    card('blank', { options: [{ value: '', label: 'X' }, { value: 'y', label: 'Y' }] }),
+    FREE, { ...FREE, key: 'open_2' },
+  ] })
+  assert.deepEqual(out.questions.map((q) => q.key), ['a', 'open_text'])
 })
