@@ -2,7 +2,6 @@ import { createContext, use, useEffect, useRef, useState, type ReactNode } from 
 import { AccessibilityInfo, Linking, ScrollView, View, type Text } from "react-native";
 import { FullScreenFrame } from "@/components/shell/full-screen-frame";
 import { Button } from "@/components/ui/button";
-import { Link } from "@/components/ui/link";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { gaps } from "@/constants/copy-gaps/paywall";
@@ -12,15 +11,14 @@ import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLoop } from "@/hooks/use-loop";
 import { useNextOffer } from "@/hooks/use-next-offer";
 import { useStore } from "@/hooks/use-store";
-import { track } from "@/utils/analytics";
 import type { PaywallVariant } from "@/utils/loop/types";
 import { paywallModel } from "@/utils/paywall/model";
-import { fillPrice, pricesFor } from "@/utils/paywall/prices";
+import { pricesFor } from "@/utils/paywall/prices";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
 import { PAYWALL } from "./motion";
 import { OtherOptionsSheet } from "./other-options-sheet";
 import { OverLayer } from "./over-layer";
-import { BuyCaption } from "./parts";
+import { BuyCaption, GatedLink } from "./parts";
 import { PaywallBody, type LegalItem } from "./paywall-body";
 import { usePaywallActions } from "./use-paywall-actions";
 
@@ -78,23 +76,14 @@ export function PaywallScreen(p: {
     programName: loop.program?.name ?? null,
     done: run?.completions.length ?? 0,
     holdsOneShot: programId !== null && entitlements.programs.includes(programId),
+    held: entitlements.programs,
+    monthlyPrice: gaps.monthlyPrice,
     next: recommended,
   });
 
-  // `paywall_viewed`, once, when the store has answered.
-  const viewed = useRef(false);
-  useEffect(() => {
-    if (viewed.current || store.status === "loading") return;
-    viewed.current = true;
-    track("paywall_viewed", {
-      variant: p.variant,
-      presentation: p.presentation,
-      offering: store.offeringId,
-      status: store.status,
-    });
-  }, [store.status, store.offeringId, p.variant, p.presentation]);
-
-  // The screen reader lands on the headline, after the frame has placed its focus on the close button.
+  // The screen reader lands on the headline. The frame (a child, so its mount effect runs before this one) has
+  // already sent focus to its close button in this commit; the headline's focus waits `focusAfterMs` so it is not
+  // lost to the host's rise or to iOS's own screen-change focus, which come after the commit. A device-pass item.
   useEffect(() => {
     const timer = setTimeout(() => {
       if (headRef.current) AccessibilityInfo.sendAccessibilityEvent(headRef.current, "focus");
@@ -122,7 +111,6 @@ export function PaywallScreen(p: {
         loading: P.store.loading,
         noOfferingTitle: P.store.noOfferingTitle,
         noOfferingBody: P.store.noOfferingBody,
-        otherOptions: P.body.otherOptions,
       }}
       legal={legal}
       busy={busy}
@@ -166,28 +154,25 @@ export function PaywallScreen(p: {
               {copy.chrome.retryCta}
             </Button>
           ) : null}
-          <Link tone="quiet" onPress={actions.close}>
-            {P.store.noOfferingCta}
-          </Link>
+          <GatedLink label={P.store.noOfferingCta} onPress={actions.close} disabled={busy !== null} />
         </View>
       ) : null}
       {model.dismiss ? (
         <View className="items-center">
-          <Link tone="quiet" onPress={actions.close}>
-            {model.dismiss}
-          </Link>
+          <GatedLink label={model.dismiss} onPress={actions.close} disabled={busy !== null} />
         </View>
       ) : null}
     </View>
   );
 
-  const sheet = model.otherOptions ? (
+  const other = model.otherOptions;
+  const sheet = other ? (
     <OtherOptionsSheet
       open={sheetOpen}
       onClose={() => setSheetOpen(false)}
-      title={P.body.otherOptions}
-      priceLine={fillPrice(gaps.monthlyPrice, pricesFinished)}
-      cta={P.body.cta}
+      title={other.title}
+      priceLine={other.price}
+      cta={other.cta}
       notice={sheetOpen ? actions.notice : ""}
       busy={busy === "monthly"}
       disabled={busy !== null && busy !== "monthly"}

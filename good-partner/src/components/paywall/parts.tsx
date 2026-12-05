@@ -2,6 +2,7 @@ import type { Ref } from "react";
 import { Pressable, View, type Text } from "react-native";
 import { objectType, ThemedText } from "@/components/themed-text";
 import { Icon } from "@/components/ui/icon";
+import { Link } from "@/components/ui/link";
 import { OnNavyProvider } from "@/components/ui/navy";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { Spider } from "@/components/ui/spider";
@@ -282,6 +283,33 @@ export function LegalRow({
           <ThemedText type="meta">{it.label}</ThemedText>
         </Pressable>
       ))}
+    </View>
+  );
+}
+
+/**
+ * A quiet text link that can be held off: while a store call runs it is drawn at half strength, takes no press,
+ * and is announced as a disabled link.
+ */
+export function GatedLink({ label, onPress, disabled }: { label: string; onPress(): void; disabled: boolean }) {
+  if (!disabled)
+    return (
+      <Link tone="quiet" onPress={onPress}>
+        {label}
+      </Link>
+    );
+  return (
+    <View
+      accessible
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: true }}
+      pointerEvents="none"
+      className="opacity-50"
+    >
+      <Link tone="quiet" onPress={onPress}>
+        {label}
+      </Link>
     </View>
   );
 }

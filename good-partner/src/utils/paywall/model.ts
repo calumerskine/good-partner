@@ -4,7 +4,7 @@ import type { Copy } from "@/constants/copy";
 import type { PaywallVariant } from "@/utils/loop/types";
 import { paywallBlocks } from "../loop/paywall.ts";
 import { PACKAGE, programPackageId } from "./offer.ts";
-import { figureParts, fillPrice, type Prices } from "./prices.ts";
+import { figureParts, fillPrice, type PriceToken, type Prices } from "./prices.ts";
 
 /** What a buy control buys: a package in the current offering. */
 export type BuyTarget = { kind: "annual" } | { kind: "monthly" } | { kind: "upgrade" } | { kind: "oneShot"; programId: number };
@@ -37,7 +37,8 @@ export type PaywallModel = {
   plan: { badge: string; price: { text: string; figure: boolean }[] | null; note: string | null; bullets: string[] } | null;
   oneShot: { label: string; note: string | null; target: BuyTarget } | null;
   quotes: { quote: string; attribution: string }[];
-  otherOptions: boolean;
+  /** The other options sheet, when the monthly package can be sold with its price on screen. */
+  otherOptions: { title: string; price: string; cta: string } | null;
   /** Null when status is `none`. */
   main: { label: string; target: BuyTarget } | null;
   caption: string | null;
@@ -59,10 +60,23 @@ export function lockedStage(done: number): 2 | 3 | 4 {
 
 const text = (s: string | null | undefined): string | null => (s && s.trim() !== "" ? s : null);
 
+/** The price a template charges must be on screen: it names the token, the store has it, and the line fills. */
+const names = (tpl: string, token: PriceToken, prices: Prices) => tpl.includes(`{${token}}`) && prices[token] !== undefined;
+const priced = (tpl: string, token: PriceToken, prices: Prices): string | null =>
+  names(tpl, token, prices) ? text(fillPrice(tpl, prices)) : null;
+const pricedFigure = (tpl: string, token: PriceToken, prices: Prices) =>
+  names(tpl, token, prices) ? figureParts(tpl, prices) : null;
+
 /**
  * One showing. `pricesFinished` fills the run in hand's tokens (`{oneShot}` is its program's package: the one-shot
  * line, and the upgrade's maths box); `pricesNext` fills the upgrade's one-shot line (`{oneShot}` is the recommended
  * program's package). A slot whose line cannot be filled is null, so no price is ever guessed.
+ *
+ * A buy control exists only when the price it charges and its own label are both on screen. The credit form is
+ * taken only when its price and its button both fill; otherwise the annual form. When the annual form cannot be
+ * drawn whole either (its price or its button), the showing sells nothing: it reads as `none`, the way through.
+ * The monthly sheet and each one-shot line follow the same rule; a one-shot for a program already held is not
+ * offered.
  */
 export function paywallModel(i: {
   variant: PaywallVariant;
@@ -74,13 +88,16 @@ export function paywallModel(i: {
   programName: string | null;
   done: number;
   holdsOneShot: boolean;
+  /** Every program held on its own (`entitlements.programs`). */
+  held: number[];
+  /** The other options sheet's price line (`gaps.monthlyPrice`), with `{monthly}`. */
+  monthlyPrice: string;
   next: { programId: number; name: string; reason: string } | null;
 }): PaywallModel {
   const { variant, copy, offer } = i;
   const B = copy.body;
   const V = copy.variants;
-  const ready = offer.status === "ready";
-  const none = offer.status === "none";
+  const P = i.pricesFinished;
   const blocks = paywallBlocks({
     variant,
     launch: offer.launch,
@@ -88,8 +105,18 @@ export function paywallModel(i: {
     quotes: B.quotes,
     holdsOneShot: i.holdsOneShot,
   });
-  const credit = ready && blocks.pricing === "upgrade";
   const stage = lockedStage(i.done);
+
+  // Which form sells, drawn whole or not at all.
+  const creditPrice = pricedFigure(V.upgrade.price, "upgradePrice", P);
+  const creditCta = text(fillPrice(V.upgrade.cta, P));
+  const credit = offer.status === "ready" && blocks.pricing === "upgrade" && creditPrice !== null && creditCta !== null;
+  const annualPrice = pricedFigure(B.annualPrice, "annual", P);
+  const annualCta = text(B.cta);
+  const sellable = credit || (annualPrice !== null && annualCta !== null);
+  const status: PaywallModel["status"] = offer.status === "ready" && !sellable ? "none" : offer.status;
+  const ready = status === "ready";
+  const none = status === "none";
 
   // 1. The header. The offering's headline replaces the copy's on launch and standard only.
   const pricingVariant = variant === "launch" || variant === "standard";
@@ -112,48 +139,49 @@ export function paywallModel(i: {
   }
 
   // 3. The upgrade's sum.
-  const mathsBox = credit && blocks.mathsBox ? fillPrice(V.upgrade.mathsBox, i.pricesFinished) : null;
+  const mathsBox = credit && blocks.mathsBox ? fillPrice(V.upgrade.mathsBox, P) : null;
 
   // 4. The plan card. The price and note are the active pricing's (launch or standard), never the shown variant's.
   const bullets = variant === "upgrade" ? [V.upgrade.firstBullet, ...B.bullets.slice(1)] : [...B.bullets];
   let plan: PaywallModel["plan"] = null;
   if (!none) {
     const badge = credit ? B.popularBadge : offer.launch ? (text(V.launch.badge) ?? B.popularBadge) : B.popularBadge;
-    const priceTpl = credit ? V.upgrade.price : B.annualPrice;
     const noteTpl = credit ? V.upgrade.priceNote : offer.launch ? V.launch.priceNote : V.standard.priceNote;
     plan = {
       badge,
-      price: ready ? figureParts(priceTpl, i.pricesFinished) : null,
-      note: ready && text(noteTpl) ? fillPrice(noteTpl, i.pricesFinished) : null,
+      price: ready ? (credit ? creditPrice : annualPrice) : null,
+      note: ready && text(noteTpl) ? fillPrice(noteTpl, P) : null,
       bullets,
     };
   }
 
-  // 5. The lesser offer: a program's one-shot, when its package exists.
+  // 5. The lesser offer: a program's one-shot, when its package exists and it is not already held.
   let oneShot: PaywallModel["oneShot"] = null;
-  if (ready && variant === "upgrade" && i.next) {
-    const label = fillPrice(V.upgrade.oneShot, i.pricesNext);
+  if (ready && variant === "upgrade" && i.next && !i.held.includes(i.next.programId)) {
+    const label = priced(V.upgrade.oneShot, "oneShot", i.pricesNext);
     if (label !== null) oneShot = { label, note: null, target: { kind: "oneShot", programId: i.next.programId } };
-  } else if (ready && variant !== "upgrade" && i.programId !== null) {
-    const label = fillPrice(B.oneShot, i.pricesFinished);
+  } else if (ready && variant !== "upgrade" && i.programId !== null && !i.held.includes(i.programId)) {
+    const label = priced(B.oneShot, "oneShot", P);
     if (label !== null) oneShot = { label, note: text(B.oneShotNote), target: { kind: "oneShot", programId: i.programId } };
   }
 
-  // 6, 7. The blocks that wait on a decision.
+  // 6, 7. The blocks that wait on a decision. The monthly sheet sells only with its price and button on screen.
   const quotes = ready && blocks.quotes ? B.quotes.map((q) => ({ quote: q.quote, attribution: q.attribution })) : [];
-  const otherOptions = ready && blocks.otherOptions;
+  const monthly = ready && blocks.otherOptions ? priced(i.monthlyPrice, "monthly", P) : null;
+  const otherOptions =
+    monthly !== null && annualCta !== null && text(B.otherOptions) !== null
+      ? { title: B.otherOptions, price: monthly, cta: annualCta }
+      : null;
 
   // The foot.
   let main: PaywallModel["main"] = null;
-  if (!none) {
-    const upgradeCta = credit ? fillPrice(V.upgrade.cta, i.pricesFinished) : null;
-    main = upgradeCta !== null ? { label: upgradeCta, target: { kind: "upgrade" } } : { label: B.cta, target: { kind: "annual" } };
-  }
-  const captionParts = ready ? [credit ? null : fillPrice(B.annualPrice, i.pricesFinished), ...B.reassurance] : [];
+  if (credit && creditCta !== null) main = { label: creditCta, target: { kind: "upgrade" } };
+  else if (!none && annualCta !== null) main = { label: annualCta, target: { kind: "annual" } };
+  const captionParts = ready ? [credit ? null : fillPrice(B.annualPrice, P), ...B.reassurance] : [];
   const caption = captionParts.filter((p): p is string => !!text(p)).join(CAPTION_SEPARATOR) || null;
 
   return {
-    status: offer.status,
+    status,
     head,
     about,
     mathsBox,
