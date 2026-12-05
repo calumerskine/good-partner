@@ -48,11 +48,18 @@ export function FullScreenFrame({
   const setNight = stage?.setNight;
   const focus = useRef<View>(null);
 
-  // The stage's ground follows the count of night frames, not this frame alone.
+  // The stage's ground follows the count of night frames, not this frame alone. `setNight` is read through a
+  // ref: the controller is rebuilt on every camera change, and re-running the hold then would flick the ground
+  // to day and back for a frame.
+  const setNightRef = useRef(setNight);
+  useEffect(() => {
+    setNightRef.current = setNight;
+  });
+  const onStage = setNight !== undefined;
   useEffect(() => {
     if (!night) return;
-    return holdNight(setNight ? (on) => setNight(on) : null);
-  }, [night, setNight]);
+    return holdNight(onStage ? (on) => setNightRef.current?.(on) : null);
+  }, [night, onStage]);
 
   // Android's back is the close icon, when there is one.
   const closeRef = useRef(onClose);
