@@ -195,3 +195,28 @@ Format: what was decided, why, what it costs if wrong.
   chart never plays or settles: invisible, or its point left at the old score), 1 important (the
   spider takes the full width of a row), 6 minor. Fix round 1 sent; exported names stay fixed
   because the shell is being built against them.
+- 10:45 F5 fix round 1 merged (`02347ed`, branch head `54f9166`); `spider-geometry.check.mjs` 16 of
+  16. Re-review: all eight fixed, no exported prop changed against amendments §3.2, approved.
+  **F5 complete** (`6a6efe3..02347ed`, review clean after one fix round). For the device pass: the
+  steppers' row is now one `adjustable` element, so VoiceOver no longer reaches the typed field on
+  its own; `NumberStepper` speaks its figure while `unset` shows it muted.
+- 10:50 **The session stopped** (07:30 by the wall clock; the log's times above run about three
+  hours ahead of it). The F4 builder had committed tasks 1 to 6, task 8 and the nav's rules
+  (`4bd1074..6a0e4d5` on `feat/v1-shell`) and left task 7's `NavProvider` uncommitted in `nav.tsx`
+  and `app-shell.tsx`, with one type error (`enrol_failed` is not yet an `AnalyticsEvent`).
+
+## Resumed 2026-12-05 14:00 (wall clock from here on)
+
+- 14:00 Picked up by Calum's word ("resume the v1 revision build"). State read from this ledger and
+  `git`: nothing had moved since 07:30, no agent was live. The F5 re-review was committed. Worktree
+  and branch `v1-parts` removed (merged, complete). A fresh F4 builder was dispatched into
+  `.claude/worktrees/v1-shell` to finish task 7 from the uncommitted work, then tasks 9 to 12.
+
+## Rulings (continued)
+
+12. **No `15-integration.md` spec is written.** Why: the architecture's §10 is already the wave 4
+    runbook in order, and what it lacks (the copy gaps, the pending SQL, the device list) only
+    exists once the slices hand back. Cost if wrong: wave 4 is run from a shorter document.
+13. **Wave 3 runs at most three builders at once,** in the merge order of the architecture's §7,
+    reviews staggered behind them. Why: ruling 8; two windows were already spent to the limit.
+    Cost: a longer wall clock.

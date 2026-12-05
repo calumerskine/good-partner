@@ -39,3 +39,34 @@ real values and can fail.
   lined field and the letter on Android match the lab. These are already on the device-pass list.
 - Whether a custom `entering` worklet in Reanimated 4.5 respects Reduce Motion (`withTiming`'s
   default `ReduceMotion.System`), as `notice.tsx` assumes.
+
+---
+
+## Re-review of fix round 1
+
+Fix diff `aade18a..54f9166`, read against the eight findings above and amendments §3. I ran
+`spider-geometry.check.mjs`: 16 tests, 16 pass.
+
+Spec compliance: pass
+Quality: approved
+
+| # | Verdict | What I checked |
+| --- | --- | --- |
+| 1 | fixed | `spiderPlan` returns `none` when the part was not asked for or this chart already handled the key, `land` when Reduce Motion is on or the key has played anywhere this session, and `play` otherwise. I traced it through each case. **First play:** `play`, the key is added to `played`, the cues run. **A second mounted chart with the same key:** it lands at its end whether it mounted before or after the other played (gallery blocks 3 and 4 now both end at 56). **Scores changing to a set already played:** the draw values are cancelled and set to 1, so the chart is not left blank. A step key that changes remounts `CountUp` (it is keyed by the step), and its reaction's first run sees `travel` at 1 and shows `to`. **Reduce Motion:** `land` for both parts. **Unmount mid-play:** the new cleanup cancels every value and `running`. The key was added at the start, so a remount shows the end state, as the spec asks. **`draw` and `step` together:** both play, with the step at T + 800. If only the draw has played before, the draw lands and the step plays at `delay`. If only the step has, the step lands and the draw plays. The play effect never runs before layout, so a dev double-run of effects cannot leave a play cancelled and marked as started. |
+| 2 | fixed | In a `flex-row` the outer view's `width: "100%"` resolves to the row's width and `maxWidth: size` caps it. React Native's default `flexShrink: 0` keeps it at `size`, so the neighbour gets the rest. The inner box is still capped at `size`. |
+| 3 | fixed | `running` goes to 1 at the play's start and back to 0 after `spiderEnd` (the last cue's end; checked), or on a skip. A `land`-only pass leaves it alone, which is harmless. |
+| 4 | fixed | The shape now lands on `withSpring(1, PartsMotion.spider.land)`, damping ratio 0.65 (checked to overshoot 4 to 10%). It settles at about 500 ms, inside the 600 that `spiderEnd` allows for the line. Recorded in `docs/design-system.md`. |
+| 5 | fixed | Unmount cleanups cancel the animations in the spider (with `running`), the score delta, the tile, `useMarkerPop`, `SelectMarker` and `PressableLedge`. Each has stable shared-value dependencies, so it runs only on unmount. |
+| 6 | fixed | Each stepper is now one `adjustable` element, labelled `labels.field`. Its value is `clock(value)`, or `{min, max, now}`. Increment and decrement go through the same rules (`canLater`, `canEarlier`, `by()`'s bounds), and activate focuses the field through the new `TypedFieldHandle`. `TypedField` sits in a `Pressable` at least 44 high. The `ref` is added by an intersection on the function's parameter; `TypedFieldProps` is unchanged. |
+| 7 | fixed | `clampScore` (NaN gives 0) is applied in `polygon` and `stepValues`, and checked. |
+| 8 | fixed | The announcement is made on iOS only. Empty `text` returns `null` after the hook, so hook order holds. |
+
+**Contract.** No exported prop name, type or default changed against amendments §3.2. The new
+exports are `TypedFieldHandle`, `spiderPlan`, `spiderEnd`, `clampScore` and `dampingRatio`.
+`PartsMotion.spider.land` changed from a tuple to a spring config; it is internal to F5.
+
+**Introduced by the fixes.** No defect. Left for the device pass:
+
+- The steppers' row is now `accessible`, so VoiceOver no longer reaches the typed field on its own.
+  Whether a field focused by the activate action reads back what is typed has to be heard on a device.
+- `NumberStepper` speaks its figure (`now`) even while `unset` shows it muted.
