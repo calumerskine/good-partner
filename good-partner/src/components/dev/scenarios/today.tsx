@@ -4,11 +4,14 @@ import {
 } from "@/components/today/scenario-seed";
 import { TodayRegion } from "@/components/today/today-region";
 import type { Entitlements } from "@/utils/loop/types";
+import type { Action } from "@/utils/sanity/types/action";
 import type { ReactNode } from "react";
 import type { Fixture, FixtureContent } from "../fixtures";
 import type { FixtureName, FixtureSpec, Scenario } from "../scenario";
 
 const noop = () => {};
+/** A note as a user might leave one. */
+const FIXTURE_NOTE = "She laughed and said I should do it more often.";
 const PREMIUM: Entitlements = {
   loading: false,
   premium: true,
@@ -59,6 +62,64 @@ function swappedSlotTwo(f: Fixture, c: FixtureContent): Fixture {
     ],
   };
 }
+
+/** The run in hand's newest completion, changed. */
+function lastCompletion(patch: Partial<Fixture["completions"][number]>) {
+  return (f: Fixture): Fixture => {
+    const run =
+      f.runs.find((r) => r.status === "active") ?? f.runs[f.runs.length - 1];
+    const own = f.completions.filter((c) => c.runId === run?.id);
+    const last = own.reduce<(typeof own)[number] | null>(
+      (a, c) => (!a || c.slot > a.slot ? c : a),
+      null,
+    );
+    if (!last) return f;
+    return {
+      ...f,
+      completions: f.completions.map((c) =>
+        c.id === last.id ? { ...c, ...patch } : c,
+      ),
+    };
+  };
+}
+
+/** One more today already pressed on the loop's day: the next card is pulled forward, Waiting. */
+function pulled(f: Fixture): Fixture {
+  const run = f.runs.find((r) => r.status === "active");
+  if (!run) return f;
+  const own = f.completions.filter((c) => c.runId === run.id);
+  const last = own[own.length - 1];
+  if (!last) return f;
+  const row = {
+    runId: run.id,
+    dayKey: last.dayKey,
+    state: "waiting" as const,
+    slot: own.length + 1,
+    remindAt: null,
+    onItAt: null,
+    closedBy: null,
+    oneMore: true,
+  };
+  return {
+    ...f,
+    days: [
+      ...f.days.filter(
+        (d) => !(d.runId === run.id && d.dayKey === last.dayKey),
+      ),
+      row,
+    ],
+  };
+}
+
+/** Every action in the content set to one feedback type or intensity: enough for a still about one of them. */
+const everyAction =
+  (patch: Partial<Action>) =>
+  (c: FixtureContent): FixtureContent => ({
+    ...c,
+    actions: Object.fromEntries(
+      Object.entries(c.actions).map(([id, a]) => [id, { ...a, ...patch }]),
+    ),
+  });
 
 export const scenarios: Scenario[] = [
   // ── states ──
@@ -193,6 +254,78 @@ export const scenarios: Scenario[] = [
         everPurchased: false,
       },
     }),
+    render: today(),
+  },
+
+  // ── after Did it ──
+  {
+    id: "today.done",
+    group: "today · after",
+    label: "Done: action 2",
+    fixture: "done",
+    render: today(),
+  },
+  {
+    id: "today.done · the stamp",
+    group: "today · after",
+    label: "The beat, held at 380 ms",
+    fixture: "done",
+    render: today({ beat: { form: "full", at: 380 } }),
+  },
+  {
+    id: "sheet.feedback · feeling",
+    group: "today · after",
+    label: "The Feedback, a feeling",
+    fixture: "done",
+    content: everyAction({ feedbackType: "feeling" }),
+    edit: lastCompletion({ feedback: null }),
+    render: today({ sheet: "feedback" }),
+  },
+  {
+    id: "sheet.feedback · reaction, with a note",
+    group: "today · after",
+    label: "The Feedback, smiled, the note open",
+    fixture: "done",
+    content: everyAction({ feedbackType: "reaction" }),
+    edit: lastCompletion({ feedback: "smiled", note: FIXTURE_NOTE }),
+    render: today({ sheet: "feedback", note: FIXTURE_NOTE }),
+  },
+  {
+    id: "today.done · with a note",
+    group: "today · after",
+    label: "Done with a note",
+    fixture: "done",
+    edit: lastCompletion({ note: FIXTURE_NOTE }),
+    render: today(),
+  },
+  {
+    id: "today.done · stage end",
+    group: "today · after",
+    label: "Action 5: the stage moment",
+    fixture: at("stageOneDoneFree", { entitlements: PREMIUM }),
+    render: today(),
+  },
+  {
+    id: "today.one-more · dealt",
+    group: "today · after",
+    label: "One more today: action 3, pulled",
+    fixture: "done",
+    edit: pulled,
+    render: today(),
+  },
+  {
+    id: "today.done · two today",
+    group: "today · after",
+    label: "Two done today: no One more",
+    fixture: "doneNoMore",
+    render: today(),
+  },
+  {
+    id: "today.done · next is vulnerable",
+    group: "today · after",
+    label: "Done, the next action vulnerable",
+    fixture: "done",
+    content: everyAction({ intensity: "vulnerable" }),
     render: today(),
   },
 ];
