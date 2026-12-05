@@ -464,3 +464,30 @@ Format: what was decided, why, what it costs if wrong.
   **S5 complete** (review clean after one fix round). For the device pass: a cold start whose
   loop takes longer than 10 s to be ready loses a Did it or a plain tap (the nav's own rule).
   Worktree and branch `v1-notifications` removed.
+
+## Resumed 2026-12-05 18:50 (the second resume)
+
+- 18:50 Picked up by Calum's word ("resume the v1 rebuild"). State read from this ledger and `git`:
+  the session had stopped at about 15:15 by the commits' own clock (the entries above from 14:00 on
+  run ahead of the wall clock again; the order is right, the times are not). No agent was live.
+  Found: F4's fix round 3 finished on `feat/v1-shell` (`8144c02`); S6's fix round 1 finished on
+  `feat/v1-paywall` (`244527f`); S3b's fix round 1 cut off after six commits on `feat/v1-account`
+  (`fcf8f33`, no cap on the analysis function yet, no "As built" entry); S7 cut off after eight
+  commits on `feat/v1-ending` (`9a64789`) with `next-program-region.tsx` uncommitted.
+- 18:55 F4 fix round 3 merged (`284f57c`) and S6 fix round 1 merged (`9325796`); typecheck 0, lint 0,
+  `npm run check` 772 pass on the merged tree. F4's round 3 read by the controller (ruling 14; one
+  pure function, `storeOfferFromQuery`, with its failing-first cases, and `useNextOffer` counting an
+  error only with no data): sound. **F4 complete through round 3** (`80737a0..8144c02`).
+- 19:00 Dispatched: a fresh S3b builder to finish fix round 1 in `v1-account`; a fresh S7 builder
+  to finish the slice in `v1-ending`; the scoped re-review of S6's fix round 1. Both builders merge
+  `feat/v1-app` into their branch first.
+
+## Rulings (continued)
+
+20. **Ruling 16 stands for this session too:** nothing hosted is changed (the remote Supabase
+    project, the function deploy, RevenueCat, EAS, and the `revision` dataset's content pass) until
+    Calum says so in this session. Wave 4 runs everything local first (the merge check, the copy
+    gaps into the schema and the import script, the pending SQL into a second migration on the
+    local stack, the simulator pass, the reviews, the docs) and asks once for the rest. Why: "resume"
+    is a word to continue the build, not a fresh grant over hosted services. Cost: `check:content`
+    stays red on the gap fields until the dataset is written.
