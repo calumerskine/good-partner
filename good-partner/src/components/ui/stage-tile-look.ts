@@ -41,3 +41,16 @@ export function tileLook(variant: TileVariant, state: TileState, pressable: bool
     return { kind: "static", family: "action", tone: "solid", depth: null, radius: "tile", face: 56, glyph: "tileNumber", ring: true, role: "image", lift: 4 };
   return { kind: "flat", family: null, tone: null, depth: null, radius: "tile", face: 56, glyph: "tileNumberFlat", ring: false, role: "image", lift: 4 };
 }
+
+/** Whether tile `n` plays `today-ring-pulse`: it is the one named, it wears today's ring, and motion is on. */
+export function pulses(i: { pulse: number | null | undefined; n: number; state: TileState; reduceMotion: boolean }): boolean {
+  return i.pulse !== null && i.pulse !== undefined && i.pulse === i.n && i.state === "current" && !i.reduceMotion;
+}
+
+/** The emanating ring at progress `p` (0..1, eased): it grows from the steady ring to `to` and fades from `from` to
+ *  nothing. At exactly 0 (before its delay is up) it is not drawn. */
+export function ringPulseFrame(p: number, to: number, from: number): { scale: number; opacity: number } {
+  "worklet";
+  if (p <= 0) return { scale: 1, opacity: 0 };
+  return { scale: 1 + (to - 1) * p, opacity: from * (1 - p) };
+}

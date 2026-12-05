@@ -25,6 +25,9 @@ type TodayHeadProps = {
   /** The tile Did it has just landed on: it keeps today's ring for `justDelay`, then turns mint, once. */
   justDone?: number | null;
   justDelay?: number;
+  /** The tile whose ring pulses once (`today-ring-pulse`), `pulseDelay` ms after it is given. */
+  pulse?: number | null;
+  pulseDelay?: number;
   /** The arrive deal: the header rises in reading order. */
   arrive?: boolean;
   onPill(): void;
@@ -53,6 +56,8 @@ export function TodayHead({
   position,
   justDone = null,
   justDelay = 0,
+  pulse = null,
+  pulseDelay = 0,
   arrive = false,
   onPill,
   onDoneTile,
@@ -119,6 +124,8 @@ export function TodayHead({
           variant="today"
           justDone={justDone}
           justDelay={justDelay}
+          pulse={pulse}
+          pulseDelay={pulseDelay}
           onPressDone={onDoneTile}
           label={tileLabel}
         />

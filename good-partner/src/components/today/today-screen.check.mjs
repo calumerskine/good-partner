@@ -17,6 +17,7 @@ import {
   doneBlocks,
   intentStep,
   laterShown,
+  ringPulseOf,
   swapShown,
   swapsLeft,
   tailItems,
@@ -346,4 +347,18 @@ test("17: how the card arrives", () => {
   for (const cause of ["mount", "oneMore", "swap"])
     assert.equal(k(null, cause, true), "fade");
   assert.equal(k(seen, "coldStart", true), "none");
+});
+
+test("ringPulseOf: the current tile pulses on an arrive and after One more today, never on a swap, a fade or none (07 §4.4)", () => {
+  const AT = { arrive: 420, dealt: 431 };
+  const tiles = [
+    { n: 6, state: "done" },
+    { n: 7, state: "current" },
+    { n: 8, state: "later" },
+  ];
+  assert.deepEqual(ringPulseOf("arrive", tiles, AT), { tile: 7, delay: 420 });
+  assert.deepEqual(ringPulseOf("oneMore", tiles, AT), { tile: 7, delay: 431 });
+  for (const kind of ["swap", "fade", "none"]) assert.equal(ringPulseOf(kind, tiles, AT), null, kind);
+  // No current tile (a done day under the header): nothing pulses.
+  assert.equal(ringPulseOf("arrive", [{ n: 6, state: "done" }], AT), null);
 });

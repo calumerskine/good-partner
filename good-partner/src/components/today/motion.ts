@@ -25,6 +25,10 @@ export const TodayMotion = {
   oneMoreOut: { y: Motion.distance.nudge, ms: Motion.duration.fast },
   /** The score after the Feedback closes: the spider's step `spider` ms in, the delta's new figure at `delta`. */
   score: { spider: 300, delta: 520 },
+  /** `today-ring-pulse` on the current tile, from the deal's start: `Motion.ringPulse.at` (420) on arrival, contact +
+   *  10 after One more today; none on a swap. Its shape (1 to `scale.ringPulse`, `alpha.ringPulse` to 0 over
+   *  `duration.slow`, ease-out) is the kit's. */
+  ringPulse: { arrive: Motion.ringPulse.at, dealt: DEAL_CONTACT + 10 },
   /** The header tile holds its current look this long into the beat before it lands. */
   tile: { full: 340, short: 240 },
   /** A failed Did it: the lifted card settles back over this. */
