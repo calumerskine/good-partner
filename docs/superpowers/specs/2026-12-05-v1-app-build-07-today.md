@@ -806,8 +806,10 @@ from the baseline of 471.
    and day. This keeps the header in place when Done gives way to One more today's card, so the title
    can cross-fade. It also lets the corner piece outlive every card, so a deal can measure it. The
    skeleton, error and no-program states each have their own shell. Done still passes no footer.
-2. **Corner piece colours.** It uses `action-soft` and `action-soft-ledge`, as in the lab's
-   `todayCornerR1`, rather than `accent-soft` and `accent`. It is mounted under the content through
+2. **Corner piece colours.** It uses its own tokens, `corner` and `corner-ledge` (light `#D3CBF2` on
+   `#ADA5ED`, dark `#3D3C69` on `#6A65AF`): the lab's `.r1corner` mixes the action face into the canvas,
+   38% for the piece and 72% for its ledge. (It first used `action-soft`, which is periwinkle, not the
+   lab's lavender; screen review I-2.) It is mounted under the content through
    `backdrop`, not over it through `deck`.
 3. **Where the deal is chosen.** It is chosen once per card, in a render-phase latch in the region, so
    the card mounts already knowing how it arrives. The arrive header rise is done by remounting
@@ -934,3 +936,7 @@ fixed except minor 11, which is the kit gap of item 4.
   at 1, where `ringPulseFrame` draws nothing (the case `at(1)` gives opacity 0 already holds). This works whether the
   pulse is still waiting on its delay or mid-flight. Off a scope it does nothing. Device pass: touch at about 100 ms
   on an arrive; no ring should leave.
+
+### Screen review fixes (`2026-12-05-v1-app-build-screens-today.md`)
+
+- **Corner piece (I-2).** `corner` / `corner-ledge` tokens with the lab's mixed values, light and dark.

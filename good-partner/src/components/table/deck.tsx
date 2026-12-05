@@ -33,11 +33,11 @@ export function Deck({ anchorRef }: { anchorRef?: Ref<View> }) {
       }}
     >
       <View
-        className="bg-action-soft-ledge dark:bg-action-soft-ledge-dark"
+        className="bg-corner-ledge dark:bg-corner-ledge-dark"
         style={{ position: "absolute", top: CORNER.ledge, left: 0, width: CORNER.w, height: CORNER.h, borderRadius: CORNER.radius }}
       />
       <View
-        className="bg-action-soft dark:bg-action-soft-dark"
+        className="bg-corner dark:bg-corner-dark"
         style={{ width: CORNER.w, height: CORNER.h, borderRadius: CORNER.radius }}
       />
       <View
