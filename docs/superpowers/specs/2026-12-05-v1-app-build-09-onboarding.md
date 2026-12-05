@@ -732,6 +732,7 @@ the cut). No foreign edit.
 | Loading | The logo at 162 (Welcome's), light status bar on the night ground | The step that follows is Welcome; the splash's 216 hand-off is for the device pass |
 | The Intro's names | 14/18 SemiBold, ExtraBold and content when picked, as family classes on a `ThemedText` | No role has 14 at 800; `OptionRow` already names a family in this directory |
 | The Intro's iOS announcement | The description only | No composed string literal |
+| The analysis's announcement | Only when the text follows the skeleton on that card; text from the cache is not announced | Results remounts on each visit, so a return through Back read it out again over the heading (fix round 1) |
 | Android back | Obeys the step guard, as the icon does; consumed while the sheet is open or a Back shows | As `master` |
 | The step guard | Covers the HUD, the program step's Start, see-others and the sheet's pick (`host.press`), and every arriving step ignores touches for `delay.stepGuard` | A double tap on Results' Continue could land on the program screen's Start and skip the matched program (fix round 1) |
 | The error screen | Only when a query failed with no data | A failed background refetch keeps its cache in v5; the wizard keeps the step on screen (fix round 1) |

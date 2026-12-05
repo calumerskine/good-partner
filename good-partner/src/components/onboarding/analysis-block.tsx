@@ -12,7 +12,7 @@ import { ONB } from "./motion";
  * The analysis on Results (the lab's `analysisR1`): a card holding a skeleton
  * of three lines while it is written, then two or three sentences. The text
  * rises in when it follows the skeleton on screen, and is at rest when it came
- * from the cache. It is announced once to a screen reader.
+ * from the cache. It is announced to a screen reader once, when it is written.
  */
 export function AnalysisBlock({
   status,
@@ -30,9 +30,11 @@ export function AnalysisBlock({
   const [sawLoading, setSawLoading] = useState(loading);
   if (loading && !sawLoading) setSawLoading(true);
 
+  // Announced when it is written on this card, not on every visit: Results is keyed, so a return through Back
+  // remounts it with the cached text, which is read in its place in the focus order instead.
   useEffect(() => {
-    if (!loading && announce) AccessibilityInfo.announceForAccessibility(text);
-  }, [loading, announce, text]);
+    if (!loading && announce && sawLoading) AccessibilityInfo.announceForAccessibility(text);
+  }, [loading, announce, sawLoading, text]);
 
   return (
     <View className="min-h-[108px] rounded-[20px] bg-card p-[18px] dark:bg-card-dark">
