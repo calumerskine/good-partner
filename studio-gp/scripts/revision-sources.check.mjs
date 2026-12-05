@@ -4,6 +4,8 @@ import {test} from 'node:test'
 import {readSources} from './revision-read.mjs'
 import {
   applyMoves,
+  DIMENSIONS,
+  orderDimensions,
   EM_DASH_FIXES,
   MOVES,
   parseCsv,
@@ -152,4 +154,17 @@ test('pruneToFields: unknown keys and inline _type go, document underscore keys 
   const {value, removed} = pruneToFields(doc, defs, 'd')
   assert.deepEqual(value, {_id: 'd', _type: 'page', sec: {a: 'A', st: {heading: 'H'}}, list: [{_type: 'x', any: 1}]})
   assert.deepEqual(removed.sort(), ['d.old', 'd.sec.gone', 'd.sec.st._type', 'd.sec.st.body'])
+})
+
+test("config.dimensions are put in the design's order, every member and field kept, idempotent", () => {
+  const dim = (id) => ({_key: `k-${id}`, _type: 'dimension', id: {current: id}, name: id, bands: [{_key: 'b', min: 0}]})
+  const asHeld = ['presence', 'expression', 'initiative', 'curiosity', 'reliability', 'resilience'].map(dim)
+  const ordered = orderDimensions(asHeld)
+  assert.deepEqual(ordered.map((d) => d.id.current), DIMENSIONS)
+  // A move, not a rebuild: the same objects, keys and all.
+  for (const d of ordered) assert.equal(d, asHeld.find((x) => x._key === d._key))
+  assert.deepEqual(orderDimensions(ordered), ordered)
+  // An id outside the six keeps its place after them, so nothing is lost (the import's own checks report it).
+  const stray = {_key: 'k-x', id: {current: 'stray'}}
+  assert.deepEqual(orderDimensions([stray, ...asHeld]).map((d) => d.id.current), [...DIMENSIONS, 'stray'])
 })

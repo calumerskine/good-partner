@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { Sheet } from "@/components/sheet";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
+import { Link, LinkRow } from "@/components/ui/link";
 import { Notice } from "@/components/ui/notice";
 import { SheetHeader } from "@/components/ui/sheet-header";
 import { useCopy } from "@/hooks/use-copy";
@@ -60,9 +61,14 @@ export function DeleteAccountSheet({
         <Button onPress={onClose} disabled={pending}>
           {copy.me.kept.cancel}
         </Button>
-        <Button variant="text" intent="destructive" onPress={() => void go()} loading={pending}>
-          {account.deleteCta}
-        </Button>
+        {/* The lab's quiet red link (`.r1links .danger`); inert and half faded while it runs. */}
+        <LinkRow>
+          <View pointerEvents={pending ? "none" : "auto"} style={pending ? { opacity: 0.5 } : undefined}>
+            <Link tone="danger" onPress={() => void go()}>
+              {account.deleteCta}
+            </Link>
+          </View>
+        </LinkRow>
       </View>
     </Sheet>
   );

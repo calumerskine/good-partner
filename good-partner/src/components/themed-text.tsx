@@ -76,6 +76,8 @@ export const objectType = {
   aboveLine: "text-[15px] leading-[22px] font-gabarito-semi-bold",
   /** A fact with its icon (`.metax`): the intro's "4-6 minutes" and "No wrong answers". */
   metaFact: "text-[14px] leading-[18px] font-gabarito-medium",
+  /** The one link inside a quiet row (the lab's `.quietrow .link`), underlined by `Link`'s `underline`. */
+  rowLink: "text-[14px] leading-[20px] font-gabarito-semi-bold",
   settingValue: "text-[17px] leading-[22px] font-gabarito-extra-bold tabular-nums",
 } as const;
 

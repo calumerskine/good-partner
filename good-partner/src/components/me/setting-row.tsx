@@ -54,7 +54,10 @@ export function SwitchRow({ label, on, inert, onToggle }: SwitchRowProps): React
           value={inert ? false : on}
           disabled={inert}
           onValueChange={toggle}
-          trackColor={{ true: Colors[scheme].accent }}
+          // Off is the lab's `.switch.off` (`--border-strong`), not the platform's grey; iOS fills it only through
+          // `ios_backgroundColor`.
+          trackColor={{ true: Colors[scheme].accent, false: Colors[scheme].borderStrong }}
+          ios_backgroundColor={Colors[scheme].borderStrong}
         />
       </View>
     </Pressable>

@@ -9,6 +9,7 @@ import { StatTiles } from "@/components/ui/stat-tiles";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Depth, Families } from "@/theme";
 import type { DimensionId } from "@/types/domain";
+import type { WeekParts } from "./me-model";
 
 export type IdentityCardProps = {
   /** The address, or how they signed in. Null for a guest: the line then takes the header role. */
@@ -16,7 +17,7 @@ export type IdentityCardProps = {
   line: string | null;
   /** The Pro pill's word, or null. */
   pro: string | null;
-  stats: { done: string; week: string; focus: DimensionId | null; focusName: string };
+  stats: { done: string; week: string; weekParts: WeekParts; focus: DimensionId | null; focusName: string };
   labels: { done: string; week: string; focus: string };
 };
 
@@ -61,18 +62,17 @@ export function IdentityCard({ heading, line, pro, stats, labels }: IdentityCard
           {
             label: labels.week,
             children: (
-              // The tile is the one accessible element: it reads this text, then its label, once.
-              <View>
-                <ThemedText
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.6}
-                  maxFontSizeMultiplier={1.2}
-                  className="font-gabarito-black text-[26px] leading-[28px]"
-                >
-                  {stats.week}
-                </ThemedText>
-              </View>
+              // The tile is the one accessible element: it reads this text, then its label, once. The lab's
+              // `.statval`: the count at 26 Black, the rest (" of 5") at 15 Bold beside it.
+              <ThemedText
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.2}
+                className="font-gabarito-bold text-[15px] leading-[28px]"
+              >
+                {stats.weekParts.before}
+                <ThemedText className="font-gabarito-black text-[26px] leading-[28px]">{stats.weekParts.value}</ThemedText>
+                {stats.weekParts.after}
+              </ThemedText>
             ),
           },
           stats.focus === null
@@ -80,18 +80,18 @@ export function IdentityCard({ heading, line, pro, stats, labels }: IdentityCard
             : {
                 label: labels.focus,
                 children: (
-                  <View className="items-start gap-[4px]">
-                    {/* Stacked: beside the token, a six-letter name has about 40pt in a third of the card. */}
+                  // The lab's focus tile: the 24 token beside the name, on one line; the tile takes the rest of the row.
+                  <>
                     <DimensionToken dimensionId={stats.focus} size={24} />
                     <ThemedText
                       numberOfLines={1}
                       adjustsFontSizeToFit
                       minimumFontScale={0.8}
-                      className="font-gabarito-extra-bold text-[15px] leading-[20px]"
+                      className="shrink font-gabarito-extra-bold text-[15px] leading-[28px]"
                     >
                       {stats.focusName}
                     </ThemedText>
-                  </View>
+                  </>
                 ),
               },
         ]}

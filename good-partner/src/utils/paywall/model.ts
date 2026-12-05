@@ -154,7 +154,14 @@ export function paywallModel(i: {
   const bullets = variant === "upgrade" ? [V.upgrade.firstBullet, ...B.bullets.slice(1)] : [...B.bullets];
   let plan: PaywallModel["plan"] = null;
   if (!none) {
-    const badge = credit ? B.popularBadge : offer.launch ? (text(V.launch.badge) ?? B.popularBadge) : B.popularBadge;
+    // No badge until the offering is known: which one it is (launch or standard) is the offering's.
+    const badge = !ready
+      ? ""
+      : credit
+        ? B.popularBadge
+        : offer.launch
+          ? (text(V.launch.badge) ?? B.popularBadge)
+          : B.popularBadge;
     const noteTpl = credit ? V.upgrade.priceNote : offer.launch ? V.launch.priceNote : V.standard.priceNote;
     plan = {
       badge,

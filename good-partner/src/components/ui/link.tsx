@@ -14,6 +14,8 @@ type LinkProps = {
   tone?: LinkTone;
   /** Dimmed, no press, announced as disabled. */
   disabled?: boolean;
+  /** `accent` only: the link inside a quiet row (the lab's `.quietrow .link`), 14/20 SemiBold and underlined. */
+  underline?: boolean;
 };
 
 /** Complete literals, so Tailwind can read each class. */
@@ -29,7 +31,7 @@ const DANGER_TEXT = "text-danger dark:text-danger-dark";
  * link. `quiet`: muted, for the secondary ways out (Swap, Not today, Sign
  * out). `danger`: the same in danger (Delete account).
  */
-export function Link({ onPress, children, className, tone = "accent", disabled = false }: LinkProps) {
+export function Link({ onPress, children, className, tone = "accent", disabled = false, underline = false }: LinkProps) {
   const onNavy = useOnNavy();
   const quietish = tone !== "accent";
   return (
@@ -50,7 +52,17 @@ export function Link({ onPress, children, className, tone = "accent", disabled =
       disabled={disabled}
       accessibilityState={{ disabled }}
     >
-      {tone === "accent" ? (
+      {tone === "accent" && underline ? (
+        <ThemedText
+          className={cn(
+            objectType.rowLink,
+            "underline",
+            onNavy ? "text-navy-ink dark:text-navy-ink-dark" : "text-accent dark:text-accent-dark",
+          )}
+        >
+          {children}
+        </ThemedText>
+      ) : tone === "accent" ? (
         <ThemedText
           type="overline"
           className={

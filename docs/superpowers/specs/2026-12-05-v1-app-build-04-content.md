@@ -835,3 +835,14 @@ The gap files keep an empty `gaps` export (`copy.check.mjs` still scans them, fo
 Until the owner runs the import with `APPLY=1`, `check:content` fails on exactly the 52 new fields (B1, empty) and
 on `profilePage.kept.loadError` (B2, still in the dataset). Then `npx sanity schema deploy` and `npx sanity deploy`.
 `todayPage.programScreen.feedbackLabel` still has no reader (amendments §2 task 5): left for the owner.
+
+### The dimensions' order (screen reviews: Me I5, paywall and ending M6)
+
+The app draws the spider in `config.dimensions` order and breaks Strongest / Where to grow ties by it, so the order is
+content, not code: `toAppConfig` keeps it as it is. The design's order is Presence, Expression, Initiative,
+Resilience, Curiosity, Reliability (`DIMS` in `docs/design/ledge/tokens.js`; `DIMENSION_IDS`); the dataset holds
+Presence, Expression, Initiative, Curiosity, Reliability, Resilience. `import-revision.ts` now moves the members into
+the design's order on its next write (`orderDimensions` in `revision-sources.mjs`: the same objects, `_key`s and
+fields kept, idempotent, checked), listed in the dry run under "Reordered". `check:content` has a new rule, J3
+(`inDesignOrder` in `normalise.ts`, checked), so until the owner runs the import with `APPLY=1` it fails on J3 too,
+beside the 52 B1 and the one B2 above.

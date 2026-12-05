@@ -27,6 +27,10 @@ export const SETUP_KEYS = {
 } as const
 
 export const DIMENSION_IDS: readonly DimensionId[] = ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability']
+/** Whether dimension ids run in the design's order (`DIMENSION_IDS`, the lab's `DIMS`). The app draws the config's
+ *  order as it is, so this is a content rule, held by `check:content`. */
+export const inDesignOrder = (ids: readonly string[]): boolean =>
+  ids.length === DIMENSION_IDS.length && ids.every((id, i) => id === DIMENSION_IDS[i])
 export const RELATIONSHIP_STATES: readonly RelationshipState[] = ['thriving', 'drifting', 'strained']
 export const INTENSITIES: readonly Intensity[] = ['easy', 'moderate', 'vulnerable']
 export const MOMENTS: readonly Moment[] = ['solo', 'presence', 'conversation', 'all']

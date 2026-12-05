@@ -49,7 +49,14 @@ export type MeModel = {
   heading: string | null;
   line: string | null;
   pro: boolean;
-  stats: { done: string; week: string; focus: DimensionId | null; focusName: string };
+  stats: {
+    done: string;
+    week: string;
+    /** `week` split around the count: the lab sets the count at 26 Black and the rest at 15 Bold. */
+    weekParts: WeekParts;
+    focus: DimensionId | null;
+    focusName: string;
+  };
   confirm: boolean;
   graph: { points: GraphPoint[]; gains: Partial<Scores>; ghost: Scores | null; label: string } | null;
   insights: { id: DimensionId; label: string; line: string }[];
@@ -67,6 +74,20 @@ export type MeModel = {
  *  "no scores" and never a throw at render (review 11, finding 1). */
 function covers(scores: Scores, dimensions: Dimension[]): boolean {
   return dimensions.length > 0 && dimensions.every((d) => typeof scores[d.id] === "number" && Number.isFinite(scores[d.id]));
+}
+
+export type WeekParts = { before: string; value: string; after: string };
+
+/** A template split around one placeholder, the rest filled. Without the placeholder the whole line is the value. */
+export function fillAround(template: string, key: string, vars: Record<string, string | number>): WeekParts {
+  const mark = `{${key}}`;
+  const at = template.indexOf(mark);
+  if (at < 0) return { before: "", value: fill(template, vars), after: "" };
+  return {
+    before: fill(template.slice(0, at), vars),
+    value: String(vars[key]),
+    after: fill(template.slice(at + mark.length), vars),
+  };
 }
 
 export function meModel(i: MeInputs, copy: Copy): MeModel {
@@ -96,6 +117,8 @@ export function meModel(i: MeInputs, copy: Copy): MeModel {
     insights = insightsOf(scores, i.dimensions, i.blindspot, copy);
   }
 
+  const weekVars = { n: thisWeekCount(i.completions, i.key), target: i.target ?? ME_WEEK_TARGET };
+
   const morningToday = i.settings.morningChangedOn !== null && i.settings.morningChangedOn === i.key;
   const granted = i.permission === "granted";
   const letterRow =
@@ -111,14 +134,18 @@ export function meModel(i: MeInputs, copy: Copy): MeModel {
     stats: full
       ? {
           done: String(i.completions.length),
-          week: fill(copy.me.progress.statThisWeekValue, {
-            n: thisWeekCount(i.completions, i.key),
-            target: i.target ?? ME_WEEK_TARGET,
-          }),
+          week: fill(copy.me.progress.statThisWeekValue, weekVars),
+          weekParts: fillAround(copy.me.progress.statThisWeekValue, "n", weekVars),
           focus: i.focus,
           focusName: i.focus ? nameOf(i.focus) : kept.empty,
         }
-      : { done: kept.empty, week: kept.empty, focus: null, focusName: kept.empty },
+      : {
+          done: kept.empty,
+          week: kept.empty,
+          weekParts: { before: "", value: kept.empty, after: "" },
+          focus: null,
+          focusName: kept.empty,
+        },
     confirm: needsConfirm(i.account),
     graph,
     insights,

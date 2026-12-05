@@ -59,7 +59,9 @@ export function ConfirmRow({ text, link, sent, pending, failed, onResend }: Conf
               pointerEvents={pending ? "none" : "auto"}
               style={pending ? { opacity: 0.5 } : undefined}
             >
-              <Link onPress={() => (pending ? undefined : onResend())}>{link}</Link>
+              <Link underline onPress={() => (pending ? undefined : onResend())}>
+                {link}
+              </Link>
             </Animated.View>
           )}
         </View>

@@ -194,11 +194,13 @@ test("none: head and about kept; plan, one-shot, quotes, other options, main and
   assert.equal(m.mathsBox, null);
 });
 
-test("loading: the plan without price or note, no one-shot, main set", () => {
+test("loading: the plan without price, note or badge, no one-shot, main set", () => {
   const m = model({ offer: offer({ status: "loading", launch: false }), pricesFinished: {}, pricesNext: {} });
   assert.equal(m.plan.price, null);
   assert.equal(m.plan.note, null);
-  assert.equal(m.plan.badge, B.popularBadge);
+  // Which badge is the offering's (launch or standard): none until it is known, so it never swaps (review M2).
+  assert.equal(m.plan.badge, "");
+  assert.equal(model({ offer: offer({ status: "loading" }), pricesFinished: {}, pricesNext: {} }).plan.badge, "");
   assert.equal(m.oneShot, null);
   assert.deepEqual(m.main, { label: B.cta, target: { kind: "annual" } });
   assert.equal(m.caption, null);

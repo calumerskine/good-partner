@@ -763,3 +763,11 @@ From `docs/superpowers/reviews/2026-12-05-v1-app-build-code-review-14-letter-and
   kept from round 1 so a stale landing never pans away from a later ending). A failure waits while the loop is not
   ready, then shows on its run or drops. Another user's outcome is dropped either way. The cases were rewritten,
   and the m5 case was seen failing first. Device pass: an unstalled start reaches Today on the first tap.
+
+### Screen review fixes (review `2026-12-05-v1-app-build-screens-paywall-ending.md`)
+
+| Finding | As built now |
+| --- | --- |
+| I4, the opened letter's layout | The lab's `letterOpenR1`: date and title, the note card and the lock line stacked from the top, 20 apart (`.endscene`), no longer a `flex-1 justify-center` box with the lock line at the foot. The envelope layer covers the whole scene, so the back state is centred on it (`letterBackR1`, `mid`). The scene's height and the note's middle are measured on layout; the opening's note rise (`OPEN.note.y` to 0) carries the extra travel from the scene's middle to the note's rest, so the card comes out of the envelope's place and settles up into the stack. Device pass: the rise over the longer travel (the spring's overshoot grows with it) |
+| M4, the letter's date | "6 December", no year: the Me model's `longDate` (en-GB day and month, checked in `me-model.check.mjs`), the same formatter the Me tab's letter row uses. Replaces §5.4's `year: "numeric"` |
+| M3, the sealed envelope above centre | The envelope layer is over the frame's body and shifted to the middle of the screen (§4.1, the lab's `full bare` `mid`, which has no foot; the app's faded footer keeps its room), not over the card offset by `SEAL.fold.y`. `measureInWindow` against `useWindowDimensions().height` gives the shift (on the body's layout) and the fold's travel (the screen's middle less the card's, at the press and on any layout), and the pose's `card.y` is scaled by the travel, so the card still folds into the envelope. Device pass: the rest on both platforms (Android's window height), the fold with the keyboard up at the press, a scrolled card |

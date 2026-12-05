@@ -886,3 +886,9 @@ and the real terms and privacy URLs (both currently point at the site's home pag
   `body.annualPrice`, an empty `body.cta`); null unless `none`. The screen shows the same way-through form (the
   `noOffering` lines and the close link) in both, and its Retry only for `store`. No new line. One case of 9 asserts,
   seen failing first. N2 (a price typed into raw CMS text) stays with `check:content`.
+
+### Screen review fixes (review `2026-12-05-v1-app-build-screens-paywall-ending.md`)
+
+| Finding | As built now |
+| --- | --- |
+| M2, "Most popular" while loading | `paywallModel` gives the plan no badge (`""`) until the offering is ready, so a launch offering's "Early access pricing" never replaces a standard badge on the card's tab (`model.check.mjs`, the loading case, seen failing first). The card keeps its 12 pt top room, so nothing moves when the badge lands |

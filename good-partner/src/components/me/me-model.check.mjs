@@ -12,6 +12,7 @@ import {
   identityHeading,
   identityLine,
   longDate,
+  fillAround,
   ME_MAX_TOGETHER_MONTHS,
   meModel,
   notificationLine,
@@ -99,7 +100,13 @@ test("empty: the three figures are the dash, no graph, no lines, no letter row",
     completions: [{ dayKey: KEY }],
     letter: { text: "x", sealedAt: "2026-12-06T12:00:00Z", openedAt: "2026-12-07T12:00:00Z" },
   });
-  assert.deepEqual(m.stats, { done: copy.me.kept.empty, week: copy.me.kept.empty, focus: null, focusName: copy.me.kept.empty });
+  assert.deepEqual(m.stats, {
+    done: copy.me.kept.empty,
+    week: copy.me.kept.empty,
+    weekParts: { before: "", value: copy.me.kept.empty, after: "" },
+    focus: null,
+    focusName: copy.me.kept.empty,
+  });
   assert.equal(m.graph, null);
   assert.deepEqual(m.insights, []);
   assert.equal(m.letterRow, null);
@@ -177,6 +184,15 @@ test("thisWeekCount: from Monday, across runs, and the same as position's thisWe
   const m = model({ completions: [...earlier, ...current], target: null });
   assert.equal(m.stats.done, "4");
   assert.equal(m.stats.week, fill(copy.me.progress.statThisWeekValue, { n: 3, target: 5 }));
+  // The lab sets the count at 26 Black and the rest (" of 5") at 15 Bold: the model hands the two apart.
+  assert.deepEqual(m.stats.weekParts, { before: "", value: "3", after: " of 5" });
+});
+
+test("fillAround splits a template around one placeholder and fills the rest", () => {
+  assert.deepEqual(fillAround("{n} of {target}", "n", { n: 3, target: 5 }), { before: "", value: "3", after: " of 5" });
+  assert.deepEqual(fillAround("Week: {n}/{target}", "n", { n: 2, target: 7 }), { before: "Week: ", value: "2", after: "/7" });
+  // No placeholder: the whole line is the figure, nothing set small.
+  assert.deepEqual(fillAround("{target} max", "n", { n: 1, target: 5 }), { before: "", value: "5 max", after: "" });
 });
 
 test("insights: strongest and lowest by score, ties in config order; bands or the name; the blind spot", () => {

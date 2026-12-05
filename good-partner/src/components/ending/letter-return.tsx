@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from "react-native-reanimated";
+import { longDate } from "@/components/me/me-model";
 import { FullScreenFrame } from "@/components/shell/full-screen-frame";
 import { useClip } from "@/components/stage/use-clip";
 import { arrivePose, openCues, openPose } from "@/components/table/note-pose";
@@ -25,11 +26,6 @@ import { NotePaper } from "./note-paper";
 
 /** The paper on the night ground keeps its light values in both themes (the ground is the same in both). */
 const PAPER = Colors.light;
-
-/** "4 December 2026", in the device's locale. */
-function longDate(instant: Instant): string {
-  return new Date(instant).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
-}
 
 type Phase = "back" | "opening" | "open";
 
@@ -84,6 +80,10 @@ export function LetterReturnContent({
   const opening = useSharedValue(initialPhase === "open" ? 1 : 0);
   /** Reduce Motion's cross-fade to the opened rest. */
   const reveal = useSharedValue(1);
+  /** The scene's height and the note's middle in it: the envelope sits at the scene's middle, the note rests in the
+   *  stack under the title, so the note comes out from the envelope's place and rises into the stack. */
+  const sceneH = useSharedValue(0);
+  const noteMid = useSharedValue(0);
 
   const arrive = useClip({ duration: BACK.at + BACK.ms, startAtEnd: initialPhase === "open" });
   const open = useClip({
@@ -142,9 +142,11 @@ export function LetterReturnContent({
   );
   const noteStyle = useAnimatedStyle(() => {
     const n = openPose(open.t.get(), OPEN, Motion.spring.bounce).note;
+    // The pose's rise (`note.y` px to 0) carries the extra travel from the envelope's middle to the note's rest.
+    const travel = sceneH.get() > 0 ? sceneH.get() / 2 - noteMid.get() : 0;
     return {
       opacity: n.opacity * reveal.get(),
-      transform: [{ translateY: n.y }, { rotateZ: `${n.rz}deg` }, { scale: n.scale }],
+      transform: [{ translateY: n.y + travel * (n.y / OPEN.note.y) }, { rotateZ: `${n.rz}deg` }, { scale: n.scale }],
     };
   });
   const headStyle = useAnimatedStyle(() => {
@@ -216,7 +218,14 @@ export function LetterReturnContent({
   return (
     <FullScreenFrame night footer={foot}>
       <OnNavyProvider value>
-        <Pressable accessible={false} onPress={pressScene} className="flex-1 gap-[20px] px-5 pb-[8px]">
+        {/* The lab's `letterOpenR1`: the date and title, the note card and the lock line stacked from the top, 20
+            apart (`.endscene`). The envelope (`letterBackR1`, `mid`) sits at the scene's middle. */}
+        <Pressable
+          accessible={false}
+          onPress={pressScene}
+          className="flex-1 gap-[20px] px-5 pb-[8px]"
+          onLayout={(e) => sceneH.set(e.nativeEvent.layout.height)}
+        >
           <Animated.View
             style={headStyle}
             className="gap-[8px]"
@@ -230,7 +239,9 @@ export function LetterReturnContent({
               {sl.title}
             </ThemedText>
           </Animated.View>
-          <View className="flex-1 justify-center">
+          <View
+            onLayout={(e) => noteMid.set(e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2)}
+          >
             <Animated.View
               style={noteStyle}
               accessible={!back}
@@ -244,29 +255,6 @@ export function LetterReturnContent({
                 </Text>
               </NotePaper>
             </Animated.View>
-            <View
-              pointerEvents={back ? "box-none" : "none"}
-              className="items-center justify-center"
-              style={StyleSheet.absoluteFill}
-              importantForAccessibility={back ? undefined : "no-hide-descendants"}
-              accessibilityElementsHidden={!back}
-            >
-              <Pressable
-                ref={envelopeButton}
-                onPress={() => {
-                  if (!back) return;
-                  haptics.tap();
-                  openIt();
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={pe.openLetterCta}
-                style={{ transform: [{ scale: BACK.scale }] }}
-              >
-                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <Envelope pose={envelope} label={sl.envelope} scheme="light" />
-                </View>
-              </Pressable>
-            </View>
           </View>
           <Animated.View
             style={headStyle}
@@ -279,6 +267,29 @@ export function LetterReturnContent({
               {sl.privacy}
             </ThemedText>
           </Animated.View>
+          <View
+            pointerEvents={back ? "box-none" : "none"}
+            className="items-center justify-center"
+            style={StyleSheet.absoluteFill}
+            importantForAccessibility={back ? undefined : "no-hide-descendants"}
+            accessibilityElementsHidden={!back}
+          >
+            <Pressable
+              ref={envelopeButton}
+              onPress={() => {
+                if (!back) return;
+                haptics.tap();
+                openIt();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={pe.openLetterCta}
+              style={{ transform: [{ scale: BACK.scale }] }}
+            >
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Envelope pose={envelope} label={sl.envelope} scheme="light" />
+              </View>
+            </Pressable>
+          </View>
         </Pressable>
       </OnNavyProvider>
     </FullScreenFrame>
