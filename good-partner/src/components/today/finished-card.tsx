@@ -1,31 +1,19 @@
-import type { ViewStyle } from "react-native";
-import type { AnimatedStyle } from "react-native-reanimated";
-import { DoneShape } from "./done-card";
+import { DoneShape, type DoneBeat } from "./done-card";
 
 /**
  * Today resting on a finished program (`finishedCardR1`, 07 §4.12): the Done card's shape for the whole program, the
- * program's name, the last action's line, and how many actions in how many days.
+ * program's name, the last action's line, and how many actions in how many days. At slot 20 the beat plays on it.
  */
 export function FinishedCard({
   program,
   line,
   stats,
-  pose,
+  beat,
 }: {
   program: string;
   line: string;
   stats: string;
-  /** The beat's poses when action 20 has just been done here. */
-  pose?: DonePoses;
+  beat?: DoneBeat | null;
 }) {
-  return <DoneShape top={program} line={line} foot={stats} pose={pose} />;
+  return <DoneShape top={program} line={line} foot={stats} beat={beat} />;
 }
-
-export type DonePoses = {
-  card?: AnimatedStyle<ViewStyle>;
-  check?: AnimatedStyle<ViewStyle>;
-  line?: AnimatedStyle<ViewStyle>;
-  title?: AnimatedStyle<ViewStyle>;
-  /** The face's colour, navy until the slam, then mint. */
-  navy?: AnimatedStyle<ViewStyle>;
-};

@@ -7,14 +7,21 @@ import { useCopy } from "@/hooks/use-copy";
 import type { Loop } from "@/hooks/use-loop";
 import { fill } from "@/utils/fill";
 import { daysTaken } from "@/utils/loop/position";
-import { FinishedCard, type DonePoses } from "./finished-card";
+import type { DoneBeat } from "./done-card";
+import { FinishedCard } from "./finished-card";
 import type { TodayFlow } from "./use-today-flow";
 
 /**
  * Today resting on a finished program (07 §4.12): the finished card, then the scores at 290 with where the program
- * started as the ghost, at rest. `pose` is the beat when action 20 has just been done here.
+ * started as the ghost, at rest. `beat` is the beat when action 20 has just been done here.
  */
-export function RestContent({ loop, pose }: { loop: Loop; pose?: DonePoses }) {
+export function RestContent({
+  loop,
+  beat,
+}: {
+  loop: Loop;
+  beat?: DoneBeat | null;
+}) {
   const copy = useCopy();
   const config = useAppConfig();
   const run = loop.run;
@@ -38,7 +45,7 @@ export function RestContent({ loop, pose }: { loop: Loop; pose?: DonePoses }) {
           n: 20,
           days: days ?? 20,
         })}
-        pose={pose}
+        beat={beat}
       />
       {loop.scores && dimensions.length > 0 ? (
         <Card className="items-center">
