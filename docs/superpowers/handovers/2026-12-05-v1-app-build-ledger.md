@@ -363,3 +363,10 @@ Format: what was decided, why, what it costs if wrong.
   `useAnalysis` returns text on its first render it is never announced (to check when S3b lands);
   a screen-reader activation is dropped for 250 ms after a step mounts. Worktree and branch
   `v1-onboarding` removed.
+- 18:20 S5 Notifications built on `feat/v1-notifications` (head `f003e82`) and merged. Typecheck
+  0, lint 0, `npm run check` green on the merged tree. No foreign edits; four copy gaps
+  (`channelName`, and the three clock words under Me's keys). Builder's points for its review:
+  `cancelAllScheduledNotificationsAsync` has two callers through one helper; sign-out sets a halt
+  flag that lifts only when the host mounts again; how a stored "Not today" is sent (once per
+  drain, again on each foreground while it stands). Its code review is running. S7 Letter and
+  ending builder dispatched (`feat/v1-ending`): the last slice.
