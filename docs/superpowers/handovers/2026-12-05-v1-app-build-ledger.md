@@ -50,3 +50,23 @@ Format: what was decided, why, what it costs if wrong.
 - 01:15 Architecture written (`7ab6b01`): D0, then F1 F2 F3 F5, then F4, then S1 S2 S3a S3b S4 S5 S6
   S7, then integration. Changes from the first proposal are in its §1.
 - 01:20 Dispatched fourteen spec writers, one per slice (specs 01 to 14), all reading `feat/v1-app`.
+- 01:45 Thirteen of fourteen specs in (06 shell still being written). Requested contract amendments
+  collected for one reconciliation pass; they become
+  `docs/superpowers/specs/2026-12-05-v1-app-build-contract-amendments.md`, which wins over the
+  architecture's §6 where they differ.
+- 01:50 D0 Ground built on `feat/v1-ground` and merged (`6a6efe3`): 214 files deleted, 9 trimmed,
+  placeholder shell, `types/domain.ts`. Typecheck 0, lint 0, `npm run check` 162 pass,
+  `check:content` passing against `revision`. Its spec was proven in a scratch copy first.
+- 01:55 Three spec reviewers dispatched (foundations 02 to 05; features 07, 08, 11, 12; features 09,
+  10, 13, 14). They write `docs/superpowers/reviews/2026-12-05-v1-app-build-spec-review-*.md`;
+  builders treat "must fix" and "should fix" as binding.
+- 02:00 F1 Database (`feat/v1-db`) and F2 Rules (`feat/v1-rules`) builders dispatched. F3 Content and
+  F5 Parts wait for the contract reconciliation, which waits for spec 06.
+
+## Rulings (continued)
+
+6. **D0 was built before the spec review.** Why: its spec was proven end to end in a scratch copy,
+   and everything else waits on it. Cost if wrong: none seen; the merge is green.
+7. **F1 and F2 builders start while their review is still being written;** the review is forwarded
+   to them when it lands. Why: neither has a contract dispute, and both are long. Cost: a builder may
+   redo a module the review corrects.
