@@ -19,8 +19,11 @@ export const ONB = {
   dimLine: 160,
   /** The analysis text rises in on Results (`Motion.duration.base`, `Motion.distance.rise`). */
   analysisRise: { ms: 250, dy: 12 },
-  /** Welcome's art (§4.4): the box, the ring and its tokens, the logo at 75% of 216. */
-  welcome: { art: 300, ring: 330, token: 40, logo: 162, inset: 4 },
+  /** Welcome's art (§4.4): the box, the ring and its tokens, the logo at 75% of 216. The box stands `artTop` under the
+   *  content's top and `artBelow` over the copy, which is a further `Spacing.lg` down (the lab's `.stage` padding and
+   *  `.wart:has(.wring)` margins: Welcome's art sits at the top, not centred). The ring's outline is `navyMuted` at
+   *  `lineAlpha` (`.wring polygon`). */
+  welcome: { art: 300, ring: 330, token: 40, logo: 162, inset: 4, artTop: 14, artBelow: 14, lineAlpha: 0.3 },
   /** Results' graph, clamped to the screen width less two gutters. */
   graph: 330,
   /** Welcome's ring (§4.7): the outline draws over `draw`; token i lands from `tokenAt + tokenApart * i` over

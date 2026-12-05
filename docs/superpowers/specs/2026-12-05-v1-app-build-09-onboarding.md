@@ -810,3 +810,8 @@ other-programs sheet covering the HUD in the wizard region; the question card's 
   `pick` (`.t-label`); a chosen row keeps the action ink and no longer turns SemiBold.
 - **M7: the intro's two facts.** 14/18 Medium in the content colour with content-coloured icons, the lab's `.metax`,
   through a new `objectType.metaFact` (added to spec 05's table); they were `meta` 13/18 muted.
+- **M6: Welcome's height and ring.** The art and copy are set from the top, as the lab's `.stage` (not centred in
+  the region): the art box 14 under the content's top and 14 over a further 24 to the copy (`ONB.welcome.artTop`,
+  `.artBelow`; the stage's net 4 plus `.wart:has(.wring)`'s 10 / 14 margins). On the iPhone 17e this should put the
+  ring's top near the lab's ~70 pt rather than ~147. The hexagon's outline is `navyMuted` at 0.3 (`.wring polygon`,
+  `rgb(187 207 255 / .3)`), where it was the opaque `navyTrack`, so it brightens over the glow as the lab's does.
