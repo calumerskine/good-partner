@@ -42,7 +42,7 @@ const THEMES: { label: string; value: ColorSchemeName }[] = [
 ];
 
 /** Every content query, fetched through the live client so the app's cache is shared. */
-async function loadContent(qc: QueryClient): Promise<FixtureContent> {
+export async function loadContent(qc: QueryClient): Promise<FixtureContent> {
   const opts = { retry: retryUnlessContent } as const;
   const [copy, programs, actions, config, onboarding] = await Promise.all([
     qc.fetchQuery({ queryKey: copyQueryKey, queryFn: fetchCopy, ...opts }),
