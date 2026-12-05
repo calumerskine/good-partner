@@ -34,7 +34,12 @@ type Read =
  * and never made in `preview` (the gallery) or once `finish` has cleared the
  * row. Side screens, the sheet and the moves are never saved.
  */
-export function useOnboardingFlow(o: { ctx: Ctx | null; preview: FlowState | null }): {
+export function useOnboardingFlow(o: {
+  ctx: Ctx | null;
+  preview: FlowState | null;
+  /** The camera is on the wizard. The scene's hooks run on the home scene too, where nothing is saved. */
+  active: boolean;
+}): {
   /** The state is hydrated (or fresh) and the steps are known. */
   ready: boolean;
   s: FlowState;
@@ -82,7 +87,7 @@ export function useOnboardingFlow(o: { ctx: Ctx | null; preview: FlowState | nul
     setS(preview ?? (read.row ? flowReducer(ctx, fresh(), { type: "hydrate", ...read.row }) : fresh()));
   }
 
-  const saving = !previewing && read.status === "read" && read.saving && !finished;
+  const saving = o.active && !previewing && read.status === "read" && read.saving && !finished;
   const step = s !== null && ctx !== null ? ctx.steps[s.i] : undefined;
   const snapshot = s !== null && step !== undefined ? JSON.stringify([stepId(step), encodeSaved(s)]) : null;
 

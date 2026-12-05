@@ -56,7 +56,8 @@ export function useOnboardingScene(o: {
         maxYears: copy.onboarding.setup.maxYears || MAX_YEARS,
       }
     : null;
-  const flow = useOnboardingFlow({ ctx, preview: preview?.flow ?? null });
+  const onWizard = controller.region === "wizard";
+  const flow = useOnboardingFlow({ ctx, preview: preview?.flow ?? null, active: onWizard });
   const { s, dispatch } = flow;
 
   const failed = content.isError || programs.isError || config.isError;
@@ -66,7 +67,6 @@ export function useOnboardingScene(o: {
       ? "ready"
       : "loading";
   const hud = status === "ready" && ctx ? hudFor(ctx, s) : null;
-  const onWizard = controller.region === "wizard";
 
   // The ground follows the step: navy on Welcome (and while loading), paper everywhere else. The first decision
   // on the wizard lands at once; leaving Welcome turns the lights up over `duration.slow` (`night-exit`), going
