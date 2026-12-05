@@ -113,3 +113,6 @@ Format: what was decided, why, what it costs if wrong.
   sorted). **F2 complete** (`6a6efe3..a3ff1be`, review clean).
 - 07:20 F3 Content builder dispatched (`feat/v1-content`); its spec asked for no contract change, so
   it does not wait for the reconciliation.
+- 07:35 The shell spec (06) is in (`a8c070a`), 1039 lines: all fourteen specs are written. The
+  contract reconciliation and a review of spec 06 are running. F5 Parts waits on the
+  reconciliation; F4 Shell waits on both, and on F3 and F5 being merged.
