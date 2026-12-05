@@ -320,3 +320,59 @@ a refetched runs list is not enough for the loop to show the new run. See C1.
 - **Scenario.** A start fails while the user is away. They come back while the loop is momentarily loading. The
   failure is marked taken and never shown, which is the I1 symptom again for this order.
 - **Fix.** This is the same change as C1: `run === null` waits (`none`). Add the case.
+
+## Re-review of fix round 2 (e070750..798419c)
+
+One commit, `798419c`. I read the package and traced the ordinary path through the real code: `use-enrol.ts`,
+`use-loop.ts` (`buildLoop`, and the `days` and `swaps` queries keyed by run), `adapt.ts` (`pickRun`), and
+`next-program-region.tsx` 168–190. I also ran `rules.check.mjs`: 19 pass.
+
+- **Spec compliance: pass.** C1 and m5 are fixed, as the ruling asked.
+- **Quality: approved.** There are no new defects. The builder's departure should stay.
+
+### The ordinary path, traced
+
+1. **The tap.** `start` dispatches `start`, and the record becomes `{since, from: {r1, u}, outcome: null}`. Start
+   shows its spinner, and `starting` holds the card.
+2. **`enrolProgram` inserts the run and awaits `refetchQueries(runs)`.**
+   - The runs observer re-renders, and `pickRun` now names the new active run `r2` as the run in hand.
+   - `days` and `swaps` switch to keys for `r2`, which have no data, so `buildLoop` returns `status: "loading"` with
+     `run: null`.
+   - `enrol` resolves in a microtask after that, and no network fetch can finish in between.
+3. **The settle.** The record becomes `{since: null, from, outcome: landed r2}`.
+4. **The render that follows.** Its input is `ready: false`, so `run` reads null. The outcome is a landing for the
+   same user, so the answer is `today` (`rules.ts` 171). Even if the days had already arrived, `ready` on `r2 active`
+   also gives `today` (line 172).
+5. **The effect** (`next-program-region.tsx` 185–190):
+   1. `nav.goToday()` runs once.
+   2. `taken` follows, because the store's outcome is still this same object.
+   3. The store is now `{since: null, from, outcome: null}`, with nothing pending and nothing to act on.
+   4. The next render reads `none` and the effect returns early, so there is no second pan.
+
+   `from` is left behind, but it is inert. The next `start` replaces it.
+6. **m5.** When a failure settles, the runs did not change, so the loop is still `ready` on `r1` and the failure is
+   shown. If the loop is not ready (loading, or an error with no run), the failure waits (`none`, line 168). It then
+   shows on `r1` or is dropped on any other run. Another user's outcome is dropped before anything else (line 165).
+
+### The builder's departure: keep
+
+A landing is dropped when the loop is `ready` on the new run and that run is already `completed`.
+
+- **Scenario.**
+  1. A start stalls, and the user backs out after 10 s.
+  2. It then succeeds while they are on Today. Nothing is showing `next`, so the landing stays in the store.
+  3. The JS context lives on through the whole new program. Its end opens `next`, where the loop is ready on `r2`,
+     now `completed`.
+- **Without the departure,** the line 171–172 rule would answer `today`, and the user would be panned off the screen
+  they had just opened for their next choice.
+- **With it,** the stale landing is dropped and marked taken.
+- **The cost:** none. A real, fresh landing can never see its own new run as completed.
+
+**A residual, not graded.** In that same scenario, if the loop were not `ready` the moment `next` opened, the stale
+landing would read `today`. On that path every part the loop needs is already cached (the run id does not change at a
+program's end), so the loop is ready on the first render. A cold relaunch empties the module store anyway. If you want
+to close it completely, clear any `landed` outcome when a Today screen sees its run active. That is not needed for v1.
+
+### New defects
+
+None.
