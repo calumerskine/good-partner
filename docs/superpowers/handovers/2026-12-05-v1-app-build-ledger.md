@@ -147,3 +147,11 @@ Format: what was decided, why, what it costs if wrong.
     twenty corrections read beside a thousand-line spec is how a builder misses one. The other
     specs keep the lighter rule (the review is read as binding corrections). Cost: about ten
     minutes before F4 can start; F3 and F5 are not held by it.
+- 08:50 F3 Content built on `feat/v1-content` (head `cf1c151`) and merged (`36f6f23`). Typecheck 0,
+  lint 0, `npm run check` 327 pass, `check:content` 9318 checks pass against `revision` (none of the
+  8 lab-era failures remain), `check:db` passes, lab checks 56 of 56. The `revision` dataset was
+  restructured in one transaction (`crIbKs2KKed2zpDi7TiTiN`) after a clean dry run; `production`
+  was never named. Backup of `revision` from before: 
+  `.backup-pre-monorepo/sanity-revision-2026-12-05/revision-before-f3.tar.gz` (main checkout,
+  gitignored). Schema deployed for `revision`; the hosted Studio was **not** redeployed (wave 4).
+  Its code review is running.
