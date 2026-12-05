@@ -5,10 +5,12 @@ import { useOverrides } from "@/hooks/overrides";
 import { useCopy } from "@/hooks/use-copy";
 import { ensureChannel, prepareDevice, registerCategories } from "@/utils/notifications/device";
 import { useNotificationSync } from "./use-notification-sync";
+import { useNotificationTaps } from "./use-notification-taps";
 
 /**
  * The planner wired to the device, mounted once in the home scene's overlay (12 §4.9). On mount: the stored list
- * (cleared first when it is another user's), the Android channel and the evening's two actions. Then the sync.
+ * (cleared first when it is another user's), the Android channel and the evening's two actions, the cold-start
+ * tap. Then the sync and the taps.
  */
 export function NotificationsHost(): ReactNode {
   const { userId } = useAuth();
@@ -29,5 +31,6 @@ export function NotificationsHost(): ReactNode {
   }, [sandbox, didIt, notToday]);
 
   useNotificationSync();
+  useNotificationTaps();
   return null;
 }
