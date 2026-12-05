@@ -524,3 +524,14 @@ spoken tile labels with VoiceOver and TalkBack.
 
 ## As built
 
+
+5 December 2026, on `feat/v1-program`.
+
+### Task 1: what landed, read before coding
+
+| Question | Answer in the code |
+| --- | --- |
+| Who mounts `DoneActionSheet` (amendment 1) | F4: `components/scenes/home-scene.tsx` `ShellSheets` mounts it once in the overlay, `target={internal.doneAction}`, `onClose={internal.closeDoneAction}`; the target is private to the nav (`NavInternal`). S2 mounts it only in scenarios |
+| The two locked looks (amendment 2) | F5's `StageRow` has `preview` (Rulings §6): the locked form passes `preview` and `intensityWord`, the live form neither |
+| A HUD back icon on `board` (amendment 3) | None: the home scene's HUD is the tab bar and the overlay. Android back on `board` is the home scene's one `HomeBack` (`planBack` gives `closeProgram`), so `ProgramRegion` registers no `BackHandler` (Rulings §0.2) |
+| Copy paths | All present in `constants/copy/generated.ts`: `today.programScreen.{eyebrow, meta, freeBlock, startCta, otherProgramsCta, whyLabel, ...}`, `today.locked.cta`, `today.position.actionNumber`, `today.feedback.*`, `chrome.effortLabels`, `chrome.genericErrorState`, `chrome.retryCta`, `chrome.loadingLabel`. `copy-gaps/program.ts` exports an empty `gaps` |
