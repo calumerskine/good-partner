@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AskSheet } from "@/components/notifications/ask-sheet";
 import { useWanted } from "@/components/notifications/use-notification-sync";
 import { ThemedText } from "@/components/themed-text";
@@ -58,11 +59,16 @@ function NotificationPreview({ type, held = false }: { type: NotificationType; h
   );
 }
 
-/** The whole wanted list for the fixture, one row each. */
+/** The whole wanted list for the fixture, one row each, clear of the status bar and the home indicator. An empty
+ *  plan is a real answer (a lapsed buyer, a finished program: nothing is wanted), said once under the status bar. */
 function PlanPreview() {
   const { items, ready } = useWanted({ allowed: true });
+  const insets = useSafeAreaInsets();
   return (
-    <ScrollView contentContainerClassName="gap-[8px] p-[20px]">
+    <ScrollView
+      // All in the style: react-native-css drops `contentContainerClassName` when `contentContainerStyle` is given.
+      contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }}
+    >
       {!ready ? <Dev>the plan&apos;s inputs are not ready</Dev> : items.length === 0 ? <Dev>nothing is set</Dev> : null}
       {items.map((i) => (
         <Card key={i.id}>
