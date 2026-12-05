@@ -397,3 +397,11 @@ Format: what was decided, why, what it costs if wrong.
   **Parked for wave 4 (a kit gap):** the ring pulse on today's tile needs
   `StageTiles.pulse?: number`. To re-check now that S5 is merged: the scenario
   `today.active · notifications refused` seeds only the notice. Scoped re-review running.
+- 19:10 S6 Paywall built on `feat/v1-paywall` (head `f378221`) and merged. Typecheck 0, lint 0,
+  `npm run check` green on the merged tree. No foreign edits; three copy gaps. The RevenueCat
+  dashboard objects were not created (ruling 16): "As built" lists them in order (the eight
+  program entitlements, Test Store products, prices, attachments, the `launch` and `standard`
+  offerings with metadata, their packages; `default` untouched). The dev `.env.local` needs the
+  Test Store app's `test_` key before the paywall shows anything but its no-offering form. A
+  deferred (Ask to Buy) purchase still opens no letter; a fix is recorded, not built. Its code
+  review is running.
