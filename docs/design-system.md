@@ -1,79 +1,111 @@
 ---
 name: design-system
-description: The design system — system-font type scale, colour tokens, the card style, the 8px grid and 20px gutter, pinned CTAs, RulerProgress, celebration motion, and CMS-driven visualStyle. Read before writing or restyling any UI.
+description: The Ledge design system as the app builds it after the v1 revision (F5, 2026-12-05): pieces and slabs (and `inert`), colour tokens and their checks, the six text styles and object type, spacing and the gutter, pinned feet and Done's exception, one line per `components/ui` part and who draws it, where motion numbers live and Reduce Motion, dark theme. Read before writing or restyling any UI.
 ---
 
-# Design System
+# Design system: Ledge
 
-Clean and modern: warm neutral canvas, hairline rules rather than drop shadows, 12px-rounded
-controls. `src/global.css` is the source of truth for anything rendered with a
-`className`; `src/theme/index.ts` mirrors the same hexes for APIs that can't take a class
-(Skia, lucide, `ActivityIndicator`, the ruler ticks). **Edit both together** — and that is no
-longer only a convention: `theme/tokens.check.mjs` asserts every hex in `Colors` against the
-matching `--color-*`, and that every light token has a `-dark` counterpart. It was written
-after finding the spider graph drawing itself in its own hardcoded `#1C1917`, a shade off the
-real content ink.
+The lab is the visual truth: `docs/design/ledge/parts.js` and `ledge.css` (the "v1 revision"
+sections). The app's parts live in `good-partner/src/components/ui/` and are shown, every part
+in every state, in the dev gallery (`components/dev/primitives-gallery.tsx`, UI capture
+`primitives.all`).
 
-**One typeface: the system font** (SF Pro on iOS, Roboto on Android). No font files are
-bundled and no `font-*` family class exists — hierarchy is size and weight alone, set by the
-`ThemedText` variants:
-- Headings — `display` / `heading` / `subhead` / `numeral`: bold, negative letter-spacing
-  that grows with size.
-- Body — `body` / `caption` (1.5 line height) and `label` (semibold, for a name or a
-  control's label).
-- Small labels — `overline` / `statusBadge`: uppercase with slight positive tracking.
-  `ledgerNumber` uses tabular figures so a column of days aligns.
-- `button` — bold, sentence case.
+## The Ledge: pieces and slabs
 
-That list is the whole vocabulary. Replaced the Instrument Serif / Gabarito / Space Mono
-three-role system on 2026-09-26. Don't reintroduce a variant or a custom face; if a size is
-missing, the question is usually which role the text belongs to.
+Every pressable thing is a **piece**: a face standing on a slab (`Ledge`). Touch-down pushes
+the face into the slab; release springs it back. **A slab means it presses.** Without
+`onPress` a `Ledge` is a static piece: the same face lying flat, no slab.
 
-**Colour.** Neutrals are one warm family; **indigo (`accent`) is the only cool note** and is
-reserved for progress, status and selection. The primary CTA is ink (`primary`), never the accent — the
-two must not compete. `success` is completion only, so "done" never reads as "in progress".
-`danger` is validation errors only, and is the system's one red — a raw `text-red-500` has no
-dark pair and no checked contrast, so there is a token instead.
-Both accents have checked light/dark pairs at AA; the brand `#4F46E5` is only 3.2:1 on the
-dark canvas, which is why `accent-dark` is lifted rather than reused.
+- `family` (action, done, destructive, neutral, the six dimensions) × `tone` (solid, soft);
+  `depth` sm 4, control 6, card 10; `selected` turns the frame and slab lavender.
+- `dimmed` still presses (the press explains itself); `disabled` does not.
+- `inert` is the one sanctioned break: a piece drawn on its slab that never presses. Only
+  Today's header tiles use it, because the owner drew every tile as a piece (round 2 §1.2).
+- A face is its own light surface and ends the navy context; `onNavy` keeps it.
+- `NavyCard` is the one navy anchor a screen may have; `NavyScreen` is the night ground
+  (Welcome and the program moment only).
 
-**Spacing.** Vertical gaps sit on the **8px grid** (`--spacing-*` / `Spacing`: 8, 16, 24,
-32). Every screen gets a **20px horizontal gutter** from `Screen` (`ScreenGutter`) — don't
-pass `x` unless a screen genuinely needs something else.
+## Colour
 
-**Pinned CTAs.** A screen's main action goes in `Screen`'s `footer` prop, which pins it
-below the scrolling content at the gutter and clear of the home indicator. `ScreenShell`,
-the paywall, celebrations, `StateView` and Today all route through it. One exception, from the
-v1 revision (lab feedback round 3): Today's **Done** state pins nothing. Its buttons follow the
-score in the scrolling page, so they never cover it, and one line for tomorrow closes the page.
+`src/global.css` is the source of truth for anything drawn with a `className`; `src/theme/index.ts`
+mirrors the hexes (`Colors`, `Families`) for Skia, SVG and icons. Edit both together. Checks:
+`theme/tokens.check.mjs` (every mirror hex matches its `--color-*`, every light token has a dark
+pair), `contrast.check.mjs` (the pairs the spec promises), `no-raw-palette.check.mjs` (no raw
+Tailwind palette class anywhere). Lavender (`action`) is the doing colour, mint (`done`) is
+completion and nothing else, `danger` is the one red. A dimension's colour stays out of the
+daily flow.
 
-**Controls.** Buttons are full width, 52px tall, `rounded-card` (12px), bold centred label.
-Anything you choose or type into — quiz options, paywall plans, `Surface`, text fields —
-uses `cardClasses(active)` from `components/ui/card.ts`: 12px radius, 16px padding,
-`bg-card` (`#F9F9F9`) and a 1px border. Selected/focused takes the border to **2px accent**
-(padding drops 1px so nothing shifts).
+## Type
 
-**Pages are ruled blocks, not stacks of cards** — `<Section label>` (hairline rule +
-overline) is the sectioning device, and `Surface` is the exception for when the job is to
-compare several things as discrete objects (the results step's program cards).
+One family, Gabarito, six static weights, each registered as its own font family. **Weight is
+the family class, never a weight class**, and `components/themed-text.tsx` is the only file that
+names one (`fonts.check.mjs` holds it). The scale, from design §6:
 
-**The signature is `RulerProgress`** — one tick per day, past days in ink, today in the
-accent, week ends taller. A percentage bar answers "how much is left"; this answers "which
-days you kept", which is the actual subject. Tick state is pure and covered by
-`ruler-ticks.check.mjs`.
+| Variant | Role | Size | Colour |
+| --- | --- | --- | --- |
+| `todayTitle` | The stage on Today, only there | 26/32 ExtraBold, -0.4 | content |
+| `display` | Screen title, one per screen | 32/38 ExtraBold, -0.6 | content |
+| `subhead` | Section title: stage, action, sheet title | 20/26 ExtraBold, -0.2 | content |
+| `overline` | Eyebrow, sentence case | 14/20 Medium | **muted** |
+| `body` | Body | 16/24 Regular | content |
+| `meta` | "4 stages · 20 actions", captions, counts | 13/18 Medium | **muted** |
+| `label` | Control: a name you read and act on | 16/22 Medium | content |
+| `button` | Control: a button's label (large text on purpose) | 19/24 Bold | content |
+| `ledgerNumber` | Control: a column of figures | 14/20 SemiBold, tabular | content |
 
-**Celebration motion escalates with the tier, one gesture at a time:** completing an action
-grows one tick, finishing a week flares its five ticks in sequence, finishing a program draws
-every tick on the ruler. The program tier also washes the screen in the accent gradient — the
-single sanctioned break from ink-on-paper restraint, earned by being rare by construction (it
-fires once per program, not once per day).
+`default` is `body`. Muted means `content-muted` on paper and `navy-muted` in a navy context; a
+caller's colour class still wins. `heading`, `caption` and `numeral` are retired.
 
-**CMS-driven styling.** Sanity can override the look per item — `visualStyle` on an action
-(accent / card tint), `progressStyle` on `todayPage`, and
-`config.badgeStyles` mapping tag values to badge tone and shape. Everything routes through
-`src/utils/theme/visual-style.ts`, which resolves a **fixed named vocabulary** — never raw
-hex, because a hand-typed colour has no dark-mode counterpart and nothing stops it landing at
-1.8:1. Unknown values fall back to the house style rather than rendering `text-undefined`;
-that is the trust boundary, and it is covered by `visual-style.check.mjs`. Adding an option in
-the Studio means adding it here too, or it silently does nothing.
+**Object type.** Text that belongs to an object (a chart's figures, a stepper's number, the
+lined field, the letter, tile numbers, segments, quiet links, a setting's value) uses a key of
+`objectType`, exported beside the scale, on a `ThemedText` through `className` or on a
+`TextInput`. No file under `components/ui` names a `font-gabarito` class, except the kept
+figures in `dimension-token.tsx`, `pill.tsx` and `stat-tiles.tsx`.
 
+## Spacing, gutter, feet
+
+Vertical gaps sit on the 8 px grid (`Spacing`); every screen gets the 20 px gutter from `Screen`
+(`ScreenGutter`). A screen's main action goes in `Screen`'s `footer`, pinned below the scroll and
+clear of the home indicator. **One exception:** Today's Done state pins nothing; its buttons
+follow the score in the scrolling page and one line for tomorrow closes it (round 3).
+
+## The parts (`components/ui`)
+
+| Part | What it is | Drawn by |
+| --- | --- | --- |
+| `Spider` (`spider-geometry.ts`) | The one chart: draw, step and count-up, ghost, Start here, gains | Results (S3a), Today (S1), Me (S4), return baseline (S6), program moment (S7) |
+| `StageTiles` (`stage-tile-look.ts`) | One stage's five tiles; the just-done tile lands | Today (S1), program screen (S2) |
+| `StageRow` | A stage: title, bars, intent, tiles; locked, `preview`, `divider` | S2 |
+| `ClockStepper`, `NumberStepper`, `TypedField` | Step or type a time or a number (F2's rules) | S1, S4, S5; setup (S3a) |
+| `Segmented` | Three choices side by side, one picked | Setup (S3a) |
+| `Notice` | A line that answers in place; no toast | S1, S4 |
+| `LinedField` (`paper-rules.ts`) | Lined paper to write on, page or sheet | S3a, S1 |
+| `LetterPaper` | The letter, opened; light in both themes | S7 |
+| `ScoreDelta` (`score-delta-look.ts`) | Was, arrow, now; success or mint | S1, S7 |
+| `SheetHeader` | A sheet's title and line | every sheet |
+| `PickRow`, `ChoiceRow`, `MetaRow` | Pick an option; open something; an action's meta and bars | S1, S2, S4, S5 |
+| `Link` (`accent`, `quiet`, `danger`), `LinkRow` | Text links; the quiet links under a card | all |
+| `EffortBars`, `EffortMeter` | Intensity as three bars (v1: 5 wide, 7/10/13) | S1, S2, S7 |
+| `Ledge`, `Button`, `IconButton`, `Card`, `NavyCard`, `Pill`, `Section` | The kept kit | all |
+| `Icon` | Phosphor, one module per glyph; v1 adds `minus`, `plus`, `swap`, `arrow` | all |
+| `Envelope` (`scheme`), `AppleButton` (`type`), `GoogleButton` | Kept, each with one optional prop | S7; S3b |
+| `InlineNotice`, `Skeleton`, `Spinner`, `MarkArt`, `DimensionToken`, `DimensionTile`, `StatTiles` | Kept | various |
+
+Parts take their values and words as props: no part imports data, copy or a data hook. The
+only loop imports allowed under `components/ui` are F2's `types`, `clock`, `setup`, `time`.
+
+## Motion
+
+Shared tokens are in `constants/motion.ts` (frozen); F5's own numbers are in
+`components/ui/motion.ts` (`PartsMotion`); a feature slice keeps its own in its `motion.ts`. A
+timeline with more than two cues is a pure function with a check (`spiderCues`). Once-a-day
+moments get weight and a landing (the spider's draw and step, the tile landing, the score
+popping in, on `spring.pop`); anything repeated stays quick (stepper ticks, segmented, row
+presses). Every animated part snaps to its end on a touch-down and has a Reduce Motion form
+that lands on the final state. The spider and the tiles play once per session or per value.
+
+## Dark theme
+
+Every class carries its `dark:` pair. Skia and SVG colours come from `Colors[scheme]` and
+`Families[family][scheme]`. The night ground is the same in both themes, so what lies on it is
+too: the spider's `night` colours, `LetterPaper`'s paper and `Envelope scheme="light"`.
