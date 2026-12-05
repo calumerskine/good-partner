@@ -837,10 +837,10 @@ begin
   assert has_function_privilege('authenticated', 'public.email_in_use(text)', 'execute'),
     'email_in_use: authenticated cannot execute it';
 
-  -- Thirty checks a day per client address, across users. Four fresh users
-  -- behind one address: three spend their ten (30 in all), the fourth's first
-  -- check is refused; with no header the same user is answered.
-  perform set_config('request.headers', '{"x-forwarded-for": "203.0.113.7, 10.0.0.1"}', true);
+  -- Thirty checks a day per client address, across users. The address is the
+  -- last x-forwarded-for entry (the gateway's), so a caller who varies the
+  -- first entry on every call is still counted against the last. Three fresh
+  -- users spend their ten (30 in all), the fourth's first check is refused.
   for i in 7..10 loop
     perform pg_temp.mk_user('smoke' || i || '@test.local');
   end loop;
@@ -848,22 +848,44 @@ begin
     perform pg_temp.claims(pg_temp.uid('smoke' || i || '@test.local'));
     set local role authenticated;
     for j in 1..10 loop
+      perform set_config('request.headers',
+        json_build_object('x-forwarded-for', '198.18.' || i || '.' || j || ', 203.0.113.7')::text, true);
       perform public.email_in_use('ip' || j || '@test.local');
     end loop;
     reset role;
   end loop;
   perform pg_temp.claims(pg_temp.uid('smoke10@test.local'));
   set local role authenticated;
+  perform set_config('request.headers', '{"x-forwarded-for": "198.18.99.99, 203.0.113.7"}', true);
   begin
     b := public.email_in_use('ip31@test.local');
-    assert false, 'email_in_use: a 31st check from one address was answered';
+    assert false, 'email_in_use: a 31st check from one address was answered (spoofed first entry)';
   exception when sqlstate 'GP301' then null;
   end;
-  perform set_config('request.headers', '', true);
+
+  -- cf-connecting-ip wins over x-forwarded-for: a fresh address is answered
+  -- although the x-forwarded-for address is spent.
+  perform set_config('request.headers',
+    '{"cf-connecting-ip": "198.51.100.9", "x-forwarded-for": "203.0.113.7"}', true);
   b := public.email_in_use('ip31@test.local');
+  -- ... and when cf-connecting-ip names the spent address, it is refused.
+  perform set_config('request.headers',
+    '{"cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "198.51.100.10"}', true);
+  begin
+    b := public.email_in_use('ip32@test.local');
+    assert false, 'email_in_use: cf-connecting-ip did not decide the address';
+  exception when sqlstate 'GP301' then null;
+  end;
+
+  -- No header: only the per-user cap.
+  perform set_config('request.headers', '', true);
+  b := public.email_in_use('ip33@test.local');
   reset role;
   assert (select count(*) from private.email_checks where ip_hash like '%203.0.113.7%') = 0,
     'email_in_use: the address is stored in the clear';
+  assert (select count(*) from private.email_checks
+           where ip_hash = encode(sha256(convert_to('198.18.7.1', 'UTF8')), 'hex')) = 0,
+    'email_in_use: a client-sent first x-forwarded-for entry was counted';
 
   raise notice '19 email_in_use passed';
 end $$;
@@ -964,8 +986,16 @@ begin
      and not exists (select 1 from public.user_programs p where p.user_id = u.id);
   assert due >= 1, 'sweep: the test''s old guest is not due';
 
+  insert into private.email_checks (ip_hash, day, n)
+  values ('smoke-old-address', current_date - 3, 1), ('smoke-recent-address', current_date - 1, 1);
+
   n := private.sweep_anonymous_users();
   assert n = due, format('sweep: removed %s users, %s were due', n, due);
+
+  assert not exists (select 1 from private.email_checks where ip_hash = 'smoke-old-address'),
+    'sweep: an address row three days old was kept';
+  assert exists (select 1 from private.email_checks where ip_hash = 'smoke-recent-address'),
+    'sweep: an address row one day old was removed';
 
   select count(*) into n from auth.users where id = old_bare;
   assert n = 0, 'sweep: the old guest with no run is still there';

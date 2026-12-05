@@ -650,10 +650,15 @@ grant execute on function public.delete_account() to authenticated;
 -- not an account. Provisional: S3b may stop calling it.
 --
 -- Two caps a (UTC) day, either of which raises GP301: ten checks per user, and
--- thirty per client address (the first x-forwarded-for entry PostgREST passes
--- in request.headers, stored only as a sha256 hash). A guest costs one request,
--- so the per-user cap alone bounds nothing; the address cap does, for one
--- address. Without the header (psql, tests) only the per-user cap applies.
+-- thirty per client address. The address is one the client cannot set:
+-- cf-connecting-ip when present (Cloudflare overwrites it), else the LAST
+-- x-forwarded-for entry (the one the gateway appended; earlier entries are
+-- whatever the client sent). It is stored as its sha256: a pseudonymous hash,
+-- not an anonymous one (an IPv4 hash can be reversed by trying every address).
+-- A guest costs one request, so the per-user cap alone bounds nothing; the
+-- address cap does, for one address. Without either header (psql, tests) only
+-- the per-user cap applies. The nightly sweep deletes address rows older than
+-- two days.
 create table private.email_checks (
   user_id  uuid references auth.users(id) on delete cascade,
   ip_hash  text,
@@ -672,9 +677,11 @@ security definer
 set search_path = ''
 as $$
 declare
-  me    uuid := auth.uid();
-  ip    text;
-  spent integer;
+  me      uuid := auth.uid();
+  headers json := nullif(current_setting('request.headers', true), '')::json;
+  hops    text[];
+  ip      text;
+  spent   integer;
 begin
   if me is null then
     raise exception 'email_in_use: not signed in' using errcode = '42501';
@@ -690,9 +697,11 @@ begin
     raise exception 'email_in_use: too many checks' using errcode = 'GP301';
   end if;
 
-  ip := nullif(trim(split_part(
-          coalesce(nullif(current_setting('request.headers', true), '')::json ->> 'x-forwarded-for', ''),
-          ',', 1)), '');
+  ip := nullif(trim(headers ->> 'cf-connecting-ip'), '');
+  if ip is null then
+    hops := string_to_array(headers ->> 'x-forwarded-for', ',');
+    ip := nullif(trim(hops[cardinality(hops)]), '');
+  end if;
   if ip is not null then
     insert into private.email_checks as c (ip_hash, day, n)
     values (encode(sha256(convert_to(ip, 'UTF8')), 'hex'), current_date, 1)
@@ -717,7 +726,8 @@ revoke execute on function public.email_in_use(text) from public, anon;
 grant execute on function public.email_in_use(text) to authenticated;
 
 -- ===== 8. The anonymous-user sweep ==========================================
--- A guest older than 30 days that never started a run. A guest who gave an
+-- A guest older than 30 days that never started a run. Also clears
+-- email_in_use's address rows older than two days. Returns the users removed. A guest who gave an
 -- email and never opened the link is still anonymous and has a run, so it stays.
 
 create or replace function private.sweep_anonymous_users()
@@ -734,6 +744,11 @@ begin
      and u.created_at < now() - interval '30 days'
      and not exists (select 1 from public.user_programs p where p.user_id = u.id);
   get diagnostics gone = row_count;
+
+  -- email_in_use's address rows have no owner: keep two days, enough for the cap.
+  delete from private.email_checks
+   where ip_hash is not null and day < current_date - 2;
+
   return gone;
 end;
 $$;

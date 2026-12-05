@@ -818,7 +818,10 @@ Nothing. pg_cron loads locally; whether it loads on the hosted plan is wave 4's 
   `dbErrorKind` tells a repeat (`repeat`) from a rule; `insertRun`, `insertCompletion`,
   `insertSwap` already resolve a retried write.
 - S3b: `emailInUse` throws `GP301` after ten calls a day per user or thirty per client address.
-  `DB_ERROR.denied` (`42501`) is a refusal, not a lost session (fix round 1). A guest's `updateUser({ email })`
+  `DB_ERROR.denied` (`42501`) is a refusal, not a lost session (fix round 1).
+  `GP301` is not a failure to show the user: treat it as "unknown", go on to claim the address with
+  `updateUser({ email })`, and fall back to sign-in if Auth answers `email_exists`. A capped shared
+  network (an office, a carrier NAT) then never blocks anyone (fix round 2). A guest's `updateUser({ email })`
   sends `email_change`; verify with `type: 'email_change'`.
 - Wave 4: push the migration and config (`config diff` first: `enable_confirmations`, `otp_length`
   6, `otp_expiry`, anonymous sign-ins, manual linking, templates, redirect glob). Risk §12 row 2
@@ -830,7 +833,7 @@ The migration was edited in place; `supabase db reset` applies it cleanly.
 
 | # | Finding | Fixed |
 | --- | --- | --- |
-| 1 | `email_in_use` cap bypass | A second cap: `private.email_checks` now holds either a `user_id` row or an `ip_hash` row (one of the two, each unique). `email_in_use` reads the first entry of `x-forwarded-for` from `request.headers`, stores only its sha256 hex, and raises `GP301` past 30 checks a UTC day per address, as well as past 10 per user. With no header only the user cap applies. Smoke case 19: four users behind one address; three spend 10 each, the fourth's first check raises `GP301`, and the same user with no header is answered; no stored hash contains the address. |
+| 1 | `email_in_use` cap bypass | A second cap: `private.email_checks` now holds either a `user_id` row or an `ip_hash` row (one of the two, each unique). `email_in_use` read the first entry of `x-forwarded-for` (corrected in fix round 2: the client sets that entry), stored its sha256 hex, and raised `GP301` past 30 checks a UTC day per address, as well as past 10 per user. With no header only the user cap applies. Smoke case 19: four users behind one address; three spend 10 each, the fourth's first check raises `GP301`, and the same user with no header is answered; no stored hash contains the address. |
 | 2 | Case 17's run-update assertion proved nothing | Runs as u1 on its own runs: `set sequence[1] = 'zz'` and `set status = 'abandoned'` each update 0 rows, and the program 2 run keeps `sequence[1] = 'x01'` and stays active. Seen failing with an update policy added in a scratch run. |
 | 3 | `notSignedIn` also meant an RLS refusal | Renamed `DB_ERROR.denied` (`'42501'`), commented: "not signed in" from the two functions and any row-security refusal; never a reason to sign out. `errors.check` asserts it. No other code used the key. |
 | 4 | Writing as another user untested | Case 17: u2 sends smoke4's `user_id` on smoke4's run, with the true next slot and action, for a completion and for a swap: `42501` for both (the triggers pass; the policies refuse). |
@@ -846,8 +849,20 @@ So the real choice is a product one for the owner: accept that whether an addres
 is discoverable, or change how claiming an email works (for example, always send the code and say
 nothing about the address). The caps only make bulk lookups slower and costlier.
 
-Address rows in `private.email_checks` are never deleted (one small row per address seen); user rows
+Address rows in `private.email_checks` were never deleted (fix round 2: the sweep now clears them); user rows
 go with the user.
+
+Checks after the round: `supabase db reset` exit 0; `npm run check:db` exit 0, 21 notices (the last
+`21 sweep passed (pg_cron job scheduled)`); typecheck and lint clean; `npm run check` 194 tests, 194
+pass.
+
+### Fix round 2 (re-review of fix round 1, same review file)
+
+| # | Finding | Fixed |
+| --- | --- | --- |
+| R1 | The address cap keyed on a header the client controls | `email_in_use` takes the address from `cf-connecting-ip` when present (Cloudflare overwrites it), otherwise from the **last** `x-forwarded-for` entry (the one the gateway appended), never the first. No header: per-user cap only. Smoke case 19: three users each send ten checks with a different first `x-forwarded-for` entry every call and the same last entry; the fourth user's check (another first entry) raises `GP301`, and no row is keyed on a client-sent first entry. With both headers, `cf-connecting-ip` decides: a fresh one is answered although the `x-forwarded-for` address is spent, and the spent one in `cf-connecting-ip` is refused. Seen failing with the first-entry read in a scratch run. Probed through the local API (Kong): a request sending `X-Forwarded-For: 192.0.2.55` was not keyed on that value, so the gateway appends the address it saw. Which header reaches `request.headers` on the hosted project is for wave 4 to confirm. |
+| R2 | Address rows never deleted; "hash" overstated | `private.sweep_anonymous_users()` (the nightly job) also deletes address rows whose day is more than two days old; smoke case 21 proves a 3-day-old row goes and a 1-day-old row stays. The comments and these notes now call the stored value a pseudonymous hash: an IPv4 sha256 can be reversed by trying every address. |
+| 3 | S3b and `GP301` | Added to the notes for S3b above: `GP301` means "unknown", never a blocked claim. |
 
 Checks after the round: `supabase db reset` exit 0; `npm run check:db` exit 0, 21 notices (the last
 `21 sweep passed (pg_cron job scheduled)`); typecheck and lint clean; `npm run check` 194 tests, 194
