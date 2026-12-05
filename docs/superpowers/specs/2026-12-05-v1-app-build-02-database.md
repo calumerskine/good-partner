@@ -733,7 +733,7 @@ Built 2026-12-05 on `feat/v1-db` (worktree `.claude/worktrees/v1-db`, not `v1-da
 
 | # | Finding | Handled |
 | --- | --- | --- |
-| 1 (should) | `email_in_use` open to enumeration | `private.email_checks (user_id pk → auth.users on delete cascade, day, n)`; `email_in_use` (now `volatile`) upserts the caller's row for `current_date` and raises `GP301` `email_in_use: too many checks` once `n > 10`. `DB_ERROR.emailChecksSpent = 'GP301'`. Smoke case 19: three checks, seven more pass, the eleventh raises `GP301`. **Flag for the owner: any app install (a guest is one request away) can still learn whether ten addresses a day have accounts.** |
+| 1 (should) | `email_in_use` open to enumeration | `private.email_checks (user_id pk → auth.users on delete cascade, day, n)`; `email_in_use` (now `volatile`) upserts the caller's row for `current_date` and raises `GP301` `email_in_use: too many checks` once `n > 10`. `DB_ERROR.emailChecksSpent = 'GP301'`. Smoke case 19: three checks, seven more pass, the eleventh raises `GP301`. Superseded in fix round 1 (an address cap added; see the owner flag there). |
 | 2 (should) | Repeat check before the run lock | Both triggers run the repeat check before the lock (so a retry on a completed run still reads as a repeat) and again right after it, raising `23505`; commented in the functions. No new smoke case (a race cannot be shown in one transaction). |
 | 3 (should) | Completion insert policy did not check the run | The insert policy is now `user_days`'s: `user_id = auth.uid() and exists (run is the caller's)`. Smoke case 17 proves it: because the before-insert trigger answers first (`GP001`, case 10), case 17 disables `user_action_completions_check` inside the rolled-back transaction, inserts as u2 on u1's run, and gets `42501`. |
 | 4 (note) | "23 fields" | Read as 21; `rows.check` asserts 21. |
@@ -817,8 +817,38 @@ Nothing. pg_cron loads locally; whether it loads on the hosted plan is wave 4's 
   `useLoopActions.swap` must reset an Active day itself. After `deleteAccount`, sign out locally.
   `dbErrorKind` tells a repeat (`repeat`) from a rule; `insertRun`, `insertCompletion`,
   `insertSwap` already resolve a retried write.
-- S3b: `emailInUse` throws `GP301` after ten calls a day per user. A guest's `updateUser({ email })`
+- S3b: `emailInUse` throws `GP301` after ten calls a day per user or thirty per client address.
+  `DB_ERROR.denied` (`42501`) is a refusal, not a lost session (fix round 1). A guest's `updateUser({ email })`
   sends `email_change`; verify with `type: 'email_change'`.
 - Wave 4: push the migration and config (`config diff` first: `enable_confirmations`, `otp_length`
   6, `otp_expiry`, anonymous sign-ins, manual linking, templates, redirect glob). Risk §12 row 2
   (`delete from auth.users` owned by `postgres` on hosted) is unproven remotely.
+
+### Fix round 1 (code review `2026-12-05-v1-app-build-code-review-02-database.md`)
+
+The migration was edited in place; `supabase db reset` applies it cleanly.
+
+| # | Finding | Fixed |
+| --- | --- | --- |
+| 1 | `email_in_use` cap bypass | A second cap: `private.email_checks` now holds either a `user_id` row or an `ip_hash` row (one of the two, each unique). `email_in_use` reads the first entry of `x-forwarded-for` from `request.headers`, stores only its sha256 hex, and raises `GP301` past 30 checks a UTC day per address, as well as past 10 per user. With no header only the user cap applies. Smoke case 19: four users behind one address; three spend 10 each, the fourth's first check raises `GP301`, and the same user with no header is answered; no stored hash contains the address. |
+| 2 | Case 17's run-update assertion proved nothing | Runs as u1 on its own runs: `set sequence[1] = 'zz'` and `set status = 'abandoned'` each update 0 rows, and the program 2 run keeps `sequence[1] = 'x01'` and stays active. Seen failing with an update policy added in a scratch run. |
+| 3 | `notSignedIn` also meant an RLS refusal | Renamed `DB_ERROR.denied` (`'42501'`), commented: "not signed in" from the two functions and any row-security refusal; never a reason to sign out. `errors.check` asserts it. No other code used the key. |
+| 4 | Writing as another user untested | Case 17: u2 sends smoke4's `user_id` on smoke4's run, with the true next slot and action, for a completion and for a swap: `42501` for both (the triggers pass; the policies refuse). |
+| 5 | Repeat before ownership | Both triggers first read the run's owner and raise `GP001` / `GP101` if it is not `new.user_id`; then the repeat check, the lock, the repeat check again, then "active". A retry on the owner's completed run still reads as `23505`. |
+| 6 | Small gaps | Case 12: a wrong `profile` raises `GP106`; a swap on smoke3's abandoned run raises `GP101`. Case 21 counts the guests due before the sweep and asserts the sweep removed exactly that many, so an old dev guest no longer fails `check:db`. |
+
+**Owner flag, corrected.** `email_in_use` tells any caller whether an address has an account. The two
+caps bound one user to 10 answers a day and one client address to 30 a day. They do not bound an
+attacker with many addresses, since a guest session costs one request from each. The RPC is also
+not the only way to learn this: Supabase Auth answers a guest's `updateUser({ email })` for a taken
+address with its own `email_exists` error, which reveals the same fact whatever this function does.
+So the real choice is a product one for the owner: accept that whether an address has an account
+is discoverable, or change how claiming an email works (for example, always send the code and say
+nothing about the address). The caps only make bulk lookups slower and costlier.
+
+Address rows in `private.email_checks` are never deleted (one small row per address seen); user rows
+go with the user.
+
+Checks after the round: `supabase db reset` exit 0; `npm run check:db` exit 0, 21 notices (the last
+`21 sweep passed (pg_cron job scheduled)`); typecheck and lint clean; `npm run check` 194 tests, 194
+pass.
