@@ -155,7 +155,8 @@ site_url = "http://127.0.0.1:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000", "goodpartner://"]
+# goodpartner://** lets a sign-in link carry a path.
+additional_redirect_urls = ["https://127.0.0.1:3000", "goodpartner://", "goodpartner://**"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -170,9 +171,9 @@ refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
 enable_signup = true
 # Allow/disallow anonymous sign-ins to your project.
-enable_anonymous_sign_ins = false
+enable_anonymous_sign_ins = true
 # Allow/disallow testing manual linking of accounts
-enable_manual_linking = false
+enable_manual_linking = true
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
 minimum_password_length = 6
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
@@ -219,7 +220,9 @@ enabled = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+# On: with it off, auth applies a guest's updateUser({ email }) at once, with no code
+# (the address would be claimed unproven).
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
@@ -238,6 +241,20 @@ otp_expiry = 3600
 # pass = "env(SENDGRID_API_KEY)"
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
+
+# The three mails that carry the six-digit code (supabase/templates). Their words live only
+# there: the CMS does not reach auth mail.
+[auth.email.template.magic_link]
+subject = "Your sign-in code for The Good Partner"
+content_path = "./supabase/templates/magic-link.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your email for The Good Partner"
+content_path = "./supabase/templates/email-change.html"
+
+[auth.email.template.confirmation]
+subject = "Confirm your email for The Good Partner"
+content_path = "./supabase/templates/confirmation.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]
@@ -422,7 +439,10 @@ project_id = "lnqlcvijfccdikyojdct"
 
 [remotes.production.auth]
 site_url = "https://www.bethegoodpartner.com"
-additional_redirect_urls = ["goodpartner://"]
+additional_redirect_urls = ["goodpartner://", "goodpartner://**"]
+# The guest session (design §7): anonymous sign-in, later linked to email, Apple or Google.
+enable_anonymous_sign_ins = true
+enable_manual_linking = true
 
 [remotes.production.auth.external.google]
 enabled = true
@@ -434,7 +454,22 @@ skip_nonce_check = true
 # Pinned to the hosted values so a push doesn't overwrite them with local dev defaults.
 [remotes.production.auth.email]
 max_frequency = "1m0s"
-otp_length = 8
+# The design's code is six digits (was 8); the mail says it works for an hour.
+otp_length = 6
+otp_expiry = 3600
+enable_confirmations = true
+
+[remotes.production.auth.email.template.magic_link]
+subject = "Your sign-in code for The Good Partner"
+content_path = "./supabase/templates/magic-link.html"
+
+[remotes.production.auth.email.template.email_change]
+subject = "Confirm your email for The Good Partner"
+content_path = "./supabase/templates/email-change.html"
+
+[remotes.production.auth.email.template.confirmation]
+subject = "Confirm your email for The Good Partner"
+content_path = "./supabase/templates/confirmation.html"
 
 [remotes.production.auth.mfa.totp]
 enroll_enabled = true
