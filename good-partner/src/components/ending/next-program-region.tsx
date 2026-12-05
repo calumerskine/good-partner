@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { Rise, RiseHold } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { OtherProgramsSheet } from "@/components/program/other-programs-sheet";
+import { TextAction } from "@/components/program/text-action";
 import { useAppNav } from "@/components/shell/nav";
 import { useRegionHeading } from "@/components/stage/region";
 import { useOptionalStage } from "@/components/stage/stage";
@@ -12,7 +13,7 @@ import { objectType, ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { EFFORT_FILLED, EffortBars } from "@/components/ui/effort-meter";
 import { IconButton } from "@/components/ui/icon-button";
-import { Link, LinkRow } from "@/components/ui/link";
+import { LinkRow } from "@/components/ui/link";
 import { NavyCard } from "@/components/ui/navy";
 import { Notice } from "@/components/ui/notice";
 import { Segmented } from "@/components/ui/segmented";
@@ -172,9 +173,19 @@ export function NextProgramContent({
     </View>
   );
 
+  const inert = pending || loading;
   const control = (
     <Rise index={1}>
-      <View pointerEvents={pending || loading ? "none" : "auto"} style={{ opacity: loading ? 0.5 : 1 }}>
+      {/* Segmented takes no `disabled`: while inert it is one element, said as disabled, so a screen reader can
+          neither reach a choice nor miss that it cannot (TalkBack's click skips hit testing; changeState guards). */}
+      <View
+        pointerEvents={inert ? "none" : "auto"}
+        style={{ opacity: loading ? 0.5 : 1 }}
+        accessible={inert}
+        accessibilityRole={inert ? "radiogroup" : undefined}
+        accessibilityLabel={inert ? `${np.stateLabel}, ${copy.onboarding.setup.stateOptions[state]}` : undefined}
+        accessibilityState={inert ? { disabled: true } : undefined}
+      >
         <Segmented<RelationshipState>
           label={np.stateLabel}
           options={STATES.map((v) => ({ value: v, label: copy.onboarding.setup.stateOptions[v] }))}
@@ -226,11 +237,15 @@ export function NextProgramContent({
       </Button>
       {!loading && !errored && choice.showLink ? (
         <LinkRow>
-          <View pointerEvents={pending ? "none" : "auto"} style={{ opacity: pending ? 0.5 : 1 }}>
-            <Link tone="quiet" onPress={() => setSheet(true)}>
-              {ps.otherProgramsCta}
-            </Link>
-          </View>
+          <TextAction
+            tone="quiet"
+            disabled={pending}
+            onPress={() => {
+              if (!pending) setSheet(true);
+            }}
+          >
+            {ps.otherProgramsCta}
+          </TextAction>
         </LinkRow>
       ) : null}
     </>
