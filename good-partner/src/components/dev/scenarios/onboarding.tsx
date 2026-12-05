@@ -118,4 +118,8 @@ export const scenarios: Scenario[] = [
   still("results", "results · drifting", (b) => results(b, "drifting"), written("drifting")),
   still("results", "results · analysis being written", (b) => results(b, "drifting"), () => ({ status: "loading", text: "" })),
   still("results", "results · fallback", (b) => results(b, "drifting"), (b, s) => ({ status: "fallback", text: b.fallback(s) })),
+  still("program", "program · locked form", (b) => at(b, "program", b.person("thriving"))),
+  still("program", "program · strained", (b) => at(b, "program", b.person("strained"))),
+  still("program", "sheet.other-programs", (b) => at(b, "program", { ...b.person("thriving"), sheet: "others" })),
+  still("program", "program · another one picked", (b) => at(b, "program", { ...b.person("thriving"), programId: 4 })),
 ];

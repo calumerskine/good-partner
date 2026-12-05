@@ -18,6 +18,7 @@ import { entranceFor, ONB, type Entrance } from "./motion";
 import { StepHead, StepHeadingProvider } from "./step-heading";
 import { FreeTextStep } from "./steps/free-text-step";
 import { IntroStep } from "./steps/intro-step";
+import { ProgramStep } from "./steps/program-step";
 import { QuestionStep } from "./steps/question-step";
 import { ResultsStep } from "./steps/results-step";
 import { SetupStep } from "./steps/setup-step";
@@ -171,7 +172,7 @@ function StepScreen(p: StepProps) {
     case "results":
       return <ResultsStep {...p} />;
     case "program":
-      return <Placeholder title={copy.results.cta} />;
+      return <ProgramStep {...p} />;
     case "account":
       return <Placeholder title={copy.account.title} />;
     default:
