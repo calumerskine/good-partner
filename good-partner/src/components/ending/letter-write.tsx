@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from "react-native-reanimated";
 import { FullScreenFrame } from "@/components/shell/full-screen-frame";
 import { useClip } from "@/components/stage/use-clip";
@@ -80,6 +89,24 @@ export function LetterWriteContent({
   const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scene = useRef<View>(null);
   const scroll = useRef<ScrollView>(null);
+  const body = useRef<View>(null);
+  const cardBox = useRef<View>(null);
+  const { height: screenH } = useWindowDimensions();
+  /** The sealed envelope rests at the middle of the screen (spec 14 §4.1, the lab's `full bare` `mid`, which has no
+   *  foot): `shift` moves it there from the body's middle (the footer keeps its room, faded), and `travel` is how far
+   *  the folding card goes from its own middle to it. `SEAL.fold.y` until measured. */
+  const shift = useSharedValue(0);
+  const travel = useSharedValue(SEAL.fold.y);
+  /** Measures both: on the body's layout (the keyboard going down moves it), and at the press. */
+  const aim = () => {
+    body.current?.measureInWindow((_bx, by, _bw, bh) => {
+      if (bh > 0) shift.set(screenH / 2 - (by + bh / 2));
+    });
+    cardBox.current?.measureInWindow((_cx, cy, _cw, ch) => {
+      if (ch > 0) travel.set(screenH / 2 - (cy + ch / 2));
+    });
+  };
+  const envelopeLayer = useAnimatedStyle(() => ({ transform: [{ translateY: shift.get() }] }));
 
   // The keyboard up over a field with focus: the card's end and the count come into view above it (the frame has
   // already lifted the foot and shrunk the body).
@@ -158,6 +185,7 @@ export function LetterWriteContent({
 
   const seal = () => {
     if (phase !== "writing" || skipping || !ok) return;
+    aim();
     Keyboard.dismiss();
     run.current += 1;
     const mine = run.current;
@@ -205,7 +233,12 @@ export function LetterWriteContent({
     const v = sealView(m, pose, lean.get(), LEAN);
     return {
       opacity: v.card.opacity,
-      transform: [{ translateY: m >= 1 ? pose.card.y : 0 }, { rotateZ: `${v.card.rz}deg` }, { scale: v.card.scale }],
+      // The pose folds the card `fold.y` down; scaled, it ends at the body's middle, on the envelope.
+      transform: [
+        { translateY: m >= 1 ? pose.card.y * (travel.get() / SEAL.fold.y) : 0 },
+        { rotateZ: `${v.card.rz}deg` },
+        { scale: v.card.scale },
+      ],
     };
   });
   const chromeStyle = useAnimatedStyle(() => ({
@@ -241,7 +274,11 @@ export function LetterWriteContent({
 
   return (
     <FullScreenFrame footer={foot}>
-      <View className="flex-1">
+      <View
+        ref={body}
+        className="flex-1"
+        onLayout={aim}
+      >
         <ScrollView
           ref={scroll}
           scrollEnabled={writing}
@@ -259,7 +296,7 @@ export function LetterWriteContent({
               {sl.body}
             </ThemedText>
           </Animated.View>
-          <View>
+          <View ref={cardBox} collapsable={false}>
             <Animated.View style={cardStyle}>
               <NotePaper>
                 <LetterField
@@ -272,16 +309,6 @@ export function LetterWriteContent({
                 />
               </NotePaper>
             </Animated.View>
-            {/* The envelope takes the card's place: where the folded card ends. */}
-            <View
-              pointerEvents="none"
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              className="items-center justify-center"
-              style={[StyleSheet.absoluteFill, { transform: [{ translateY: SEAL.fold.y }] }]}
-            >
-              <Envelope pose={envelope} label={sl.envelope} />
-            </View>
           </View>
           <Animated.View style={chromeStyle} className="gap-[12px]">
             <View className="flex-row items-center justify-between px-[4px]">
@@ -298,6 +325,16 @@ export function LetterWriteContent({
             {notice ? <Notice text={notice} /> : null}
           </Animated.View>
         </ScrollView>
+        {/* The envelope rests at the middle of the screen, where the folded card ends. */}
+        <Animated.View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="items-center justify-center"
+          style={[StyleSheet.absoluteFill, envelopeLayer]}
+        >
+          <Envelope pose={envelope} label={sl.envelope} />
+        </Animated.View>
         {writing ? null : (
           <Pressable
             ref={scene}
