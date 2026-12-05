@@ -29,7 +29,7 @@ export type EnvelopePose = {
  * The seal, `t` from the press of Seal it: the chrome fades over `chrome.ms`; the note card folds into the
  * envelope (to `fold.scale`, `fold.y` down, turning from `fold.fromRz`, the note's lean, to `fold.toRz`; gone from
  * `fadeAt`); the envelope lands shut from `envelope.at` (from `y`, `fromRz`, `from` scale, faded in over `fade`) to
- * rest at `restRz` on `spring.bounce`; the seal disc comes down from `disc.y`; at `press.at` it is pressed in
+ * rest at `restRz` on `spring.bounce`, at rest from `envelope.at + envelope.ms`; the seal disc comes down from `disc.y`; at `press.at` it is pressed in
  * (`hitStop`, the envelope dips `press.dip` px and releases on `spring.settle`); the label rises from `label.at`;
  * at `go` the scene goes on.
  */
@@ -64,7 +64,7 @@ export type ArriveShape = {
  * The opening, `t` from the press: the seal disc breaks (lifts `disc.lift` and fades) from `disc.at`; the flap
  * opens from `flap.at`; the envelope drops away from `envelope.at` (`drop` px down, turning to `rz`, shrinking to
  * `to`, fading); the note comes out from `note.at` (from `y` px down, `from` scale, `fromRz`, to rest at `rz`, the
- * lean) on `spring.bounce`, whole by 30% of its leg. `head`: the date and title rise; `foot`: Continue; `end`: at rest.
+ * lean) on `spring.bounce`, whole by 30% of its leg and at rest from `note.at + note.ms`. `head`: the date and title rise; `foot`: Continue; `end`: at rest.
  */
 export type OpenShape = {
   restRz: number;
@@ -115,7 +115,9 @@ export function sealPose(
   const T = t > s.go ? s.go : t;
   const fold = bezierAt(e.in, seg(T, 0, s.fold.ms));
   const chrome = 1 - seg(T, 0, s.chrome.ms) + 0;
-  const land = sprung(s.spring.bounce, T, s.envelope.at, s.go);
+  // The landing's spring is at rest from `envelope.at + envelope.ms` (the residual there is under a pixel), so `ms`
+  // tunes it.
+  const land = sprung(s.spring.bounce, T, s.envelope.at, s.envelope.at + s.envelope.ms);
   const release = sprung(s.spring.settle, T, s.press.at, s.go);
   const dip = T < s.press.at ? 0 : s.press.dip * (1 - release);
   return {
@@ -185,7 +187,8 @@ export function openPose(
   const T = t > s.end ? s.end : t;
   const brk = seg(T, s.disc.at, s.disc.ms);
   const away = bezierAt(e.in, seg(T, s.envelope.at, s.envelope.ms));
-  const out = sprung(bounce, T, s.note.at, s.end);
+  // At rest from `note.at + note.ms`, so `ms` tunes the landing (and the fade-in is its first 30%).
+  const out = sprung(bounce, T, s.note.at, s.note.at + s.note.ms);
   return {
     envelope: {
       opacity: 1 - away + 0,

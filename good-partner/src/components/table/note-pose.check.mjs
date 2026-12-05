@@ -116,3 +116,24 @@ test('no -0 in any pose at 0, at each cue, or at the end', () => {
   for (const t of [0, BACK.at, BACK.at + BACK.ms]) negZero(arrivePose(t, BACK), `arrive@${t}`)
   for (const t of [0, ...openCues(OPEN).map((c) => c.at), OPEN.end]) negZero(openPose(t, OPEN, bounce), `open@${t}`)
 })
+
+// Fix round 1, finding 7: the legs' `ms` govern the landings, so tuning them on the device changes the motion.
+test('the envelope lands by envelope.at + envelope.ms, and a shorter leg lands sooner', () => {
+  const landed = (t, s) => {
+    const e = sealPose(t, s).envelope
+    return { y: e.y, rz: e.rz, scale: e.scale }
+  }
+  const rest = { y: 0, rz: SEAL.envelope.restRz, scale: 1 }
+  assert.deepEqual(landed(SEAL.envelope.at + SEAL.envelope.ms, SEAL), rest)
+  assert.notDeepEqual(landed(SEAL.envelope.at + SEAL.envelope.ms - 200, SEAL), rest)
+  const quick = { ...SEAL, envelope: { ...SEAL.envelope, ms: 360 } }
+  assert.deepEqual(landed(quick.envelope.at + 360, quick), rest)
+})
+
+test('the note lands by note.at + note.ms, and a shorter leg lands sooner', () => {
+  const rest = { y: 0, scale: 1, rz: OPEN.note.rz, opacity: 1 }
+  assert.deepEqual(openPose(OPEN.note.at + OPEN.note.ms, OPEN, bounce).note, rest)
+  const quick = { ...OPEN, note: { ...OPEN.note, ms: 400 } }
+  assert.deepEqual(openPose(quick.note.at + 400, quick, bounce).note, rest)
+  assert.notDeepEqual(openPose(OPEN.note.at + 400, OPEN, bounce).note, rest)
+})
