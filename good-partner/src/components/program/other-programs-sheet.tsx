@@ -6,7 +6,7 @@ import type { Program } from "@/utils/sanity/types/program";
 import { LockedRow, ProgramRow } from "./program-row";
 
 /**
- * Behind "See other programs" (onboarding step 7, the next-program screen): `rows` in the order given, each a
+ * Behind the See other programs link (onboarding step 7, the next-program screen): `rows` in the order given, each a
  * piece in its program's primary dimension, then `locked`, flat and grey, last. A pick calls `onPick` and does
  * not close the sheet: the host closes it and swaps the program, as the lab's `obPick`. No rows and no locked
  * rows: the header only (hosts hide the link then). Motion is the `Sheet`'s; rows do not stagger.

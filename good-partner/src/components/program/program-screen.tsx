@@ -157,8 +157,8 @@ function LockedForm({
 
 /**
  * The live form (the lab's `programBody`): the back icon in the content's first row, the program's name, its
- * four stages in the user's real state, and for a user without access the lock on 2 to 4 with "Continue my
- * program" pinned. No motion of its own: the camera pans it in, and it is opened often.
+ * four stages in the user's real state, and for a user without access the lock on 2 to 4 with Continue my
+ * program pinned. No motion of its own: the camera pans it in, and it is opened often.
  */
 function LiveForm() {
   const loop = useLoop();
