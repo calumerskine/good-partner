@@ -244,3 +244,9 @@ Format: what was decided, why, what it costs if wrong.
   so a second `saveFeedback`, `saveNote` or `remind` with new arguments is never written; a failed
   background refetch of the app config unmounts the stage. Fix round 1 sent to the builder on
   `feat/v1-shell`, all eleven findings, exported names fixed because wave 3 compiles against them.
+- 15:05 S2 Program screen built on `feat/v1-program` (head `edae1eb`) and merged (`2bc87f3`).
+  Typecheck 0, lint 0, `npm run check` 496 pass on the merged tree. Foreign edits, both in F5's
+  parts: `stage-row.tsx` (a done tile in a locked row still opens its sheet, as spec 08 §4.2 and
+  the lab have it) and `lined-field.tsx` (optional `autoFocus`, default false). Eight copy gaps in
+  `copy-gaps/program.ts`. Extra export `DoneActionPanel` for one gallery scenario. Its code review
+  is running. S4 Me builder dispatched (`feat/v1-me`), cut from `2bc87f3`.
