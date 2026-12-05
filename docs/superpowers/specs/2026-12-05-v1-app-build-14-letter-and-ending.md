@@ -646,3 +646,69 @@ Places built on these forms: §4.2 items 3 and 4 (A1, A2), §4.3 and §4.1's env
 | `question-card.tsx` | Nothing imports it (the primitives gallery no longer does) | Deleted with no foreign edit |
 | `Segmented`, `Link` | Neither takes `disabled` | While a start is pending the control ignores a change and the link is inert and dimmed |
 | The `next` region | Not kept: it unmounts when the camera leaves | The entry latch still resets on a return while it is leaving |
+
+### Tasks 2 to 10, as built
+
+| Task | Commit | What was built |
+| --- | --- | --- |
+| 2 The rules | `ba30cfb` | `rules.ts` with §5.4's six functions, plus `cutToLimit` and `letterLength` (review 6: the field and the counter count code points, as `letterOk` does). 13 cases in `rules.check.mjs`, the lab's 52 to 57 and the second program among them |
+| 3 The moment's pose | `ef0047c` | `program-pose.ts` rewritten to §5.1 (8 cases); `confetti.tsx` takes `shape` and `dimensionIds`, light faces always; `MOMENT` in `motion.ts`, `count` 54 with 27 one constant away |
+| 4 The seal and the opening | `f9cd8ee` | `note-pose.ts` rewritten to §5.2 (8 cases); `seal-view.check.mjs` on the new `SealShape` (7 cases); `SEAL`, `BACK`, `OPEN`, `LEAN`, `GUARD` in `motion.ts`; `NOTE_PAPER` moved to `note-paper.tsx`; `question-card.tsx` deleted. Review 1's scoped grep returns nothing |
+| 5 Copy gaps | `d62ab69` | The six keys of §7 in `constants/copy-gaps/ending.ts`, each with its draft and proposed CMS home |
+| 6 `ProgramMoment` | `3b52046`, `f7df7b1` | As §4.2, on one clip; `bonusStep` with review 3's arguments; `daysTaken` in Rulings §0.4's form, the stats line left out on null (review 2); Continue waits with the spinner while loading and is live on error (review 5) |
+| 7 `LetterWrite` | `f3e9858` | As §4.1; `asked` read once (review 4); no foreign edit (F5 shipped `Envelope.scheme`) |
+| 8 `LetterReturn` | `9a64789` | As §4.3; the letter read once, so the opened stamp's refetch never jumps the scene |
+| 9 `NextProgramRegion` | `7e7ef71`, `f7df7b1` | As §4.4 |
+| 10 Scenarios | `030c5e5` | The 11 still ids of §8 that are S7's (Rulings §0.3 moved the other five to S1 and S6), each once, in `scenarios/ending.tsx` |
+
+Between tasks 9 and 10 the branch merged `feat/v1-app` (`06a128d`, no conflicts). Of what landed, only
+`useNextOffer` touches this slice (a failed background refetch keeps the cached offer); nothing here
+needed changing for it.
+
+### Departures from the spec
+
+| Where | Built | Why |
+| --- | --- | --- |
+| §4.1 counter, `maxLength` | The field cuts to `limit` code points in `onChangeText`; the count is `[...text].length` | Review 6 |
+| §4.1 sealed hint, §4.2 foot | `chrome.continueCta` for the hint; the moment's button is `today.programEnd.continueCta` | Rulings §0.1; the moment first shipped with `chrome.continueCta` and `f7df7b1` put it on the path §4.2 names (same words today) |
+| §4.2 graph size | `Spider` takes `min(330, the free width, the free height less the bonus row)` | 330 is the lab's; a small phone has less room under the seals |
+| §4.2 bonus line | `ScoreDelta play={false}` from 1150, `play` true at the `bonus` cue; omitted at rest | Rulings §12 (A2 became `play`) |
+| §4.2 Not ready | Continue waits with its spinner while loading, live on an error | Review 5 |
+| §4.4 data | `useNextOffer(chosen ?? profile's state)`: always a state | With an active run and no state the hook stays `loading`; a start landing would otherwise blank the card under the pan |
+| §4.4 overline | The finished program's name is captured on entry, only while the run in hand is completed | It must not change to the new run's name while a start lands |
+| §4.4 start | The offer started on is held on screen (`starting`) until `goToday()` | The new run makes the offer re-rank under the pan |
+| §4.4 error | Retry refetches every active query, not only programs | The failure may be a program's sequences; S1 and S2 retry the same way |
+| §4.4 control and link while pending | Wrapped inert and dimmed | Neither `Segmented` nor `Link` takes `disabled` |
+| §4.4 hardware back | No `BackHandler` | Rulings §0.2: the shell's `planBack` on `next` |
+| §4.4 `priorRuns` | `priorRunCount(loop.run, loop.history)`: the run in hand and the history | `history` holds completed runs only (`pickRun`) and the run in hand is completed here, so it is the count of completed runs Rulings §12 asks for |
+| §8 `LETTER` | The scenario reads the fixtures' `FIXTURE_LETTER` (the lab's `LETTER`) | One copy of the dev string; the sealed stills read the same words from the profile |
+| §8 "nothing left that fits" | `finished` at program 7, strained, with `Scenario.edit` putting a completed run of program 2 (no completions) before the fixture's own | No fixture has two programs done; it goes first so the fixture's run stays the one in hand |
+
+### Copy gaps added
+
+`constants/copy-gaps/ending.ts`: `letterCount`, `sealError`, `saveError`, `continueError`,
+`stagesDoneA11y`, `momentGraphA11y`. Every other line is in `Copy` (Rulings §0.1).
+
+### Foreign edits
+
+None. `question-card.tsx` (S7's per §3) was deleted with nothing importing it; `envelope.tsx` was not
+touched (F5 shipped `scheme`).
+
+### Contract amendments
+
+A1, A3, A4 taken as granted; A2 taken as `play` (Rulings §12).
+
+### Left for the device pass
+
+Nothing in this slice has been run on a device or simulator. Unseen:
+
+- The seal's contact (hit-stop and `thud`), the bonus landing with `triumph`, the four ticks.
+- Confetti at 54 pieces on the lowest device (27 is one constant away).
+- The night ground and light status bar rising over Today from the Feedback; the moment handing to
+  the letter's return with the night held between them.
+- The keyboard over the note card on a small phone (the body scrolls the card's end into view).
+- The envelope's press target at 1.3; the paper's light values on night in dark mode.
+- The next-program screen's entry rise, the card's quick re-deal on a state change or pick, the
+  sheet over the region, and a start landing (pan to Today while the new run deals).
+- Every gallery still of §8, in particular "nothing left that fits" (program 7 must exist in the CMS
+  and rank nothing open for strained once programs 2 and 7 are done) and "it feels better now".
