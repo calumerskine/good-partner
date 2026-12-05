@@ -44,8 +44,11 @@ export type StepProps = {
   dimensions: Dimension[];
   handsFree: boolean;
   preview: OnboardingPreview | null;
-  /** The account step's and sign-in's way out, and their inner Back. */
-  host: { finish(): void; registerBack(h: (() => boolean) | null): void };
+  /**
+   * The account step's and sign-in's way out, and their inner Back. `press` runs a step's own button through the
+   * HUD's step guard (and lands the camera), so a double tap cannot skip the step that just arrived.
+   */
+  host: { finish(): void; registerBack(h: (() => boolean) | null): void; press(act: () => void): void };
 };
 
 type WizardProps = { status: "loading" | "error" | "ready"; onRetry(): void; step: StepProps | null };
@@ -120,7 +123,10 @@ function WizardError({ onRetry }: { onRetry(): void }) {
   );
 }
 
-/** One step's arrival (§4.3), read once at mount. A touch-down anywhere on it lands it at once. */
+/**
+ * One step's arrival (§4.3), read once at mount. A touch-down anywhere on it lands it at once. It takes no touch
+ * for `delay.stepGuard` after mount: the screens S2 and S3b draw have buttons the HUD's guard does not cover.
+ */
 function StepEntrance({ entrance, onEnd, children }: { entrance: Entrance; onEnd(): void; children: ReactNode }) {
   return (
     <ArrivalScope>
@@ -133,6 +139,11 @@ function StepEntrance({ entrance, onEnd, children }: { entrance: Entrance; onEnd
 
 function EntranceView({ entrance, onEnd, children }: { entrance: Entrance; onEnd(): void; children: ReactNode }) {
   const [e] = useState(entrance);
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setArmed(true), Motion.delay.stepGuard);
+    return () => clearTimeout(timer);
+  }, []);
   const p = useSharedValue(e ? 0 : 1);
   useSnapOnTouch([p]);
   const ended = useEffectEvent(onEnd);
@@ -152,7 +163,11 @@ function EntranceView({ entrance, onEnd, children }: { entrance: Entrance; onEnd
     opacity: p.get(),
     transform: [{ translateX: (1 - p.get()) * dx }, { translateY: (1 - p.get()) * dy }],
   }));
-  return <Animated.View style={style}>{children}</Animated.View>;
+  return (
+    <Animated.View style={style} pointerEvents={armed ? "auto" : "none"}>
+      {children}
+    </Animated.View>
+  );
 }
 
 /** The one switch from a step to its screen (never a component held in a variable). */

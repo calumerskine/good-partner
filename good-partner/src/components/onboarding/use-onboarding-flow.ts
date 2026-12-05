@@ -102,7 +102,13 @@ export function useOnboardingFlow(o: {
   });
 
   useEffect(() => {
-    if (!saving || snapshot === null) return;
+    // Off the wizard nothing is saved: a snapshot still pending when the camera leaves is dropped, not written by
+    // the next background or the unmount.
+    if (!saving) {
+      pending.current = null;
+      return;
+    }
+    if (snapshot === null) return;
     pending.current = snapshot;
     const timer = setTimeout(() => flush(), SAVE_DEBOUNCE);
     return () => clearTimeout(timer);

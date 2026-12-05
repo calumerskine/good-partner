@@ -12,9 +12,10 @@ import type { StepProps } from "../wizard";
  * Step 7 (§4.4; stills `program · …`, `sheet.other-programs`): S2's program
  * screen in its locked form, bare (it draws its own `ScreenShell` and pinned
  * foot; the HUD draws Back to Results above it), and S2's other-programs sheet
- * beside it. A pick redraws the screen in place and closes the sheet.
+ * beside it. A pick redraws the screen in place and closes the sheet. Start,
+ * see-others and a pick go through the HUD's step guard (`host.press`).
  */
-export function ProgramStep({ s, dispatch, questions13, programs, dimensions }: StepProps) {
+export function ProgramStep({ s, dispatch, questions13, programs, dimensions, host }: StepProps) {
   const copy = useCopy();
   const P = copy.today.programScreen;
   const order = dimensions.map((d) => d.id);
@@ -42,15 +43,15 @@ export function ProgramStep({ s, dispatch, questions13, programs, dimensions }: 
         reason={reasonOf({ program: d.program, d, state: s.state, copy: reasonCopy, nameOf })}
         starting={false}
         showOthers={rows.length > 0}
-        onStart={() => dispatch({ type: "next" })}
-        onSeeOthers={() => dispatch({ type: "openOthers" })}
+        onStart={() => host.press(() => dispatch({ type: "next" }))}
+        onSeeOthers={() => host.press(() => dispatch({ type: "openOthers" }))}
       />
       <OtherProgramsSheet
         open={s.sheet === "others"}
         onClose={() => dispatch({ type: "closeOthers" })}
         title={P.otherProgramsTitle}
         rows={rows}
-        onPick={(programId) => dispatch({ type: "pick", programId })}
+        onPick={(programId) => host.press(() => dispatch({ type: "pick", programId }))}
       />
     </>
   );

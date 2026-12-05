@@ -712,8 +712,16 @@ row 5).
 Tasks 1 to 15, in order, Part A then Part B; every file of §7 except the two input deletes (D0 left neither
 file). The scene derives its HUD from the flow; the wizard draws only the step on screen, keyed, with its
 entrance; the eight steps and the two hosts are in `steps/`; the flow resumes from SQLite and saves as it goes.
-`flow.check.mjs` (13 cases), `motion.check.mjs` (6), `derive.check.mjs` (9). `npm run check`: 499 pass (471 at
-the cut). No foreign edit.
+`flow.check.mjs` (14 cases), `motion.check.mjs` (7), `derive.check.mjs` (9). `npm run check`: 501 pass (471 at
+the cut, 499 before fix round 1). No foreign edit.
+
+Fix round 1 (the code review's eight findings): the error screen only with no data; the step guard on the
+program step's own buttons and a touch-free `delay.stepGuard` on every arriving step; a snapshot pending when
+the camera leaves the wizard is dropped; the heading slot is cleared when its step goes, so the program, account
+and sign-in steps focus nothing rather than a detached title (no fallback to the HUD's Back: F's `IconButton`
+takes no ref); `maxYearsOf` caps the years at 99; the analysis is announced only when written on that card;
+`motion.check.mjs` compares `ONB` with `constants/motion.ts`; `flow.check.mjs` covers `signedIn` with the setup
+short and a hydrate dropping `side` and `sheet`.
 
 ### Where it differs from the spec, and why
 
@@ -721,7 +729,7 @@ the cut). No foreign edit.
 | --- | --- | --- |
 | `firstGap` with every answer in | The last index (the account), not the results index | With the results index, `resumeAt = min(saved, firstGap)` lands a resume on the program or account step back on Results, against check 4 and §1 ("lands on the same step"). `next` from the text step takes `min(i + 1, firstGap)`, so it still goes to Results, or to the gap |
 | `canGoBack(ctx, s)` | Takes `ctx` | It needs the step's kind |
-| `Ctx` | `{ steps; questions13; maxYears }`, `maxYears` from `setup.maxYears`, 70 when unset | Review B, 09 row 4 |
+| `Ctx` | `{ steps; questions13; maxYears }`, `maxYears` from `setup.maxYears` by `maxYearsOf`: 70 when unset, never above 99 | Review B, 09 row 4. The cap keeps 99 years and 11 months (1199) inside enrolment's 1200 months (fix round 1) |
 | `encodeSaved`, `decodeSaved` | An object out; `decodeSaved(raw: unknown)` takes `row.answers` | Review B, 09 row 2 |
 | Events | Adds `signedIn`: the account step when every answer is in, else Setup; clears nothing | Rulings §7. A return from sign-in and a hydration also count a move, so the HUD's guard re-arms |
 | The one tap's timers | In `steps/question-step.tsx`, not `use-onboarding-flow.ts` | Acceptance 5 reads the timer there; the card is keyed, so its timers clear when it goes, which is when an `advance` would be dropped anyway |
@@ -732,7 +740,10 @@ the cut). No foreign edit.
 | Loading | The logo at 162 (Welcome's), light status bar on the night ground | The step that follows is Welcome; the splash's 216 hand-off is for the device pass |
 | The Intro's names | 14/18 SemiBold, ExtraBold and content when picked, as family classes on a `ThemedText` | No role has 14 at 800; `OptionRow` already names a family in this directory |
 | The Intro's iOS announcement | The description only | No composed string literal |
+| The analysis's announcement | Only when the text follows the skeleton on that card; text from the cache is not announced | Results remounts on each visit, so a return through Back read it out again over the heading (fix round 1) |
 | Android back | Obeys the step guard, as the icon does; consumed while the sheet is open or a Back shows | As `master` |
+| The step guard | Covers the HUD, the program step's Start, see-others and the sheet's pick (`host.press`), and every arriving step ignores touches for `delay.stepGuard` | A double tap on Results' Continue could land on the program screen's Start and skip the matched program (fix round 1) |
+| The error screen | Only when a query failed with no data | A failed background refetch keeps its cache in v5; the wizard keeps the step on screen (fix round 1) |
 | Reduce Motion, the ground | `Motion.reduce.fade` | Arch §8.1 |
 | `showOthers` on the locked screen | `false` when the ranking has no other program | The lab draws the link only when there are others |
 | A program or account step with nothing derivable | The generic error state, no action | Unreachable after a resume (it lands on the gap); kept so nothing renders half a screen |
@@ -777,6 +788,9 @@ Nothing. No column, no migration.
   `loading` with a text, S3a stores it once under its key. A cached fallback reading `fallback` is fine: the
   block shows the text either way. `AnalysisInput.answers` holds all 13 cards, the blind spot's answer as its
   option's label and its `dimension` null.
+- Every step, the account step and sign-in included, takes no touch for `delay.stepGuard` (250 ms) after it
+  mounts (`EntranceView`'s `pointerEvents`), so the second tap of a double tap on the step before cannot land on
+  its first button. S3b needs no guard of its own for that.
 - S3a never calls `ensureGuestSession` and imports nothing from `utils/supabase` (acceptance 9).
 
 ### Left for the device pass
