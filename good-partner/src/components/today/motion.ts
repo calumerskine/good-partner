@@ -9,7 +9,11 @@ const DEAL_CONTACT = Motion.delay.deal + dealContact(Motion.deal);
 export const TodayMotion = {
   /** The arrive deal's header: it rises in reading order over `ms` from `distance` low, the pill and title at 0, the
    *  intent at 50, the tiles as one block at 100 (ledge.css `.r1head.fx-arrive`). */
-  head: { ms: 240, distance: Motion.distance.rise, at: { pill: 0, title: 0, intent: 50, tiles: 100 } },
+  head: {
+    ms: 240,
+    distance: Motion.distance.rise,
+    at: { pill: 0, title: 0, intent: 50, tiles: 100 },
+  },
   /** When the pinned controls rise, from the deal's start: 320 on arrival, contact + 60 after One more today and a
    *  swap. */
   controls: { arrive: 320, dealt: DEAL_CONTACT + 60, ms: Motion.duration.base },

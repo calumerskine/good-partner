@@ -13,9 +13,16 @@ export function customStart(now: WallMs): WallMs {
 }
 
 /** A typed time the sheet keeps: a real time whose next reading falls no later than `end` (spec review note 6). */
-export function customAccepts(i: { typed: string; now: WallMs; end: WallMs }): boolean {
+export function customAccepts(i: {
+  typed: string;
+  now: WallMs;
+  end: WallMs;
+}): boolean {
   if (parseClock(i.typed) === null) return false;
-  return typedLater({ typed: i.typed, held: Number.NaN, now: i.now, end: i.end }) <= i.end;
+  return (
+    typedLater({ typed: i.typed, held: Number.NaN, now: i.now, end: i.end }) <=
+    i.end
+  );
 }
 
 /** The held time is on the calendar day after `now`'s. */

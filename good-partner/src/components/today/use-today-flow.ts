@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { useAppNav } from "@/components/shell/nav";
 import { useAuth } from "@/contexts/auth-context";
+import type { Copy } from "@/constants/copy";
 import { useCopy } from "@/hooks/use-copy";
 import type { Loop } from "@/hooks/use-loop";
 import { useLoopActions } from "@/hooks/use-loop-actions";
-import { useCanRemindLater, useNotificationAsk } from "@/hooks/use-notification-ask";
+import {
+  useCanRemindLater,
+  useNotificationAsk,
+} from "@/hooks/use-notification-ask";
 import { useNotificationPermission } from "@/hooks/use-notification-permission";
 import type { Clock, SwapReason, WallMs } from "@/types/domain";
 import { haptics } from "@/utils/haptics";
@@ -14,13 +18,15 @@ import { laterOptions, typedLater } from "@/utils/loop/later-options";
 import { MIN } from "@/utils/loop/time";
 import type { LaterOption } from "@/utils/loop/types";
 import { customAccepts, customStart } from "./custom-time";
-import { useTodaySeed } from "./scenario-seed";
+import { useTodaySeed, type SeedNotice } from "./scenario-seed";
 import { customShown, laterShown } from "./today-screen";
 
-export type TodaySheet = "when" | "later" | "custom" | "swap" | "feedback" | "note" | null;
+export type TodaySheet =
+  "when" | "later" | "custom" | "swap" | "feedback" | "note" | null;
 /** What will bring the next card on screen, read once when it is dealt. */
 export type DealNext = "oneMore" | "swap" | null;
-type Busy = "onIt" | "remind" | "notToday" | "swap" | "didIt" | "oneMore" | "save" | null;
+type Busy =
+  "onIt" | "remind" | "notToday" | "swap" | "didIt" | "oneMore" | "save" | null;
 
 /** A Custom reminder cannot pass the next morning: 15 minutes before it is the last time on offer. */
 const CUSTOM_END = 15 * MIN;
@@ -44,7 +50,9 @@ export function useTodayFlow(loop: Loop) {
   const [sheet, setSheet] = useState<TodaySheet>(seed?.sheet ?? null);
   const [whenFor, setWhenFor] = useState<"onIt" | "remind">("onIt");
   const [held, setHeld] = useState<WallMs>(() => customStart(loop.now));
-  const [notice, setNotice] = useState<string | null>(seed?.notice ?? null);
+  const [notice, setNotice] = useState<string | null>(() =>
+    seedNotice(seed?.notice, copy),
+  );
   const [sheetError, setSheetError] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(seed?.flipped ?? false);
   const [busy, setBusy] = useState<Busy>(null);
@@ -57,12 +65,20 @@ export function useTodayFlow(loop: Loop) {
   const morning = nextMorning(loop.now, loop.settings, enrolledOn);
   const end = morning - CUSTOM_END;
   const later: LaterOption[] = loop.run
-    ? laterOptions({ now: loop.now, settings: loop.settings, enrolledOn, sheet: copy.today.whenSheet })
+    ? laterOptions({
+        now: loop.now,
+        settings: loop.settings,
+        enrolledOn,
+        sheet: copy.today.whenSheet,
+      })
     : [];
   const custom = customShown(loop.now, morning);
 
   /** One write at a time: `busy` names it; a failure is a notice and a `warn`. */
-  const attempt = async (name: Exclude<Busy, null>, run: () => Promise<void>): Promise<boolean> => {
+  const attempt = async (
+    name: Exclude<Busy, null>,
+    run: () => Promise<void>,
+  ): Promise<boolean> => {
     if (busy) return false;
     setBusy(name);
     try {
@@ -78,10 +94,13 @@ export function useTodayFlow(loop: Loop) {
   };
 
   const granted = (answer: "granted" | "denied" | "notNow" | null) =>
-    answer === "granted" || (answer === null && permission.status === "granted");
+    answer === "granted" ||
+    (answer === null && permission.status === "granted");
 
   /** The ask first while it is due (S5 raises its sheet); then the answer decides (07 §4.5's table). */
-  const askFirst = async (): Promise<"granted" | "denied" | "notNow" | null> => {
+  const askFirst = async (): Promise<
+    "granted" | "denied" | "notNow" | null
+  > => {
     if (!ask.due) return null;
     setSheet(null);
     return ask.ask();
@@ -143,7 +162,12 @@ export function useTodayFlow(loop: Loop) {
       setNotice(null);
       const v = loop.view;
       // A pulled card with two notifications already set for the day: straight to Active (D §10.1).
-      if (v.kind === "card" && v.pulled && permission.status === "granted" && !canRemindLater) {
+      if (
+        v.kind === "card" &&
+        v.pulled &&
+        permission.status === "granted" &&
+        !canRemindLater
+      ) {
         void attempt("onIt", () => actions.onIt());
         return;
       }
@@ -181,7 +205,9 @@ export function useTodayFlow(loop: Loop) {
         const r = await actions.swap(reason);
         setSheet(null);
         setFlipped(false);
-        setNotice(r.left > 0 ? copy.today.swap.leftOne : copy.today.swap.leftNone);
+        setNotice(
+          r.left > 0 ? copy.today.swap.leftOne : copy.today.swap.leftNone,
+        );
       } catch {
         setSwapping(false);
         setNext(null);
@@ -199,7 +225,9 @@ export function useTodayFlow(loop: Loop) {
       custom,
       laterShown: laterShown({ options: later.length, custom }),
       /** Remind me: while another reminder fits the day, or the card already has one to replace (07 risk 7). */
-      remindShown: canRemindLater || (loop.view.kind === "card" && loop.view.remindAt !== null),
+      remindShown:
+        canRemindLater ||
+        (loop.view.kind === "card" && loop.view.remindAt !== null),
       held,
       end,
       now: () => pick(null),
@@ -209,7 +237,10 @@ export function useTodayFlow(loop: Loop) {
         setHeld(customStart(loop.now));
         setSheet("custom");
       },
-      step: (next: Clock) => setHeld((h) => typedLater({ typed: next, held: h, now: loop.now, end })),
+      step: (next: Clock) =>
+        setHeld((h) =>
+          typedLater({ typed: next, held: h, now: loop.now, end }),
+        ),
       accept: (t: Clock) => customAccepts({ typed: t, now: loop.now, end }),
       customGo: () => pick(held),
     },
@@ -235,3 +266,11 @@ export function useTodayFlow(loop: Loop) {
 }
 
 export type TodayFlow = ReturnType<typeof useTodayFlow>;
+
+function seedNotice(n: SeedNotice | undefined, copy: Copy): string | null {
+  if (!n) return null;
+  if (n === "swap.leftOne") return copy.today.swap.leftOne;
+  if (n === "swap.leftNone") return copy.today.swap.leftNone;
+  if (n === "saveFailed") return copy.today.status.saveFailed;
+  return copy.today.states[n];
+}

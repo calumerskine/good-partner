@@ -19,14 +19,25 @@ export function RestContent({ loop, pose }: { loop: Loop; pose?: DonePoses }) {
   const config = useAppConfig();
   const run = loop.run;
   const last = run?.completions.find((c) => c.slot === 20);
-  const days = run ? daysTaken({ programId: run.programId, enrolledOn: run.enrolledOn, sequence: [], completions: run.completions }) : null;
-  const dimensions = config.data?.dimensions.map((d) => ({ id: d.id, name: d.name })) ?? [];
+  const days = run
+    ? daysTaken({
+        programId: run.programId,
+        enrolledOn: run.enrolledOn,
+        sequence: [],
+        completions: run.completions,
+      })
+    : null;
+  const dimensions =
+    config.data?.dimensions.map((d) => ({ id: d.id, name: d.name })) ?? [];
   return (
     <>
       <FinishedCard
         program={loop.program?.name ?? ""}
         line={last?.celebrationLine ?? ""}
-        stats={fill(copy.today.celebrationLines.programEndStats, { n: 20, days: days ?? 20 })}
+        stats={fill(copy.today.celebrationLines.programEndStats, {
+          n: 20,
+          days: days ?? 20,
+        })}
         pose={pose}
       />
       {loop.scores && dimensions.length > 0 ? (
@@ -50,7 +61,11 @@ export function RestContent({ loop, pose }: { loop: Loop; pose?: DonePoses }) {
 export function RestFooter({ loop, flow }: { loop: Loop; flow: TodayFlow }) {
   const copy = useCopy();
   return (
-    <Button onPress={flow.openEnding} intent="primary" disabled={loop.entitlements.loading}>
+    <Button
+      onPress={flow.openEnding}
+      intent="primary"
+      disabled={loop.entitlements.loading}
+    >
       {copy.today.locked.nextProgramCta}
     </Button>
   );

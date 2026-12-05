@@ -48,16 +48,25 @@ export function DoneShape({
           <Icon name="check" size={24} color={Families.done.light.face} />
         </Animated.View>
         <Animated.View className="gap-[4px]" style={pose?.line}>
-          <ThemedText type="meta" className="text-done-on opacity-80 dark:text-done-on-dark">
+          <ThemedText
+            type="meta"
+            className="text-done-on opacity-80 dark:text-done-on-dark"
+          >
             {top}
           </ThemedText>
-          <ThemedText type="subhead" className="text-done-on dark:text-done-on-dark">
+          <ThemedText
+            type="subhead"
+            className="text-done-on dark:text-done-on-dark"
+          >
             {line}
           </ThemedText>
         </Animated.View>
         <Animated.View className="gap-[12px]" style={pose?.title}>
           <View className="h-[2px] bg-done-on opacity-[.16] dark:bg-done-on-dark" />
-          <ThemedText type="meta" className="text-done-on opacity-80 dark:text-done-on-dark">
+          <ThemedText
+            type="meta"
+            className="text-done-on opacity-80 dark:text-done-on-dark"
+          >
             {foot}
           </ThemedText>
         </Animated.View>

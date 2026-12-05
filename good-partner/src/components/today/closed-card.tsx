@@ -26,11 +26,18 @@ export function ClosedCard({
     <OnNavyProvider value>
       <View className="gap-[12px] rounded-[20px] bg-navy-2 p-[20px] dark:bg-navy-2-dark">
         <ThemedText type="subhead">{title}</ThemedText>
-        <ThemedText type="body" className="text-navy-muted dark:text-navy-muted-dark">
+        <ThemedText
+          type="body"
+          className="text-navy-muted dark:text-navy-muted-dark"
+        >
           {line}
         </ThemedText>
         <View style={{ opacity: 0.8 }}>
-          <MetaRow text={meta} intensity={intensity} intensityLabel={intensityLabel} />
+          <MetaRow
+            text={meta}
+            intensity={intensity}
+            intensityLabel={intensityLabel}
+          />
         </View>
       </View>
     </OnNavyProvider>

@@ -6,9 +6,17 @@ import type { SwapReason } from "@/types/domain";
  * notice, the card flipped, the swap reason picked, the Feedback's note open, and the beat held part-way. The flow
  * reads it once, as its starting state; outside a scenario there is none.
  */
+export type SeedNotice =
+  | "notificationsOff"
+  | "firstNotToday"
+  | "swap.leftOne"
+  | "swap.leftNone"
+  | "saveFailed";
+
 export type TodaySeed = {
   sheet?: "when" | "later" | "custom" | "swap" | "feedback" | "note";
-  notice?: string;
+  /** The notice up, by its line. */
+  notice?: SeedNotice;
   flipped?: boolean;
   reason?: SwapReason;
   /** The Feedback with its note field open, holding this text. */
@@ -19,7 +27,13 @@ export type TodaySeed = {
 
 const SeedCtx = createContext<TodaySeed | null>(null);
 
-export function TodaySeedProvider({ seed, children }: { seed: TodaySeed; children: ReactNode }) {
+export function TodaySeedProvider({
+  seed,
+  children,
+}: {
+  seed: TodaySeed;
+  children: ReactNode;
+}) {
   return <SeedCtx value={seed}>{children}</SeedCtx>;
 }
 

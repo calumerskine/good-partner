@@ -8,7 +8,11 @@ import { TodayMotion } from "./motion";
 
 /** Rises `distance` and fades in over `ms`, ease-out, after `delay` (ledge.css `riseIn`). Reanimated lands it at once
  *  under Reduce Motion. */
-export function riseIn(delay: number, ms: number = TodayMotion.head.ms, distance: number = Motion.distance.rise): EntryExitAnimationFunction {
+export function riseIn(
+  delay: number,
+  ms: number = TodayMotion.head.ms,
+  distance: number = Motion.distance.rise,
+): EntryExitAnimationFunction {
   return () => {
     "worklet";
     const timing = { duration: ms, easing: Motion.easing.out };
@@ -28,9 +32,20 @@ export const toCorner: EntryExitAnimationFunction = () => {
   const s = TodayMotion.swapOut;
   const timing = { duration: s.ms, easing: Motion.easing.in };
   return {
-    initialValues: { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }, { rotate: "0deg" }] },
+    initialValues: {
+      opacity: 1,
+      transform: [
+        { translateX: 0 },
+        { translateY: 0 },
+        { scale: 1 },
+        { rotate: "0deg" },
+      ],
+    },
     animations: {
-      opacity: withDelay(s.ms * 0.4, withTiming(0, { duration: s.ms * 0.6, easing: Motion.easing.in })),
+      opacity: withDelay(
+        s.ms * 0.4,
+        withTiming(0, { duration: s.ms * 0.6, easing: Motion.easing.in }),
+      ),
       transform: [
         { translateX: withTiming(s.x, timing) },
         { translateY: withTiming(s.y, timing) },
@@ -48,6 +63,9 @@ export const dropAway: EntryExitAnimationFunction = () => {
   const timing = { duration: o.ms, easing: Motion.easing.in };
   return {
     initialValues: { opacity: 1, transform: [{ translateY: 0 }] },
-    animations: { opacity: withTiming(0, timing), transform: [{ translateY: withTiming(o.y, timing) }] },
+    animations: {
+      opacity: withTiming(0, timing),
+      transform: [{ translateY: withTiming(o.y, timing) }],
+    },
   };
 };

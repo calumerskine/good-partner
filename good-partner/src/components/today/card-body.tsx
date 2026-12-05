@@ -53,11 +53,19 @@ export function CardContent({
 }) {
   const copy = useCopy();
   const t = copy.today;
-  const carried = cardControls({ state: view.state, carried: view.carried, swapShown: false, remindShown: false }).above;
+  const carried = cardControls({
+    state: view.state,
+    carried: view.carried,
+    swapShown: false,
+    remindShown: false,
+  }).above;
   return (
     <>
       {carried ? (
-        <ThemedText type="body" className="text-center text-content-muted dark:text-content-muted-dark">
+        <ThemedText
+          type="body"
+          className="text-center text-content-muted dark:text-content-muted-dark"
+        >
           {t.position.carriedOver}
         </ThemedText>
       ) : null}
@@ -111,15 +119,29 @@ export function CardFooter({
     remindShown: flow.when.remindShown,
   });
   return (
-    <Animated.View entering={rise === null ? undefined : riseIn(rise, TodayMotion.controls.ms)} className="gap-[12px]">
+    <Animated.View
+      entering={
+        rise === null ? undefined : riseIn(rise, TodayMotion.controls.ms)
+      }
+      className="gap-[12px]"
+    >
       {flow.notice ? <Notice text={flow.notice} /> : null}
       {controls.main === "imOnIt" ? (
-        <Button onPress={flow.imOnIt} intent="primary" loading={flow.busy === "onIt"}>
+        <Button
+          onPress={flow.imOnIt}
+          intent="primary"
+          loading={flow.busy === "onIt"}
+        >
           {t.states.imOnIt}
         </Button>
       ) : null}
       {controls.main === "didIt" ? (
-        <Button onPress={onDidIt} intent="success" haptic="press" loading={didItBusy}>
+        <Button
+          onPress={onDidIt}
+          intent="success"
+          haptic="press"
+          loading={didItBusy}
+        >
           {t.states.didIt}
         </Button>
       ) : null}
@@ -184,8 +206,12 @@ function DealtCard({
     onFlying(playing);
   }, [playing, onFlying]);
 
-  const dimensionName = config.data?.dimensions.find((d) => d.id === action.dimension)?.name ?? "";
-  const sources = sourcesLine(action.sources.join("; "), { line: "{source}", more: t.card.sourcesMore });
+  const dimensionName =
+    config.data?.dimensions.find((d) => d.id === action.dimension)?.name ?? "";
+  const sources = sourcesLine(action.sources.join("; "), {
+    line: "{source}",
+    more: t.card.sourcesMore,
+  });
   return (
     <Animated.View exiting={flow.swapping ? toCorner : undefined}>
       <ActionCard
@@ -202,7 +228,12 @@ function DealtCard({
           view.state === "active"
             ? {
                 badge: t.states.activeBadge,
-                reminder: view.remindAt === null ? null : fill(t.states.reminderSet, { time: clockOf(view.remindAt) }),
+                reminder:
+                  view.remindAt === null
+                    ? null
+                    : fill(t.states.reminderSet, {
+                        time: clockOf(view.remindAt),
+                      }),
               }
             : null
         }
@@ -212,10 +243,16 @@ function DealtCard({
           front: t.card.flipHint,
           back: t.card.backHint,
           backHead: dimensionName
-            ? fill(gaps.cardBackHead, { hint: t.card.flipHint, dimension: dimensionName })
+            ? fill(gaps.cardBackHead, {
+                hint: t.card.flipHint,
+                dimension: dimensionName,
+              })
             : t.card.flipHint,
         }}
-        a11y={{ front: fill(gaps.cardFrontA11y, { title: action.title }), back: gaps.cardBackA11y }}
+        a11y={{
+          front: fill(gaps.cardFrontA11y, { title: action.title }),
+          back: gaps.cardBackA11y,
+        }}
         deal={deal}
         beatStyle={beatStyle}
       />

@@ -16,7 +16,12 @@ export function SwapSheet({ flow }: { flow: TodayFlow }) {
   const s = useCopy().today.swap;
   const busy = flow.busy === "swap";
   return (
-    <Sheet open={flow.sheet === "swap"} onClose={flow.close} accessibilityLabel={s.title} locked={busy}>
+    <Sheet
+      open={flow.sheet === "swap"}
+      onClose={flow.close}
+      accessibilityLabel={s.title}
+      locked={busy}
+    >
       <View className="gap-[16px]">
         <SheetHeader title={s.title} />
         <View className="flex-row flex-wrap gap-[8px]">
@@ -30,7 +35,12 @@ export function SwapSheet({ flow }: { flow: TodayFlow }) {
             </Pill>
           ))}
         </View>
-        <Button onPress={flow.swapGo} intent="primary" haptic="tap" loading={busy}>
+        <Button
+          onPress={flow.swapGo}
+          intent="primary"
+          haptic="tap"
+          loading={busy}
+        >
           {s.cta}
         </Button>
         {flow.sheetError ? <Notice text={flow.sheetError} /> : null}

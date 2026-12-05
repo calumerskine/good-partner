@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent, type ViewStyle } from "react-native";
+import {
+  StyleSheet,
+  View,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+  type ViewStyle,
+} from "react-native";
 import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
@@ -71,9 +77,22 @@ const INNER_RADIUS = Radii.sheet - 2;
 /** The accent quarter figure in the front's top right corner (`.afig.plain`). */
 const FIGURE = { size: 104, right: -38, top: -54 } as const;
 
-const REST: DealPose = { x: 0, y: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, lift: 0 };
+const REST: DealPose = {
+  x: 0,
+  y: 0,
+  rx: 0,
+  ry: 0,
+  rz: 0,
+  sx: 1,
+  sy: 1,
+  lift: 0,
+};
 const DEAL_SPRINGS = { thud: Motion.spring.thud, wobble: Motion.spring.wobble };
-const DEAL_CURVES = { out: Motion.bezier.out, inOut: Motion.bezier.inOut, flight: Motion.bezier.dealFlight };
+const DEAL_CURVES = {
+  out: Motion.bezier.out,
+  inOut: Motion.bezier.inOut,
+  flight: Motion.bezier.dealFlight,
+};
 
 const clamp01 = (v: number) => {
   "worklet";
@@ -117,7 +136,10 @@ export function ActionCard({
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const reduced = useReduceMotion();
   const { family, known } = resolveDimension(dimensionId);
-  const [heights, setHeights] = useState<Record<Side, number>>({ front: 0, back: 0 });
+  const [heights, setHeights] = useState<Record<Side, number>>({
+    front: 0,
+    back: 0,
+  });
   const [size, setSize] = useState({ w: 0, h: 0 });
 
   // ── card-flip ──
@@ -127,7 +149,12 @@ export function ActionCard({
   useEffect(() => {
     const to = flipped ? 1 : 0;
     if (turn) side.set(withSpring(to, Motion.spring.card));
-    else side.set(withTiming(to, { duration: reduced ? Motion.reduce.fade : Motion.duration.fast }));
+    else
+      side.set(
+        withTiming(to, {
+          duration: reduced ? Motion.reduce.fade : Motion.duration.fast,
+        }),
+      );
   }, [flipped, turn, reduced, side]);
   useAnimatedReaction(
     () => side.get() >= 0.5,
@@ -136,14 +163,20 @@ export function ActionCard({
     },
   );
   const flipStyle = useAnimatedStyle(() => ({
-    transform: [{ perspective: Motion.flip.perspective }, { rotateY: turn ? `${side.get() * 180}deg` : "0deg" }],
+    transform: [
+      { perspective: Motion.flip.perspective },
+      { rotateY: turn ? `${side.get() * 180}deg` : "0deg" },
+    ],
   }));
   const frontStyle = useAnimatedStyle(() => ({
     opacity: turn ? (side.get() < 0.5 ? 1 : 0) : 1 - clamp01(side.get()),
   }));
   const backStyle = useAnimatedStyle(() => ({
     opacity: turn ? (side.get() >= 0.5 ? 1 : 0) : clamp01(side.get()),
-    transform: [{ perspective: Motion.flip.perspective }, { rotateY: turn ? "180deg" : "0deg" }],
+    transform: [
+      { perspective: Motion.flip.perspective },
+      { rotateY: turn ? "180deg" : "0deg" },
+    ],
   }));
 
   // ── deal-in ──
@@ -158,7 +191,15 @@ export function ActionCard({
   const lead = deal?.lead ?? 0;
   const contact = deal?.contact ?? 0;
   const pose = useDerivedValue<DealPose>(() =>
-    on.get() ? dealPose(t.get() - lead, Motion.deal, DEAL_SPRINGS, DEAL_CURVES, from.get()) : REST,
+    on.get()
+      ? dealPose(
+          t.get() - lead,
+          Motion.deal,
+          DEAL_SPRINGS,
+          DEAL_CURVES,
+          from.get(),
+        )
+      : REST,
   );
   const dealStyle = useAnimatedStyle(() => {
     const p = pose.get();
@@ -176,20 +217,34 @@ export function ActionCard({
       ],
     };
   });
-  const faceUpStyle = useAnimatedStyle(() => ({ opacity: pose.get().ry > 90 ? 0 : 1 }));
+  const faceUpStyle = useAnimatedStyle(() => ({
+    opacity: pose.get().ry > 90 ? 0 : 1,
+  }));
   const cardBackStyle = useAnimatedStyle(() => ({
     opacity: pose.get().ry > 90 ? 1 : 0,
-    transform: [{ perspective: Motion.deal.perspective }, { rotateY: "180deg" }],
+    transform: [
+      { perspective: Motion.deal.perspective },
+      { rotateY: "180deg" },
+    ],
   }));
   const lift = useDerivedValue(() => pose.get().lift);
   const shadowStyle = useAnimatedStyle(() => {
     const p = pose.get();
     const now = t.get();
     const envelope =
-      now < lead + Motion.deal.wind ? 0.3 : now > contact ? 1 - clamp01((now - contact) / Motion.deal.settle) : 1;
+      now < lead + Motion.deal.wind
+        ? 0.3
+        : now > contact
+          ? 1 - clamp01((now - contact) / Motion.deal.settle)
+          : 1;
     return {
       opacity: on.get() ? envelope : 0,
-      transform: [{ translateX: p.x }, { translateY: p.y }, { scaleX: p.sx }, { scaleY: p.sy }],
+      transform: [
+        { translateX: p.x },
+        { translateY: p.y },
+        { scaleX: p.sx },
+        { scaleY: p.sy },
+      ],
     };
   });
   // Any touch-down on Today finishes the deal.
@@ -199,12 +254,17 @@ export function ActionCard({
   const aimX = useSharedValue(0);
   const aimY = useSharedValue(0);
   const lean = useSharedValue(0);
-  const box = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+  const box = useRef<{ x: number; y: number; w: number; h: number } | null>(
+    null,
+  );
   const outer = useRef<View>(null);
   const aim = (px: number, py: number) => {
     const b = box.current;
     if (!b || b.w === 0 || b.h === 0) return;
-    const timing = { duration: Motion.duration.press, easing: Motion.easing.out };
+    const timing = {
+      duration: Motion.duration.press,
+      easing: Motion.easing.out,
+    };
     aimX.set(withTiming(clamp01((px - b.x) / b.w) * 2 - 1, timing));
     aimY.set(withTiming(clamp01((py - b.y) / b.h) * 2 - 1, timing));
     lean.set(withTiming(1, timing));
@@ -238,15 +298,21 @@ export function ActionCard({
 
   const measure = (which: Side) => (e: LayoutChangeEvent) => {
     const height = e.nativeEvent.layout.height;
-    setHeights((prev) => (prev[which] === height ? prev : { ...prev, [which]: height }));
+    setHeights((prev) =>
+      prev[which] === height ? prev : { ...prev, [which]: height },
+    );
   };
   const onOuterLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev.w === width && prev.h === height ? prev : { w: width, h: height }));
+    setSize((prev) =>
+      prev.w === width && prev.h === height ? prev : { w: width, h: height },
+    );
     deal?.onCardLayout();
   };
   const sideStyle = (hidden: boolean) =>
-    hidden ? ({ position: "absolute", top: 0, left: 0, right: 0 } as const) : ({ flexGrow: 1 } as const);
+    hidden
+      ? ({ position: "absolute", top: 0, left: 0, right: 0 } as const)
+      : ({ flexGrow: 1 } as const);
 
   const navyInk = Colors[scheme].navyInk;
   const accent = Colors[scheme].accent;
@@ -266,8 +332,18 @@ export function ActionCard({
         style={{ minHeight: Math.max(heights.front, heights.back) }}
       >
         {deal?.playing && size.w > 0 ? (
-          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, shadowStyle]}>
-            <GroundShadow lift={lift} width={size.w} height={size.h - Depth.card} radius={Radii.sheet} rest={0.22} peak={0.09} />
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, shadowStyle]}
+          >
+            <GroundShadow
+              lift={lift}
+              width={size.w}
+              height={size.h - Depth.card}
+              radius={Radii.sheet}
+              rest={0.22}
+              peak={0.09}
+            />
           </Animated.View>
         ) : null}
         <Animated.View style={[{ flexGrow: 1 }, noticeStyle]}>
@@ -278,7 +354,9 @@ export function ActionCard({
                   onLayout={measure("front")}
                   pointerEvents={showBack ? "none" : "auto"}
                   accessibilityElementsHidden={showBack}
-                  importantForAccessibility={showBack ? "no-hide-descendants" : "auto"}
+                  importantForAccessibility={
+                    showBack ? "no-hide-descendants" : "auto"
+                  }
                   style={[sideStyle(showBack), frontStyle]}
                 >
                   <Ledge
@@ -293,7 +371,15 @@ export function ActionCard({
                   >
                     <View
                       pointerEvents="none"
-                      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: INNER_RADIUS, overflow: "hidden" }}
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        borderRadius: INNER_RADIUS,
+                        overflow: "hidden",
+                      }}
                     >
                       <View
                         className="bg-action-face dark:bg-action-face-dark"
@@ -313,14 +399,24 @@ export function ActionCard({
                           <View className="flex-row flex-wrap items-center gap-[10px] pr-[44px]">
                             <View className="flex-row items-center gap-[6px] rounded-full bg-action-face py-[4px] pl-[8px] pr-[12px] dark:bg-action-face-dark">
                               <Icon name="check" size={14} color={navyInk} />
-                              <ThemedText type="meta" className="font-gabarito-bold text-navy-ink dark:text-navy-ink-dark">
+                              <ThemedText
+                                type="meta"
+                                className="font-gabarito-bold text-navy-ink dark:text-navy-ink-dark"
+                              >
                                 {active.badge}
                               </ThemedText>
                             </View>
                             {active.reminder ? (
                               <View className="flex-row items-center gap-[5px]">
-                                <Icon name="bell" size={14} color={Colors[scheme].navyMuted} />
-                                <ThemedText type="meta" className="text-navy-muted dark:text-navy-muted-dark">
+                                <Icon
+                                  name="bell"
+                                  size={14}
+                                  color={Colors[scheme].navyMuted}
+                                />
+                                <ThemedText
+                                  type="meta"
+                                  className="text-navy-muted dark:text-navy-muted-dark"
+                                >
                                   {active.reminder}
                                 </ThemedText>
                               </View>
@@ -330,17 +426,31 @@ export function ActionCard({
                         <ThemedText type="subhead" className="pr-[44px]">
                           {title}
                         </ThemedText>
-                        <ThemedText type="body" className="text-navy-muted dark:text-navy-muted-dark">
+                        <ThemedText
+                          type="body"
+                          className="text-navy-muted dark:text-navy-muted-dark"
+                        >
                           {body}
                         </ThemedText>
                       </View>
                       <View className="flex-row items-end justify-between gap-[10px] pt-[6px]">
                         <View className="shrink">
-                          <MetaRow text={meta} intensity={intensity} intensityLabel={intensityLabel} />
+                          <MetaRow
+                            text={meta}
+                            intensity={intensity}
+                            intensityLabel={intensityLabel}
+                          />
                         </View>
                         <View className="flex-row items-center gap-[6px]">
-                          <Icon name="flip" size={16} color={Colors[scheme].navyMuted} />
-                          <ThemedText type="meta" className="text-navy-muted dark:text-navy-muted-dark">
+                          <Icon
+                            name="flip"
+                            size={16}
+                            color={Colors[scheme].navyMuted}
+                          />
+                          <ThemedText
+                            type="meta"
+                            className="text-navy-muted dark:text-navy-muted-dark"
+                          >
                             {hints.front}
                           </ThemedText>
                         </View>
@@ -353,7 +463,9 @@ export function ActionCard({
                   onLayout={measure("back")}
                   pointerEvents={showBack ? "auto" : "none"}
                   accessibilityElementsHidden={!showBack}
-                  importantForAccessibility={showBack ? "auto" : "no-hide-descendants"}
+                  importantForAccessibility={
+                    showBack ? "auto" : "no-hide-descendants"
+                  }
                   style={[sideStyle(!showBack), backStyle]}
                 >
                   <Ledge
@@ -371,7 +483,10 @@ export function ActionCard({
                     <View className="grow justify-between gap-[12px] px-[20px] pb-[20px] pt-[18px]">
                       <View className="flex-row items-center gap-[10px]">
                         <DimensionToken dimensionId={dimensionId} size={28} />
-                        <ThemedText type="meta" className="shrink text-content-muted dark:text-content-muted-dark">
+                        <ThemedText
+                          type="meta"
+                          className="shrink text-content-muted dark:text-content-muted-dark"
+                        >
                           {hints.backHead}
                         </ThemedText>
                       </View>
@@ -380,14 +495,21 @@ export function ActionCard({
                       </ThemedText>
                       {sources ? (
                         <View className="border-t-[2px] border-border pt-[10px] dark:border-border-dark">
-                          <ThemedText type="meta" numberOfLines={1} className="text-content-muted dark:text-content-muted-dark">
+                          <ThemedText
+                            type="meta"
+                            numberOfLines={1}
+                            className="text-content-muted dark:text-content-muted-dark"
+                          >
                             {sources}
                           </ThemedText>
                         </View>
                       ) : null}
                       <View className="flex-row items-center gap-[6px] pt-[6px]">
                         <Icon name="flip" size={16} color={accent} />
-                        <ThemedText type="meta" className="shrink text-accent dark:text-accent-dark">
+                        <ThemedText
+                          type="meta"
+                          className="shrink text-accent dark:text-accent-dark"
+                        >
                           {hints.back}
                         </ThemedText>
                       </View>
@@ -399,7 +521,16 @@ export function ActionCard({
             {deal?.playing ? (
               <Animated.View
                 pointerEvents="none"
-                style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: Depth.card }, cardBackStyle]}
+                style={[
+                  {
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: Depth.card,
+                  },
+                  cardBackStyle,
+                ]}
               >
                 <CardBack />
               </Animated.View>

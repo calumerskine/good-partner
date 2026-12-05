@@ -1,5 +1,8 @@
 import { View } from "react-native";
-import Animated, { FadeIn, LayoutAnimationConfig } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  LayoutAnimationConfig,
+} from "react-native-reanimated";
 import { ThemedText } from "@/components/themed-text";
 import { Icon } from "@/components/ui/icon";
 import { Ledge } from "@/components/ui/ledge";
@@ -30,7 +33,12 @@ type TodayHeadProps = {
 
 /** The spoken label of a tile, from the shared gap lines (Rulings §0.1). */
 export function tileLabel(n: number, state: TileState): string {
-  const line = state === "done" ? gaps.tileDone : state === "current" ? gaps.tileCurrent : gaps.tileLater;
+  const line =
+    state === "done"
+      ? gaps.tileDone
+      : state === "current"
+        ? gaps.tileCurrent
+        : gaps.tileLater;
   return fill(line, { n, total: 20 });
 }
 
@@ -40,7 +48,15 @@ export function tileLabel(n: number, state: TileState): string {
  * same in every state. On the arrive deal it rises in reading order, the tiles as one block; when One more today
  * crosses a stage the title cross-fades.
  */
-export function TodayHead({ program, position, justDone = null, justDelay = 0, arrive = false, onPill, onDoneTile }: TodayHeadProps) {
+export function TodayHead({
+  program,
+  position,
+  justDone = null,
+  justDelay = 0,
+  arrive = false,
+  onPill,
+  onDoneTile,
+}: TodayHeadProps) {
   const copy = useCopy();
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const stage = program.stages[position.stage - 1];
@@ -48,7 +64,11 @@ export function TodayHead({ program, position, justDone = null, justDelay = 0, a
   const at = TodayMotion.head.at;
   return (
     <View className="gap-[14px]">
-      <Animated.View entering={arrive ? riseIn(at.pill) : undefined} className="flex-row" style={{ paddingRight: 92 }}>
+      <Animated.View
+        entering={arrive ? riseIn(at.pill) : undefined}
+        className="flex-row"
+        style={{ paddingRight: 92 }}
+      >
         <Ledge
           family="neutral"
           tone="soft"
@@ -60,7 +80,11 @@ export function TodayHead({ program, position, justDone = null, justDelay = 0, a
           accessibilityLabel={`${program.name}. ${gaps.pillHint}`}
           faceClassName="min-h-[42px] flex-row items-center gap-[8px] py-[8px] pl-[16px] pr-[12px]"
         >
-          <ThemedText type="label" numberOfLines={1} className="shrink font-gabarito-bold">
+          <ThemedText
+            type="label"
+            numberOfLines={1}
+            className="shrink font-gabarito-bold"
+          >
             {program.name}
           </ThemedText>
           <Icon name="chev" size={16} color={Colors[scheme].content} />
@@ -69,7 +93,10 @@ export function TodayHead({ program, position, justDone = null, justDelay = 0, a
       <View className="gap-[8px]">
         <Animated.View entering={arrive ? riseIn(at.title) : undefined}>
           <LayoutAnimationConfig skipEntering>
-            <Animated.View key={title} entering={FadeIn.duration(Motion.duration.fast)}>
+            <Animated.View
+              key={title}
+              entering={FadeIn.duration(Motion.duration.fast)}
+            >
               <ThemedText type="todayTitle" accessibilityRole="header">
                 {title}
               </ThemedText>
@@ -77,7 +104,10 @@ export function TodayHead({ program, position, justDone = null, justDelay = 0, a
           </LayoutAnimationConfig>
         </Animated.View>
         <Animated.View entering={arrive ? riseIn(at.intent) : undefined}>
-          <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
+          <ThemedText
+            type="body"
+            className="text-content-muted dark:text-content-muted-dark"
+          >
             {stage.intent}
           </ThemedText>
         </Animated.View>

@@ -9,7 +9,17 @@ import { Colors } from "@/theme";
  * The next stage behind the paywall (`lockedCardR1`, 07 §4.11): readable, not openable. A flat card with a lock
  * disc, the stage's title and intent, and one button. No swap, no Not today, no One more today.
  */
-export function LockedCard({ title, intent, cta, onPress }: { title: string; intent: string; cta: string; onPress(): void }) {
+export function LockedCard({
+  title,
+  intent,
+  cta,
+  onPress,
+}: {
+  title: string;
+  intent: string;
+  cta: string;
+  onPress(): void;
+}) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   return (
     <View className="gap-[16px] rounded-[20px] border-[2px] border-card-ledge bg-card p-[18px] dark:border-card-ledge-dark dark:bg-card-dark">
@@ -22,7 +32,10 @@ export function LockedCard({ title, intent, cta, onPress }: { title: string; int
       </View>
       <View className="gap-[4px]">
         <ThemedText type="subhead">{title}</ThemedText>
-        <ThemedText type="body" className="text-content-muted dark:text-content-muted-dark">
+        <ThemedText
+          type="body"
+          className="text-content-muted dark:text-content-muted-dark"
+        >
           {intent}
         </ThemedText>
       </View>

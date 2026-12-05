@@ -24,28 +24,50 @@ import type { TodayFlow } from "./use-today-flow";
 export function WhenSheet({ flow, now }: { flow: TodayFlow; now: number }) {
   const copy = useCopy();
   const w = copy.today.whenSheet;
-  const page = flow.sheet === "when" || flow.sheet === "later" || flow.sheet === "custom" ? flow.sheet : null;
+  const page =
+    flow.sheet === "when" || flow.sheet === "later" || flow.sheet === "custom"
+      ? flow.sheet
+      : null;
   const when = flow.when;
-  const title = page === "custom" ? w.custom : page === "later" ? w.laterToday : w.title;
+  const title =
+    page === "custom" ? w.custom : page === "later" ? w.laterToday : w.title;
   return (
-    <Sheet open={page !== null} onClose={flow.close} accessibilityLabel={title} locked={flow.busy !== null}>
+    <Sheet
+      open={page !== null}
+      onClose={flow.close}
+      accessibilityLabel={title}
+      locked={flow.busy !== null}
+    >
       <View className="gap-[16px]">
         <SheetHeader
           title={title}
-          sub={page === "custom" && onNextDate(when.held, now) ? gaps.customTomorrow : undefined}
+          sub={
+            page === "custom" && onNextDate(when.held, now)
+              ? gaps.customTomorrow
+              : undefined
+          }
         />
         {page === "when" ? (
           <View className="gap-[10px]">
             <ChoiceRow label={w.now} onPress={when.now} />
-            {when.laterShown ? <ChoiceRow label={w.laterToday} onPress={when.toLater} /> : null}
+            {when.laterShown ? (
+              <ChoiceRow label={w.laterToday} onPress={when.toLater} />
+            ) : null}
           </View>
         ) : null}
         {page === "later" ? (
           <View className="gap-[10px]">
             {when.later.map((o) => (
-              <ChoiceRow key={o.id} label={w[o.id]} value={clockOf(o.at)} onPress={() => when.pick(o.at)} />
+              <ChoiceRow
+                key={o.id}
+                label={w[o.id]}
+                value={clockOf(o.at)}
+                onPress={() => when.pick(o.at)}
+              />
             ))}
-            {when.custom ? <ChoiceRow label={w.custom} onPress={when.toCustom} /> : null}
+            {when.custom ? (
+              <ChoiceRow label={w.custom} onPress={when.toCustom} />
+            ) : null}
           </View>
         ) : null}
         {page === "custom" ? (
@@ -54,10 +76,20 @@ export function WhenSheet({ flow, now }: { flow: TodayFlow; now: number }) {
               value={clockValue(when.held)}
               onChange={when.step}
               accept={when.accept}
-              labels={{ earlier: gaps.clockEarlier, later: gaps.clockLater, field: gaps.clockField }}
+              labels={{
+                earlier: gaps.clockEarlier,
+                later: gaps.clockLater,
+                field: gaps.clockField,
+              }}
             />
-            <Button onPress={when.customGo} intent="primary" loading={flow.busy !== null}>
-              {fill(copy.today.notifications.askCta, { time: clockOf(when.held) })}
+            <Button
+              onPress={when.customGo}
+              intent="primary"
+              loading={flow.busy !== null}
+            >
+              {fill(copy.today.notifications.askCta, {
+                time: clockOf(when.held),
+              })}
             </Button>
           </View>
         ) : null}
