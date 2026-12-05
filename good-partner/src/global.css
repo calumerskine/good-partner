@@ -271,3 +271,17 @@
   --radius-button: 24px;
   --radius-pill:   999px;
 }
+
+/* An exact line height (`leading-[24px]`) reaches the native style.
+   react-native-css 3.0.7 drops every literal line-height: it compiles
+   `line-height: 24px` (and `1.5`) to `lineHeight([24])`, and its `lineHeight`
+   resolver returns nothing unless its argument resolves to one number — an
+   array does not — and even then it reads the number as a multiple of the font
+   size. A `calc()` is one descriptor, so it survives; NativeWind's own theme
+   overrides `leading-<n>` the same way. Divided by `1em` here and multiplied by
+   the font size there, the px value lands unchanged: `leading-[24px]` is 24 on
+   any font size. This rule comes after Tailwind's, so it wins.
+   `native-style-mapping.check.mjs` holds every type role to it. */
+@utility leading-* {
+  line-height: calc(--value([length]) / 1em);
+}
