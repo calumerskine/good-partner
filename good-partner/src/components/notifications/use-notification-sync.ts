@@ -118,7 +118,7 @@ export function useNotificationSync(): void {
       const nowEpoch = Date.now();
       const want = wantedItems({ ...inputs, items, nowEpoch });
       const diff = diffPlan({ items, pendingIds: pending }, want, nowEpoch);
-      await apply(diff);
+      await apply(diff, userId);
       if (deviceHalted()) return;
       await writeDeviceList(userId, pruneDeviceList(diff.next, nowEpoch, inputs.loop.key));
     });

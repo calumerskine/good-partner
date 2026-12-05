@@ -37,7 +37,7 @@ export function useNotificationTaps(): void {
     if (!at.ready || at.entitlements.loading) return;
     let closing = false;
     for (const tap of takeTaps()) {
-      const route = routeTap(tap, { key: at.key, view: at.view });
+      const route = routeTap(tap, { key: at.key, view: at.view, userId });
       if (route.kind === "open") nav.handleNotification(route.type);
       else if (route.kind === "didIt") nav.handleNotification("evening", "didIt");
       else if (route.kind === "notToday") {
@@ -50,7 +50,7 @@ export function useNotificationTaps(): void {
       // Decided after an await: read the cache, not the render.
       const now = readLoop(qc, userId);
       if (!now.ready) return;
-      const route = routeTap({ id: "stored", type: "evening", key: record.key, action: "notToday" }, now);
+      const route = routeTap({ id: "stored", type: "evening", key: record.key, action: "notToday", uid: record.uid }, { ...now, userId });
       if (route.kind !== "notToday" || now.row.state === "closed") {
         void removeNotToday();
         return;

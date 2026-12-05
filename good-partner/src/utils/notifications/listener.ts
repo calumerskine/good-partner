@@ -20,10 +20,16 @@ function push(r: Notifications.NotificationResponse): void {
     },
     Notifications.DEFAULT_ACTION_IDENTIFIER,
   );
+  // Handled here: the system must not hand it back as the cold-start response after a reload (a sign-out's).
+  try {
+    Notifications.clearLastNotificationResponse();
+  } catch {
+    // Nothing to clear.
+  }
   if (seen.has(tap.id)) return;
   seen.add(tap.id);
   queue.push(tap);
-  if (tap.action === "notToday" && tap.key) void writeNotToday({ key: tap.key, at: Date.now() });
+  if (tap.action === "notToday" && tap.key) void writeNotToday({ key: tap.key, at: Date.now(), uid: tap.uid });
   version += 1;
   for (const l of listeners) l();
 }
