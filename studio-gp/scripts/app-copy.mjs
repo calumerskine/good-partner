@@ -9,6 +9,28 @@ const isStringish = (type) => type === 'string' || type === 'text' || type === '
 const pad = (depth) => '  '.repeat(depth)
 const quote = (s) => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
 
+/** A number field's bounds, read by running its validation against a recorder: `rule.min(0).max(5).integer()`
+ *  records { min: 0, max: 5, integer: true }. Unbounded sides are left out. */
+export function boundsOf(def) {
+  const found = {}
+  if (typeof def.validation !== 'function') return found
+  const rule = new Proxy({}, {
+    get: (_, name) => (...args) => {
+      if (name === 'min' && typeof args[0] === 'number') found.min = args[0]
+      if (name === 'max' && typeof args[0] === 'number') found.max = args[0]
+      if (name === 'integer') found.integer = true
+      if (name === 'positive') found.min = Math.max(found.min ?? 0, Number.MIN_VALUE)
+      return rule
+    },
+  })
+  try {
+    def.validation(rule)
+  } catch {
+    // A validation that needs more than the recorder gives no bounds.
+  }
+  return found
+}
+
 /** What kind of Copy leaf (or branch) a field definition is. */
 function kindOf(def) {
   if (def.type === 'object' && Array.isArray(def.fields)) return 'object'
@@ -27,11 +49,12 @@ function kindOf(def) {
 }
 
 /** One field: its type text, its fallback value and its GROQ projection, or errors. */
-function field(def, path, depth, errors) {
+function field(def, path, depth, errors, bounds, cp, lists) {
   const kind = kindOf(def)
   const at = `${path}.${def.name}`
+  const here = `${cp}.${def.name}`
   if (kind === 'object') {
-    const inner = def.fields.map((f) => field(f, at, depth + 1, errors))
+    const inner = def.fields.map((f) => field(f, at, depth + 1, errors, bounds, here, lists))
     return {
       type: `{\n${inner.map((x, i) => `${pad(depth + 1)}${def.fields[i].name}: ${x.type}`).join('\n')}\n${pad(depth)}}`,
       fallback: Object.fromEntries(inner.map((x, i) => [def.fields[i].name, x.fallback])),
@@ -48,6 +71,7 @@ function field(def, path, depth, errors) {
       errors.push(`${at}: a list of objects needs an empty initialValue ([])`)
     const names = m.fields.map((f) => f.name)
     for (const f of m.fields) if (!isStringish(f.type)) errors.push(`${at}[].${f.name}: only text fields in a list`)
+    lists[here] = names
     return {
       type: `{ ${names.map((n) => `${n}: string`).join('; ')} }[]`,
       fallback: [],
@@ -64,6 +88,8 @@ function field(def, path, depth, errors) {
   }
   if (kind === 'number') {
     if (!Number.isFinite(def.initialValue)) errors.push(`${at}: initialValue is not a number`)
+    const b = boundsOf(def)
+    if (Object.keys(b).length) bounds[here] = b
     return {type: 'number', fallback: def.initialValue, groq: def.name}
   }
   if (kind === 'pool') {
@@ -90,11 +116,13 @@ function field(def, path, depth, errors) {
  */
 export function appCopy(sections, singletons = {}) {
   const errors = []
+  const bounds = {}
+  const lists = {}
   const typeLines = []
   const fallback = {}
   const groqLines = []
   for (const [key, {doc, path, defs}] of Object.entries(sections)) {
-    const inner = defs.map((d) => field(d, path ? `${doc}.${path}` : doc, 1, errors))
+    const inner = defs.map((d) => field(d, path ? `${doc}.${path}` : doc, 1, errors, bounds, key, lists))
     typeLines.push(`  ${key}: {\n${inner.map((x, i) => `${pad(2)}${defs[i].name}: ${x.type.replace(/\n/g, '\n  ')}`).join('\n')}\n  }`)
     fallback[key] = Object.fromEntries(inner.map((x, i) => [defs[i].name, x.fallback]))
     groqLines.push(`  "${key}": *[_id == "${doc}"][0]${path ? `.${path}` : ''}{ ${inner.map((x) => x.groq).join(', ')} }`)
@@ -105,6 +133,8 @@ export function appCopy(sections, singletons = {}) {
     fallback,
     groq: `{\n${groqLines.join(',\n')}\n}`,
     keys,
+    bounds,
+    lists,
     errors,
   }
 }
