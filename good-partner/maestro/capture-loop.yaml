@@ -1,26 +1,84 @@
 # One pass through every gallery state, from the index. PREFIX names the pass.
 appId: com.goodpartner.app
 ---
+# FIRST is a regex over scenario ids; the default starts at the top of the list.
+- scrollUntilVisible:
+    element:
+      id: "ui-capture-item-${FIRST}"
+    direction: DOWN
+    timeout: 60000
 - tapOn:
-    id: "ui-capture-item-.*"
+    id: "ui-capture-item-${FIRST}"
     index: 0
 # `times` is a ceiling, not the count: the loop ends at the end marker.
 - repeat:
-    times: 100
+    times: 300
     while:
       notVisible:
         id: "ui-capture-end"
     commands:
       - waitForAnimationToEnd:
           timeout: 4000
+      # A scenario that throws raises the RN red screen over the gallery chrome.
+      # Dismiss it so the walk goes on (the error is in Metro's log).
+      - runFlow:
+          when:
+            visible: "Dismiss"
+          commands:
+            - tapOn: "Dismiss"
+            - waitForAnimationToEnd:
+                timeout: 2000
+      - extendedWaitUntil:
+          visible:
+            id: "ui-capture-current"
+          timeout: 10000
       - copyTextFrom:
           id: "ui-capture-current"
-      - takeScreenshot: ${OUT}/${PREFIX}${maestro.copiedText}
-      # Optional: the `while` can be checked before the last frame renders, and
-      # on the last frame there is no "next" — the next check then ends the loop.
+      - evalScript: ${output.cur = maestro.copiedText}
+      - takeScreenshot: ${OUT}/${PREFIX}${output.cur}
       - tapOn:
           id: "ui-capture-next"
           optional: true
+      - waitForAnimationToEnd:
+          timeout: 1000
+      # A scenario that opens a native sheet (with a focused input and the
+      # keyboard) covers the gallery chrome, so the tap above lands on the sheet
+      # and the label does not change. Close the sheet from its backdrop, then
+      # step on.
+      - copyTextFrom:
+          id: "ui-capture-current"
+      - runFlow:
+          when:
+            true: ${maestro.copiedText == output.cur}
+            notVisible:
+              id: "ui-capture-end"
+          commands:
+            - tapOn:
+                point: "50%,8%"
+            - swipe:
+                start: "50%,30%"
+                end: "50%,95%"
+                duration: 300
+            - waitForAnimationToEnd:
+                timeout: 1500
+            - tapOn:
+                id: "ui-capture-next"
+                optional: true
+            - waitForAnimationToEnd:
+                timeout: 1000
+            # Still on the same state (a keyboard the sheet left behind covers
+            # the chrome): stop, so the run can be resumed past it with START.
+            - copyTextFrom:
+                id: "ui-capture-current"
+            - runFlow:
+                when:
+                  true: ${maestro.copiedText == output.cur}
+                  notVisible:
+                    id: "ui-capture-end"
+                commands:
+                  - assertTrue:
+                      condition: ${false}
+                      label: "gallery stuck on ${output.cur}; resume with START past it"
 - waitForAnimationToEnd:
     timeout: 4000
 - copyTextFrom:

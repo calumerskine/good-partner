@@ -1,0 +1,23 @@
+# One gallery state, named NAME, opened from the index by its id START.
+# See capture-ui.yaml: for states that hide the gallery chrome from the
+# accessibility tree, where capture-loop.yaml cannot work.
+appId: com.goodpartner.app
+---
+- scrollUntilVisible:
+    element:
+      id: "ui-capture-item-${START}"
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    id: "ui-capture-item-${START}"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 4000
+- runFlow:
+    when:
+      visible: "Dismiss"
+    commands:
+      - tapOn: "Dismiss"
+      - waitForAnimationToEnd:
+          timeout: 2000
+- takeScreenshot: ${OUT}/${PREFIX}${NAME}
