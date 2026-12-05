@@ -16,7 +16,7 @@ import { REMINDERS_NEED_OFFERS, SYNC_DEBOUNCE_MS } from "@/utils/notifications/c
 import { apply, deviceHalted, enqueue, pendingIds, type PermissionRead } from "@/utils/notifications/device";
 import { pruneDeviceList } from "@/utils/notifications/device-list";
 import { currentItems, deviceSnapshot, loadDeviceList, subscribeDevice, writeDeviceList } from "@/utils/notifications/device-store";
-import { diffPlan, type DeviceItem } from "@/utils/notifications/diff-plan";
+import { diffPlan, keptAfterApply, type DeviceItem } from "@/utils/notifications/diff-plan";
 import { linesOf, longDate, signatureOf, toDeviceItems, wantedPlan, type NotificationLines } from "@/utils/notifications/plan-device";
 
 /** The device's real instant for a wall time: a time-zone or daylight-saving change moves it, and so its id. */
@@ -138,9 +138,9 @@ export function useNotificationSync(): void {
         nowEpoch,
       });
       const diff = diffPlan({ items, pendingIds: pending }, want, nowEpoch);
-      await apply(diff, userId);
+      const failed = await apply(diff, userId);
       if (deviceHalted()) return;
-      await writeDeviceList(userId, pruneDeviceList(diff.next, nowEpoch, loop.key));
+      await writeDeviceList(userId, pruneDeviceList(keptAfterApply(diff.next, failed), nowEpoch, loop.key));
     });
   });
 
