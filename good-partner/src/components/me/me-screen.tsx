@@ -5,7 +5,6 @@ import RevenueCatUI from "react-native-purchases-ui";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useAppNav } from "@/components/shell/nav";
 import { StateView } from "@/components/state-view";
-import { Card } from "@/components/ui/card";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { AfterSkeleton, useLoadHandoff } from "@/components/ui/skeleton";
 import { gaps } from "@/constants/copy-gaps/me";
@@ -27,6 +26,7 @@ import { profileQueryKey } from "@/utils/supabase/api/profile";
 import { AccountFoot } from "./account-foot";
 import { ConfirmRow } from "./confirm-row";
 import { DeleteAccountSheet } from "./delete-account-sheet";
+import { EmptyScores } from "./empty-scores";
 import { IdentityCard } from "./identity-card";
 import { Insights } from "./insights";
 import { LetterSheet } from "./letter-sheet";
@@ -219,9 +219,7 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
             <>
               {identity}
               {confirm}
-              <Card>
-                <StateView kind="empty" heading={kept.noScores} />
-              </Card>
+              <EmptyScores heading={kept.noScores} />
               {settings}
               {foot}
             </>
