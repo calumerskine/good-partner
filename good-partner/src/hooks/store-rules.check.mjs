@@ -1,7 +1,7 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/hooks/store-rules.check.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { entitlementsOf, storeOfferOf } from "./store-rules.ts";
+import { entitlementsOf, storeOfferFromQuery, storeOfferOf } from "./store-rules.ts";
 
 const info = (active, purchased = [], managementURL = null) => ({
   entitlements: { active: Object.fromEntries(active.map((k) => [k, {}])) },
@@ -61,4 +61,16 @@ test("offer: launchEnds of 'soon' and of 2026-02-30 are null; a headline of spac
   assert.equal(storeOfferOf(offering("x", { launchEnds: "soon" })).launchEnds, null);
   assert.equal(storeOfferOf(offering("x", { launchEnds: "2026-02-30" })).launchEnds, null);
   assert.equal(storeOfferOf(offering("x", { headline: "   " })).headline, null);
+});
+
+test("offer from the query: cached offerings are read even after a failed refetch", () => {
+  const data = offering("launch", { pricing: "launch" });
+  assert.deepEqual(storeOfferFromQuery({ configured: true, data, failed: true }), storeOfferOf(data));
+  assert.equal(storeOfferFromQuery({ configured: true, data, failed: true }).status, "ready");
+});
+test("offer from the query: no key is none; no data is loading, or none after a failure", () => {
+  assert.equal(storeOfferFromQuery({ configured: false, data: offering("launch", {}), failed: false }).status, "none");
+  assert.equal(storeOfferFromQuery({ configured: true, data: undefined, failed: false }).status, "loading");
+  assert.equal(storeOfferFromQuery({ configured: true, data: undefined, failed: true }).status, "none");
+  assert.equal(storeOfferFromQuery({ configured: true, data: null, failed: false }).status, "none");
 });

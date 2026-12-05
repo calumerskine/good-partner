@@ -1285,6 +1285,11 @@ user on actions 1 to 4, with the variant and the `firstSeenOn` stamp as before. 
 and nothing locked still close it. The in-flight guard shares a call only with the action's newest
 one (A, B, A writes A last).
 
+**Round 3.** A query's error counts only when it has no data (react-query v5 keeps the cached data
+beside a failed refetch's error): `useStoreOffer` and `readStoreOffer` decide through the pure
+`storeOfferFromQuery` in `store-rules.ts` (checked), and `useNextOffer` reads programs, config and
+sequences the same way. Gates 2 and 3, `useLoop` and `useEntitlements` already did.
+
 `MilestoneReplay` must stay mounted after S1 lands: `readLoop` is ready only while something observes
 the days and swaps queries.
 
