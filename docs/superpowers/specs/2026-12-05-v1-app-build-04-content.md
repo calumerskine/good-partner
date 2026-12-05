@@ -537,6 +537,10 @@ intent, a band gap), fix it in the dataset through the import (a `SUPERSEDED` en
 `initialValue`), never by hand in the Studio, and list it in the hand-back. Restore from step 1's
 file only if a commit went wrong: `npx sanity dataset import <file> revision --replace`.
 
+If step 2 is not `Nothing to do.` (spec review 04, finding 3): do not apply on the old schema. Record the
+plan in the hand-back and go on; step 5's plan must then also show those changes, each listed and
+explained. If the plan holds a draft error, stop and report blocked: never discard a draft.
+
 ## 7. Contracts
 
 **Consumes:** A §6.1 (`types/domain.ts`), as `import type`.
@@ -686,3 +690,96 @@ None. §7's rows tighten A §6.4 (added sections, unions, exported constants) wi
 name or a shape there.
 
 ## As built
+
+Built on `feat/v1-content` (2026-12-05). Every task A1 to B8 is done; nothing is blocked.
+
+**The runbook, as run** (from `studio-gp/`, `SANITY_STUDIO_DATASET` unset; every command printed
+`Dataset: revision`; nothing named `production`):
+
+| Step | Result |
+| --- | --- |
+| 0. Auth | `npx sanity debug --secrets`: a user token, role administrator (printed redacted) |
+| 1. Backup | `/private/tmp/claude-501/s/239329630579/scratchpad/f3/revision-before-f3.tar.gz` (56 422 bytes). A scratch folder: copy it somewhere durable if it matters past a reboot |
+| 2. Baseline | `Nothing to do.`, em dashes replaced (0). Review finding 3's rule was not needed; it is written into §6 |
+| 3. Schema | `npx tsc --noEmit -p .` clean; `npx sanity schema validate` 0 errors, 0 warnings |
+| 4. Parsers | `node --test scripts/revision-sources.check.mjs scripts/app-copy.check.mjs`: 19 of 19 |
+| 5. Dry run | Exactly as §6 foresaw: 0 actions, 8 programs (`-weeks`, `-unlockCondition`), 0 sequences, 5 singletons; 40 moves; 118 removals, each a key §4.2 does not move or a moved source |
+| 6. Apply | `Committed transaction crIbKs2KKed2zpDi7TiTiN` |
+| 7. Idempotent | `Nothing to do.` (again at the end) |
+| 8. Deploy schema | `Deployed 1/1 schemas`: workspace `default`, dataset `revision` |
+| 9. Lab data | Regenerated; differs only by `today.minutesUnit` (never read) and `nextProgram.emptyState._type`. Loop check 56/56, smoke run clean |
+| 10. Content | `content: 9318 checks passed (8 programs, 107 actions, 45 sequences, 14 questions)` |
+
+**Final checks.** From `good-partner/`: `npm run typecheck` and `npm run lint` clean (zero warnings);
+`npm run check` 326 of 326 (merge-copy 9, normalise 12, format 3, constants/copy 5 among them);
+`npm run check:content` as step 10. From `studio-gp/`: tsc and schema validate clean, 19 of 19 checks,
+`CHECK=1 npx sanity exec scripts/export-app-copy.ts` exits 0 ("the generated files match the
+schema"), the import's dry run `Nothing to do.`. From the root: `node --test docs/design/ledge/*.check.mjs`
+56 of 56, `node docs/design/ledge/v1-revision-lab.smoke.cjs` clean, and
+`git diff --stat` on `docs/design/ledge` shows `v1-revision-lab-data.js` only. Acceptance 4: an em dash,
+then "streak", in `constants/copy-gaps/today.ts` each failed `npm run check`; reverted.
+
+**The eight lab-era `check:content` failures** (`deckLabel`, `deckA11yLabel`, `doneTodayBody`,
+`finaleBookCaption`, three `bridgeStep` fields, `quizMessages`): none remains. D0's trim had already
+dropped the rules that reported them; the fields themselves are now gone from schema and dataset, and
+A1/B2 would fail on any of them coming back.
+
+**Review findings.** 1: `normalise.ts`, `merge-copy.check.mjs`, `normalise.check.mjs`, `format.check.mjs`,
+`copy.check.mjs` and `scripts/content*.mjs` import `generated.ts` by relative path with the extension;
+acceptance 3's grep shows `import type` only for `@/`. 2: for wave 4 below. 3: written into §6; the
+baseline was clean. Note 5: for F4 below.
+
+**What other slices asked, confirmed.** `useChrome()` is exported from `hooks/use-app-config.ts` with
+`loading`, `closeCta`, `retry` and `genericError` (plus every `Copy['chrome']` leaf). `Copy.paywall.legal`
+carries `termsUrl` and `privacyUrl`. `Copy.today.nextProgram` exists (with `emptyState.{heading, cta}`).
+`Copy.paywall.variants.soft.waitSeconds` is `number`, fallback 4, merged as a finite number. The free text
+is the last onboarding question: `toOnboarding` puts it last whatever the CMS order, and `check:content`
+H2 fails unless the 14th question is the one `text`/`isOpenText` question. A sequence slot whose action,
+backup or alternate does not resolve fails F2 (`content-revision.mjs`, the F block: "does not resolve to a
+published action"); a mutation run proved it, and K1 also fails if `toSequences` drops a sequence.
+
+**Differs from the spec, and decisions.**
+- Commit scope is `content` (the dispatch), not `cms`. The B1 commit leaves typecheck red until the hooks
+  commit four later (the old `useChrome` read `config.chrome`); every check is green at the branch head.
+- `appCopy(sections, singletons)`: a second argument gives `keys`. `scripts/generated-files.mjs` (new)
+  holds the sha256 sealing and the file writes, so the Studio's TypeScript needs no Node types.
+  `export-app-copy.ts` also fails when a `MOVES` target is not a schema field (§5.5).
+- `import-revision.ts` gains `DUMP=1` (prints the singletons it would write) and logs "Moved into a v1
+  section" beside "Removed (no field in the schema)". Removals are one pure `pruneToFields` (checked);
+  `RETIRED` is gone.
+- `paywallPage` and `profilePage` lose their old `title` too (§4.1 lists only the v1 fields).
+- `todayPage.card.sourcesMore` had no value in `revision`; it was seeded from its `initialValue`, `+{n}`.
+- Not created: `utils/sanity/types/pages.ts` (after D0, `state-view.tsx` declares its own `ScreenState`;
+  nothing imports the file) and the `AppDimension` alias (nothing imports it).
+- No foreign edits: `useChrome` keeps the names the placeholder `app/index.tsx` reads (`retry`,
+  `genericError`), so it compiles unchanged; `ui-capture.tsx` only uses `useAppConfig` and
+  `appConfigQueryKey`, both kept.
+- `SETUP_KEYS` is `{ living, state, months }` (the shape of `OnboardingContent.keys`); `Object.values` gives
+  the three keys.
+- `check:content` adds K1 (the app's normalisers drop nothing) and fetches each program's sequences with
+  the app's own `sequencesQuery`.
+- `useSequences(null)` is disabled with the key `['sanity', 'sequences', -1]`.
+
+**Quiz em dashes (traceability §6.2 row 15).** Replaced by an earlier import run; the baseline and every
+dry run found none, and C1 passes over every document. The lines, by key: the titles of `presence_1`,
+`initiative_1`, `curiosity_1`, `curiosity_2`, `reliability_2`; the answers `expression_1.almost_always`,
+`expression_2.rarely`, `initiative_1.almost_always`, `curiosity_1.rarely`, `curiosity_1.often`,
+`curiosity_1.almost_always`, `curiosity_2.almost_always`, `reliability_2.sometimes`. Before and after:
+the first thirteen entries of `EM_DASH_FIXES` in `studio-gp/scripts/revision-sources.mjs`.
+
+**Copy gaps.** None from this slice; the eight `constants/copy-gaps/*.ts` files are empty. **Pending SQL.**
+None.
+
+**For wave 4 and the owner.**
+- Redeploy the hosted Studio (`npx sanity deploy` from `studio-gp/`) before anyone edits `revision`: until
+  then the hosted Studio still shows the old step types and fields, and anything written there is
+  invisible to the app and fails A1. Until it is redeployed, edits go through the import only.
+- After any copy `initialValue` change: `npx sanity exec scripts/export-app-copy.ts`, then the import
+  (dry run, then `APPLY=1`); `CHECK=1` and `npm run check` catch a missed regeneration.
+- `docs/commands.md`, `docs/status.md` and `docs/product-gaps.md` still name deleted scripts
+  (`backfill-content.ts`, `pin-decision.check.mjs`, `import-library-v4.ts`, `library-v4.json`).
+- F4: `Copy.today.celebrationLines` also holds `noRepeatWithin` (number) and `programEndStats` (string);
+  pick the eight pools out for F2's `pools`.
+
+**Left for the device pass.** As §12: the dev poll with six queries, and a Studio edit reaching the app.
+
