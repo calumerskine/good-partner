@@ -344,3 +344,6 @@ Format: what was decided, why, what it costs if wrong.
 - 17:30 S4 fix round 1 merged (branch head `52b9d45`); typecheck 0, lint 0, `npm run check` 601
   pass. All five reported fixed, all at component level (no rule changed, so no new check case);
   one new copy gap, `clockDone`. Scoped re-review running.
+- 17:40 S4 re-review: spec compliance pass, quality **approved**. Four of five fixed; Retry partly
+  (it picks what to refetch from the whole query cache, so an unrelated failed query hides the
+  profile and config). One-line fix sent back as round 2, closed by the controller as ruling 14.

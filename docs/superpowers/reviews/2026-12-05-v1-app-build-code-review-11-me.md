@@ -82,3 +82,33 @@ print nothing as well.
   that last step would show the skeleton rather than `signOutFailed`. This is F4's teardown order, noted as a
   suspicion.
 - Turn on notifications, Open settings and Send the link again, once S5 and S3b replace their stubs.
+
+---
+
+## Re-review of fix round 1
+
+I read the fix diff `b8544a5..52b9d45` (merged as `b75e927`) against the five findings above, and checked the
+merged tree where the diff was not enough.
+
+Spec compliance: pass
+Quality: approved
+
+| # | Verdict | What I checked |
+| --- | --- | --- |
+| 1 | fixed | `Sheet` now gets `field`, so its `KeyboardAvoidingView` is enabled and the panel, the field and Save ride above the number pad. The stepper gets `labels.done` from the new gap `clockDone: "Done"`, so iOS draws the Done bar (`TypedField` `withBar`), and Done blurs and commits. Save pressed over the keyboard writes `chosenClock`'s draft, as intended. The gap matches onboarding's `typingDone` word and has no em dash. Wave 4 should land it with the three shared clock keys. |
+| 2 | partly fixed | Retry now shows `loading` (`retrying`, passed to `StateView`'s `action.loading`) and ignores a second press while one runs. When no query is in error, it refetches `appConfigQueryKey` and the user's `profileQueryKey`. The gap: `anyFailed` looks at the **whole** query cache. If any unrelated query is in error (the store offer, the programs of a region not on screen, anything left over), the coverage-error case refetches only that query, never the profile or the config. Retry then does nothing useful again, which is the original failing scenario. The fix: always include the profile and config keys, and add the failed queries on top (or limit `anyFailed` to the queries `useLoop` and `MeScreen` read). Minor; it does not block. |
+| 3 | fixed | `EmptyScores` draws `MarkArt kind="empty"` and a `header` text without `useRegionHeading`. In `empty`, only `IdentityCard` claims the region heading now: its heading, or its line for a guest. The card stays flat (`Card`), with no body and no button, as §4.2 asks. |
+| 4 | fixed | The inner views of the week and focus tiles are plain, not `accessible`, so the `StatTiles` tile is the one element, and it reads its text then its `meta` label. `DimensionToken` is `accessibilityElementsHidden` (line 42), so the focus tile reads "Expression, Focus" with no extra name. The exact reading is still a device item. |
+| 5 | fixed | The link now sits in an `Animated.View` with `exiting={FadeOut.duration(ME_SENT_FADE_MS)}`, keyed apart from the sent line's `FadeIn`. Together they make a cross-fade, and under Reduce Motion both are undefined, so it is a cut. While pending, the dimming and `pointerEvents` still apply. |
+
+**Contract.** `me-region.tsx` is untouched. In `clock-setting-sheet.tsx` only the `Sheet`'s props and the
+stepper's labels changed: `ClockSettingSheet`'s and `ClockSettingPanel`'s signatures are as before.
+
+**Introduced by the fixes.** No defect. One note: `retry` can call `setRetrying(false)` after the screen has
+unmounted, if the user signs out mid-retry. That is harmless in React 19.
+
+**Checks.** No case was added, and none was needed: `me-model.ts` and `clock-sheet.ts` are unchanged.
+
+**Left for the device pass:** the panel's lift on iOS and Android with `field` on (Android's `height` behaviour
+against `adjustResize`); the Done bar committing the typed time; the tiles' reading on VoiceOver and TalkBack; the
+cross-fade not jumping the row's height as the link's ghost leaves.
