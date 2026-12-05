@@ -31,3 +31,24 @@ export function slotOf(status: number, body: unknown): "granted" | "capped" | "u
   if (body === false) return "capped";
   return "unread";
 }
+
+// ── The time budget (code review 10, re-review N4) ──
+// The app waits 4 s. The function's own budget is 3.5 s from the request's arrival; the auth check and the count
+// each take up to `ASIDE_MS` of it, and the model gets what is left. A call that would get less than `MIN_MODEL_MS`
+// is not made: its answer would come after the app had shown the fallback, paid for and thrown away.
+
+/** The whole function's budget, from the request's arrival. */
+export const MODEL_BUDGET_MS = 3500;
+/** Below this the model call is not made. */
+export const MIN_MODEL_MS = 1000;
+/** Each request to the auth server or the database. */
+export const ASIDE_MS = 1000;
+
+/**
+ * What is left of the budget after `elapsedMs`, for the model's timeout, or null when less than `MIN_MODEL_MS`
+ * would be left once `reserveMs` more is spent (before the count: the count's own request).
+ */
+export function modelTimeLeft(elapsedMs: number, reserveMs = 0): number | null {
+  const left = MODEL_BUDGET_MS - Math.max(0, elapsedMs);
+  return left - reserveMs >= MIN_MODEL_MS ? left : null;
+}

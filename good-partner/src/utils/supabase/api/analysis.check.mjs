@@ -8,7 +8,7 @@ import { join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { accepts } from "../../../../../supabase/functions/results-analysis/accept.ts";
-import { ALL_PER_DAY, PER_USER_PER_DAY, slotOf, verifiedOf } from "../../../../../supabase/functions/results-analysis/cap.ts";
+import { ALL_PER_DAY, ASIDE_MS, MIN_MODEL_MS, MODEL_BUDGET_MS, modelTimeLeft, PER_USER_PER_DAY, slotOf, verifiedOf } from "../../../../../supabase/functions/results-analysis/cap.ts";
 import { callerOf, callerOk, parseInput } from "../../../../../supabase/functions/results-analysis/input.ts";
 import { SYSTEM_PROMPT, userMessage } from "../../../../../supabase/functions/results-analysis/prompt.ts";
 import { analysisAccepts } from "../../loop/analysis.ts";
@@ -215,6 +215,21 @@ test("slotOf: only a plain true grants a model call; a full count or an unread o
   assert.equal(slotOf(200, [true]), "unread");
 });
 
+test("modelTimeLeft: the model gets what is left of 3.5 s, and is skipped below about 1 s (re-review N4)", () => {
+  assert.equal(MODEL_BUDGET_MS, 3500);
+  assert.equal(MIN_MODEL_MS, 1000);
+  assert.equal(ASIDE_MS, 1000);
+  assert.equal(modelTimeLeft(0), 3500);
+  assert.equal(modelTimeLeft(800), 2700);
+  assert.equal(modelTimeLeft(2500), 1000);
+  assert.equal(modelTimeLeft(2501), null);
+  assert.equal(modelTimeLeft(4000), null);
+  // Before the count: room for the count's own request too, so a call that would be skipped is not counted.
+  assert.equal(modelTimeLeft(1500, ASIDE_MS), 2000);
+  assert.equal(modelTimeLeft(1501, ASIDE_MS), null);
+  assert.equal(modelTimeLeft(-5), 3500);
+});
+
 const FN_DIR = fileURLToPath(new URL("../../../../../supabase/functions/results-analysis/", import.meta.url));
 
 test("the function asks who the caller is and takes a slot before the model, and never logs the token", () => {
@@ -223,6 +238,11 @@ test("the function asks who the caller is and takes a slot before the model, and
   const slot = src.indexOf("slotOf(");
   const model = src.indexOf("messages.create(");
   assert.ok(verify > 0 && slot > verify && model > slot, "verify, then slot, then model");
+  const before = src.indexOf("modelTimeLeft(");
+  const rpc = src.indexOf("take_analysis_call");
+  assert.ok(before > verify && before < rpc, "the time left is judged before the count is taken");
+  assert.ok(src.slice(slot, model).includes("modelTimeLeft("), "and again before the model, for its timeout");
+  assert.ok(!/timeout:\s*3500/.test(src), "the model's timeout is what is left, not a fixed 3.5 s");
   assert.ok(src.includes("PER_USER_PER_DAY") && src.includes("ALL_PER_DAY"), "the two constants are passed");
   assert.ok(!/log\([^)]*token/i.test(src), "no token in a log line");
 });
