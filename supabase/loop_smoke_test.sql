@@ -1,253 +1,865 @@
--- Loop smoke test: signup trigger -> enroll -> 20 completions -> events -> RLS.
--- Rolls back at the end; leaves the DB untouched.
+-- Loop smoke test for the v1 revision schema (build spec 02, §5.4).
+-- `npm run check:db` from good-partner/. One transaction, rolled back at the
+-- end: it leaves the database untouched. Each block ends with a notice.
+--
+-- A rejection is asserted as
+--   begin <write>; assert false, '<what was not rejected>';
+--   exception when sqlstate '<code>' then null; end;
+-- Client behaviour runs as `authenticated` with request.jwt.claims set to the
+-- user, then `reset role`. Day keys are fixed dates. Users are made here
+-- (smokeN@test.local), never the seed's.
+\set ON_ERROR_STOP 1
+set client_min_messages = notice;
+
 begin;
 
+-- Twenty distinct action ids for a test run: <prefix>01 .. <prefix>20.
+create function pg_temp.seq(prefix text) returns text[]
+language sql immutable as $$
+  select array(select prefix || lpad(i::text, 2, '0') from generate_series(1, 20) as i)
+$$;
+
+-- A user made as auth makes one.
+create function pg_temp.mk_user(p_email text, p_anon boolean default false,
+                                p_created timestamptz default now())
+returns uuid language plpgsql as $$
+declare
+  u uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+                          is_anonymous, created_at, updated_at)
+  values (u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          p_email, '', p_anon, p_created, p_created);
+  return u;
+end;
+$$;
+
+create function pg_temp.uid(p_email text) returns uuid
+language sql stable as $$ select id from auth.users where email = p_email $$;
+
+create function pg_temp.claims(u uuid) returns void
+language sql as $$
+  select set_config('request.jwt.claims',
+                    case when u is null then '' else json_build_object('sub', u, 'role', 'authenticated')::text end,
+                    true)
+$$;
+
+-- 1. Signup trigger and defaults ---------------------------------------------
 do $$
 declare
-  u1 uuid := gen_random_uuid();
-  u2 uuid := gen_random_uuid();
-  d  int;
+  u1 uuid := pg_temp.mk_user('smoke1@test.local');
+  u2 uuid := pg_temp.mk_user('smoke2@test.local');
+  p  public.profiles;
   n  int;
-  t  text;
 begin
-  -- 1. signup trigger creates a profile
-  insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
-  values (u1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-          'smoke1@test.local', '', now(), now());
-  insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
-  values (u2, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-          'smoke2@test.local', '', now(), now());
-
   select count(*) into n from public.profiles where id in (u1, u2);
-  assert n = 2, format('handle_new_user did not create profiles (got %s)', n);
+  assert n = 2, format('handle_new_user made %s profiles, expected 2', n);
 
-  select subscription_status into t from public.profiles where id = u1;
-  assert t = 'free', format('default subscription_status expected free, got %s', t);
+  select * into p from public.profiles where id = u1;
+  assert p.subscription_status = 'free', format('subscription_status default %s', p.subscription_status);
+  assert p.morning_time = time '09:00', format('morning_time default %s', p.morning_time);
+  assert p.evening_time = time '20:00', format('evening_time default %s', p.evening_time);
+  assert p.offers_opt_in = false, 'offers_opt_in default is not false';
+  assert p.notification_asks = 0, format('notification_asks default %s', p.notification_asks);
+  assert p.baseline_scores is null, 'baseline_scores default is not null';
 
-  -- 2. enroll
-  insert into public.user_programs (user_id, program_id, program_name, week_theme, total_days, status)
-  values (u1, 1, 'Presence Reset', 'Noticing', 20, 'active');
-
-  -- one-active-program index holds
-  begin
-    insert into public.user_programs (user_id, program_id, program_name, total_days, status)
-    values (u1, 2, 'Second', 20, 'active');
-    assert false, 'user_programs_one_active did NOT block a second active enrollment';
-  exception when unique_violation then null;
-  end;
-
-  -- 3. day 1
-  insert into public.user_action_completions (user_id, program_id, day_number, action_id)
-  values (u1, 1, 1, 'a-1');
-
-  select current_day into d from public.user_programs where user_id = u1 and status = 'active';
-  assert d = 2, format('after day 1, current_day expected 2, got %s', d);
-
-  select count(*) into n from public.user_event_queue
-   where user_id = u1 and event_type = 'action_complete';
-  assert n = 1, format('day 1 should enqueue 1 action_complete, got %s', n);
-
-  -- duplicate day is rejected
-  begin
-    insert into public.user_action_completions (user_id, program_id, day_number, action_id)
-    values (u1, 1, 1, 'a-1');
-    assert false, 'duplicate (user, program, day) was NOT rejected';
-  exception when unique_violation then null;
-  end;
-
-  -- 4. days 2..19
-  for d in 2..19 loop
-    insert into public.user_action_completions (user_id, program_id, day_number, action_id)
-    values (u1, 1, d, 'a-' || d);
-  end loop;
-
-  select current_day into d from public.user_programs where user_id = u1 and status = 'active';
-  assert d = 20, format('after day 19, current_day expected 20, got %s', d);
-
-  select count(*) into n from public.user_event_queue
-   where user_id = u1 and event_type = 'week_complete';
-  assert n = 3, format('days 5/10/15 should enqueue 3 week_complete, got %s', n);
-
-  select count(*) into n from public.user_event_queue
-   where user_id = u1 and event_type = 'action_complete';
-  assert n = 19, format('days 1..19 should enqueue 19 action_complete, got %s', n);
-
-  -- 5. day 20 -> program_complete, status flips, no 4th week_complete
-  -- Day 20 enqueues ONE row (program_complete), not three. The client plays
-  -- day, week and program anyway: it derives those three tiers from the row the
-  -- insert returns (eventsForCompletion in celebration-plan.ts) and only
-  -- acknowledges the queue. So the 19 action / 3 week / 1 program totals below
-  -- are the server's contract and stand unchanged.
-  insert into public.user_action_completions (user_id, program_id, day_number, action_id)
-  values (u1, 1, 20, 'a-20');
-
-  select status, current_day into t, d from public.user_programs where user_id = u1;
-  assert t = 'completed', format('after day 20, status expected completed, got %s', t);
-  assert d = 20, format('after day 20, current_day expected 20 (not bumped), got %s', d);
-
-  select count(*) into n from public.user_event_queue
-   where user_id = u1 and event_type = 'program_complete';
-  assert n = 1, format('day 20 should enqueue 1 program_complete, got %s', n);
-
-  -- The queue holds that one row for day 20: no action_complete or week_complete
-  -- joined the 19 and 3 already counted above.
-  select count(*) into n from public.user_event_queue
-   where user_id = u1 and event_type in ('action_complete', 'week_complete');
-  assert n = 22, format('day 20 should add no action/week rows (19 + 3 = 22), got %s', n);
-
-  select count(*) into n from public.user_event_queue where user_id = u1;
-  assert n = 23, format('total events expected 23 (19 action + 3 week + 1 program), got %s', n);
-
-  -- 6. after completion the trigger no-ops (no active program row)
-  insert into public.user_action_completions (user_id, program_id, day_number, action_id)
-  values (u1, 1, 21, 'a-21');
-  select count(*) into n from public.user_event_queue where user_id = u1;
-  assert n = 23, format('completion with no active program should enqueue nothing, got %s total', n);
-
-  -- 6b. one enrolment per program: a completed program can be followed by a
-  -- different one, but never re-enrolled (user_programs_once).
-  insert into public.user_programs (user_id, program_id, program_name, total_days, status)
-  values (u1, 2, 'Second', 20, 'active');
-
-  begin
-    insert into public.user_programs (user_id, program_id, program_name, total_days, status)
-    values (u1, 1, 'Presence Reset', 20, 'completed');
-    assert false, 'user_programs_once did NOT block re-enrolling in a completed program';
-  exception when unique_violation then null;
-  end;
-
-  raise notice 'trigger/loop assertions passed';
+  raise notice '1 signup and defaults passed';
 end $$;
 
--- 7. RLS: an authenticated user sees only their own rows
+-- 2. Runs: enrolled_on, the sequence check, one active, the insert policy ----
 do $$
 declare
-  u1 uuid := (select p.id from public.profiles p join auth.users a on a.id = p.id where a.email = 'smoke1@test.local');
-  u2 uuid := (select p.id from public.profiles p join auth.users a on a.id = p.id where a.email = 'smoke2@test.local');
+  u1 uuid := pg_temp.uid('smoke1@test.local');
   n  int;
 begin
-  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
+  perform pg_temp.claims(u1);
   set local role authenticated;
 
-  select count(*) into n from public.profiles;
-  assert n = 1, format('RLS: u2 should see only own profile, saw %s', n);
+  insert into public.user_programs (user_id, program_id, program_name, profile, sequence, enrolled_on)
+  values (u1, 1, 'Showing up fully', 'canonical', pg_temp.seq('a'), date '2026-01-05');
 
-  select count(*) into n from public.user_programs;
-  assert n = 0, format('RLS: u2 should see 0 programs, saw %s', n);
+  select count(*) into n from public.user_programs where user_id = u1 and status = 'active';
+  assert n = 1, format('u1 sees %s active runs, expected 1', n);
 
-  select count(*) into n from public.user_action_completions;
-  assert n = 0, format('RLS: u2 should see 0 completions, saw %s', n);
-
-  select count(*) into n from public.user_event_queue;
-  assert n = 0, format('RLS: u2 should see 0 events, saw %s', n);
-
-  -- cannot forge a completion for another user
   begin
-    insert into public.user_action_completions (user_id, program_id, day_number, action_id)
-    values (u1, 1, 99, 'forged');
-    assert false, 'RLS: u2 was able to insert a completion for u1';
-  exception when insufficient_privilege then null;
+    insert into public.user_programs (user_id, program_id, program_name, profile, sequence, enrolled_on)
+    values (u1, 2, 'Second', 'canonical', pg_temp.seq('b'), date '2026-01-05');
+    assert false, 'a second active run was not rejected';
+  exception when sqlstate '23505' then null;
   end;
 
-  -- acknowledging: u2 cannot clear u1 events
-  update public.user_event_queue set processed_at = now();
-  get diagnostics n = row_count;
-  assert n = 0, format('RLS: u2 updated %s of u1 events', n);
+  begin
+    insert into public.user_programs (user_id, program_id, program_name, profile, sequence, enrolled_on)
+    values (u1, 3, 'Short', 'canonical', (pg_temp.seq('c'))[1:19], date '2026-01-05');
+    assert false, 'a 19-action sequence was not rejected';
+  exception when sqlstate '23514' then null;
+  end;
 
-  -- reflection: u2 cannot write onto u1's completions
-  update public.user_action_completions set reflection = 'easy';
-  get diagnostics n = row_count;
-  assert n = 0, format('RLS: u2 set reflection on %s of u1 rows', n);
+  begin
+    insert into public.user_programs (user_id, program_id, program_name, profile, sequence, enrolled_on)
+    values (u1, 3, 'Repeat', 'canonical', (pg_temp.seq('c'))[1:19] || 'c01'::text, date '2026-01-05');
+    assert false, 'a sequence with a repeated id was not rejected';
+  exception when sqlstate '23514' then null;
+  end;
+
+  begin
+    insert into public.user_programs (user_id, program_id, program_name, profile, sequence)
+    values (u1, 3, 'No day', 'canonical', pg_temp.seq('c'));
+    assert false, 'a run without enrolled_on was not rejected';
+  exception when sqlstate '23502' then null;
+  end;
+
+  begin
+    insert into public.user_programs (user_id, program_id, program_name, profile, sequence, enrolled_on, status)
+    values (u1, 3, 'Done already', 'canonical', pg_temp.seq('c'), date '2026-01-05', 'completed');
+    assert false, 'a run inserted as completed was not rejected';
+  exception when sqlstate '42501' then null;
+  end;
 
   reset role;
-  raise notice 'RLS assertions passed';
+  raise notice '2 runs passed';
 end $$;
 
--- 8. Reflection: owner may set it, and only it
+-- 3. Twenty completions in order, with a pulled-forward second on two days ---
+-- Slots 3 and 9 are pulled forward onto the day of slots 2 and 8.
 do $$
 declare
-  u1 uuid := (select p.id from public.profiles p join auth.users a on a.id = p.id where a.email = 'smoke1@test.local');
-  n  int;
-  v  text;
+  u1  uuid := pg_temp.uid('smoke1@test.local');
+  run uuid;
+  s   int;
+  n   int;
+  d   date;
 begin
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform pg_temp.claims(u1);
+  set local role authenticated;
+  select id into run from public.user_programs where user_id = u1 and program_id = 1;
+
+  for s in 1..20 loop
+    d := date '2026-01-05' + (s - 1 - (s >= 3)::int - (s >= 9)::int);
+    insert into public.user_action_completions
+      (user_program_id, slot, action_id, dimension, day_key, pulled_forward, completed_at)
+    values (run, s, 'a' || lpad(s::text, 2, '0'), 'presence', d, s in (3, 9),
+            timestamptz '2000-01-01');
+  end loop;
+
+  select count(*) into n from public.user_action_completions where user_program_id = run;
+  assert n = 20, format('expected 20 completions, got %s', n);
+
+  select count(*) into n from public.user_action_completions
+   where user_program_id = run and user_id = u1 and completed_at > now() - interval '1 minute';
+  assert n = 20, 'user_id did not default to the caller, or completed_at kept the client''s value';
+
+  select count(*) into n from public.user_action_completions
+   where user_program_id = run and day_key = date '2026-01-06';
+  assert n = 2, format('2026-01-06 should hold slots 2 and 3, holds %s', n);
+
+  reset role;
+  raise notice '3 twenty in order passed';
+end $$;
+
+-- Cases 4 to 8 need a run part-way through: smoke3, slots 1 to 3 done,
+-- slot 1 on 01-05, slots 2 and 3 (pulled forward) on 01-06.
+do $$
+declare
+  u3  uuid := pg_temp.mk_user('smoke3@test.local');
+  run uuid;
+begin
+  insert into public.user_programs (id, user_id, program_id, program_name, profile, sequence, enrolled_on)
+  values (gen_random_uuid(), u3, 1, 'Showing up fully', 'canonical', pg_temp.seq('a'), date '2026-01-05')
+  returning id into run;
+
+  perform pg_temp.claims(u3);
+  set local role authenticated;
+  insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key, pulled_forward)
+  values (run, 1, 'a01', 'presence', date '2026-01-05', false);
+  insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key, pulled_forward)
+  values (run, 2, 'a02', 'presence', date '2026-01-06', false);
+  insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key, pulled_forward)
+  values (run, 3, 'a03', 'presence', date '2026-01-06', true);
+  reset role;
+end $$;
+
+-- 4. Out of order ------------------------------------------------------------
+do $$
+declare
+  u3  uuid := pg_temp.uid('smoke3@test.local');
+  run uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke3@test.local'));
+begin
+  perform pg_temp.claims(u3);
+  set local role authenticated;
+  begin
+    insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key)
+    values (run, 5, 'a05', 'presence', date '2026-01-07');
+    assert false, 'slot 5 before slot 4 was not rejected';
+  exception when sqlstate 'GP002' then null;
+  end;
+  reset role;
+  raise notice '4 out of order passed';
+end $$;
+
+-- 5. The action matches the frozen sequence ----------------------------------
+do $$
+declare
+  u3  uuid := pg_temp.uid('smoke3@test.local');
+  run uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke3@test.local'));
+begin
+  perform pg_temp.claims(u3);
+  set local role authenticated;
+  begin
+    insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key)
+    values (run, 4, 'a05', 'presence', date '2026-01-07');
+    assert false, 'slot 4 with the wrong action was not rejected';
+  exception when sqlstate 'GP003' then null;
+  end;
+  reset role;
+  raise notice '5 action matches the sequence passed';
+end $$;
+
+-- 6. A repeat reads as a repeat ----------------------------------------------
+do $$
+declare
+  u3  uuid := pg_temp.uid('smoke3@test.local');
+  run uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke3@test.local'));
+begin
+  perform pg_temp.claims(u3);
+  set local role authenticated;
+  begin
+    insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key)
+    values (run, 2, 'a02', 'presence', date '2026-01-06');
+    assert false, 'a repeat of slot 2 was not rejected';
+  exception when sqlstate '23505' then null;
+  end;
+  reset role;
+  raise notice '6 repeat passed';
+end $$;
+
+-- 7. A second action on a day must be pulled forward -------------------------
+do $$
+declare
+  u3  uuid := pg_temp.uid('smoke3@test.local');
+  run uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke3@test.local'));
+begin
+  perform pg_temp.claims(u3);
+  set local role authenticated;
+  begin
+    insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key, pulled_forward)
+    values (run, 4, 'a04', 'presence', date '2026-01-05', false);
+    assert false, 'a second action on 01-05 without pulled_forward was not rejected';
+  exception when sqlstate 'GP005' then null;
+  end;
+  reset role;
+  raise notice '7 second must be pulled passed';
+end $$;
+
+-- 8. Two a day ----------------------------------------------------------------
+do $$
+declare
+  u3  uuid := pg_temp.uid('smoke3@test.local');
+  run uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke3@test.local'));
+begin
+  perform pg_temp.claims(u3);
+  set local role authenticated;
+  begin
+    insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key, pulled_forward)
+    values (run, 4, 'a04', 'presence', date '2026-01-06', true);
+    assert false, 'a third action on 01-06 was not rejected';
+  exception when sqlstate 'GP004' then null;
+  end;
+  reset role;
+  raise notice '8 two a day passed';
+end $$;
+
+-- 9. Events and completion ----------------------------------------------------
+do $$
+declare
+  u1  uuid := pg_temp.uid('smoke1@test.local');
+  run public.user_programs;
+  n   int;
+  sl  int[];
+begin
+  select * into run from public.user_programs where user_id = u1 and program_id = 1;
+
+  select count(*) into n from public.user_event_queue where user_id = u1 and event_type = 'stage_complete';
+  assert n = 3, format('expected 3 stage_complete, got %s', n);
+  select count(*) into n from public.user_event_queue where user_id = u1 and event_type = 'program_complete';
+  assert n = 1, format('expected 1 program_complete, got %s', n);
+  select count(*) into n from public.user_event_queue where user_id = u1;
+  assert n = 4, format('expected 4 events in all, got %s', n);
+
+  select count(*) into n from public.user_event_queue
+   where user_id = u1 and payload ->> 'user_program_id' <> run.id::text;
+  assert n = 0, format('%s events name another run', n);
+
+  select array_agg((payload ->> 'slot')::int order by (payload ->> 'slot')::int) into sl
+    from public.user_event_queue where user_id = u1;
+  assert sl = array[5, 10, 15, 20], format('event slots %s, expected {5,10,15,20}', sl);
+
+  select (payload ->> 'slot')::int into n from public.user_event_queue
+   where user_id = u1 and event_type = 'program_complete';
+  assert n = 20, format('program_complete at slot %s', n);
+
+  assert run.status = 'completed', format('run status %s after slot 20', run.status);
+  assert run.completed_at is not null, 'run completed_at not set after slot 20';
+
+  raise notice '9 events and completion passed';
+end $$;
+
+-- 10. The run must be active and yours ---------------------------------------
+do $$
+declare
+  u2  uuid := pg_temp.uid('smoke2@test.local');
+  u3  uuid := pg_temp.uid('smoke3@test.local');
+  run uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke3@test.local'));
+begin
+  -- Someone else's run (user_id defaults to the caller).
+  perform pg_temp.claims(u2);
+  set local role authenticated;
+  begin
+    insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key, pulled_forward)
+    values (run, 4, 'a04', 'presence', date '2026-01-07', false);
+    assert false, 'a completion on another user''s run was not rejected';
+  exception when sqlstate 'GP001' then null;
+  end;
+  reset role;
+
+  -- A run that is no longer active.
+  update public.user_programs set status = 'abandoned' where id = run;
+  perform pg_temp.claims(u3);
+  set local role authenticated;
+  begin
+    insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key, pulled_forward)
+    values (run, 4, 'a04', 'presence', date '2026-01-07', false);
+    assert false, 'a completion on an abandoned run was not rejected';
+  exception when sqlstate 'GP001' then null;
+  end;
+  reset role;
+
+  raise notice '10 run must be active passed';
+end $$;
+
+-- 11. Once per program --------------------------------------------------------
+do $$
+declare
+  u1 uuid := pg_temp.uid('smoke1@test.local');
+  n  int;
+begin
+  perform pg_temp.claims(u1);
+  set local role authenticated;
+  begin
+    insert into public.user_programs (user_id, program_id, program_name, profile, sequence, enrolled_on)
+    values (u1, 1, 'Showing up fully', 'canonical', pg_temp.seq('a'), date '2026-02-01');
+    assert false, 're-enrolling in a completed program was not rejected';
+  exception when sqlstate '23505' then null;
+  end;
+
+  insert into public.user_programs (user_id, program_id, program_name, profile, sequence, enrolled_on)
+  values (u1, 2, 'Second', 'canonical', pg_temp.seq('b'), date '2026-02-01');
+  select count(*) into n from public.user_programs where user_id = u1 and status = 'active';
+  assert n = 1, format('expected the program 2 run active, %s active', n);
+
+  reset role;
+  raise notice '11 once per program passed';
+end $$;
+
+-- 12. Swaps -------------------------------------------------------------------
+do $$
+declare
+  u1  uuid := pg_temp.uid('smoke1@test.local');
+  u4  uuid := pg_temp.mk_user('smoke4@test.local');
+  run uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke1@test.local') and program_id = 2);
+  r4  uuid;
+  seq text[];
+begin
+  perform pg_temp.claims(u1);
+  set local role authenticated;
+
+  insert into public.user_swaps (user_program_id, slot, program_id, profile, original_action_id,
+                                 replacement_action_id, kind, reason)
+  values (run, 1, 2, 'canonical', 'b01', 'x01', 'backup', 'too_much');
+  select sequence into seq from public.user_programs where id = run;
+  assert seq[1] = 'x01', format('swap did not rewrite slot 1: %s', seq[1]);
+  assert seq[2] = 'b02', 'swap touched another slot';
+
+  begin
+    insert into public.user_swaps (user_program_id, slot, program_id, profile, original_action_id, replacement_action_id, kind)
+    values (run, 2, 3, 'canonical', 'b02', 'x02', 'alternate');
+    assert false, 'a swap with the wrong program was not rejected';
+  exception when sqlstate 'GP106' then null;
+  end;
+
+  begin
+    insert into public.user_swaps (user_program_id, slot, program_id, profile, original_action_id, replacement_action_id, kind)
+    values (run, 2, 2, 'canonical', 'b03', 'x02', 'alternate');
+    assert false, 'a swap with the wrong original was not rejected';
+  exception when sqlstate 'GP104' then null;
+  end;
+
+  begin
+    insert into public.user_swaps (user_program_id, slot, program_id, profile, original_action_id, replacement_action_id, kind)
+    values (run, 2, 2, 'canonical', 'b02', 'b05', 'alternate');
+    assert false, 'a replacement already in the run was not rejected';
+  exception when sqlstate 'GP105' then null;
+  end;
+
+  insert into public.user_swaps (user_program_id, slot, program_id, profile, original_action_id, replacement_action_id, kind)
+  values (run, 2, 2, 'canonical', 'b02', 'x02', 'alternate');
+
+  begin
+    insert into public.user_swaps (user_program_id, slot, program_id, profile, original_action_id, replacement_action_id, kind)
+    values (run, 3, 2, 'canonical', 'b03', 'x03', 'backup');
+    assert false, 'a third swap was not rejected';
+  exception when sqlstate 'GP102' then null;
+  end;
+
+  begin
+    insert into public.user_swaps (user_program_id, slot, program_id, profile, original_action_id, replacement_action_id, kind)
+    values (run, 1, 2, 'canonical', 'b01', 'x01', 'backup');
+    assert false, 'the same slot swapped twice was not rejected';
+  exception when sqlstate '23505' then null;
+  end;
+  reset role;
+
+  -- A done slot, on a fresh run.
+  insert into public.user_programs (user_id, program_id, program_name, profile, sequence, enrolled_on)
+  values (u4, 1, 'Showing up fully', 'ldr', pg_temp.seq('a'), date '2026-01-05')
+  returning id into r4;
+  perform pg_temp.claims(u4);
+  set local role authenticated;
+  insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key)
+  values (r4, 1, 'a01', 'presence', date '2026-01-05');
+  begin
+    insert into public.user_swaps (user_program_id, slot, program_id, profile, original_action_id, replacement_action_id, kind)
+    values (r4, 1, 1, 'ldr', 'a01', 'x01', 'backup');
+    assert false, 'a swap on a done slot was not rejected';
+  exception when sqlstate 'GP103' then null;
+  end;
+  reset role;
+
+  raise notice '12 swaps passed';
+end $$;
+
+-- 13. Baseline: write-once and shape ------------------------------------------
+do $$
+declare
+  u1 uuid := pg_temp.uid('smoke1@test.local');
+  u2 uuid := pg_temp.uid('smoke2@test.local');
+  n  int;
+begin
+  perform pg_temp.claims(u2);
+  set local role authenticated;
+  update public.profiles
+     set baseline_scores = '{"presence":42,"expression":38,"initiative":51,"resilience":60,"curiosity":55,"reliability":47.5}'
+   where id = u2;
+  get diagnostics n = row_count;
+  assert n = 1, format('baseline: null to scores updated %s rows', n);
+
+  begin
+    update public.profiles
+       set baseline_scores = '{"presence":43,"expression":38,"initiative":51,"resilience":60,"curiosity":55,"reliability":47.5}'
+     where id = u2;
+    assert false, 'baseline: a second write was not rejected';
+  exception when sqlstate 'GP201' then null;
+  end;
+
+  begin
+    update public.profiles set baseline_scores = null where id = u2;
+    assert false, 'baseline: clearing it was not rejected';
+  exception when sqlstate 'GP201' then null;
+  end;
+
+  -- The shape, on a user with no baseline yet (also proves the private helper
+  -- runs under a check constraint as authenticated).
+  perform pg_temp.claims(u1);
+  begin
+    update public.profiles
+       set baseline_scores = '{"presence":42,"expression":38,"initiative":51,"resilience":60,"curiosity":55}'
+     where id = u1;
+    assert false, 'baseline: scores missing a key were accepted';
+  exception when sqlstate '23514' then null;
+  end;
+  begin
+    update public.profiles
+       set baseline_scores = '{"presence":101,"expression":38,"initiative":51,"resilience":60,"curiosity":55,"reliability":47}'
+     where id = u1;
+    assert false, 'baseline: a score of 101 was accepted';
+  exception when sqlstate '23514' then null;
+  end;
+  begin
+    update public.profiles
+       set baseline_scores = '{"presence":"42","expression":38,"initiative":51,"resilience":60,"curiosity":55,"reliability":47}'
+     where id = u1;
+    assert false, 'baseline: a string score was accepted';
+  exception when sqlstate '23514' then null;
+  end;
+  begin
+    update public.profiles
+       set baseline_scores = '{"presence":42,"expression":38,"initiative":51,"resilience":60,"curiosity":55,"reliability":47,"kindness":5}'
+     where id = u1;
+    assert false, 'baseline: a seventh key was accepted';
+  exception when sqlstate '23514' then null;
+  end;
+  reset role;
+
+  raise notice '13 baseline passed';
+end $$;
+
+-- 14. Completion freeze and checks --------------------------------------------
+do $$
+declare
+  u1  uuid := pg_temp.uid('smoke1@test.local');
+  cid uuid := (select c.id from public.user_action_completions c
+                 join public.user_programs p on p.id = c.user_program_id
+                where c.user_id = pg_temp.uid('smoke1@test.local') and p.program_id = 1 and c.slot = 1);
+  c   public.user_action_completions;
+  n   int;
+begin
+  perform pg_temp.claims(u1);
   set local role authenticated;
 
   update public.user_action_completions
-    set reflection = 'insightful'
-    where program_id = 1 and day_number = 3;
+     set feedback = 'smiled', note = 'we laughed', celebration_line = 'A good start.'
+   where id = cid;
   get diagnostics n = row_count;
-  assert n = 1, format('reflection: owner updated %s rows, expected 1', n);
+  assert n = 1, format('freeze: owner updated %s rows', n);
+  select * into c from public.user_action_completions where id = cid;
+  assert c.feedback = 'smiled' and c.note = 'we laughed' and c.celebration_line = 'A good start.',
+    'freeze: feedback, note or celebration_line did not stick';
 
-  select reflection into v from public.user_action_completions
-    where program_id = 1 and day_number = 3;
-  assert v = 'insightful', format('reflection: stored %s', v);
+  begin update public.user_action_completions set slot = 2 where id = cid;
+    assert false, 'freeze: slot changed';
+  exception when sqlstate 'GP010' then null; end;
+  begin update public.user_action_completions set action_id = 'zzz' where id = cid;
+    assert false, 'freeze: action_id changed';
+  exception when sqlstate 'GP010' then null; end;
+  begin update public.user_action_completions set day_key = date '2030-01-01' where id = cid;
+    assert false, 'freeze: day_key changed';
+  exception when sqlstate 'GP010' then null; end;
+  begin update public.user_action_completions set dimension = 'curiosity' where id = cid;
+    assert false, 'freeze: dimension changed';
+  exception when sqlstate 'GP010' then null; end;
+  begin update public.user_action_completions set pulled_forward = true where id = cid;
+    assert false, 'freeze: pulled_forward changed';
+  exception when sqlstate 'GP010' then null; end;
+  begin update public.user_action_completions set completed_at = now() - interval '1 day' where id = cid;
+    assert false, 'freeze: completed_at changed';
+  exception when sqlstate 'GP010' then null; end;
 
-  -- the check constraint rejects anything outside the three values
-  begin
-    update public.user_action_completions set reflection = 'brilliant'
-      where program_id = 1 and day_number = 3;
-    assert false, 'reflection: check constraint accepted an invalid value';
-  exception when check_violation then null;
-  end;
-
-  -- the freeze trigger keeps the completion itself immutable, so the
-  -- day-advance/event trigger can never be replayed by an update
-  begin
-    update public.user_action_completions set day_number = 99
-      where program_id = 1 and day_number = 3;
-    assert false, 'reflection: day_number was mutable';
-  exception when raise_exception then null;
-  end;
+  begin update public.user_action_completions set feedback = 'brilliant' where id = cid;
+    assert false, 'feedback brilliant was accepted';
+  exception when sqlstate '23514' then null; end;
+  begin update public.user_action_completions set note = repeat('x', 501) where id = cid;
+    assert false, 'a 501-character note was accepted';
+  exception when sqlstate '23514' then null; end;
+  update public.user_action_completions set note = repeat('x', 500) where id = cid;
 
   reset role;
-  raise notice 'reflection assertions passed';
+  raise notice '14 completion freeze passed';
 end $$;
 
--- 9. Onboarding note: private to its owner, capped at 160 characters
+-- 15. Event freeze ------------------------------------------------------------
 do $$
 declare
-  u1 uuid := (select p.id from public.profiles p join auth.users a on a.id = p.id where a.email = 'smoke1@test.local');
-  u2 uuid := (select p.id from public.profiles p join auth.users a on a.id = p.id where a.email = 'smoke2@test.local');
-  n  int;
-  v  text;
+  u1  uuid := pg_temp.uid('smoke1@test.local');
+  eid uuid := (select id from public.user_event_queue
+                where user_id = pg_temp.uid('smoke1@test.local') and event_type = 'stage_complete'
+                order by created_at, (payload ->> 'slot')::int limit 1);
+  n   int;
 begin
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform pg_temp.claims(u1);
   set local role authenticated;
 
-  update public.profiles
-    set onboarding_note = 'we laugh less', onboarding_note_at = now()
-    where id = u1;
+  update public.user_event_queue set processed_at = now() where id = eid;
   get diagnostics n = row_count;
-  assert n = 1, format('note: owner updated %s rows, expected 1', n);
+  assert n = 1, format('event: owner acknowledged %s rows', n);
 
-  select onboarding_note into v from public.profiles where id = u1;
-  assert v = 'we laugh less', 'note: owner could not read their own note back';
-
-  update public.profiles set onboarding_note_opened_at = now() where id = u1;
-  get diagnostics n = row_count;
-  assert n = 1, format('note: owner marked opened on %s rows, expected 1', n);
-
-  -- the length check holds at 160 and rejects 161
-  update public.profiles set onboarding_note = repeat('x', 160) where id = u1;
-  begin
-    update public.profiles set onboarding_note = repeat('x', 161) where id = u1;
-    assert false, 'note: check constraint accepted 161 characters';
-  exception when check_violation then null;
-  end;
-
-  -- u2 cannot see u1's note, and cannot write one onto u1's profile
-  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
-
-  select count(*) into n from public.profiles where id = u1 and onboarding_note is not null;
-  assert n = 0, format('note: u2 read u1''s note (%s rows)', n);
-
-  update public.profiles set onboarding_note = 'forged' where id = u1;
-  get diagnostics n = row_count;
-  assert n = 0, format('note: u2 wrote a note onto %s of u1''s profiles', n);
+  begin update public.user_event_queue set event_type = 'program_complete' where id = eid;
+    assert false, 'event: event_type changed';
+  exception when sqlstate 'GP202' then null; end;
+  begin update public.user_event_queue set payload = payload || '{"slot": 6}' where id = eid;
+    assert false, 'event: payload changed';
+  exception when sqlstate 'GP202' then null; end;
 
   reset role;
-  raise notice 'onboarding note assertions passed';
+  raise notice '15 event freeze passed';
+end $$;
+
+-- 16. Day rows ----------------------------------------------------------------
+do $$
+declare
+  u1  uuid := pg_temp.uid('smoke1@test.local');
+  run uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke1@test.local') and program_id = 2);
+  d   public.user_days;
+begin
+  perform pg_temp.claims(u1);
+  set local role authenticated;
+
+  insert into public.user_days (user_program_id, day_key, slot)
+  values (run, date '2026-02-01', 3);
+  select * into d from public.user_days where user_program_id = run and day_key = date '2026-02-01';
+  assert d.state = 'waiting' and d.user_id = u1 and d.one_more = false,
+    format('day: defaults wrong (state %s, user %s, one_more %s)', d.state, d.user_id, d.one_more);
+
+  insert into public.user_days (user_program_id, day_key, slot, state, remind_at)
+  values (run, date '2026-02-01', 3, 'active', timestamptz '2026-02-01 18:00+00')
+  on conflict (user_program_id, day_key) do update
+    set state = excluded.state, remind_at = excluded.remind_at;
+  select * into d from public.user_days where user_program_id = run and day_key = date '2026-02-01';
+  assert d.state = 'active' and d.remind_at = timestamptz '2026-02-01 18:00+00',
+    format('day: upsert did not stick (state %s, remind_at %s)', d.state, d.remind_at);
+
+  begin update public.user_days set state = 'later' where user_program_id = run;
+    assert false, 'day: state later was accepted';
+  exception when sqlstate '23514' then null; end;
+  begin update public.user_days set closed_by = 'system' where user_program_id = run;
+    assert false, 'day: closed_by system was accepted';
+  exception when sqlstate '23514' then null; end;
+  update public.user_days set state = 'closed', closed_by = 'notification' where user_program_id = run;
+
+  reset role;
+  raise notice '16 day rows passed';
+end $$;
+
+-- 17. RLS isolation on all six tables -----------------------------------------
+do $$
+declare
+  u1  uuid := pg_temp.uid('smoke1@test.local');
+  u2  uuid := pg_temp.uid('smoke2@test.local');
+  run uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke1@test.local') and program_id = 2);
+  n   int;
+begin
+  perform pg_temp.claims(u2);
+  set local role authenticated;
+
+  select count(*) into n from public.profiles;
+  assert n = 1, format('RLS: u2 sees %s profiles', n);
+  select count(*) into n from public.profiles where id = u2;
+  assert n = 1, 'RLS: u2 cannot see its own profile';
+  select count(*) into n from public.user_programs where user_id = u1;
+  assert n = 0, format('RLS: u2 sees %s of u1''s runs', n);
+  select count(*) into n from public.user_action_completions where user_id = u1;
+  assert n = 0, format('RLS: u2 sees %s of u1''s completions', n);
+  select count(*) into n from public.user_days where user_id = u1;
+  assert n = 0, format('RLS: u2 sees %s of u1''s days', n);
+  select count(*) into n from public.user_swaps where user_id = u1;
+  assert n = 0, format('RLS: u2 sees %s of u1''s swaps', n);
+  select count(*) into n from public.user_event_queue where user_id = u1;
+  assert n = 0, format('RLS: u2 sees %s of u1''s events', n);
+
+  begin
+    insert into public.user_days (user_program_id, day_key, slot, user_id)
+    values (run, date '2026-03-01', 3, u2);
+    assert false, 'RLS: u2 inserted a day row on u1''s run';
+  exception when sqlstate '42501' then null;
+  end;
+
+  -- The swap's before-insert trigger runs before the policy's check, so the
+  -- trigger's own ownership rule answers first.
+  begin
+    insert into public.user_swaps (user_program_id, slot, user_id, program_id, profile,
+                                   original_action_id, replacement_action_id, kind)
+    values (run, 4, u2, 2, 'canonical', 'b04', 'x04', 'backup');
+    assert false, 'RLS: u2 inserted a swap on u1''s run';
+  exception when sqlstate 'GP101' then null;
+  end;
+
+  update public.user_days set state = 'closed' where user_id = u1;
+  get diagnostics n = row_count;
+  assert n = 0, format('RLS: u2 updated %s of u1''s days', n);
+  update public.user_action_completions set note = 'forged' where user_id = u1;
+  get diagnostics n = row_count;
+  assert n = 0, format('RLS: u2 updated %s of u1''s completions', n);
+  update public.user_event_queue set processed_at = now() where user_id = u1;
+  get diagnostics n = row_count;
+  assert n = 0, format('RLS: u2 acknowledged %s of u1''s events', n);
+  update public.profiles set sealed_letter = 'forged' where id = u1;
+  get diagnostics n = row_count;
+  assert n = 0, format('RLS: u2 updated u1''s profile (%s rows)', n);
+  update public.user_programs set program_name = 'forged';
+  get diagnostics n = row_count;
+  assert n = 0, format('RLS: a run was updated by a client (%s rows)', n);
+
+  reset role;
+  raise notice '17 RLS isolation passed';
+end $$;
+
+-- 18. Profile constraints ------------------------------------------------------
+do $$
+declare
+  u1 uuid := pg_temp.uid('smoke1@test.local');
+  p  public.profiles;
+begin
+  perform pg_temp.claims(u1);
+  set local role authenticated;
+
+  begin update public.profiles set onboarding_free_text = repeat('x', 1001) where id = u1;
+    assert false, 'profile: 1001-character free text accepted';
+  exception when sqlstate '23514' then null; end;
+  begin update public.profiles set sealed_letter = repeat('x', 161) where id = u1;
+    assert false, 'profile: 161-character letter accepted';
+  exception when sqlstate '23514' then null; end;
+  begin update public.profiles set subscription_status = 'trial' where id = u1;
+    assert false, 'profile: subscription_status trial accepted';
+  exception when sqlstate '23514' then null; end;
+  begin update public.profiles set relationship_age_months = 1201 where id = u1;
+    assert false, 'profile: 1201 months accepted';
+  exception when sqlstate '23514' then null; end;
+  begin update public.profiles set blindspot_dimension = 'kindness' where id = u1;
+    assert false, 'profile: blind spot kindness accepted';
+  exception when sqlstate '23514' then null; end;
+
+  update public.profiles
+     set onboarding_free_text = repeat('x', 1000), sealed_letter = repeat('x', 160),
+         sealed_letter_at = now(), sealed_letter_asked_at = now(),
+         morning_time = '07:30', morning_time_changed_on = date '2026-01-05', evening_time = '21:15',
+         offers_opt_in = true, notification_asks = 2, soft_offer_seen_at = now(),
+         paywall_first_seen_at = now(), relationship_age_months = 1200,
+         blindspot_dimension = 'expression', subscription_status = 'paid'
+   where id = u1;
+  select * into p from public.profiles where id = u1;
+  assert p.morning_time = time '07:30' and p.evening_time = time '21:15'
+     and p.offers_opt_in and p.notification_asks = 2 and p.relationship_age_months = 1200,
+    'profile: times and flags did not stick';
+
+  reset role;
+  raise notice '18 profile constraints passed';
+end $$;
+
+-- 19. email_in_use (provisional) -----------------------------------------------
+do $$
+declare
+  u1 uuid := pg_temp.uid('smoke1@test.local');
+  b  boolean;
+begin
+  perform pg_temp.claims(u1);
+  set local role authenticated;
+  assert public.email_in_use('  SMOKE2@Test.Local ') = true, 'email_in_use: u2''s address not found';
+  assert public.email_in_use('nobody@test.local') = false, 'email_in_use: an unknown address found';
+  assert public.email_in_use('smoke1@test.local') = false, 'email_in_use: the caller''s own address counted';
+  reset role;
+
+  perform pg_temp.claims(null);
+  begin
+    b := public.email_in_use('smoke2@test.local');
+    assert false, 'email_in_use: ran with no claims';
+  exception when sqlstate '42501' then null;
+  end;
+
+  assert not has_function_privilege('anon', 'public.email_in_use(text)', 'execute'),
+    'email_in_use: anon can execute it';
+  assert has_function_privilege('authenticated', 'public.email_in_use(text)', 'execute'),
+    'email_in_use: authenticated cannot execute it';
+
+  raise notice '19 email_in_use passed';
+end $$;
+
+-- 20. delete_account and the cascade ------------------------------------------
+do $$
+declare
+  u1     uuid := pg_temp.uid('smoke1@test.local');
+  u5     uuid := pg_temp.mk_user('smoke5@test.local');
+  r5     uuid;
+  s      int;
+  n      int;
+  before int;
+begin
+  -- A user with a run, five completions (so an event), a day row and a swap.
+  insert into public.user_programs (user_id, program_id, program_name, profile, sequence, enrolled_on)
+  values (u5, 1, 'Showing up fully', 'canonical', pg_temp.seq('a'), date '2026-01-05')
+  returning id into r5;
+
+  perform pg_temp.claims(u5);
+  set local role authenticated;
+  for s in 1..5 loop
+    insert into public.user_action_completions (user_program_id, slot, action_id, dimension, day_key)
+    values (r5, s, 'a' || lpad(s::text, 2, '0'), 'presence', date '2026-01-04' + s);
+  end loop;
+  insert into public.user_days (user_program_id, day_key, slot) values (r5, date '2026-01-10', 6);
+  insert into public.user_swaps (user_program_id, slot, program_id, profile, original_action_id, replacement_action_id, kind)
+  values (r5, 6, 1, 'canonical', 'a06', 'x06', 'backup');
+  reset role;
+
+  select count(*) into n from public.user_event_queue where user_id = u5;
+  assert n = 1, format('delete: setup expected 1 event, got %s', n);
+
+  select (select count(*) from public.user_programs where user_id = u1)
+       + (select count(*) from public.user_action_completions where user_id = u1)
+       + (select count(*) from public.user_days where user_id = u1)
+       + (select count(*) from public.user_swaps where user_id = u1)
+       + (select count(*) from public.user_event_queue where user_id = u1)
+    into before;
+
+  perform pg_temp.claims(u5);
+  set local role authenticated;
+  perform public.delete_account();
+  reset role;
+
+  select count(*) into n from auth.users where id = u5;
+  assert n = 0, 'delete: the auth user is still there';
+  select count(*) into n from public.profiles where id = u5;
+  assert n = 0, 'delete: the profile is still there';
+  select (select count(*) from public.user_programs where user_id = u5)
+       + (select count(*) from public.user_action_completions where user_id = u5)
+       + (select count(*) from public.user_days where user_id = u5)
+       + (select count(*) from public.user_swaps where user_id = u5)
+       + (select count(*) from public.user_event_queue where user_id = u5)
+    into n;
+  assert n = 0, format('delete: %s rows left in the five tables', n);
+
+  select (select count(*) from public.user_programs where user_id = u1)
+       + (select count(*) from public.user_action_completions where user_id = u1)
+       + (select count(*) from public.user_days where user_id = u1)
+       + (select count(*) from public.user_swaps where user_id = u1)
+       + (select count(*) from public.user_event_queue where user_id = u1)
+    into n;
+  assert n = before, format('delete: u1 had %s rows, now %s', before, n);
+  select count(*) into n from auth.users where id = u1;
+  assert n = 1, 'delete: u1 is gone too';
+
+  perform pg_temp.claims(null);
+  begin
+    perform public.delete_account();
+    assert false, 'delete: ran with no claims';
+  exception when sqlstate '42501' then null;
+  end;
+
+  assert not has_function_privilege('anon', 'public.delete_account()', 'execute'),
+    'delete: anon can execute delete_account';
+
+  raise notice '20 delete_account passed';
+end $$;
+
+-- 21. The anonymous-user sweep -------------------------------------------------
+do $$
+declare
+  old_bare  uuid := pg_temp.mk_user(null, true,  now() - interval '31 days');
+  old_run   uuid := pg_temp.mk_user(null, true,  now() - interval '31 days');
+  new_bare  uuid := pg_temp.mk_user(null, true,  now() - interval '1 day');
+  real_old  uuid := pg_temp.mk_user('smoke6@test.local', false, now() - interval '31 days');
+  n         int;
+  has_cron  boolean;
+begin
+  insert into public.user_programs (user_id, program_id, program_name, profile, sequence, enrolled_on)
+  values (old_run, 1, 'Showing up fully', 'canonical', pg_temp.seq('a'), date '2026-01-05');
+
+  n := private.sweep_anonymous_users();
+  assert n = 1, format('sweep: removed %s users, expected 1', n);
+
+  select count(*) into n from auth.users where id = old_bare;
+  assert n = 0, 'sweep: the old guest with no run is still there';
+  select count(*) into n from auth.users where id in (old_run, new_bare, real_old);
+  assert n = 3, format('sweep: removed a user it should keep (%s of 3 left)', n);
+
+  assert not has_function_privilege('authenticated', 'private.sweep_anonymous_users()', 'execute'),
+    'sweep: authenticated can execute it';
+
+  select exists (select 1 from pg_extension where extname = 'pg_cron') into has_cron;
+  if has_cron then
+    execute 'select count(*) from cron.job where jobname = $1' into n using 'gp-sweep-anonymous-users';
+    assert n = 1, 'sweep: pg_cron is loaded but the job is not scheduled';
+    raise notice '21 sweep passed (pg_cron job scheduled)';
+  else
+    raise notice '21 sweep passed (pg_cron not loaded: the schedule check was skipped)';
+  end if;
 end $$;
 
 rollback;
