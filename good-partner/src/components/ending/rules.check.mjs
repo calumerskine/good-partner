@@ -6,6 +6,8 @@ import { test } from "node:test";
 import { scores } from "../../utils/loop/scores.ts";
 import {
   bonusStep,
+  cutToLimit,
+  letterLength,
   letterLimit,
   lockedLabel,
   nextChoice,
@@ -23,6 +25,13 @@ test("letterLimit: the CMS number between 40 and the column's 160", () => {
   assert.equal(letterLimit(500), 160);
   assert.equal(letterLimit(120), 120);
   assert.equal(letterLimit(10), 40);
+});
+
+test("the letter is counted and cut in code points, so an emoji is one", () => {
+  assert.equal(letterLength("ab😀"), 3);
+  assert.equal(cutToLimit("ab😀c", 3), "ab😀");
+  assert.equal(cutToLimit("abc", 3), "abc");
+  assert.equal(cutToLimit("", 3), "");
 });
 
 test("bonusStep, the lab's example: resilience 47, five done, steps 1 and 5, gives 52 to 57", () => {

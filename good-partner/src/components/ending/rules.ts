@@ -16,6 +16,17 @@ export function letterLimit(cms: number | null | undefined): number {
   return Math.max(LETTER_MIN, Math.min(LETTER_MAX, Math.floor(cms)));
 }
 
+/** The letter cut to `limit` code points, as `letterOk` counts them (a field's `maxLength` counts UTF-16 units). */
+export function cutToLimit(text: string, limit: number): string {
+  const points = [...text];
+  return points.length > limit ? points.slice(0, limit).join("") : text;
+}
+
+/** The letter's length as the counter shows it: code points. */
+export function letterLength(text: string): number {
+  return [...text].length;
+}
+
 type ScoreInput = {
   baseline: Scores;
   completions: { dimension: DimensionId }[];
