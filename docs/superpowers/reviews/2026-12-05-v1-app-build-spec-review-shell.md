@@ -108,3 +108,52 @@ screens. Each has a narrow correction below.
 - One pattern to carry into the hand-back for every wave 3 slice: anything that decides after an `await` reads
   the query cache, not a value captured at render (finding 5). S1's pull of the next card after a purchase
   (07 §4.10b) has the same exposure.
+
+## Re-review of the revision
+
+Scope: `git diff a8c070a..HEAD -- docs/superpowers/specs/2026-12-05-v1-app-build-06-shell.md` (commit
+`d138279`), against the Rulings (`2026-12-05-v1-app-build-contract-amendments.md` §0 and §4) and the
+built F1, F2 and F3 code. Only what changed was read.
+
+**Verdict: ready.**
+
+| # | Finding | Status | Where |
+| --- | --- | --- | --- |
+| 1 | Completions scoped to the run and sorted by slot | Fixed | §4.9 "Field by field", §5.2 `toLoopRun`, §5.3 (the two-run check case) |
+| 2 | A sequence shorter than 20 | Fixed | §4.9 `status`, §5.3 `contentError`, §4.13 (`buildFixture` throws), §5.9 |
+| 3 | `recent` oldest first, `.line` taken | Fixed | §4.10 `didIt` (also the eight pools named against F3's `Copy`, `noRepeat` floored at 1) |
+| 4 | Gate 3 unmounting the stage when a session appears | Fixed | §4.1 gate 3 (mount latch) and the paragraph under it |
+| 5 | Decisions after an `await` on stale render facts | Fixed | §4.3 "Facts" (`readFacts`), §4.9 `readLoop`, §4.8 `readEntitlements` |
+| 6 | Replay and `openEnding` before events load | Fixed | §4.3 "The ending" and "Milestone replay", §5.1 `planReplay` and `eventsReady` |
+| 7 | `purchaserReady` on a failed log-in and on a user change | Fixed | §4.7 auth context |
+| 8 | A run with no stamp held in onboarding | Fixed, as ruled (§4.5): the scene follows `anyRun`, the shell heals the stamp, and S3b's `enrolPlan` now sends it through `enrol` | §4.1 "Scene", "The stamp, healed"; §4.11 |
+| 9 | The offerings query shared with S6 | Fixed, as ruled (§4.2): F4 owns it and caches the SDK's object; 13's `launch` and `none` rules | §4.8, §5.4 |
+| 10 | Night ground switched off between two night screens | Fixed | §4.5 item 1 (`night-count.ts`), §10 walk |
+| 11 | Refresh after a refused write | Fixed | §4.10 rules list |
+| 12 | `swap().left` | Fixed | §4.10 `swap` |
+| 13 | Onboarded with or without a run; pre-migration accounts | Fixed, as ruled | §4.1, §4.11 step 2, §5.7 case 7, §12 risk 9 |
+| 14 | A session whose profile row is gone | Fixed | §4.1 "A dead session" |
+| 15 | Variant frozen while offerings load | Fixed | §4.3 (`trigger`, kept `firstSeenOn` and `key`), §4.5 "The paywall's variant" |
+| 16 | Source of `sheetOpen` | Fixed | §4.3 "The soft offer and sheets", §4.6 |
+| 17 | Scenarios cannot edit fixture data | Fixed | §4.13 `Scenario.content`, `.edit`, `useFixture`; content seeded under F3's keys |
+| 18 | Task order (chained stubs, the `planPaywall` case) | Fixed | §4.14 stubs paragraph, §9 tasks 1, 7, 9, §5.1 check cases |
+| 19 | A notification tap leaving the shell's sheets open | Fixed | §4.3 "Notifications"; the region-sheet remainder is in §11 |
+| 20 | Region-sheet screen-reader isolation | Fixed as ruled (A1 (c) on iOS; Android left to the device pass, no `region.tsx` edit) | §4.4, §11 |
+
+Notes 21 to 28 are all taken (21 as `LETTER_WAITS_FOR_NEXT_END`, risk 6; 22 as risk 14 for S3b).
+
+**Checked against the built code.** Every F3 name the revision uses exists as written:
+`copyQueryKey`, `programsQueryKey`, `actionsQueryKey`, `sequencesQueryKey(id)`, `appConfigQueryKey`,
+`onboardingQueryKey`, `fetchSequences`, `ContentError` (`utils/sanity/normalise.ts`),
+`retryUnlessContent` (`utils/sanity/retry.ts`), `COPY_FALLBACK` in `constants/copy/generated.ts`
+(no imports, so a check can load it by relative path), `AppConfig`, `ScoreSteps`,
+`OnboardingContent`, `ProgramSequence`. F3's hooks cache the normalised objects under those keys,
+so the sandbox's seeding matches what the hooks read. `Copy.today.celebrationLines` holds exactly
+the eight `string[]` pools plus `noRepeatWithin` and `programEndStats`, as §4.10 says. The F1 and
+F2 calls are unchanged from the first review. The revision matches Rulings §4.1 to §4.6 point for
+point, and §0.2's drawers.
+
+**No new contradiction.** One note, no fix needed: the dead-session path (§4.1) runs `useSignOut`'s
+local teardown, which does not reload or delete the SQLite answers, so a deleted account's
+onboarding answers can seed the next onboarding on that device. If that is unwanted, end the path
+with `nukeLocalDatabase(db)` as sign-out does.

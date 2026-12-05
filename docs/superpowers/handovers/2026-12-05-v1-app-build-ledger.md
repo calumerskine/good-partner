@@ -173,3 +173,15 @@ Format: what was decided, why, what it costs if wrong.
   third argument is optional, and a caller that omits it loses CMS quotes and number bounds; make
   it required or default it. Note for F4 and S2: a published program with no sequence makes
   `useSequences` error; read it as "this program cannot start".
+- 09:55 Spec 06 revised by its author (`d138279`, 1226 lines) and re-reviewed: **ready**, all twenty
+  findings fixed, no new contradiction against the rulings or the built F1, F2, F3 code. One note
+  carried to the builder: a session whose account turns out to be deleted should also wipe the
+  local SQLite answers, as sign-out does.
+- 09:55 F4 Shell builder dispatched (`feat/v1-shell`) before F5 is merged, to save the wait: it
+  starts on the tasks that need no shared parts and merges `feat/v1-app` when F5 lands.
+
+## Rulings (continued)
+
+11. **F4 starts before F5 is merged.** Why: F4 is the longest slice and most of it (routing, hooks,
+    rules, fixtures) needs no UI parts; F5's final props are fixed in the amendments. Cost if wrong:
+    F4 waits a few minutes on a task that needs a part, or adapts a call at the merge.
