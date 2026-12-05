@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import { View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -35,11 +36,13 @@ export function DoneShape({
   line,
   foot,
   beat,
+  focusRef,
 }: {
   top: string;
   line: string;
   foot: string;
   beat?: DoneBeat | null;
+  focusRef?: RefObject<View | null>;
 }) {
   const pose = beat?.pose;
   const card = useAnimatedStyle(() => {
@@ -71,6 +74,7 @@ export function DoneShape({
   });
   return (
     <Animated.View
+      ref={focusRef}
       style={card}
       accessible
       accessibilityRole="summary"
@@ -154,11 +158,21 @@ export function DoneCard({
   line,
   title,
   beat,
+  focusRef,
 }: {
   status: string;
   line: string;
   title: string;
   beat?: DoneBeat | null;
+  focusRef?: RefObject<View | null>;
 }) {
-  return <DoneShape top={status} line={line} foot={title} beat={beat} />;
+  return (
+    <DoneShape
+      top={status}
+      line={line}
+      foot={title}
+      beat={beat}
+      focusRef={focusRef}
+    />
+  );
 }

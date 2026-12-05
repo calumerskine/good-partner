@@ -6,7 +6,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AccessibilityInfo, Pressable, StyleSheet, View } from "react-native";
+import {
+  AccessibilityInfo,
+  findNodeHandle,
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
 import Animated, {
   FadeOut,
   ReduceMotion,
@@ -23,13 +29,14 @@ import { gaps } from "@/constants/copy-gaps/today";
 import { Motion } from "@/constants/motion";
 import { useAuth } from "@/contexts/auth-context";
 import { useCopy } from "@/hooks/use-copy";
-import { useLoop, type Loop } from "@/hooks/use-loop";
+import { readLoop, useLoop, type Loop } from "@/hooks/use-loop";
 import { useMilestones } from "@/hooks/use-milestones";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { useScreenReader } from "@/hooks/use-screen-reader";
 import { useSequences } from "@/hooks/use-sequences";
 import { stageTitle } from "@/utils/content/format";
 import { getDealtMark, setDealtMark } from "@/utils/local/today";
+import { haptics } from "@/utils/haptics";
 import { beatOf } from "@/utils/loop/beat";
 import { swapTarget } from "@/utils/loop/swap-target";
 import type { CompletionRow } from "@/utils/supabase/api/rows";
@@ -38,7 +45,7 @@ import { CardContent, CardFooter, type DealtAs } from "./card-body";
 import { DoneContent } from "./done-body";
 import { FeedbackSheet } from "./feedback-sheet";
 import { LockedCard } from "./locked-card";
-import { BEAT_GATE, TodayMotion } from "./motion";
+import { TodayMotion } from "./motion";
 import { NoteSheet } from "./note-sheet";
 import { RestContent, RestFooter } from "./rest-body";
 import { useTodaySeed } from "./scenario-seed";
@@ -86,9 +93,18 @@ export function TodayRegion({
     !(seed?.beat || seed?.sheet === "feedback"),
   );
   const latest = latestCompletion(loop);
+  /** The Done card, where focus goes when the Feedback closes (07 §4.10). */
+  const doneRef = useRef<View>(null);
   const onFeedbackClosed = () => {
     setRevealed(true);
-    if (latest?.slot === 20) nav.openEnding();
+    if (latest?.slot === 20) {
+      nav.openEnding();
+      return;
+    }
+    requestAnimationFrame(() => {
+      const node = doneRef.current ? findNodeHandle(doneRef.current) : null;
+      if (node !== null) AccessibilityInfo.setAccessibilityFocus(node);
+    });
   };
   const flow = useTodayFlow(loop, { onFeedbackClosed });
   const copy = useCopy();
@@ -151,6 +167,8 @@ export function TodayRegion({
           cause: flow.next ?? (coldStart ? "coldStart" : "mount"),
           reduced,
         });
+    // A new card shows its front (07 §4.3: the flip resets on a new slot), whatever brought it.
+    if (dealt !== null) flow.setFlipped(false);
     setDealt({ id: cardId, kind });
     // The header rises in reading order on an arrive deal: it is remounted for each.
     if (kind === "arrive") setRiseKey(cardId);
@@ -185,13 +203,26 @@ export function TodayRegion({
     setRevealed(false);
     setWritten(null);
     beat.start(form, v.slot);
-    const ok = await flow.attempt("didIt", async () => {
+    flow.setBusy("didIt");
+    try {
       await flow.actions.didIt();
       setWritten(v.slot);
-    });
-    if (!ok) {
-      beat.fail();
-      setRevealed(true);
+    } catch {
+      // Another device may have done it first: the refetch shows the slot done, and the action is saved.
+      const after = readLoop(qc, userId).view;
+      const doneElsewhere =
+        (after.kind === "done" && (after.slot === v.slot || after.final)) ||
+        after.kind === "complete";
+      if (doneElsewhere) {
+        setWritten(v.slot);
+      } else {
+        haptics.warn();
+        flow.setNotice(copy.today.status.saveFailed);
+        beat.fail();
+        setRevealed(true);
+      }
+    } finally {
+      flow.setBusy(null);
     }
   };
   const shownDone =
@@ -215,7 +246,12 @@ export function TodayRegion({
   }, [gateOpens]);
 
   // ── the evening notification's Did it (07 §4.8) ──
-  const step = intentStep({ intent: nav.intent, status: loop.status, view });
+  const step = intentStep({
+    intent: nav.intent,
+    status: loop.status,
+    view,
+    busy: flow.busy !== null || beat.waiting,
+  });
   const onIntent = useEffectEvent(() => {
     nav.consumeIntent();
     if (step === "run") void didIt();
@@ -360,11 +396,16 @@ export function TodayRegion({
         beat={doneBeat}
         revealed={revealed}
         onOneMore={oneMore}
+        focusRef={doneRef}
       />
     ) : body === "locked" && view.kind === "locked" ? (
       <LockedBody loop={loop} slot={view.slot} flow={flow} />
     ) : body === "rest" ? (
-      <RestContent loop={loop} beat={beat.run?.slot === 20 ? doneBeat : null} />
+      <RestContent
+        loop={loop}
+        beat={beat.run?.slot === 20 ? doneBeat : null}
+        revealed={revealed}
+      />
     ) : null;
 
   const footer =
@@ -385,14 +426,6 @@ export function TodayRegion({
       <RestFooter loop={loop} flow={flow} />
     ) : null;
 
-  // StageTiles starts its delay when the tile turns done, at the gate: the tile lands on the beat's `tile` cue.
-  const justDelay = beat.run
-    ? Math.max(
-        0,
-        TodayMotion.tile[beat.run.form === "short" ? "short" : "full"] -
-          BEAT_GATE,
-      )
-    : 0;
   const feedbackKind =
     (latest && loop.action(latest.slot)?.feedbackType) ?? "reaction";
 
@@ -410,10 +443,8 @@ export function TodayRegion({
               program={program}
               position={position}
               arrive={riseKey !== "" && riseKey === dealing?.id}
-              justDone={
-                beat.run && beat.run.form !== "reduced" ? beat.run.slot : null
-              }
-              justDelay={justDelay}
+              justDone={beat.tile?.slot ?? null}
+              justDelay={beat.tile?.delay ?? 0}
               onPill={flow.openProgram}
               onDoneTile={flow.openDoneAction}
             />

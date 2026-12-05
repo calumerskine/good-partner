@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 import { View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -44,6 +44,7 @@ export function DoneContent({
   beat,
   revealed,
   onOneMore,
+  focusRef,
 }: {
   loop: Loop;
   view: DoneView;
@@ -53,6 +54,8 @@ export function DoneContent({
   beat: DoneBeat | null;
   revealed: boolean;
   onOneMore(): void;
+  /** Where focus goes when the Feedback closes. */
+  focusRef?: RefObject<View | null>;
 }) {
   const copy = useCopy();
   const t = copy.today;
@@ -108,6 +111,7 @@ export function DoneContent({
         line={completion?.celebrationLine ?? ""}
         title={action?.title ?? ""}
         beat={beat}
+        focusRef={focusRef}
       />
       <Animated.View
         style={[{ flexGrow: 1, gap: 24 }, rest]}

@@ -70,13 +70,16 @@ export function CardContent({
         </ThemedText>
       ) : null}
       {view.state === "closed" ? (
-        <ClosedCard
-          title={action.title}
-          line={t.states.closed}
-          meta={actionMeta(copy, action)}
-          intensity={action.intensity}
-          intensityLabel={copy.chrome.effortLabels[action.intensity]}
-        />
+        // I did it after all lifts the closed card too, and holds it at the gate.
+        <Animated.View style={beatStyle}>
+          <ClosedCard
+            title={action.title}
+            line={t.states.closed}
+            meta={actionMeta(copy, action)}
+            intensity={action.intensity}
+            intensityLabel={copy.chrome.effortLabels[action.intensity]}
+          />
+        </Animated.View>
       ) : dealt ? (
         <DealtCard
           key={dealt.id}

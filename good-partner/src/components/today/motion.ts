@@ -29,6 +29,8 @@ export const TodayMotion = {
   tile: { full: 340, short: 240 },
   /** A failed Did it: the lifted card settles back over this. */
   failBack: 90,
+  /** The burst's cue on the beat's clock (07 §5.2). */
+  burstAt: 260,
   /** The Feedback's sheet rises over this once its cue comes (`sheetUp`). */
   feedbackRise: 300,
 } as const;
