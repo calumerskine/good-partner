@@ -783,11 +783,11 @@ does not use; the paywall's own importers are `hooks/use-store.ts` and F4's `uti
 | The plan card's badge | `bg-action-ledge` with `text-action-on`, a 3 pt canvas ring; type `meta` | The lab's badge is the indigo ledge; `accent-dark` is pale lavender, so white on it fails in dark. No 13 pt bold exists in the scale and weight classes are forbidden |
 | The plan card's figure | `objectType.stepperFigure` (ExtraBold, tabular) sized 36/40, tracking -1 | No 36 pt object type; `themed-text.tsx` is frozen. The lab draws it 900 |
 | Bullets, the price line | `label` (16/22 Medium), muted price text `navy-muted` | Nearest roles; the lab's are 15/22 and 16/24 |
-| The close icon in `full` while a store call runs | Drawn as usual; a press (and Android's back) does nothing | `FullScreenFrame` owns the icon and takes no `disabled`; the soft layer's own icon is disabled |
-| The headline's focus | Sent `PAYWALL.focusAfterMs` (250 ms) after mount | The frame focuses its close button in its own mount effect, which runs after the screen's |
+| The close icon in `full` while a store call runs | Drawn as usual; a press (and Android's back) does nothing | `FullScreenFrame` (the shell's) owns the icon and takes no `disabled`; left as it is. The soft layer's icon and every link this slice draws (dismiss, the no-offering close, "See other options") are drawn and announced disabled |
+| The headline's focus | Sent `PAYWALL.focusAfterMs` (250 ms) after mount | The frame is the screen's child, so its focus on the close button runs first, in the same commit; the delay keeps the headline's focus from being lost to the host's rise and iOS's own screen-change focus. Device pass |
 | `OverLayer` modal count | Not counted by the layer itself | The host already calls `useModalOverlay(up)` for the `over` layer; a second count changes nothing |
 | The scrim | The `scrim` token (`bg-scrim`), as `Sheet`'s | §4.4 asks for the `Sheet`'s value |
-| Analytics | `purchase_failed { variant, target, reason }` with `reason` `cancelled`, `pending` or `failed`; `restore_completed { variant, restored, outcome }`. Every event existed: no foreign edit | |
+| Analytics | `purchase_started`, `purchase_completed`, `purchase_failed { variant, target, reason }` with `reason` `cancelled`, `pending` or `failed`; `restore_completed { variant, restored, outcome }`. `paywall_viewed` and `paywall_dismissed` are the nav's only (fix round 1), though §4.3 lists them here | One owner per event: the nav's carry the trigger |
 | `PaywallStill` | An extra, dev-only export of `paywall-screen.tsx`: the gallery's way to open the other options sheet in a still | The screen's signature is fixed |
 | Scenarios' fixtures | `paywall.soft` and its over-Today: `done` patched `{ done: 1, today: 1 }` (the lab's still; the `done` fixture is action 2). `paywall.return`: `locked` with `paywallSeenDaysAgo: 3`. Upgrades: `finished` with `programs: [2]` (the fixture's program) or the lapsed `{ premium: false, programs: [], everPurchased: true }` | Rulings §0.3; checked by hand that the patched `done` puts `today()` on action 1's Done |
 | Over Today | Renders S1's `TodayRegion` (a contract file) with the layer over it | §8 "over Today" |
@@ -863,3 +863,18 @@ and the real terms and privacy URLs (both currently point at the site's home pag
   sheet each hold it off; VoiceOver landing on the headline (the 250 ms delay) and leaving Today out under the
   layer; the plan card's figure at large text sizes; `priceString` in another storefront (EUR) inside the CMS
   sentences. Also: the badge's ring and offset on the card's top edge, and Android's back during a purchase.
+
+### Fix round 1 (code review 13)
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| 1 | The screen could sell one product while showing another, or sell with no price shown | `paywallModel` takes the credit form only when `variants.upgrade.price` shows `{upgradePrice}` and `variants.upgrade.cta` fills non-empty; else the whole annual form. When the annual form cannot be drawn whole (its figure or `body.cta`), the showing reads `none`: no plan, no main, no one-shot, no monthly, the way through. `otherOptions` is now `{ title, price, cta } \| null`, present only when the monthly line shows its price; the model takes `monthlyPrice` (the gap's template). A one-shot line needs its `{oneShot}` on screen. Seven model cases, each failing on the old model |
+| 2 | `paywall_viewed` and `paywall_dismissed` counted twice | Both removed from the screen; the nav owns them. `close` runs at most once, so back during the soft layer's exit adds nothing |
+| 3 | The upgrade's one-shot could offer a program already held | The model takes `held` (`entitlements.programs`); no one-shot line for a held program, on any variant. Model case |
+| 4 | Held-off controls drawn as live | `GatedLink` in `parts.tsx`: half strength, no press, announced as a disabled link. The full form's close icon is the shell's frame and is left as it is |
+| 5 | A second call could clear the busy state | Traced: not reachable from the screen today, as the reviewer says. The running call is now held in a ref set before the first await, checked first, and cleared only by the call that set it |
+| 6 | Purchase and restore ignored `StoreOverride` | Both resolve `failed` under an override as under a fixture |
+| 7 | `useStoreOffer` reads `none` after a failed refetch with good data cached | Not S6's: sent to the shell's builder |
+| 8 | The written-price check missed ISO codes | `hasHardPrice` also knows ISO codes and `R$`-style signs on either side of a figure (cases "35 USD", "R$ 20", "USD35", "A$5"; not "P1Y", "3 USDA"). A template that carries a written price is never filled, so such a CMS line hides its slot at run time. Checking the copy held in Sanity itself belongs to the content check (`check:content`) and moves to integration |
+
+`npm run check`: 671 pass.
