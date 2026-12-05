@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import Animated, {
+  cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -129,6 +130,15 @@ function Tile({
     // Once per landing: `landing` turning false later must not replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [landed]);
+
+  // Gone: the pop and the check stop with it.
+  useEffect(
+    () => () => {
+      cancelAnimation(scale);
+      cancelAnimation(tick);
+    },
+    [scale, tick],
+  );
 
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 

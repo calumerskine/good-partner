@@ -799,9 +799,9 @@ files, the listed foreign edits, `apple-button.tsx` and `envelope.tsx`, and the 
 | --- | --- | --- |
 | §4.6, §5.2, task 4, §9 A2/A3 | No `typing.ts`, no `typing.check.mjs`, no local `TileState`. Steppers import `stepClock`, `parseClock`, `typedClock` (`utils/loop/clock`), `typedNumber` (`setup`), `clock` (`time`); tiles `import type { TileState } from "@/utils/loop/types"` | Amendments §3.1. The review's one "should fix" (`parseClock`'s signature) falls away: F2's own is used |
 | §3.2 amendments | `Envelope.scheme`, `AppleButton.type` (default `signIn`, the old behaviour) | Amendments §3.2, §3.4 |
-| §4.5 motion | The draw's shape lands on the lab's `spDraw` curve, `cubic-bezier(.3, 1.3, .5, 1)` (`PartsMotion.spider.land`), on `Motion.spider`'s times; the rest `ease.out` | Risk 1 left the curve open; the lab has it, and a once-a-day draw should land with weight. One added `PartsMotion` key |
+| §4.5 motion | The draw's shape lands on a spring tuned to the lab's `spDraw` curve (`PartsMotion.spider.land`, fix round 1), on `Motion.spider`'s start times; the rest `ease.out` | Risk 1 left the curve open; the lab has it, and a once-a-day draw should land with weight. One added `PartsMotion` key |
 | §4.5 timeline | `spiderCues` (pure, checked) gives every cue; with `draw` and `step` the step starts at draw T + 800 | Arch §8.6 (more than two cues is a checked function); amendments §3.3 |
-| §4.5 skip | A touch lands a draw or step only while one is running | `useSnapOnTouch` would otherwise jump the Done strip's step to its end on any tap before the Feedback closes |
+| §4.5 skip | A touch lands a draw or step only while one is running (`running` is 1 from its start to `spiderEnd`) | `useSnapOnTouch` would otherwise jump the Done strip's step to its end on any tap before the Feedback closes |
 | §4.6 | `stage-tile-look.ts` + check: the state-to-look table, and every face on one floor | Dispatch: tile states to looks proven offline |
 | §4.6 just | The pop is set in a layout effect when the hold ends; a tile that becomes `justDone` after mount also holds and lands. Once per tile instance (one instance per `n`) | No full-size frame of the done look before the pop |
 | §4.8 | `TypedField` gains optional `muted` (the number stepper's `unset`). The stepper buttons' disabled look is 0.35 (the lab's), drawn by a wrapper, the `Ledge` not faded | `unset` needs it; spec's 0.35 |
@@ -828,7 +828,8 @@ None. Parts take every word as a prop; the gallery's strings are dev-only. Nothi
 ### For the slices that draw these parts
 
 - `Spider` with `draw` is hidden until `active`; with only `step` it rests at `from`. Each plays once a
-  session (`forgetSpiderPlays` is dev only).
+  session (`forgetSpiderPlays` is dev only); once `active`, a draw or step already played elsewhere
+  arrives at its end. The chart is at most `size` wide, so it sits in a row with no wrapper.
 - `StageTiles.justDone` may be set at mount or later; the tile holds `justDelay` then lands. The part
   has no skip of its own: S1's beat skip should pass `justDelay={0}` or accept the landing.
 - `ScoreDelta` and the tile landing have no touch skip (each is a short spring after the caller's delay).
@@ -836,9 +837,22 @@ None. Parts take every word as a prop; the gallery's strings are dev-only. Nothi
   `keyboardShouldPersistTaps="handled"` or a dismiss); the part cannot.
 - `Segmented<T>`: pass the type argument when `onChange` is a typed `setState` (inference widens to `string`).
 
+### Fix round 1
+
+| Review # | Fixed | How |
+| --- | --- | --- |
+| 1 critical | A draw or step already played (another chart, or scores changing to a set already seen) arrives at its end state | `spiderPlan` (pure, checked: first play, second chart same key, scores back to a played set, Reduce Motion) returns `play`, `land` or `none`; `land` cancels and sets the part's values to 1, so the count-up shows `to`. Gallery blocks 3 and 4 (same step) both end at 56 |
+| 2 important | Outer view `maxWidth: size` too | A chart in a `flex-row` takes only its own width |
+| 3 | `running` falls to 0 when the last cue ends (`spiderEnd`, checked) or on a skip | The comment now says so |
+| 4 | The shape lands on a spring, `PartsMotion.spider.land` `{damping 17, stiffness 170}` (ratio 0.65, ~7% over at ~320 ms), checked against the lab curve's overshoot | Overshoot from springs only; Reduce Motion unchanged |
+| 5 | Unmount cancels every animation: spider (and its `running`), score delta, tiles, the select mark and pop, `Ledge`'s press; timers (tile hold, stepper hold) were already cleared | No count calls back into a chart that has gone |
+| 6 | Both steppers are one `adjustable` element: value, increment, decrement, activate (focuses the field). `TypedField` sits in a 44-high press area that focuses it; the drawn field stays 42 | `TypedField` takes an optional `ref` (`TypedFieldHandle`); no prop changed |
+| 7 | `clampScore` holds scores to 0 to 100 in `polygon` and `stepValues`, checked | Bad data draws a capped chart |
+| 8 | `Notice` announces on iOS only (Android reads its live region once) and renders nothing for empty text | |
+
 ### Left for the device pass
 
-The spider's draw (the landing curve's give) and step at 92, 290 and 330, and the count-up's
+The spider's draw (the landing spring's give against the lab curve) and step at 92, 290 and 330, and the count-up's
 legibility and width; the moved ring at 92 clipping at the canvas edge (3.4× of a 4 dot near the rim);
 the Start here flag's position on each point; names and printed scores against the lab; the tile's
 hold and pop with S1's 340 / 240 and its check drop; the today ring's canvas gap and the program

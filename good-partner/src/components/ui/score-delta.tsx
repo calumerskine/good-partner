@@ -72,6 +72,15 @@ export function ScoreDelta({ name, from, to, tone, play, delay = 0, accessibilit
     scale.set(withDelay(delay, withSequence(withTiming(start, { duration: Motion.duration.instant }), withSpring(1, Motion.spring.pop))));
   }, [play, look.to, delay, start, scale, shown]);
 
+  // Gone: the landing stops with it.
+  useEffect(
+    () => () => {
+      cancelAnimation(scale);
+      cancelAnimation(shown);
+    },
+    [scale, shown],
+  );
+
   const nowStyle = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ scale: scale.get() }] }));
 
   const night = tone === "mint";

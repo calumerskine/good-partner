@@ -4,7 +4,7 @@ import { ThemedText } from "@/components/themed-text";
 import { typedNumber } from "@/utils/loop/setup";
 import { cn } from "@/utils/cn";
 import { StepperButton } from "./stepper-button";
-import { TypedField } from "./typed-field";
+import { TypedField, type TypedFieldHandle } from "./typed-field";
 
 export type NumberStepperProps = {
   value: number;
@@ -42,6 +42,8 @@ export function NumberStepper({ value, min, max, unit, onChange, unset = false, 
     return after >= min && after <= max;
   };
 
+  const field = useRef<TypedFieldHandle>(null);
+
   const commit = (typed: string) => {
     const next = Math.max(min, typedNumber(typed, value, max));
     if (next !== value) onChange(next);
@@ -55,10 +57,27 @@ export function NumberStepper({ value, min, max, unit, onChange, unset = false, 
           ? "border-action-face dark:border-action-face-dark"
           : "border-card-ledge dark:border-card-ledge-dark",
       )}
+      // One adjustable element for a screen reader: swipe up or down to step, double-tap to type.
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={labels.field}
+      accessibilityValue={{ min, max, now: value }}
+      accessibilityActions={[
+        { name: "increment", label: labels.more },
+        { name: "decrement", label: labels.fewer },
+        { name: "activate" },
+      ]}
+      onAccessibilityAction={(e) => {
+        const action = e.nativeEvent.actionName;
+        if (action === "increment") by(1)();
+        else if (action === "decrement") by(-1)();
+        else if (action === "activate") field.current?.focus();
+      }}
     >
       <StepperButton icon="minus" accessibilityLabel={labels.fewer} disabled={value <= min} onStep={by(-1)} hold />
       <View className="min-w-0 shrink items-center">
         <TypedField
+          ref={field}
           value={String(value)}
           allow="digits"
           maxLength={2}
