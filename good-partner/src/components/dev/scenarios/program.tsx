@@ -29,6 +29,30 @@ function DoneAction({ writing = false }: { writing?: boolean }) {
 
 export const scenarios: Scenario[] = [
   {
+    id: "program.live",
+    group: "live",
+    label: "The live form: a subscriber at action 12",
+    fixture: "subscriberMid",
+    region: "board",
+    render: () => <ProgramRegion />,
+  },
+  {
+    id: "program.live · stages locked",
+    group: "live",
+    label: "The live form: free, stage 1 done today, 2 to 4 locked",
+    fixture: "stageOneDoneFree",
+    region: "board",
+    render: () => <ProgramRegion />,
+  },
+  {
+    id: "program.live · mid stage 1",
+    group: "live",
+    label: "The live form: free, action 2 open",
+    fixture: "active",
+    region: "board",
+    render: () => <ProgramRegion />,
+  },
+  {
     id: "sheet.done-action",
     group: "live",
     label: "The done-action sheet: action 5, with the lab's note",
