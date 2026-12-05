@@ -101,7 +101,14 @@ export function ClockSettingPanel({
   };
 
   return (
-    <Sheet open={which !== null} onClose={onClose} accessibilityLabel={title} locked={saving}>
+    <Sheet
+      open={which !== null}
+      onClose={onClose}
+      accessibilityLabel={title}
+      // The stepper's typed field: the panel and Save ride above the number pad.
+      field
+      locked={saving}
+    >
       <View className={CLEAR_OF_CLOSE}>
         <SheetHeader title={title} />
       </View>
@@ -114,7 +121,7 @@ export function ClockSettingPanel({
         onDraft={setDraft}
         step={15}
         avoid={plan.avoid}
-        labels={{ earlier: gaps.clockEarlier, later: gaps.clockLater, field: gaps.clockField }}
+        labels={{ earlier: gaps.clockEarlier, later: gaps.clockLater, field: gaps.clockField, done: gaps.clockDone }}
       />
       {failed ? <Notice text={gaps.saveFailed} /> : null}
       <Button onPress={() => void save()} loading={saving}>
