@@ -381,3 +381,12 @@ Format: what was decided, why, what it costs if wrong.
   is now this device only. Two machine properties are read more loosely than the spec's text, and
   the shell may route an existing account home before `AccountStep.onDone` runs (answers then stay
   in SQLite until sign-out): both for its review. Its code review is running.
+- 18:35 S3b merged as `923ee0c`: `npm run check` 694 pass.
+- 18:35 S1 Today code review: spec compliance pass, quality **changes needed**: 0 critical, 2
+  important, 11 minor. Important: the When sheet's Custom page has the same iOS keyboard trap as
+  S4's clock sheet (no `field` on `Sheet`, no Done label, the button not following the typed time);
+  the header tile lands before the card slams on a real network, because `StageTiles` starts its
+  delay when the completion enters the cache and the beat's gate opens after the refetches (the
+  builder's 250 / 150 departure was not accepted). Fix round 1 sent, all thirteen.
+- 18:35 Reviews of S5 and S3b dispatched; S7 Letter and ending builder dispatched
+  (`feat/v1-ending`). Every slice is now built or building.
