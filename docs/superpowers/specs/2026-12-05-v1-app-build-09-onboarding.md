@@ -733,6 +733,8 @@ the cut). No foreign edit.
 | The Intro's names | 14/18 SemiBold, ExtraBold and content when picked, as family classes on a `ThemedText` | No role has 14 at 800; `OptionRow` already names a family in this directory |
 | The Intro's iOS announcement | The description only | No composed string literal |
 | Android back | Obeys the step guard, as the icon does; consumed while the sheet is open or a Back shows | As `master` |
+| The step guard | Covers the HUD, the program step's Start, see-others and the sheet's pick (`host.press`), and every arriving step ignores touches for `delay.stepGuard` | A double tap on Results' Continue could land on the program screen's Start and skip the matched program (fix round 1) |
+| The error screen | Only when a query failed with no data | A failed background refetch keeps its cache in v5; the wizard keeps the step on screen (fix round 1) |
 | Reduce Motion, the ground | `Motion.reduce.fade` | Arch §8.1 |
 | `showOthers` on the locked screen | `false` when the ranking has no other program | The lab draws the link only when there are others |
 | A program or account step with nothing derivable | The generic error state, no action | Unreachable after a resume (it lands on the gap); kept so nothing renders half a screen |
@@ -777,6 +779,9 @@ Nothing. No column, no migration.
   `loading` with a text, S3a stores it once under its key. A cached fallback reading `fallback` is fine: the
   block shows the text either way. `AnalysisInput.answers` holds all 13 cards, the blind spot's answer as its
   option's label and its `dimension` null.
+- Every step, the account step and sign-in included, takes no touch for `delay.stepGuard` (250 ms) after it
+  mounts (`EntranceView`'s `pointerEvents`), so the second tap of a double tap on the step before cannot land on
+  its first button. S3b needs no guard of its own for that.
 - S3a never calls `ensureGuestSession` and imports nothing from `utils/supabase` (acceptance 9).
 
 ### Left for the device pass

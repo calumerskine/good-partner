@@ -188,7 +188,7 @@ export function useOnboardingScene(o: {
           dimensions: config.data.dimensions,
           handsFree,
           preview,
-          host: { finish, registerBack },
+          host: { finish, registerBack, press: pressed },
         }
       : null;
 
