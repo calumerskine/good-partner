@@ -460,3 +460,7 @@ Format: what was decided, why, what it costs if wrong.
     `paywall_dismissed`;** the screen owns purchase and restore events. Why: a CMS typo must never
     sell the wrong product, and one event needs one sender. Cost if wrong: a bad CMS line shows the
     way-through form instead of a paywall until it is fixed.
+- 20:15 S5 re-review: spec compliance pass, quality approved; all six fixed, no new defect.
+  **S5 complete** (review clean after one fix round). For the device pass: a cold start whose
+  loop takes longer than 10 s to be ready loses a Did it or a plain tap (the nav's own rule).
+  Worktree and branch `v1-notifications` removed.

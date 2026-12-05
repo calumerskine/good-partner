@@ -87,3 +87,36 @@ real `COPY_FALLBACK` lines.
 - The system prompt after "Remind me at", and on Android 13 the prompt appearing only after the
   channel. The cold-start tap for each type reaching the nav inside its 10 s hold.
 - The gallery stills: they were type-checked only and never drawn.
+
+---
+
+## Re-review of fix round 1
+
+Fix diff `f003e82..9baad9f` (6 fix commits and the as-built note), read against the six findings above. I ran
+`tap-rules.check.mjs` (12 pass) and `diff-plan.check.mjs` (13 pass). The fix round changes no file under
+`src/hooks/`, so the exported shapes of `useNotificationAsk`, `useCanRemindLater`, `useNotificationPermission`
+and `NotificationsHost` are as before. `clearDeviceNotifications(): Promise<void>` is also unchanged.
+`utils/loop/notification-plan.ts` is untouched: its last commit is still F2's `772a797`.
+
+Spec compliance: pass
+Quality: approved
+
+| # | Verdict | What I checked |
+| --- | --- | --- |
+| 1 | fixed | `clearAll` now also calls `dismissAllNotificationsAsync` (wrapped). Both the sign-out or delete path and `prepareDevice`'s other-user path reach it. Every scheduled item carries `data.uid`. `readResponse` reads it, and an empty or missing uid becomes null. `routeTap` returns `ignore` when the uid is not the signed-in user's, and when an action (Did it or Not today) has no uid. A plain tap with no uid still opens. The A-then-B scenario is now a check case (Not today, Did it and an open for another user, and a null session, are all ignored). The stored record carries `uid`. `recordFate` removes a record with no owner or another user's. `push` clears the native last response for every response it handles. **Regressions looked for.** (a) A legitimate tap wrongly ignored: `userId` is the render's `useAuth` value, read through the effect event when the drain runs, and the drain is gated on `readLoop(...).ready`, which needs a user. On a cold start the host only mounts in the home scene, which needs a session. So no tap is judged against a null user. (b) A tap on a notification set before this fix: see the first note below. (c) A user id read at the wrong moment: the drain's `userId` and its `readLoop(qc, userId)` come from the same render, so they agree. |
+| 2 | fixed | The queue entries are now `{ tap, arrivedAt }`. `tapExpired` drops an `open` or a `didIt` more than `TAP_MAX_AGE_MS` (10 s) after it reached JS, and never a `notToday`. It is checked at the boundary (10 000 kept, 10 001 dropped). `arrivedAt` is stamped in `push`, at the cold-start read or when the listener fires. A tap waiting on a ready loop is not taken from the queue, so it expires only when a later drain finds it too old. That is the nav's 10 s rule applied once: no tap is dropped that the nav itself would have held and delivered. |
+| 3 | fixed | The ignored-tap branch no longer touches the record. `recordFate` decides `send`, `keep` (already sent in this drain) or `remove` (another day, a closed or done card, another user, or no owner), through `routeTap`, so the rule is in one place. As the builder says, the new check covers `recordFate` but would not have failed on the old loop. That is acceptable: the loop no longer holds any rule. |
+| 4 | fixed | Inside the queued job the pass now reads `readLoop`, `readStoreOffer`, the entitlements (through `readLoop`) and the permission from the cache. It applies the same `gateOpen` as the render, then plans, diffs and prunes on `nowDate()`. That is the clock `readLoop` uses (dev offset included), so the prune key and "passed" agree. Only `lines` still come from the render, which is harmless. A failed gate returns without writing, so the device keeps what it holds. |
+| 5 | fixed | `AskSheet` resets `draft` to null when `open` turns true, with the set-state-in-render pattern, before the button's `named` is computed. The field's own text unmounts with the `Sheet` content between openings, so nothing typed survives. |
+| 6 | fixed | `apply` now gets `null` from `safely` on a failed schedule (it used to get `""`) and returns those ids. `keptAfterApply` leaves them out of the list before the prune. The new check case shows a failed `day1` is not counted as sent with `pendingIds: null`, and is scheduled at the next pass. An item set again that fails after its cancel drops out of the list and is scheduled at the next pass. |
+
+**Introduced by the fixes.** No defect. Two notes:
+
+- A notification scheduled by the first S5 build (before `data.uid`) has an id and words that are
+  unchanged, so `diffPlan` never sets it again. If it is an evening notification, Did it and Not today
+  on it are now ignored until it fires and the next one carries a uid. No such build has shipped. This
+  affects only dev devices that ran the first S5 build. Nothing to fix.
+- With the 10 s age limit, a cold start whose loop takes longer than 10 s to be ready now loses a Did
+  it or a plain tap. The app still opens, but the intent or the routing does not happen. That is the
+  nav's own rule, which was the point of finding 2. It goes on the device-pass list next to the 10 s
+  hold.
