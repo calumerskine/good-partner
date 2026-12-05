@@ -192,6 +192,10 @@ export function Spider({
   const pop = useSharedValue(1);
   const ring = useSharedValue(stepDone ? 1 : 0);
   const all = [axes, names, line, fill, markIn, travel, turned, pop, ring];
+  // 1 while a draw or a step is playing. A touch only lands a play under way: one before `active` (a tap on
+  // Today before the Feedback closes) must not jump the step to its end.
+  const running = useSharedValue(0);
+  const skip = useSharedValue(0);
 
   // What this instance has started, so a re-render never restarts or cuts a play.
   const started = useRef<{ draw: string | null; step: string | null }>({ draw: null, step: null });
@@ -207,6 +211,7 @@ export function Spider({
     if (!playDraw && !playStep) return;
     if (playDraw) played.add(drawKey);
     if (playStep) played.add(stepKey);
+    running.set(1);
     if (reduceMotion) {
       for (const v of [axes, names, line, fill, markIn, travel, turned, pop, ring]) {
         cancelAnimation(v);
@@ -252,13 +257,20 @@ export function Spider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, ready, drawKey, stepKey, draw, hasStep, hasMark, delay, reduceMotion]);
 
-  useSnapOnTouch(all);
-  const snap = () => {
-    for (const v of all) {
-      cancelAnimation(v);
-      v.set(1);
-    }
-  };
+  useSnapOnTouch([skip]);
+  useAnimatedReaction(
+    () => skip.get(),
+    (now, before) => {
+      if (now !== 1 || before === 1) return;
+      skip.set(0);
+      if (running.get() !== 1) return;
+      for (const v of all) {
+        cancelAnimation(v);
+        v.set(1);
+      }
+    },
+  );
+  const snap = () => skip.set(1);
 
   const colors = Colors[scheme];
   const action = Families.action[scheme];

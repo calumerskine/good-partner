@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -103,25 +103,32 @@ function Tile({
 }) {
   const reduceMotion = useReduceMotion();
   const landing = just && !reduceMotion;
-  // Whether this tile has landed: once it has, the same `justDone` never plays again here.
-  const [landed, setLanded] = useState(!landing);
-  const scale = useSharedValue(landing ? Motion.scale.popFrom : 1);
-  const tick = useSharedValue(landing ? 0 : 1);
+  // Whether this tile has landed: once it has, the same `justDone` never plays again here. Until then a tile
+  // that is `just` holds its current look, whether it was just at mount or became just later.
+  const [landed, setLanded] = useState(false);
+  // Full size while it holds its current look; the pop starts from `popFrom` at the beat.
+  const scale = useSharedValue(1);
+  const tick = useSharedValue(1);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!landing || landed) return;
-    timer.current = setTimeout(() => {
-      scale.set(Motion.scale.popFrom);
-      scale.set(withSpring(1, Motion.spring.pop));
-      tick.set(0);
-      tick.set(withDelay(PartsMotion.tile.tickAt, withSpring(1, Motion.spring.pop)));
-      setLanded(true);
-    }, justDelay);
+    timer.current = setTimeout(() => setLanded(true), justDelay);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [landing, landed, justDelay, scale, tick]);
+  }, [landing, landed, justDelay]);
+
+  // The beat: before the first frame of the done look, so it never shows at full size first.
+  useLayoutEffect(() => {
+    if (!landing || !landed) return;
+    scale.set(Motion.scale.popFrom);
+    scale.set(withSpring(1, Motion.spring.pop));
+    tick.set(0);
+    tick.set(withDelay(PartsMotion.tile.tickAt, withSpring(1, Motion.spring.pop)));
+    // Once per landing: `landing` turning false later must not replay it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [landed]);
 
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
