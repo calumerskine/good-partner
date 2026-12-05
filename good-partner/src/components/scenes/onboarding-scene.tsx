@@ -60,7 +60,11 @@ export function useOnboardingScene(o: {
   const flow = useOnboardingFlow({ ctx, preview: preview?.flow ?? null, active: onWizard });
   const { s, dispatch } = flow;
 
-  const failed = content.isError || programs.isError || config.isError;
+  // The error screen only when there is nothing to show (v5's `isLoadingError`): a background refetch that fails
+  // keeps its data and sets `isError`, and the sync refetches on every return to the front, so a user coming back
+  // offline mid-onboarding keeps their step.
+  const failed =
+    (content.isError && !content.data) || (programs.isError && !programs.data) || (config.isError && !config.data);
   const status: "loading" | "error" | "ready" = failed
     ? "error"
     : flow.ready && programs.data && config.data
