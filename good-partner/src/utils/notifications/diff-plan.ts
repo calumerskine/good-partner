@@ -53,3 +53,11 @@ export function diffPlan(
   const schedule = cleaned.filter((i) => !pendingSet.has(i.id) || stored.get(i.id)?.body !== i.body);
   return { cancel, schedule, next: [...passed, ...cleaned] };
 }
+
+/** The list to keep once the schedule calls are done: an item whose call failed was never set, so it is left out
+ *  (else, once its time passed, it would count as gone out, and a purchase type would never be offered again). */
+export function keptAfterApply(next: DeviceItem[], failed: readonly string[]): DeviceItem[] {
+  if (failed.length === 0) return next;
+  const out = new Set(failed);
+  return next.filter((i) => !out.has(i.id));
+}

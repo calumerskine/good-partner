@@ -40,6 +40,12 @@ export function AskSheet({ open, time, avoid, offers, onTime, onOffers, onRemind
   const words = useCopy().today.notifications;
   // A time being typed names the button before the field is left; the avoided time would be put back.
   const [draft, setDraft] = useState<Clock | null>(null);
+  // The sheet stays mounted between asks: each opening starts with nothing typed, as the host starts the time.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setDraft(null);
+  }
   const named = draft !== null && draft !== avoid ? draft : time;
 
   return (

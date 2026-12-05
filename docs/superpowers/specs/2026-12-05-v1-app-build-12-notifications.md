@@ -581,7 +581,7 @@ first run.
 ## As built
 
 5 December 2026, on `feat/v1-notifications`. Tasks 1 to 12 are built; typecheck and lint at zero,
-`npm run check` 604 pass (557 before the slice; 47 added).
+`npm run check` 604 pass (557 before the slice; 47 added); 609 after fix round 1.
 
 ### What was built
 
@@ -615,10 +615,14 @@ compile unchanged.
 | The `notifications · the plan` still | Six scenarios, `notifications · the plan · <fixture>`, one per fixture | A scenario holds one fixture |
 | `AskSheet` props | `onRemind(t)` takes the time the button names | A time still being typed names the button (Me's `chosenClock` rule) and must be what is stored; the sheet keeps the draft, the host the held time |
 | The foreground | The sync and the taps each subscribe to `AppState` (the sync also invalidates the permission) | An effect event cannot be handed from one hook to another; one subscription each keeps every drain in a passive effect |
-| `nowEpoch` | `Date.now()` in the pass (as §4.1 step 5); `fromWall(loop.now)` during render (signature, `useCanRemindLater`) | `fireAt` is a real instant; render stays pure and follows the loop's clock |
+| `nowEpoch` and the pass's inputs | Inside its queued job the pass reads the loop (`readLoop`), the entitlements, the store offer (`readStoreOffer`) and the permission from the cache, passes the same gate, and plans, diffs and prunes on one clock, `nowDate()` (the app's, with the dev offset), not `Date.now()`; `fromWall(loop.now)` during render (signature, `useCanRemindLater`) | Rulings §0.4 (fix round 1 #4): a late render must not prune by yesterday's key; in dev the offset no longer splits planned time from passed time. A dev offset still makes the system fire at the offset's real instant |
 | Taps routed by | `readLoop(qc, userId)` at the moment of the drain, not the render's loop | Rulings §0.4; a return to the foreground the next morning must not route by yesterday's key |
-| Not today, "once per record per session" | Within one drain the queued tap and the stored record send it once; each later drain (each foreground) sends it again while the record stands and the row is not closed; the record goes once its day has passed, the row is closed, or the tap is ignored | §4.5's two sentences read together |
-| `clearDeviceNotifications` | Also halts every later pass until a host mounts again; the host's other-user clear is `prepareDevice(userId)`, queued before the first pass | A debounced pass could otherwise land between the clear and the reload of sign-out. `cancelAllScheduledNotificationsAsync` is in one helper, reached by those two only |
+| Not today, "once per record per session" | Within one drain the queued tap and the stored record send it once; each later drain (each foreground) sends it again while the record stands. The record is judged on its own (`recordFate`): removed once its day has passed, the card is closed or it is another user's; an ignored tap no longer removes it | §4.5's two sentences read together; fix round 1 #3 |
+| `clearDeviceNotifications` | Cancels what is scheduled **and dismisses what was delivered** (`dismissAllNotificationsAsync`); also halts every later pass until a host mounts again; the host's other-user clear is `prepareDevice(userId)`, queued before the first pass | A debounced pass could otherwise land between the clear and the reload of sign-out. `cancelAllScheduledNotificationsAsync` is in one helper, `clearAll`, reached by those two only (the acceptance grep reads it so) |
+| Whose notification it is (fix round 1 #1) | Each payload carries `data.uid`; `readResponse` reads it and `routeTap` ignores a tap or action set for anyone but the signed-in user, and an action carrying no user; only a plain tap on the old app's notification (no user) still opens Today. The stored Not today record carries the user too. A handled response is also cleared as the last response | A notification left in the shade by A must never close or open B's day |
+| A tap that waited (fix round 1 #2) | Each queued tap keeps its arrival; the drain drops an open or a Did it older than `TAP_MAX_AGE_MS` (10 s, the nav's `HOLD_MS`); a Not today is kept (its record carries it) | The app never jumps somewhere long after the tap |
+| A failed schedule (fix round 1 #6) | `apply` returns the ids whose scheduling failed; `keptAfterApply` leaves them out of the stored list | Else, with the pending read failing later, it would count as gone out |
+| The ask's typed time (fix round 1 #5) | `AskSheet` resets its draft each time it opens | It stays mounted between asks |
 | `useNotificationPermission` inside a fixture | `request()` and `openSettings()` do nothing; `ask()` resolves `notNow` | The gallery must never raise the system prompt |
 | The ask's offers box | `settings.offers` is read from `loop.profile.offersOptIn` in the sync (the same value `useSettings` returns) | Saves a second loop derivation in the host; the ask itself uses `useSettings` |
 | `ask()` deciding | After awaiting the permission read, from the cache (`ensureQueryData`, the profile query) | A first I'm on it before the permission read lands must not skip the ask |

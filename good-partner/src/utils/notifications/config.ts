@@ -20,3 +20,6 @@ export const SYNC_DEBOUNCE_MS = 300;
 export const DEVICE_LIST_KEY = "gp.notifications.device";
 /** A Not today heard by the listener and not yet written: `{ key, at }`. */
 export const NOT_TODAY_KEY = "gp.notifications.notToday";
+/** A tap waiting for the loop is dropped after this long, as the nav drops a held one (its `HOLD_MS`): the app never
+ *  jumps somewhere long after the tap. A Not today is not dropped: its stored record carries it. */
+export const TAP_MAX_AGE_MS = 10_000;
