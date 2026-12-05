@@ -126,7 +126,10 @@ export function useTodayFlow(loop: Loop) {
     swapping,
     /** What brings the next card on screen; `takeNext` clears it once that card's deal has started. */
     next,
-    takeNext: () => setNext(null),
+    takeNext: () => {
+      setNext(null);
+      setSwapping(false);
+    },
     close: () => {
       setSheet(null);
       setSheetError(null);
@@ -171,22 +174,23 @@ export function useTodayFlow(loop: Loop) {
       if (busy) return;
       setBusy("swap");
       setSheetError(null);
+      // Set before the write: the replacement can reach the cache before the call returns.
+      setSwapping(true);
+      setNext("swap");
       try {
-        setSwapping(true);
         const r = await actions.swap(reason);
         setSheet(null);
         setFlipped(false);
-        setNext("swap");
         setNotice(r.left > 0 ? copy.today.swap.leftOne : copy.today.swap.leftNone);
       } catch {
         setSwapping(false);
+        setNext(null);
         haptics.warn();
         setSheetError(saveFailed);
       } finally {
         setBusy(null);
       }
     },
-    swapLanded: () => setSwapping(false),
 
     // ── the When sheet ──
     when: {

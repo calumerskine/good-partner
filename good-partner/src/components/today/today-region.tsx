@@ -1,5 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { View } from "react-native";
 import Animated, { FadeOut, ReduceMotion } from "react-native-reanimated";
 import { useFixture } from "@/components/dev/fixture-provider";
@@ -18,14 +24,29 @@ import { useSequences } from "@/hooks/use-sequences";
 import { stageTitle } from "@/utils/content/format";
 import { getDealtMark, setDealtMark } from "@/utils/local/today";
 import { swapTarget } from "@/utils/loop/swap-target";
-import { CardContent, CardFooter, type CardView, type DealtAs } from "./card-body";
+import {
+  CardContent,
+  CardFooter,
+  type CardView,
+  type DealtAs,
+} from "./card-body";
 import { LockedCard } from "./locked-card";
 import { TodayMotion } from "./motion";
 import { RestContent, RestFooter } from "./rest-body";
 import { TodayHead } from "./today-head";
 import { TodaySkeleton } from "./today-skeleton";
-import { bodyOf, dealKindOf, dealMark, swapShown, swapsLeft, type Body, type DealKind } from "./today-screen";
+import {
+  bodyOf,
+  dealKindOf,
+  dealMark,
+  swapShown,
+  swapsLeft,
+  type Body,
+  type DealKind,
+} from "./today-screen";
+import { SwapSheet } from "./swap-sheet";
 import { useTodayFlow, type TodayFlow } from "./use-today-flow";
+import { WhenSheet } from "./when-sheet";
 
 /** The first card shown in this process is a cold start's (07 §4.4: `fade` for a card already dealt today). */
 let coldStart = true;
@@ -39,7 +60,13 @@ let coldStart = true;
  * `fresh` is true on the first mount after onboarding: the arrive deal then calls `onArrived()` as it starts, or at
  * once when there is no card to deal.
  */
-export function TodayRegion({ fresh, onArrived }: { fresh: boolean; onArrived(): void }): ReactNode {
+export function TodayRegion({
+  fresh,
+  onArrived,
+}: {
+  fresh: boolean;
+  onArrived(): void;
+}): ReactNode {
   const loop = useLoop();
   const flow = useTodayFlow(loop);
   const copy = useCopy();
@@ -55,7 +82,13 @@ export function TodayRegion({ fresh, onArrived }: { fresh: boolean; onArrived():
   const action = view.kind === "card" ? loop.action(view.slot) : null;
   let body: Body = bodyOf(loop.status, view);
   // A card the CMS has no action for, or a run without its program, is an error, never a blank card.
-  if (body !== "skeleton" && body !== "error" && body !== "noProgram" && (!loop.program || !loop.position)) body = "error";
+  if (
+    body !== "skeleton" &&
+    body !== "error" &&
+    body !== "noProgram" &&
+    (!loop.program || !loop.position)
+  )
+    body = "error";
   if (body === "card" && !action) body = "error";
   const handoff = useLoadHandoff(body === "skeleton");
 
@@ -67,7 +100,10 @@ export function TodayRegion({ fresh, onArrived }: { fresh: boolean; onArrived():
   const [dealt, setDealt] = useState<DealtAs | null>(null);
   const [riseKey, setRiseKey] = useState("");
   if (cardId !== null && view.kind === "card" && dealt?.id !== cardId) {
-    const mark = fixture || !userId || !loop.run ? null : getDealtMark(userId, loop.run.id);
+    const mark =
+      fixture || !userId || !loop.run
+        ? null
+        : getDealtMark(userId, loop.run.id);
     const kind: DealKind = fixture
       ? "none"
       : dealKindOf({
@@ -85,7 +121,8 @@ export function TodayRegion({ fresh, onArrived }: { fresh: boolean; onArrived():
 
   const onDealStart = () => {
     coldStart = false;
-    if (!fixture && userId && loop.run && view.kind === "card") setDealtMark(userId, loop.run.id, dealMark(loop.key, view.slot));
+    if (!fixture && userId && loop.run && view.kind === "card")
+      setDealtMark(userId, loop.run.id, dealMark(loop.key, view.slot));
     flow.takeNext();
     onArrived();
   };
@@ -115,7 +152,11 @@ export function TodayRegion({ fresh, onArrived }: { fresh: boolean; onArrived():
             action={{ label: copy.chrome.retryCta, onPress: retry }}
           />
         ) : (
-          <StateView kind="empty" heading={copy.today.status.noProgramTitle} body={gaps.noProgramBody} />
+          <StateView
+            kind="empty"
+            heading={copy.today.status.noProgramTitle}
+            body={gaps.noProgramBody}
+          />
         )}
       </ScreenShell>
     );
@@ -151,27 +192,41 @@ export function TodayRegion({ fresh, onArrived }: { fresh: boolean; onArrived():
         didItBusy={flow.busy === "didIt"}
       />
     ) : body === "locked" ? (
-      flow.notice ? <Notice text={flow.notice} /> : null
+      flow.notice ? (
+        <Notice text={flow.notice} />
+      ) : null
     ) : body === "rest" ? (
       <RestFooter loop={loop} flow={flow} />
     ) : null;
 
   return (
-    <AfterSkeleton after={handoff}>
-      <ScreenShell flying={flying} backdrop={<Deck anchorRef={deckRef} />} footer={footer}>
-        <TodayHead
-          key={riseKey}
-          program={program}
-          position={position}
-          arrive={riseKey !== "" && riseKey === dealing?.id}
-          onPill={flow.openProgram}
-          onDoneTile={flow.openDoneAction}
-        />
-        <BodyGroup body={body} dayKey={loop.key} leaving={flow.next === "oneMore" ? "oneMore" : "rollover"}>
-          {content}
-        </BodyGroup>
-      </ScreenShell>
-    </AfterSkeleton>
+    <>
+      <AfterSkeleton after={handoff}>
+        <ScreenShell
+          flying={flying}
+          backdrop={<Deck anchorRef={deckRef} />}
+          footer={footer}
+        >
+          <TodayHead
+            key={riseKey}
+            program={program}
+            position={position}
+            arrive={riseKey !== "" && riseKey === dealing?.id}
+            onPill={flow.openProgram}
+            onDoneTile={flow.openDoneAction}
+          />
+          <BodyGroup
+            body={body}
+            dayKey={loop.key}
+            leaving={flow.next === "oneMore" ? "oneMore" : "rollover"}
+          >
+            {content}
+          </BodyGroup>
+        </ScreenShell>
+      </AfterSkeleton>
+      <WhenSheet flow={flow} now={loop.now} />
+      <SwapSheet flow={flow} />
+    </>
   );
 }
 
@@ -205,16 +260,30 @@ function BodyGroup({
       ? undefined
       : leaving === "oneMore"
         ? FadeOut.duration(TodayMotion.oneMoreOut.ms).easing(Motion.easing.in)
-        : FadeOut.duration(ms).easing(Motion.easing.in).reduceMotion(ReduceMotion.Never);
+        : FadeOut.duration(ms)
+            .easing(Motion.easing.in)
+            .reduceMotion(ReduceMotion.Never);
   return (
-    <Animated.View key={`${body}:${dayKey}`} exiting={exiting} className="grow gap-[24px]">
+    <Animated.View
+      key={`${body}:${dayKey}`}
+      exiting={exiting}
+      className="grow gap-[24px]"
+    >
       {children}
     </Animated.View>
   );
 }
 
 /** The locked body (07 §4.11): the next stage, readable, behind the gate. */
-function LockedBody({ loop, slot, flow }: { loop: Loop; slot: number; flow: TodayFlow }) {
+function LockedBody({
+  loop,
+  slot,
+  flow,
+}: {
+  loop: Loop;
+  slot: number;
+  flow: TodayFlow;
+}) {
   const copy = useCopy();
   const program = loop.program!;
   const n = Math.ceil(slot / 5);
@@ -231,17 +300,25 @@ function LockedBody({ loop, slot, flow }: { loop: Loop; slot: number; flow: Toda
 
 /** The swap link for a slot (07 §4.3, risk 6): shown while swaps are left, the slot is unswapped, and the CMS has a
  *  replacement that is not already in the sequence. */
-function useSwapLink(loop: Loop): (slot: number) => { shown: boolean; left: number } {
+function useSwapLink(
+  loop: Loop,
+): (slot: number) => { shown: boolean; left: number } {
   const copy = useCopy();
   const run = loop.run;
   const sequences = useSequences(run?.programId ?? null);
   return (slot) => {
     const perProgram = copy.today.swap.perProgram;
     const swapsUsed = run?.swaps.length ?? 0;
-    const entry = sequences.data?.find((s) => s.profile === run?.profile)?.slots[slot - 1];
+    const entry = sequences.data?.find((s) => s.profile === run?.profile)
+      ?.slots[slot - 1];
     const target = run && entry ? swapTarget(entry, run.sequence) : null;
     return {
-      shown: swapShown({ perProgram, swapsUsed, slotSwapped: run?.swaps.some((s) => s.slot === slot) ?? false, target }),
+      shown: swapShown({
+        perProgram,
+        swapsUsed,
+        slotSwapped: run?.swaps.some((s) => s.slot === slot) ?? false,
+        target,
+      }),
       left: swapsLeft({ perProgram, swapsUsed }),
     };
   };
