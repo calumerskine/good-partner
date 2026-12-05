@@ -815,3 +815,5 @@ other-programs sheet covering the HUD in the wizard region; the question card's 
   `.artBelow`; the stage's net 4 plus `.wart:has(.wring)`'s 10 / 14 margins). On the iPhone 17e this should put the
   ring's top near the lab's ~70 pt rather than ~147. The hexagon's outline is `navyMuted` at 0.3 (`.wring polygon`,
   `rgb(187 207 255 / .3)`), where it was the opaque `navyTrack`, so it brightens over the glow as the lab's does.
+- **M1, the foot's gap.** The HUD footer's button and link are 4 apart (`.r1phone .foot`), where they were 8;
+  Welcome's accent link keeps its 6 on top, the lab's `padding-top: 6px`.

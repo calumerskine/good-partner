@@ -61,7 +61,8 @@ export function HudFooter({
   lifts: boolean;
 }) {
   const row = (
-    <View className="gap-[8px]">
+    // The lab's `.r1phone .foot`: 4 apart.
+    <View className="gap-[4px]">
       <Button variant="filled" intent="primary" dimmed={!enabled} haptic={enabled ? "tap" : "none"} onPress={onPress}>
         {label}
       </Button>

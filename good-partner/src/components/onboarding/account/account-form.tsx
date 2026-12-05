@@ -42,7 +42,7 @@ export function AccountForm(p: AccountFormProps) {
   const off = (c: AccountControl) => look(c) === "off";
   const footer = (
     <KeyboardFooter>
-      <View pointerEvents={p.inert ? "none" : "auto"} className="gap-[12px]">
+      <View pointerEvents={p.inert ? "none" : "auto"} className="gap-[4px]">
         <Button onPress={p.onSubmitEmail} loading={look("email") === "spinning"} disabled={off("email")}>
           {a.emailCta}
         </Button>

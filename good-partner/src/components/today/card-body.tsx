@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from "react";
-import type { View, ViewStyle } from "react-native";
+import { View, type ViewStyle } from "react-native";
 import Animated, { type AnimatedStyle } from "react-native-reanimated";
 import { useDeal } from "@/components/table/use-deal";
 import { objectType, ThemedText } from "@/components/themed-text";
@@ -122,9 +122,14 @@ export function CardFooter({
       entering={
         rise === null ? undefined : riseIn(rise, TodayMotion.controls.ms)
       }
-      className="gap-[12px]"
+      // The lab's `.r1phone .foot`: 4 apart, 6 more under a notice.
+      className="gap-[4px]"
     >
-      {flow.notice ? <Notice text={flow.notice} /> : null}
+      {flow.notice ? (
+        <View className="mb-[6px]">
+          <Notice text={flow.notice} />
+        </View>
+      ) : null}
       {controls.main === "imOnIt" ? (
         <Button
           onPress={flow.imOnIt}

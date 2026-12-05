@@ -614,3 +614,7 @@ flash of the footer); a lapsed subscriber's done tiles in a locked row opening t
   `tileLook("program", "current")` now gives `ring: false`, `lift: 0` and a new `softEdge: true`, which `StageTiles`
   draws through the face's border class (`stage-tile-look.check.mjs` changed first, seen failing). Today's tiles are
   unchanged. Spec 05's "every face on one floor" rule now excludes this tile.
+- **M1, the foot's gaps (the rule above the foot is another builder's).** The locked form's pinned foot is 4 apart,
+  the lab's `.r1phone .foot { gap: 4px }`, where §4.3 said 12; it is wrapped in its own View so `ScreenShell`'s
+  footer is untouched. The same rule is applied to Today's card footer (with the lab's 6 under a notice), the HUD
+  footer, the account form's and the code screen's foot.

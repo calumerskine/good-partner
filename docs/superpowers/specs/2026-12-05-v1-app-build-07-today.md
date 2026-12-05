@@ -960,3 +960,5 @@ fixed except minor 11, which is the kit gap of item 4.
   ... a note they are met once those are read"). Recheck once line heights apply.
 - **The note card (m-6).** "Edit" is the accent link (`.link`, sized to its text, with a hit slop), and the
   card's rows are 4 apart (`.stack.g4`).
+- **The card footer's gap (with program/onboarding M1).** 4 apart, the lab's `.r1phone .foot`, and 6 more under a
+  notice (`.foot .notice`); it was 12. Measured on lab-12: the links' row starts 4 pt under I'm on it's slab.
