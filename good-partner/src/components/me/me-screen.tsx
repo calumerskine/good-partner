@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type Query } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Linking, View } from "react-native";
 import RevenueCatUI from "react-native-purchases-ui";
@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { AfterSkeleton, useLoadHandoff } from "@/components/ui/skeleton";
 import { gaps } from "@/constants/copy-gaps/me";
+import { useAuth } from "@/contexts/auth-context";
 import { useAccount } from "@/hooks/use-account";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useCopy } from "@/hooks/use-copy";
@@ -20,7 +21,9 @@ import { useSettings } from "@/hooks/use-settings";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { keyOf, toWall } from "@/utils/loop/time";
+import { appConfigQueryKey } from "@/utils/sanity/api/app-config";
 import { resendConfirmation } from "@/utils/supabase/api/auth";
+import { profileQueryKey } from "@/utils/supabase/api/profile";
 import { AccountFoot } from "./account-foot";
 import { ConfirmRow } from "./confirm-row";
 import { DeleteAccountSheet } from "./delete-account-sheet";
@@ -52,9 +55,11 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
   const letter = useLetter();
   const nav = useAppNav();
   const qc = useQueryClient();
+  const { userId } = useAuth();
 
   const { sheet: sheetOverride, ...inputOverrides } = overrides ?? {};
   const [sheet, setSheet] = useState<MeSheet>(sheetOverride ?? null);
+  const [retrying, setRetrying] = useState(false);
   const [resend, setResend] = useState<{ sent: boolean; pending: boolean; failed: boolean }>({
     sent: false,
     pending: false,
@@ -91,7 +96,21 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
 
   const kept = copy.me.kept;
   const close = () => setSheet(null);
-  const retry = () => void qc.refetchQueries({ predicate: (q) => q.state.status === "error" });
+  // What failed is fetched again. An error with no failed query (scores that miss a config dimension) can only
+  // change with the profile or the config, so those two are fetched again then.
+  const retry = async () => {
+    if (retrying) return;
+    const failed = (q: Query) => q.state.status === "error";
+    const anyFailed = qc.getQueryCache().findAll({ predicate: failed }).length > 0;
+    const keys: readonly (readonly unknown[])[] = [appConfigQueryKey, ...(userId ? [profileQueryKey(userId)] : [])];
+    setRetrying(true);
+    try {
+      if (anyFailed) await qc.refetchQueries({ predicate: failed });
+      else await Promise.all(keys.map((queryKey) => qc.refetchQueries({ queryKey })));
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   const manage = async () => {
     try {
@@ -191,7 +210,7 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
                   kind="error"
                   heading={copy.chrome.genericErrorState.heading}
                   body={copy.chrome.genericErrorState.body}
-                  action={{ label: copy.chrome.retryCta, onPress: retry }}
+                  action={{ label: copy.chrome.retryCta, onPress: () => void retry(), loading: retrying }}
                 />
               </View>
               {foot}
