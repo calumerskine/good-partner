@@ -250,3 +250,10 @@ Format: what was decided, why, what it costs if wrong.
   the lab have it) and `lined-field.tsx` (optional `autoFocus`, default false). Eight copy gaps in
   `copy-gaps/program.ts`. Extra export `DoneActionPanel` for one gallery scenario. Its code review
   is running. S4 Me builder dispatched (`feat/v1-me`), cut from `2bc87f3`.
+- 15:20 F4 fix round 1 merged (`2591328`, branch head `36eef6b`); typecheck 0, lint 0,
+  `npm run check` 502 pass. All eleven reported fixed, no exported shape changed. Its scoped
+  re-review is running. Carried to later builders: **S5 must drain notification taps from a passive
+  effect, not a layout effect** (the nav writes `home` in a layout effect, and a child's layout
+  effect runs first); **`MilestoneReplay` stays mounted after S1 lands** (the cached loop is ready
+  only while something observes the days and swaps queries); `useNextOffer` with an active run and
+  no `state` passed stays at `loading` (S7 passes a state).
