@@ -806,3 +806,5 @@ other-programs sheet covering the HUD in the wizard region; the question card's 
 - **M9: Skip is the quiet link.** `footLinkTone` (`flow.ts`, a case in `flow.check.mjs`, seen failing first): the
   free text's Skip is the quiet `.r1links` link with no extra top padding; Welcome's sign-in stays the accent `.link`
   6 under the button. The HUD's link carries its tone (foreign edit to `scenes/onboarding-scene.tsx`).
+- **M8: option labels.** The quiz's option rows set their label as `label` (16/22 Medium) in both states, the lab's
+  `pick` (`.t-label`); a chosen row keeps the action ink and no longer turns SemiBold.
