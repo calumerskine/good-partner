@@ -9,8 +9,8 @@
  * own account happens to be in. Database writes are blocked; the reminder
  * switch is not — see `capture-client.ts`.
  */
-import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { QueryClientProvider, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Appearance,
   LogBox,
@@ -22,29 +22,29 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedText } from "@/components/themed-text";
 import { useAppConfig } from "@/hooks/use-app-config";
-import { useAuth } from "@/hooks/use-auth";
-import { useOnboardingFlow } from "@/hooks/use-onboarding-steps";
-import { usePaywallPage, useProfilePage, useTodayPage } from "@/hooks/use-pages";
-import { usePrograms } from "@/hooks/use-programs";
 import { appConfigQueryKey } from "@/utils/sanity/api/app-config";
-import { onboardingFlowQueryKey } from "@/utils/sanity/api/onboarding-steps";
-import {
-  paywallPageQueryKey,
-  profilePageQueryKey,
-  todayPageQueryKey,
-} from "@/utils/sanity/api/pages";
-import { programsQueryKey } from "@/utils/sanity/api/programs";
 import { createCaptureClient, type CaptureContent } from "./capture-client";
-import { buildScenarios, type Scenario } from "./capture-scenarios";
+import { PrimitivesGallery } from "./primitives-gallery";
 import { SpikeIndex } from "./spike/spike-index";
 
-const CONTENT_KEYS = [
-  appConfigQueryKey,
-  programsQueryKey,
-  onboardingFlowQueryKey,
-  todayPageQueryKey,
-  profilePageQueryKey,
-  paywallPageQueryKey,
+const CONTENT_KEYS = [appConfigQueryKey];
+
+/** One state in the gallery. F4 replaces this shape when it rebuilds the catalog from fixtures. */
+export type Scenario = {
+  id: string;
+  group: string;
+  label: string;
+  render: () => ReactNode;
+  seed?: (qc: QueryClient) => void;
+};
+
+const SCENARIOS: Scenario[] = [
+  {
+    id: "primitives.all",
+    group: "Primitives",
+    label: "Ledge: families, states, depths, long labels, a 32px piece",
+    render: () => <PrimitivesGallery />,
+  },
 ];
 
 const THEMES: { label: string; value: ColorSchemeName }[] = [
@@ -70,41 +70,17 @@ function ScenarioView({ scenario }: { scenario: Scenario }) {
 
 export function UiCapture({ onClose }: { onClose: () => void }) {
   const insets = useSafeAreaInsets();
-  const { session } = useAuth();
-  // Mounted for their side effect: the six CMS documents every sandbox copies.
-  const flow = useOnboardingFlow();
+  // Mounted for its side effect: the CMS document every sandbox copies.
   const config = useAppConfig();
-  const programs = usePrograms();
-  const todayPage = useTodayPage();
-  const profilePage = useProfilePage();
-  const paywallPage = usePaywallPage();
   const [index, setIndex] = useState<number | null>(null);
   const [theme, setTheme] = useState(0);
-  // The Task 19 device spike: outside the scenario list, so the capture run's
-  // numbering and its Maestro ids are untouched.
+  // The device spike: outside the scenario list, so the capture run's
+  // numbering is untouched.
   const [spike, setSpike] = useState(false);
 
-  const loading = [flow, config, programs, todayPage, profilePage, paywallPage].some(
-    (q) => q.isLoading,
-  );
+  const loading = config.isLoading;
 
-  const scenarios = useMemo(
-    () =>
-      loading
-        ? []
-        : buildScenarios({
-            steps: flow.data?.steps ?? [],
-            program: programs.data?.[0] ?? null,
-            dimensions: config.data?.dimensions ?? [],
-            allQuestions:
-              flow.data?.steps.flatMap((s) =>
-                s._type === "quizStep" ? (s.questions ?? []) : [],
-              ) ?? [],
-            paywallPage: paywallPage.data,
-            userId: session?.user?.id,
-          }),
-    [loading, flow.data, programs.data, config.data, paywallPage.data, session?.user?.id],
-  );
+  const scenarios = SCENARIOS;
 
   const sections = useMemo(() => {
     const groups = new Map<string, { scenario: Scenario; index: number }[]>();

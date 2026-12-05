@@ -1,4 +1,9 @@
-import type { ScreenState } from '@/utils/sanity/types/pages'
+/** The three optional lines a CMS-authored state carries. */
+export type ScreenState = {
+  heading?: string
+  body?: string
+  cta?: string
+}
 
 export type ScoreBand = {
   min: number

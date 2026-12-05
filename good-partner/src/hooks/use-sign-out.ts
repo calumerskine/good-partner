@@ -1,7 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useSQLiteContext } from "expo-sqlite";
 import { flushAnalytics, track } from "@/utils/analytics";
-import { cancelReminders } from "@/utils/notifications/schedule";
 import { nukeLocalDatabase } from "@/utils/sqlite/client";
 import { signOut } from "@/utils/supabase/api/auth";
 
@@ -21,7 +20,6 @@ export function useSignOut() {
       track("signed_out");
       await flushAnalytics();
       await signOut();
-      await cancelReminders();
       await nukeLocalDatabase(db);
     },
   });
