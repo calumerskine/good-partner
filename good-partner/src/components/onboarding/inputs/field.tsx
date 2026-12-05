@@ -125,7 +125,7 @@ export function FieldError({ message }: { message?: string }) {
       className="mt-[4px] flex-row items-center gap-[4px]"
     >
       <Icon name="warn" size={14} color={Colors[scheme].danger} />
-      <ThemedText type="caption" role="alert" className="shrink text-danger dark:text-danger-dark">
+      <ThemedText type="meta" role="alert" className="shrink text-danger dark:text-danger-dark">
         {message}
       </ThemedText>
     </Animated.View>

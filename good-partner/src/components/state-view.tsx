@@ -29,7 +29,7 @@ export function StateView({ kind, heading, body, action, notice }: StateViewProp
     <View className="items-start gap-[20px]">
       <MarkArt kind={kind} />
       <View className="gap-[4px]">
-        <ThemedText ref={headingRef} type="heading" accessibilityRole="header">
+        <ThemedText ref={headingRef} type="subhead" accessibilityRole="header">
           {heading}
         </ThemedText>
         {body ? (
@@ -53,7 +53,7 @@ export function StateView({ kind, heading, body, action, notice }: StateViewProp
       ) : null}
       {notice ? (
         <ThemedText
-          type="caption"
+          type="meta"
           role="alert"
           className="text-content-muted dark:text-content-muted-dark"
         >

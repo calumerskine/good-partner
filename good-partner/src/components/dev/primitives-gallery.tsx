@@ -101,27 +101,27 @@ function WrapRepro() {
   );
   return (
     <View className="gap-1">
-      <ThemedText type="caption">A · static self-start, wraps</ThemedText>
+      <ThemedText type="meta">A · static self-start, wraps</ThemedText>
       <View className="flex-row flex-wrap gap-2">
         <Chip label="Static" className="self-start" />
         {more}
       </View>
-      <ThemedText type="caption">B · pressable self-start, wraps</ThemedText>
+      <ThemedText type="meta">B · pressable self-start, wraps</ThemedText>
       <View className="flex-row flex-wrap gap-2">
         <Chip label="self-start" onPress={none} className="self-start" />
         {more}
       </View>
-      <ThemedText type="caption">C · row items-start, wraps</ThemedText>
+      <ThemedText type="meta">C · row items-start, wraps</ThemedText>
       <View className="flex-row flex-wrap items-start gap-2">
         <Chip label="Static" />
         {more}
       </View>
-      <ThemedText type="caption">D · plain wrap (control)</ThemedText>
+      <ThemedText type="meta">D · plain wrap (control)</ThemedText>
       <View className="flex-row flex-wrap gap-2">
         <Chip label="Static" />
         {more}
       </View>
-      <ThemedText type="caption">End of the repro</ThemedText>
+      <ThemedText type="meta">End of the repro</ThemedText>
     </View>
   );
 }
@@ -134,7 +134,7 @@ function WhiteOnNavy() {
       <ThemedText type="label">Text on the ground</ThemedText>
       <Card>
         <ThemedText type="label">A white Card on navy</ThemedText>
-        <ThemedText type="caption" className="mt-1">
+        <ThemedText type="meta" className="mt-1">
           Ink on white, not white on white.
         </ThemedText>
         <Link onPress={() => {}}>A link inside the card</Link>
@@ -192,7 +192,7 @@ function DimensionPieces() {
 
       <Heading>Tokens · 28, 36, 44 · six, an unknown id, a week number</Heading>
       <TokenRows />
-      <ThemedText type="caption" className="mb-2 mt-4 text-content-muted dark:text-content-muted-dark">
+      <ThemedText type="meta" className="mb-2 mt-4 text-content-muted dark:text-content-muted-dark">
         On navy (every token wears the white rim)
       </ThemedText>
       <NavyScreen className="flex-none rounded-[20px] p-[18px]">
@@ -312,9 +312,9 @@ export function PrimitivesGallery() {
         className="border-b-2 border-border px-6 pb-3 dark:border-border-dark"
         style={{ paddingTop: insets.top + 8 }}
       >
-        <ThemedText type="heading">Primitives</ThemedText>
+        <ThemedText type="subhead">Primitives</ThemedText>
         <ThemedText
-          type="caption"
+          type="meta"
           testID="primitives-last-press"
           className="mt-1 text-content-muted dark:text-content-muted-dark"
         >
@@ -515,7 +515,7 @@ export function PrimitivesGallery() {
             onPress={press("sixty pill")}
             faceClassName="px-6 py-2"
           >
-            <ThemedText type="caption" className={FAMILY.done.onText}>
+            <ThemedText type="meta" className={FAMILY.done.onText}>
               {SIXTY}
             </ThemedText>
           </Ledge>
@@ -533,10 +533,10 @@ export function PrimitivesGallery() {
             testID="primitives-small-piece"
             faceClassName="h-7 justify-center px-3"
           >
-            <ThemedText type="caption">32px</ThemedText>
+            <ThemedText type="meta">32px</ThemedText>
           </Ledge>
           <ThemedText
-            type="caption"
+            type="meta"
             className="flex-1 text-content-muted dark:text-content-muted-dark"
           >
             Face 28 + slab 4. Tap 6pt above or below it and it still fires.
@@ -726,7 +726,7 @@ export function PrimitivesGallery() {
           <ThemedText type="overline" className="text-navy-muted dark:text-navy-muted-dark">
             Chosen for you
           </ThemedText>
-          <ThemedText type="heading">Seven days of showing up</ThemedText>
+          <ThemedText type="subhead">Seven days of showing up</ThemedText>
           <ThemedText type="body" className="text-navy-muted dark:text-navy-muted-dark">
             Text on navy reads the navy ink; a button on it follows.
           </ThemedText>
@@ -817,7 +817,7 @@ export function PrimitivesGallery() {
 
         <Heading>Table · question card (flat, outlined) and a card back</Heading>
         <QuestionCard>
-          <ThemedText type="heading">What is your living situation?</ThemedText>
+          <ThemedText type="subhead">What is your living situation?</ThemedText>
           <ThemedText type="body">Answers go here.</ThemedText>
         </QuestionCard>
         <View className="h-[210px] w-[150px]">

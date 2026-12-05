@@ -38,12 +38,12 @@ export function SpikeIndex({ onClose }: { onClose: () => void }) {
   return (
     <View className="flex-1 bg-canvas dark:bg-canvas-dark" style={{ paddingTop: insets.top + 8 }}>
       <View className="flex-row items-center justify-between px-6 pb-4">
-        <ThemedText type="heading">Device spike</ThemedText>
+        <ThemedText type="subhead">Device spike</ThemedText>
         <Pressable accessibilityLabel="Close device spike" onPress={onClose} hitSlop={12}>
           <ThemedText type="overline">Close</ThemedText>
         </Pressable>
       </View>
-      <ThemedText type="caption" className="px-6 pb-4 text-content-muted dark:text-content-muted-dark">
+      <ThemedText type="meta" className="px-6 pb-4 text-content-muted dark:text-content-muted-dark">
         Run each on the oldest and newest phone to hand. Note worst frame, whether it looks right, and
         (probe 3) whether the haptics read as separate beats. Results go in spec §15.
       </ThemedText>
@@ -56,7 +56,7 @@ export function SpikeIndex({ onClose }: { onClose: () => void }) {
             className="border-b border-border px-6 py-4 active:opacity-70 dark:border-border-dark"
           >
             <ThemedText type="label">{p.title}</ThemedText>
-            <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+            <ThemedText type="meta" className="text-content-muted dark:text-content-muted-dark">
               {p.body}
             </ThemedText>
           </Pressable>

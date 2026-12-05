@@ -36,7 +36,7 @@ export function StatTiles({ items }: { items: StatItem[] }) {
                 {item.value}
               </ThemedText>
             )}
-            <ThemedText className="text-[13px] leading-[16px] font-gabarito-medium text-navy-muted dark:text-navy-muted-dark">
+            <ThemedText type="meta">
               {item.label}
             </ThemedText>
           </View>

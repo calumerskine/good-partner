@@ -54,19 +54,35 @@ function typeClasses(source) {
   return out;
 }
 
+/** The `objectType = { … } as const` object, as { key: classString }. */
+function objectTypes(source) {
+  const block = source.match(/export const objectType = \{([\s\S]*?)\n\} as const/);
+  assert.ok(block, "could not find `objectType` in themed-text.tsx");
+  const out = {};
+  for (const [, key, value] of block[1].matchAll(/^\s{2}(\w+):\s*"([^"]*)"/gm)) {
+    out[key] = value;
+  }
+  return out;
+}
+
 const VARIANTS = [
+  "todayTitle",
   "display",
-  "heading",
   "subhead",
-  "numeral",
-  "body",
-  "caption",
-  "label",
   "overline",
-  "ledgerNumber",
+  "body",
+  "meta",
+  "label",
   "button",
+  "ledgerNumber",
   "default",
 ];
+
+/** The variants that are muted unless the caller colours them. */
+const MUTED = ["overline", "meta"];
+
+const WEIGHT_CLASS =
+  /(?<![\w-])font-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)(?![\w-])/;
 
 test("every font token names a file that exists and is embedded", () => {
   const tokens = fontTokens(css);
@@ -133,22 +149,59 @@ test("no variant is uppercase", () => {
 
 test("the ramp matches the spec", () => {
   const c = typeClasses(themedText);
+  // 05 §4.1, the lab's r1 rules (ledge.css "v1 revision").
   const expect = {
-    display: ["text-[40px]", "leading-[44px]", "font-gabarito-extra-bold", "tracking-[-1px]"],
-    heading: ["text-[24px]", "leading-[30px]", "font-gabarito-extra-bold", "tracking-[-0.3px]"],
-    subhead: ["text-[20px]", "leading-[26px]", "font-gabarito-semi-bold"],
-    numeral: ["text-[64px]", "leading-[64px]", "font-gabarito-black", "tracking-[-2px]"],
+    todayTitle: ["text-[26px]", "leading-[32px]", "font-gabarito-extra-bold", "tracking-[-0.4px]"],
+    display: ["text-[32px]", "leading-[38px]", "font-gabarito-extra-bold", "tracking-[-0.6px]"],
+    subhead: ["text-[20px]", "leading-[26px]", "font-gabarito-extra-bold", "tracking-[-0.2px]"],
+    overline: ["text-[14px]", "leading-[20px]", "font-gabarito-medium"],
     body: ["text-[16px]", "leading-[24px]", "font-gabarito"],
-    caption: ["text-[14px]", "leading-[20px]", "font-gabarito"],
+    meta: ["text-[13px]", "leading-[18px]", "font-gabarito-medium"],
     label: ["text-[16px]", "leading-[22px]", "font-gabarito-medium"],
-    overline: ["text-[14px]", "leading-[20px]", "font-gabarito-semi-bold"],
-    ledgerNumber: ["text-[14px]", "leading-[20px]", "font-gabarito-semi-bold", "tabular-nums"],
     button: ["text-[19px]", "leading-[24px]", "font-gabarito-bold"],
+    ledgerNumber: ["text-[14px]", "leading-[20px]", "font-gabarito-semi-bold", "tabular-nums"],
+    default: ["text-[16px]", "leading-[24px]", "font-gabarito"],
   };
   for (const [variant, parts] of Object.entries(expect)) {
     const tokens = c[variant].split(/\s+/);
     assert.deepEqual(tokens.sort(), [...parts].sort(), variant);
   }
+});
+
+test("overline and meta are muted by default, on paper and on navy", () => {
+  const set = themedText.match(/const MUTED[^=]*=\s*new Set<TextVariant>\(\[([^\]]*)\]\)/);
+  assert.ok(set, "could not find the MUTED set in themed-text.tsx");
+  const named = [...set[1].matchAll(/"(\w+)"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(named, [...MUTED].sort());
+  assert.match(themedText, /mutedClasses = "text-content-muted dark:text-content-muted-dark"/);
+  assert.match(themedText, /onNavyMutedClasses = "text-navy-muted dark:text-navy-muted-dark"/);
+  // The caller's className comes last, so its colour wins over the muted default.
+  assert.match(themedText, /typeClasses\[type\],\s*className,\s*\)/);
+});
+
+test("every objectType names exactly one gabarito family with a token, and no weight or case class", () => {
+  const tokens = fontTokens(css);
+  const keys = objectTypes(themedText);
+  assert.ok(Object.keys(keys).length > 0);
+  for (const [key, cls] of Object.entries(keys)) {
+    const families = cls.match(/(?<![\w-])font-gabarito[a-z-]*(?![\w-])/g) ?? [];
+    assert.equal(families.length, 1, `${key}: ${cls}`);
+    assert.ok(families[0].replace(/^font-/, "") in tokens, `${key}: ${families[0]} has no token`);
+    assert.doesNotMatch(cls, WEIGHT_CLASS, key);
+    assert.doesNotMatch(cls, /(?<![\w-])uppercase(?![\w-])/, key);
+  }
+});
+
+test("no file under components/ui names a gabarito family, but the kept figures", async () => {
+  const { readdirSync } = await import("node:fs");
+  // Kept figures: the token's number, the pill's label, the stat tile's figure.
+  const KEPT = ["dimension-token.tsx", "pill.tsx", "stat-tiles.tsx"];
+  const dir = join(root, "src", "components", "ui");
+  const hits = readdirSync(dir)
+    .filter((name) => /\.tsx?$/.test(name))
+    .filter((name) => /font-gabarito/.test(readFileSync(join(dir, name), "utf8")))
+    .sort();
+  for (const name of hits) assert.ok(KEPT.includes(name), `${name} names a font-gabarito class`);
 });
 
 test("the launch colours are the v2 canvas and navy", () => {

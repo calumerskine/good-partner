@@ -25,7 +25,7 @@ export function InlineNotice({ message }: { message: string }) {
       className="flex-row items-center gap-[8px] rounded-[14px] border-[2px] border-danger bg-card px-[10px] py-[8px] dark:border-danger-dark dark:bg-card-dark"
     >
       <Icon name="warn" size={18} color={Colors[scheme].danger} />
-      <ThemedText className="shrink text-[14px] leading-[20px] font-gabarito-medium text-danger dark:text-danger-dark">
+      <ThemedText type="overline" className="shrink text-danger dark:text-danger-dark">
         {message}
       </ThemedText>
     </Animated.View>

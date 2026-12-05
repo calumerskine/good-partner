@@ -138,7 +138,7 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
             onPress={() => setIndex(null)}
             hitSlop={8}
           >
-            <ThemedText type="caption">✕</ThemedText>
+            <ThemedText type="meta">✕</ThemedText>
           </Pressable>
           <Pressable
             accessibilityLabel="Previous state"
@@ -146,10 +146,10 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
             onPress={() => setIndex(index - 1)}
             hitSlop={8}
           >
-            <ThemedText type="caption">‹</ThemedText>
+            <ThemedText type="meta">‹</ThemedText>
           </Pressable>
           <ThemedText
-            type="caption"
+            type="meta"
             testID="ui-capture-current"
             numberOfLines={1}
             className="text-content-muted dark:text-content-muted-dark"
@@ -157,7 +157,7 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
             {code}
           </ThemedText>
           {isEnd ? (
-            <ThemedText type="caption" testID="ui-capture-end">
+            <ThemedText type="meta" testID="ui-capture-end">
               end
             </ThemedText>
           ) : (
@@ -167,7 +167,7 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
               onPress={() => setIndex(index + 1)}
               hitSlop={8}
             >
-              <ThemedText type="caption">›</ThemedText>
+              <ThemedText type="meta">›</ThemedText>
             </Pressable>
           )}
         </View>
@@ -182,7 +182,7 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
       style={{ paddingTop: insets.top + 8 }}
     >
       <View className="flex-row items-center justify-between px-6 pb-4">
-        <ThemedText type="heading">UI capture</ThemedText>
+        <ThemedText type="subhead">UI capture</ThemedText>
         <View className="flex-row items-center gap-5">
           <Pressable accessibilityLabel="Open device spike" testID="open-spike" onPress={() => setSpike(true)}>
             <ThemedText type="overline">Spike</ThemedText>
@@ -196,7 +196,7 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
         </View>
       </View>
       <ThemedText
-        type="caption"
+        type="meta"
         className="px-6 pb-4 text-content-muted dark:text-content-muted-dark"
       >
         Every state of every screen. Live CMS copy, fixture user data, database
