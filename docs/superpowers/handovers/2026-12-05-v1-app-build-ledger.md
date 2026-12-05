@@ -390,3 +390,10 @@ Format: what was decided, why, what it costs if wrong.
   builder's 250 / 150 departure was not accepted). Fix round 1 sent, all thirteen.
 - 18:35 Reviews of S5 and S3b dispatched; S7 Letter and ending builder dispatched
   (`feat/v1-ending`). Every slice is now built or building.
+- 18:55 S1 fix round 1 merged (branch head `1b0fd7e`); typecheck 0, lint 0, `npm run check` green
+  on the merged tree. Twelve of thirteen reported fixed. The tile is now driven from the beat (held
+  at the press, released on the `tile` cue), and the 250 / 150 departure is withdrawn. Foreign
+  edit: `components/ui/ledge.tsx` takes an optional `accessibilityHint` on its pressable form.
+  **Parked for wave 4 (a kit gap):** the ring pulse on today's tile needs
+  `StageTiles.pulse?: number`. To re-check now that S5 is merged: the scenario
+  `today.active · notifications refused` seeds only the notice. Scoped re-review running.
