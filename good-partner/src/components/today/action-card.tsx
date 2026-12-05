@@ -22,6 +22,7 @@ import { CardBack } from "@/components/table/card-back";
 import { dealPose, type DealPose } from "@/components/table/deal-pose";
 import type { Deal } from "@/components/table/use-deal";
 import { ThemedText } from "@/components/themed-text";
+import { flipTurn } from "@/components/today/flip-turn";
 import { DimensionToken } from "@/components/ui/dimension-token";
 import { Icon } from "@/components/ui/icon";
 import { Ledge } from "@/components/ui/ledge";
@@ -162,10 +163,11 @@ export function ActionCard({
       if (before !== null && back !== before) scheduleOnRN(setShowBack, back);
     },
   );
+  // Turned only while it turns: at rest the face being read is drawn flat, so its text stays crisp (`flipTurn`).
   const flipStyle = useAnimatedStyle(() => ({
     transform: [
       { perspective: Motion.flip.perspective },
-      { rotateY: turn ? `${side.get() * 180}deg` : "0deg" },
+      { rotateY: `${flipTurn(side.get(), turn).card}deg` },
     ],
   }));
   const frontStyle = useAnimatedStyle(() => ({
@@ -175,7 +177,7 @@ export function ActionCard({
     opacity: turn ? (side.get() >= 0.5 ? 1 : 0) : clamp01(side.get()),
     transform: [
       { perspective: Motion.flip.perspective },
-      { rotateY: turn ? "180deg" : "0deg" },
+      { rotateY: `${flipTurn(side.get(), turn).back}deg` },
     ],
   }));
 

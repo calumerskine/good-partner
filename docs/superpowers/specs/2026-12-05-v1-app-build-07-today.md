@@ -940,3 +940,7 @@ fixed except minor 11, which is the kit gap of item 4.
 ### Screen review fixes (`2026-12-05-v1-app-build-screens-today.md`)
 
 - **Corner piece (I-2).** `corner` / `corner-ledge` tokens with the lab's mixed values, light and dark.
+- **Flip at rest (I-3).** The card and its back face are turned only while the flip turns (`flipTurn`,
+  `today/flip-turn.ts`, 5 cases, seen failing first): once the side settles at 0 or 1 both are at 0°, so
+  the back face is drawn flat and its text crisp. The turn, the 90° swap and the Reduce Motion cross-fade
+  are unchanged. Device pass: the back face crisp at rest, and no jump at the end of a flip.
