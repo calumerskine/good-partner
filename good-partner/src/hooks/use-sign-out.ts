@@ -4,16 +4,24 @@ import { useAuth } from "@/contexts/auth-context";
 import { flushAnalytics, track } from "@/utils/analytics";
 import { setDevOffset } from "@/utils/local/clock";
 import { clearLocal } from "@/utils/local/clear";
+import { setDevClockOffset, setDevEntitlements } from "@/utils/local/dev-overrides";
 import { clearDeviceNotifications } from "@/utils/notifications/device";
 import { nukeLocalDatabase } from "@/utils/sqlite/client";
 import { signOut } from "@/utils/supabase/api/auth";
 import { useOverrides, refuseInSandbox } from "./overrides";
 
-/** What leaves the device with a user: their scheduled notifications, their device flags, the dev clock. */
+/** What leaves the device with a user: their scheduled notifications, their device flags, the dev clock and
+ *  entitlement override. */
 export async function localTeardown(userId: string | null): Promise<void> {
   await clearDeviceNotifications().catch(() => undefined);
   if (userId) clearLocal(userId);
   setDevOffset(0);
+  // Dev builds: the door's clock offset and entitlement override are kept on the device and would survive the
+  // reload into the next user.
+  if (__DEV__) {
+    setDevClockOffset(0);
+    setDevEntitlements("store");
+  }
 }
 
 /**
