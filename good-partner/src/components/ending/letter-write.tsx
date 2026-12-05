@@ -126,11 +126,16 @@ export function LetterWriteContent({
         haptics.thud();
         setPhase((p) => (p === "sealing" ? "sealed" : p));
         AccessibilityInfo.announceForAccessibility(sl.envelope);
-        if (scene.current) AccessibilityInfo.sendAccessibilityEvent(scene.current, "focus");
       } else if (id === "go") void finish();
     },
   });
   const t = clip.t;
+
+  // The sealed scene takes focus once it is mounted: under Reduce Motion the `seal` cue fires inside the press,
+  // before the scene's button exists, so the cue cannot move it.
+  useEffect(() => {
+    if (phase === "sealed" && scene.current) AccessibilityInfo.sendAccessibilityEvent(scene.current, "focus");
+  }, [phase]);
 
   // Already asked when it first read: on at once, drawing nothing.
   useEffect(() => {
