@@ -37,10 +37,13 @@ export function useAnalysis(
   const timeoutMs = input?.timeoutMs ?? 0;
   const q = useQuery({
     queryKey: ["analysis", key],
-    queryFn: ({ signal }) => {
+    // No `signal`: react-query would abort the request when Results unmounts and ask again on the way back, a
+    // second model call for the same input (code review 10, finding 7). `timeoutMs` already bounds the request,
+    // and its answer lands in the cache for the return.
+    queryFn: () => {
       if (!input) throw new Error("analysis: no input");
       const { timeoutMs: ms, ...body } = input;
-      return fetchAnalysis(body, signal, ms);
+      return fetchAnalysis(body, undefined, ms);
     },
     enabled: input != null && !cached && !done,
     retry: false,
