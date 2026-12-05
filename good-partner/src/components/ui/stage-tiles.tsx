@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import { useSnapOnTouch } from "@/components/animation";
 import { objectType, ThemedText } from "@/components/themed-text";
 import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -131,6 +132,10 @@ function Tile({
     // Once per naming: a later `pulseDelay` change must not replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pulsing]);
+  // The pulse snaps with the arrival (catalogue: "Interrupt / skip"): a touch-down inside the screen's
+  // `ArrivalScope`, the one that finishes Today's deal, puts it at its end, where it is not drawn. Off a scope (the
+  // program screen, the gallery) it does nothing.
+  useSnapOnTouch([ringPulse]);
   const landing = just && !reduceMotion;
   // Whether this tile has landed: once it has, the same `justDone` never plays again here. Until then a tile
   // that is `just` holds its current look, whether it was just at mount or became just later.

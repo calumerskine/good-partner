@@ -929,3 +929,8 @@ fixed except minor 11, which is the kit gap of item 4.
   "tile 8, its ring pulses once at 420 ms". **Device pass:** the pulse's look against the lab, its timing against the
   deal (counted from the header's mount, not the deal's clock), and that a touch that skips the deal does not cut it
   (the catalogue's "snaps with the arrival" is not wired: the pulse has no skip handle).
+- **Fix round 1 of the tidy review (review 16, m1):** the pulse now snaps with the arrival. The tile's progress
+  value takes `useSnapOnTouch`, so the touch-down inside the screen's `ArrivalScope` that finishes the deal puts it
+  at 1, where `ringPulseFrame` draws nothing (the case `at(1)` gives opacity 0 already holds). This works whether the
+  pulse is still waiting on its delay or mid-flight. Off a scope it does nothing. Device pass: touch at about 100 ms
+  on an arrive; no ring should leave.
