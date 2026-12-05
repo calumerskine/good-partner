@@ -155,3 +155,10 @@ Format: what was decided, why, what it costs if wrong.
   `.backup-pre-monorepo/sanity-revision-2026-12-05/revision-before-f3.tar.gz` (main checkout,
   gitignored). Schema deployed for `revision`; the hosted Studio was **not** redeployed (wave 4).
   Its code review is running.
+- 09:00 **Contract amendments ruled** (`docs/superpowers/specs/2026-12-05-v1-app-build-contract-amendments.md`,
+  74 rows: of 47 requests 31 granted, 9 changed, 7 refused; 27 clashes settled). It wins over the
+  architecture's §6 and every spec. Organised by the slice that must act. Left to the owner and
+  written with a default: a deferred (Ask to Buy) purchase landing with no paywall up; `signOut()`
+  scope `local`; whether `email_in_use` stays; a sealed letter opening straight after an upgrade
+  purchase at the end of a run.
+- 09:00 F5 Parts builder dispatched (`feat/v1-parts`). Spec 06 sent back to its author for revision.
