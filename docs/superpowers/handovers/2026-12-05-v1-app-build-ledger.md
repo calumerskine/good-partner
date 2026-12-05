@@ -607,3 +607,48 @@ Format: what was decided, why, what it costs if wrong.
     an agent with Maestro on the same simulator, against the local stack, with the paywall on its
     no-offering form unless a Test Store key is present (ruling 16: the RevenueCat objects wait
     for Calum).
+- 21:20 **Content pass** built on `feat/v1-copy` (head `5b2b41e`, review committed as `324f530`):
+  the 53 gap keys became 52 CMS fields (onboarding's `setup.typingDone` and `clockDone` are one
+  word, `chrome.keypadDone`), every reader moved to `useCopy()`, the gap files left as empty
+  exports (the copy check still scans them), `mergeCopy`'s shape required,
+  `profilePage.kept.loadError` removed (no reader; the Me tab's error is the generic state), and
+  `check:content` rule B6 fails on a price written into `paywallPage` copy. App typecheck 0, lint
+  0, `npm run check` 816; Studio tsc and schema validate clean. Code review: spec compliance pass,
+  quality **approved**, 0 critical, 0 important, 4 minor (two unasked description edits; the
+  price detector misses currency words and reads uppercase "5 TRY" as a price; one dev-only
+  literal). All 63 old entries compared byte for byte with the fallbacks: identical.
+  **Not written:** the dataset. `check:content` fails on exactly 52 empty new fields and the one
+  removed field until Calum says go; the order is in the content report and on the blocked list:
+  back up `revision`, dry run, `APPLY=1`, dry run again, `npx sanity schema deploy`,
+  `npx sanity deploy`, `check:content`. Note: `todayPage.programScreen.feedbackLabel` has no
+  reader. Studio `npx eslint .` crashes inside `ts-api-utils` (the TypeScript 7 tooling; no lint
+  script is defined there).
+- 21:25 **Schema pass and parked fixes** built on `feat/v1-tidy` (head `4dde9f6`): the second
+  migration `20261205000002` (the analysis spend cap; `email_in_use()` dropped with its caps,
+  wrapper and cases, ruling 23) applied to the local stack with `supabase migration up`,
+  `check:db` 21 cases pass (case 19 is the cap); the token's 60 s margin, the pending record
+  cleared on delete, Apple and Google links pinned to the guest; `TextAction` in `components/ui`,
+  `letterLimit` in `utils/loop`, the back hold capped at 10 s; `StageTiles.pulse` and the ring
+  pulse on today's tile; the paywall model telling a copy fault from store trouble. Code review:
+  spec compliance pass, quality **changes needed**, 1 important (a start that settles after the
+  user left and came back was lost on the new mount) and 4 minor.
+- 21:40 Tidy fix round 1 (`cdb68d4`): re-review **failed it**. Critical: the round broke the
+  ordinary path, a successful Start no longer went to Today (the rule dropped a landing while the
+  loop was loading the new run). It never reached `feat/v1-app`. Round 2 sent with ruling 25.
+- 21:55 Tidy fix round 2 (`798419c`): typecheck 0, lint 0, `npm run check` 821. Re-review: spec
+  compliance pass, quality **approved**; the ordinary path traced through the real code by the
+  reviewer; the builder's one departure kept (a landing is also dropped when the loop is ready on
+  the new run and that run is already completed). **The tidy pass is complete** (review clean
+  after two fix rounds). Left open: m4, the copy-fault paywall panel still says "Check your
+  connection and try again" with no Retry (a line for Valentin); the edge function was never
+  served locally (the stack's gateway container is stopped), so its round trip and timing are
+  unmeasured; the local database now holds migration `20261205000002`.
+- 21:55 Both branches wait for the capture run to finish before they merge, so the tree does not
+  change under it.
+
+## Rulings (continued)
+
+25. **A same-user landing goes to Today at once,** unless the loop is ready on a run that is
+    neither the finished one nor the new one; a loading loop is never a reason to drop a result.
+    Why: right after enrolling, the loop is loading the new run, and that is the ordinary case.
+    Cost if wrong: a stale landing in a long-lived session could pan to Today once.
