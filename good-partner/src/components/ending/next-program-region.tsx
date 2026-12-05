@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { BackHandler, View } from "react-native";
 import { Rise, RiseHold } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { OtherProgramsSheet } from "@/components/program/other-programs-sheet";
@@ -39,8 +39,8 @@ const STAGE_SIZE = 5;
 /**
  * The `next` region (14 §4.4): a subscriber's next program. The state asked again, one recommended program as the
  * screen's one navy card, Start this program, the others behind See other programs. Starting saves the state
- * answered and enrols a second run, then Today. Android's back here is the home scene's (to Today), so this
- * registers none (Rulings §0.2).
+ * answered and enrols a second run, then Today. Android's back here is the home scene's (to Today, Rulings §0.2),
+ * except while a start is pending, when this holds it.
  */
 export function NextProgramRegion(): ReactNode {
   return <NextProgramContent />;
@@ -121,6 +121,15 @@ export function NextProgramContent({
       priorRuns: priorRunCount(loop.run, loop.history),
       entitlements: loop.entitlements,
     }) === "open";
+
+  // Android back while a start is pending is held, as the close is: the shell's handler would pan to Today and a
+  // failure's notice would land on a region that has left. Registered only while pending, so it is the latest
+  // listener and wins; the rest of the time back is the shell's (Rulings §0.2).
+  useEffect(() => {
+    if (!pending) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => sub.remove();
+  }, [pending]);
 
   const close = () => {
     if (!pending) nav.goToday();
