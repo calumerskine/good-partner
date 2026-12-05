@@ -1,4 +1,3 @@
-/* global process, console, fetch, setTimeout */
 // S3b's spike (10 §4.1): what does updateUser({ email }) return for a guest when the address already has an
 // account? Local stack only. Run from good-partner/: node src/components/onboarding/account/spike/email-taken.mjs
 import { execSync } from "node:child_process";
