@@ -40,6 +40,10 @@ export const configChromeField = defineField({
     copy('continueCta', 'Continue', 'Onboarding "Continue".'),
     copy('backCta', 'Back', 'Onboarding "Back".'),
     copy('closeCta', 'Close', "Spoken by the screen reader on a sheet's close button."),
+    copy('clockEarlier', 'Earlier', "Spoken by the screen reader on the clock stepper's minus: the Custom time, the Me tab's time sheet, the notification ask."),
+    copy('clockLater', 'Later', "Spoken by the screen reader on the clock stepper's plus, in the same places."),
+    copy('clockField', 'Time, on the 24-hour clock', "Spoken by the screen reader on the clock stepper's typed field, in the same places."),
+    copy('keypadDone', 'Done', 'The bar over the number pad that commits a typed time or number: the Custom time, the Me tab\'s time sheet, the setup\'s years and months.'),
   ],
 })
 

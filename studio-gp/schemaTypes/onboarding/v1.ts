@@ -39,6 +39,8 @@ const setupStepFields = [
   }),
   copy('remaining', '{n} left', 'Top right on every screen from here to the free text. Variable: {n}'),
   copy('ctaText', 'Continue'),
+  copy('fewerA11y', 'Fewer {unit}', 'Spoken by the screen reader on a stepper\'s minus. Variable: {unit}, the years or months word above'),
+  copy('moreA11y', 'More {unit}', 'Spoken by the screen reader on a stepper\'s plus. Variable: {unit}'),
 ]
 
 export const onboardingV1Group = {name: G, title: 'v1: Onboarding'}
@@ -70,6 +72,7 @@ export const onboardingV1Fields = [
     copy('timeChip', '4-6 minutes', 'Open: to time again on the shorter flow.'),
     copy('noteChip', 'No wrong answers'),
     copy('cta', 'Continue'),
+    copy('dimensionsA11y', 'The six dimensions', 'Spoken by the screen reader for the group of six dimensions.'),
   ]),
 
   section('quiz', 'The 13 Questions', G, [
@@ -112,6 +115,9 @@ export const onboardingV1Fields = [
       description: 'Seconds to wait for the analysis before the fallback takes its place. Open with the owner.',
       validation: (rule) => rule.required().min(1).max(20),
     }),
+    copy('graphA11y', 'Your six dimensions: {scores}. {startHere}: {dimension}.', 'Spoken by the screen reader for the graph, once. Variables: {scores} (the six lines below, in config order), {startHere}, {dimension}'),
+    copy('graphScore', '{name} {score}', 'One dimension in that line. Variables: {name}, {score}'),
+    copy('analysisLoadingA11y', 'Writing your analysis', 'Spoken by the screen reader while the analysis is written.'),
   ]),
 
   section('account', 'Account', G, [
@@ -124,6 +130,9 @@ export const onboardingV1Fields = [
     copy('emailCta', 'Continue with email', 'Main button. Creates the account and goes straight to Today.'),
     copy('emailError', 'Enter a valid email address.'),
     copy('signInLink', 'Already have an account? Sign in'),
+    copy('failed', 'That didn\'t go through. Check your connection and try again.', 'Under the form: no network, or a failure the app cannot name. Also on Sign In.'),
+    copy('rateLimited', 'Too many emails just now. Wait a minute and try again.', 'Under the form when the mail limit is reached. Also on Sign In.'),
+    copy('saveFailed', 'You\'re signed in, but your answers didn\'t save. Try again.', 'Signed in, but the profile or the program did not save. The retry sits under it.'),
   ]),
 
   section('signIn', 'Sign In', G, [
@@ -145,5 +154,10 @@ export const onboardingV1Fields = [
     copy('codeCta', 'Sign in', 'DRAFT. Live once six digits are in.'),
     copy('codeError', 'That code didn\'t match. Check it and try again.', 'DRAFT.'),
     copy('resend', 'Send it again', 'DRAFT.'),
+    copy('resent', 'Sent. Check your email.', 'The notice once the mail went again.'),
+    copy('noAccount', 'There\'s no account for that email yet.', 'Under the form: a sign-in mail to an address with no account.'),
+    copy('expired', 'That link has expired. Enter the code, or send it again.', 'When the link in the mail was spent or too old.'),
+    copy('codeLabel', '6-digit code', 'Spoken by the screen reader on the code field.'),
+    copy('codePlaceholder', '000000', 'Inside the code field.'),
   ], '"Already have an account? Sign in", from Welcome and from Create your account.'),
 ]

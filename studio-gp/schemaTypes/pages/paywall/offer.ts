@@ -49,6 +49,7 @@ export const paywallOfferFields = [
       initialValue: [],
     }),
     copy('otherOptions', 'See other options', 'Hidden while the offering has no monthly package.'),
+    copy('monthlyPrice', '{monthly} / month', 'The one row of the other options sheet, like the main card\'s price. Token: {monthly}'),
   ]),
 
   defineField({
@@ -116,6 +117,9 @@ export const paywallOfferFields = [
       description: 'Characters allowed in the letter.',
       validation: (rule) => rule.required().integer().min(40).max(500),
     }),
+    copy('count', '{count} / {limit}', 'Under the note card: the characters typed and the limit above. Variables: {count}, {limit}'),
+    copy('sealError', 'Couldn\'t seal your letter. Try again.', 'The notice when Seal it did not save.'),
+    copy('skipError', 'Couldn\'t save that. Try again.', 'The notice when Skip did not save.'),
   ], 'Shown once, right after any purchase.'),
 
   section('reminders', 'Reminders For Users Who Do Not Pay', G, [
@@ -152,6 +156,8 @@ export const paywallOfferFields = [
     copy('noOfferingBody', 'Check your connection and try again. You can keep going in the meantime.'),
     copy('noOfferingCta', 'Continue'),
     copy('purchaseError', 'Purchase failed. Please try again.'),
-    copy('restoreError', 'No previous purchase found.'),
+    copy('restoreError', 'No previous purchase found.', 'When a restore finds nothing to restore.'),
+    copy('restoreFailed', 'Couldn\'t restore right now. Try again later.', 'When the restore itself fails.'),
+    copy('pending', 'Your purchase is waiting for approval. Your program opens as soon as it\'s approved.', 'When the payment waits for approval (Ask to Buy). The program opens on its own once approved.'),
   ], 'What the store itself can make the paywall say.'),
 ]

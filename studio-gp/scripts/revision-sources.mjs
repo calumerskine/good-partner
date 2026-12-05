@@ -294,7 +294,6 @@ export const MOVES = {
     'kept.notificationsOff': 'reminderDeniedState.heading',
     'kept.openSettings': 'reminderDeniedState.cta',
     'kept.noScores': 'noScoresState.heading',
-    'kept.loadError': 'errorState.heading',
   },
 }
 
