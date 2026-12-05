@@ -36,8 +36,26 @@ export function ClockSettingSheet({
   /** Scenarios only: the time the sheet opens on, in place of the saved one. */
   initial?: Clock;
 }): ReactNode {
-  const { settings, setMorning, setEvening } = useSettings();
   const permission = useNotificationPermission().status;
+  return <ClockSettingPanel which={which} onClose={onClose} initial={initial} permission={permission} />;
+}
+
+/**
+ * The sheet with the permission given: the gallery shows the morning's named button. Not a contract: the shell
+ * mounts `ClockSettingSheet`.
+ */
+export function ClockSettingPanel({
+  which,
+  onClose,
+  initial,
+  permission,
+}: {
+  which: Which;
+  onClose(): void;
+  initial?: Clock;
+  permission: "granted" | "denied" | "undetermined";
+}): ReactNode {
+  const { settings, setMorning, setEvening } = useSettings();
   const copy = useCopy();
 
   // The last `which` that was not null, so the sheet keeps its content while it slides away. Each opening starts
