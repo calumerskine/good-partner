@@ -275,8 +275,9 @@ test("linkStep: a link is made only onto the guest the flow began with (review 1
   // A link adopted mid-prompt put another user on the device: not ours to link onto.
   assert.equal(linkStep(g, { id: "other", isAnonymous: false }), "cancelled");
   assert.equal(linkStep(g, { id: "other", isAnonymous: true }), "cancelled");
-  // The guest's own claim confirmed mid-prompt: no longer the guest the flow began with.
-  assert.equal(linkStep(g, { id: "guest", isAnonymous: false }), "cancelled");
+  // The guest's own claim confirmed mid-prompt (on any device): that account is the user's, and the session is not
+  // touched, so a retry cannot replace it with the provider's (review 16, m2).
+  assert.equal(linkStep(g, { id: "guest", isAnonymous: false }), "settled");
   // Signed out mid-prompt.
   assert.equal(linkStep(g, null), "cancelled");
   // No guest at the start: a plain sign-in, as before.

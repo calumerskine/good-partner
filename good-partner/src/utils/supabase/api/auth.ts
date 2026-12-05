@@ -82,7 +82,8 @@ async function heldUser(): Promise<HeldUser> {
  * Links the provider onto the guest. If the identity already has an account, signs in to it with the same token
  * (the guest is discarded); if the server refuses the reused token, the prompt runs once more (Risks 5). With no
  * guest, it is a plain sign-in. The guest is pinned before the prompt: if another user (or none) holds the session
- * when the prompt returns, nothing is linked and the flow reads as cancelled (`linkStep`).
+ * when the prompt returns, nothing is linked and the flow reads as cancelled; the same user, now settled, reads as
+ * signed in (`linkStep`).
  */
 async function linkWith(provider: Provider): Promise<AuthOutcome> {
   return guarded("link", async () => {
@@ -91,6 +92,8 @@ async function linkWith(provider: Provider): Promise<AuthOutcome> {
     if (token === null) return { kind: "cancelled" };
     const step = linkStep(started, await heldUser());
     if (step === "cancelled") return { kind: "cancelled" };
+    // The guest's own claim was confirmed while the prompt was open: that account is theirs; nothing is replaced.
+    if (step === "settled") return { kind: "signedInExisting" };
     if (step === "signIn") {
       await signInWithToken(provider, token);
       return { kind: "signedInExisting" };

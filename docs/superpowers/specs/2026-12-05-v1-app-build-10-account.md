@@ -1057,3 +1057,8 @@ does nothing; the function's `late` path and the model's shortened timeout on th
   against the old behaviour.
 - The secondary Supabase `email_in_use` lookup is gone (wave 4's second migration); a taken address is still answered
   by Auth's `email_exists` at submit.
+- **Fix round 1 of the tidy review (review 16, m2):** `linkStep` has a fourth answer, `settled`, for the same user
+  no longer anonymous when the prompt returns (their claim confirmed mid-prompt, on this device or another).
+  `linkWith` then answers `signedInExisting` without touching the session, and the account step reads that account,
+  so a retry cannot swap the claimed account for the provider's. The case was changed from `cancelled` and seen
+  failing first.

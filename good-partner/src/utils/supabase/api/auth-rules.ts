@@ -126,13 +126,15 @@ export type HeldUser = { id: string; isAnonymous: boolean } | null;
 
 /**
  * After the Apple or Google prompt returns, what `linkApple` / `linkGoogle` do with its token (code review 10, outside
- * the round). With a guest at the start, the identity is linked only if the session still holds that same guest; a
- * link adopted mid-prompt, a claim confirmed mid-prompt or a sign-out leaves another user (or none) on the device,
- * and the flow reads as cancelled. With no guest at the start, it is a plain sign-in.
+ * the round). With a guest at the start, the identity is linked only if the session still holds that same guest. The
+ * same user no longer a guest (their claim confirmed mid-prompt, on any device) is `settled`: the account is theirs,
+ * and the session is left alone, so a retry cannot swap it for the provider's (review 16, m2). Another user, or none,
+ * on the device reads as cancelled. With no guest at the start, it is a plain sign-in.
  */
-export function linkStep(started: HeldUser, now: HeldUser): "link" | "signIn" | "cancelled" {
+export function linkStep(started: HeldUser, now: HeldUser): "link" | "signIn" | "settled" | "cancelled" {
   if (!started?.isAnonymous) return "signIn";
-  return now !== null && now.id === started.id && now.isAnonymous ? "link" : "cancelled";
+  if (now === null || now.id !== started.id) return "cancelled";
+  return now.isAnonymous ? "link" : "settled";
 }
 
 // ── Whose link is it (code review 10, finding 1) ──
