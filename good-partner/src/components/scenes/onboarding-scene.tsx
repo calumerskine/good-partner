@@ -5,7 +5,7 @@ import { HudFooter, HudTop } from "@/components/onboarding/onboarding-hud";
 import { useHandsFree } from "@/components/onboarding/use-hands-free";
 import { useOnboardingFlow } from "@/components/onboarding/use-onboarding-flow";
 import { Wizard, type OnboardingPreview, type StepProps } from "@/components/onboarding/wizard";
-import { hudFor, type Ctx, type CtaKey } from "@/components/onboarding/flow";
+import { hudFor, maxYearsOf, type Ctx, type CtaKey } from "@/components/onboarding/flow";
 import { Region } from "@/components/stage/region";
 import type { StageController, StageHud } from "@/components/stage/stage";
 import { Motion } from "@/constants/motion";
@@ -19,9 +19,6 @@ import { haptics } from "@/utils/haptics";
 import { onboardingSteps } from "@/utils/loop/onboarding-steps";
 
 export type { OnboardingPreview } from "@/components/onboarding/wizard";
-
-/** `setup.maxYears` when the CMS leaves it unset. */
-const MAX_YEARS = 70;
 
 /**
  * S3a's onboarding scene (09 §4.2): the HUD (top row and footer, derived from
@@ -53,7 +50,7 @@ export function useOnboardingScene(o: {
     ? {
         steps: onboardingSteps(questions),
         questions13,
-        maxYears: copy.onboarding.setup.maxYears || MAX_YEARS,
+        maxYears: maxYearsOf(copy.onboarding.setup.maxYears),
       }
     : null;
   const onWizard = controller.region === "wizard";

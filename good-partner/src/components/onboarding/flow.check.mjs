@@ -12,6 +12,7 @@ import {
   flowReducer,
   fresh,
   hudFor,
+  maxYearsOf,
   resolveStep,
   resumeAt,
   stepId,
@@ -192,4 +193,17 @@ test("pick: the program changes in place and the sheet closes", () => {
   assert.equal(p.sheet, null);
   assert.equal(p.dir, "jump");
   assert.equal(p.i, at("program"));
+});
+
+test("the years' bound: 70 when the CMS leaves it unset, never above 99, so enrolment's 1200 months holds", () => {
+  assert.equal(maxYearsOf(undefined), 70);
+  assert.equal(maxYearsOf(0), 70);
+  assert.equal(maxYearsOf(40), 40);
+  assert.equal(maxYearsOf(100), 99);
+  const wide = { ...ctx, maxYears: maxYearsOf(100) };
+  const s = [
+    { type: "together", field: "months", value: 11 },
+    { type: "together", field: "years", value: 100 },
+  ].reduce((x, e) => flowReducer(wide, x, e), flow());
+  assert.ok(s.years * 12 + s.months <= 1200, `${s.years}y ${s.months}m`);
 });

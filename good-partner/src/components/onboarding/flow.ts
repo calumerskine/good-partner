@@ -69,6 +69,19 @@ const LIVING: readonly LivingSituation[] = ["cohabitants", "separated", "ldr"];
 const STATES: readonly RelationshipState[] = ["thriving", "drifting", "strained"];
 const DIMS: readonly DimensionId[] = ["presence", "expression", "initiative", "resilience", "curiosity", "reliability"];
 
+/** `setup.maxYears` when the CMS leaves it unset. */
+export const MAX_YEARS = 70;
+/**
+ * The most years the stepper allows, whatever the CMS says: 99 years and 11 months is 1199, inside enrolment's
+ * `TOGETHER_MONTHS_MAX` (1200). Above it `useCompleteOnboarding` throws and the account step has no way past.
+ */
+export const MAX_YEARS_CAP = 99;
+
+/** The years' bound from the CMS number: 70 when unset, never above `MAX_YEARS_CAP`. */
+export function maxYearsOf(cms: number | null | undefined): number {
+  return Math.min(MAX_YEARS_CAP, cms || MAX_YEARS);
+}
+
 export function fresh(): FlowState {
   return {
     i: 0,

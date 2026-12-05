@@ -712,7 +712,7 @@ row 5).
 Tasks 1 to 15, in order, Part A then Part B; every file of §7 except the two input deletes (D0 left neither
 file). The scene derives its HUD from the flow; the wizard draws only the step on screen, keyed, with its
 entrance; the eight steps and the two hosts are in `steps/`; the flow resumes from SQLite and saves as it goes.
-`flow.check.mjs` (13 cases), `motion.check.mjs` (6), `derive.check.mjs` (9). `npm run check`: 499 pass (471 at
+`flow.check.mjs` (13 cases at the cut), `motion.check.mjs` (6), `derive.check.mjs` (9). `npm run check`: 499 pass (471 at
 the cut). No foreign edit.
 
 ### Where it differs from the spec, and why
@@ -721,7 +721,7 @@ the cut). No foreign edit.
 | --- | --- | --- |
 | `firstGap` with every answer in | The last index (the account), not the results index | With the results index, `resumeAt = min(saved, firstGap)` lands a resume on the program or account step back on Results, against check 4 and §1 ("lands on the same step"). `next` from the text step takes `min(i + 1, firstGap)`, so it still goes to Results, or to the gap |
 | `canGoBack(ctx, s)` | Takes `ctx` | It needs the step's kind |
-| `Ctx` | `{ steps; questions13; maxYears }`, `maxYears` from `setup.maxYears`, 70 when unset | Review B, 09 row 4 |
+| `Ctx` | `{ steps; questions13; maxYears }`, `maxYears` from `setup.maxYears` by `maxYearsOf`: 70 when unset, never above 99 | Review B, 09 row 4. The cap keeps 99 years and 11 months (1199) inside enrolment's 1200 months (fix round 1) |
 | `encodeSaved`, `decodeSaved` | An object out; `decodeSaved(raw: unknown)` takes `row.answers` | Review B, 09 row 2 |
 | Events | Adds `signedIn`: the account step when every answer is in, else Setup; clears nothing | Rulings §7. A return from sign-in and a hydration also count a move, so the HUD's guard re-arms |
 | The one tap's timers | In `steps/question-step.tsx`, not `use-onboarding-flow.ts` | Acceptance 5 reads the timer there; the card is keyed, so its timers clear when it goes, which is when an `advance` would be dropped anyway |
