@@ -26,6 +26,7 @@ export type Event =
   | { type: "verify"; code: string }
   | { type: "resend" }
   | { type: "resent" }
+  | { type: "edit" }
   | { type: "signedInElsewhere" }
   | { type: "linkFailed"; reason: AuthFailureReason }
   | { type: "read"; existing: Existing }
@@ -75,6 +76,8 @@ export function step(s: State, e: Event): Step {
       // The sign-in link opened from the mail after Back from the code screen: that account wins.
       if (e.type === "signedInElsewhere") return toRead("submit");
       if (e.type === "back") return { state: s, effects: [{ kind: "leave" }] };
+      // Typing a new address clears "no account for that email" under the field.
+      if (e.type === "edit") return s.notice === "noAccount" ? stay({ at: "form", notice: null }) : stay(s);
       return stay(s);
 
     case "linking":
@@ -94,6 +97,8 @@ export function step(s: State, e: Event): Step {
       }
       if (e.type === "resend") return { state: { ...s, error: null, resent: false }, effects: [{ kind: "resend", email: s.email }] };
       if (e.type === "resent") return stay({ ...s, error: null, resent: true });
+      // The next keystroke clears the error under the field.
+      if (e.type === "edit") return s.error ? stay({ ...s, error: null }) : stay(s);
       if (e.type === "signedInElsewhere") return toRead("submit");
       if (e.type === "linkFailed" || e.type === "failed") return stay({ ...s, error: e.reason, resent: false });
       if (e.type === "back") return stay({ at: "form", notice: null });

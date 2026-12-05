@@ -11,6 +11,8 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { Colors } from "@/theme";
 import { cn } from "@/utils/cn";
+import { gaps } from "@/constants/copy-gaps/account";
+import type { NoticeReason } from "./machine";
 import { splitAround } from "./text-parts";
 
 // The look of a field, copied from the onboarding's `inputs/field.tsx` (S3a's; only contract files cross slices):
@@ -200,4 +202,22 @@ export function FailureNotice({ message }: { message: string | null }) {
     if (message && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(message);
   }, [message]);
   return message ? <InlineNotice message={message} /> : null;
+}
+
+/** The line a failure shows (10 §4.7). `codeError` is the CMS's wrong-code line. */
+export function failureLine(reason: NoticeReason, codeError: string): string {
+  switch (reason) {
+    case "rateLimited":
+      return gaps.account.rateLimited;
+    case "noAccount":
+      return gaps.signIn.noAccount;
+    case "badCode":
+      return codeError;
+    case "expired":
+      return gaps.signIn.expired;
+    case "saveFailed":
+      return gaps.account.saveFailed;
+    default:
+      return gaps.account.failed;
+  }
 }
