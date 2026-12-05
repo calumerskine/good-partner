@@ -341,3 +341,6 @@ Format: what was decided, why, what it costs if wrong.
     after Calum confirms. Why: the authority for hosted changes was given to the first session and
     is recorded here by an agent; a resumed session re-asks before changing a hosted service. Cost:
     one step moves from S6 to wave 4.
+- 17:30 S4 fix round 1 merged (branch head `52b9d45`); typecheck 0, lint 0, `npm run check` 601
+  pass. All five reported fixed, all at component level (no rule changed, so no new check case);
+  one new copy gap, `clockDone`. Scoped re-review running.
