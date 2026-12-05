@@ -58,6 +58,17 @@ test("inOrder: the same value twice while it runs is one write", async () => {
   assert.deepEqual(s.written, ["18:30"]);
 });
 
+test("inOrder: A, then B, then A again while the first runs: A is written last", async () => {
+  const g = createGuard();
+  const s = slowWrites();
+  const a = g.inOrder("saveFeedback", "c1:smiled", s.write("smiled"));
+  const b = g.inOrder("saveFeedback", "c1:talked", s.write("talked"));
+  const c = g.inOrder("saveFeedback", "c1:smiled", s.write("smiled again"));
+  assert.notEqual(c, a);
+  await s.flush();
+  await Promise.all([a, b, c]);
+  assert.deepEqual(s.written, ["smiled", "talked", "smiled again"]);
+});
 test("inOrder: a failed write does not stop the next one", async () => {
   const g = createGuard();
   const a = g.inOrder("saveNote", "x", () => Promise.reject(new Error("offline")));

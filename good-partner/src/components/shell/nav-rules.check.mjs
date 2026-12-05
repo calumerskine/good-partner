@@ -86,12 +86,24 @@ test("planPaywall gate: seen three days ago is Return, and stamps nothing", () =
   assert.equal(p.variant, "return");
   assert.equal(p.stamp, null);
 });
-test("planPaywall gate: closed while entitlements load and when the next slot is open", () => {
+test("planPaywall gate: closed while entitlements load, and with nothing locked ahead", () => {
   const f = F("locked");
   assert.equal(planPaywall("gate", { ...f, entitlements: { ...f.entitlements, loading: true } }).open, false);
-  assert.equal(planPaywall("gate", F("waiting")).open, false);
+  const w = F("waiting");
+  assert.equal(planPaywall("gate", { ...w, entitlements: { ...w.entitlements, loading: true } }).open, false);
   assert.equal(planPaywall("gate", F("subscriberMid")).open, false);
-  assert.equal(planPaywall("gate", F("done")).open, false);
+  const open = { loading: false, premium: true, programs: [], everPurchased: true };
+  assert.equal(planPaywall("gate", F("waiting", { entitlements: open })).open, false);
+  assert.equal(planPaywall("gate", F("done", { entitlements: open })).open, false);
+});
+test("planPaywall gate: a free user in stage 1 opens it from the program screen (a card, or a Done in stage 1)", () => {
+  for (const name of ["waiting", "done"]) {
+    const f = F(name);
+    assert.deepEqual(planPaywall("gate", f), { open: true, variant: "launch", presentation: "full", stamp: { firstSeenOn: f.key } });
+    assert.equal(planPaywall("gate", { ...f, launch: false }).variant, "standard");
+  }
+  const seen = F("waiting", { paywallSeenDaysAgo: 3 });
+  assert.equal(planPaywall("gate", seen).stamp, null);
 });
 test("planPaywall reminder: stamps the day the lock began, not today; closed with no anchor", () => {
   const f = F("locked");
