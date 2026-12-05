@@ -20,6 +20,8 @@ takes to replace the default. Kept current as slices land; the ledger
 | 4 | Custom SMTP for sign-in mail | Supabase's built-in mailer only reaches team addresses and is rate limited | Email sign-in works locally (Mailpit) and for team addresses | Configure SMTP on the hosted project |
 | 5 | Push to `origin` | `master` is far ahead of `origin/master` and nothing was pushed tonight; pushing was not asked for | All work is local, on `feat/v1-app` and then `master` | `git push` when you have looked |
 | 6 | Hosted Supabase: migration and auth config | Left for the integration step; recorded here until done | Local stack has everything | See the ledger's integration entries; `supabase config diff` first |
+| 7 | **The app does not launch on iOS 27 when built with Xcode 27** | Found on the simulator on 2026-12-05: UIKit ends the app at start with "UIScene life cycle is required for apps built with this SDK". It needs a native change (the scene life cycle in the app delegate, which comes from Expo's template), not a JS one | The same build runs on iOS 26.3, where the captures were made | Check which Xcode the EAS build image uses before the next TestFlight build; move to an Expo SDK patch that adopts the scene life cycle, or add a config plugin for it, and rebuild |
+| 8 | Hosted services, all of wave 4's step 3 | Ledger rulings 16 and 20: a resumed session asks before changing anything hosted | Everything runs on the local stack and the `revision` dataset as it was | Say go for: the content write to `revision` and the schema deploy; `supabase db push` and the auth config; the function deploy; the RevenueCat objects; the EAS environment |
 
 ## Needs Valentin (product)
 
@@ -28,7 +30,7 @@ takes to replace the default. Kept current as slices land; the ledger
 | 1 | Terms and privacy URLs | Both point at the site's home page, which store review will not accept as terms or a privacy policy | `paywallPage` legal fields in Sanity `revision` |
 | 2 | Real quotes for the paywall | The quotes block stays off until content exists | `paywallPage` |
 | 3 | Monthly price, refund wording, launch end date | Blocks that need them stay off; no price is hardcoded | `paywallPage`, RevenueCat offering metadata |
-| 4 | `email_in_use` reveals whether an address has an account | Built as the data model says, capped at 10 checks a day per caller and 30 per client address. The caps do not stop an attacker with many addresses, and Supabase Auth's own `email_exists` answer reveals the same fact | A product call: keep the pre-check, or drop it and let the claim fall back to sign-in |
+| 4 | ~~`email_in_use` reveals whether an address has an account~~ | Dropped in the second migration (ledger ruling 23): the spike showed it has no caller | Nothing to decide |
 | 5 | A deferred (Ask to Buy) purchase that lands when no paywall is up | Opens nothing; not built | Decide what the app shows when the purchase arrives later |
 | 6 | Sign-out scope | This device only (`local`) | One argument in the sign-out call |
 | 7 | A sealed letter opening straight after an upgrade purchase at the end of a run | As the shell review words it; not ruled | Shell review finding 21 |

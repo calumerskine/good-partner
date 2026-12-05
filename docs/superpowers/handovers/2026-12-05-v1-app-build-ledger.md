@@ -580,3 +580,30 @@ Format: what was decided, why, what it costs if wrong.
   "UIScene life cycle is required for apps built with this SDK" (Xcode 27.2). The same build
   installed on an iOS 26.3 simulator (iPhone 17e) opens. Wave 4's captures run there. This is a
   release blocker for any build made with Xcode 27 and is on the blocked list.
+
+## Wave 4 (integration), from 20:40
+
+- 20:40 Step 1 (the merge check) is done (above). Three agents dispatched, each on its own ground:
+  the **content pass** (`feat/v1-copy`: the 53 gap lines into the Studio schema, the generated
+  fallbacks and the import script; the gap files end empty; `mergeCopy`'s third argument; the
+  written-price rule in `check:content`; dry run only, nothing written to the dataset); the
+  **schema pass and the parked fixes** (`feat/v1-tidy`: the pending SQL as the second migration on
+  the local stack, and every "Parked for wave 4" item above); the **capture run** (in `v1-app`
+  itself, on the iOS 26.3 simulator: every gallery scenario, light and dark, into
+  `docs/design/screenshots/`, fixing the capture flows where the new gallery outgrew them).
+  The first capture attempt failed before any frame: the Expo dev menu's sheet sits over the app
+  after a launch and swallows the tap on the gallery's chip.
+
+## Rulings (continued)
+
+23. **`email_in_use()` is dropped** in the second migration, with its caps, its wrapper and its
+    cases. Why: the S3b spike showed Supabase Auth answers a taken address itself, so it has no
+    caller, and it is one more way to ask whether an address has an account. The blocked list's
+    product question 4 falls away. Cost if wrong: a later flow that wants the pre-check writes it
+    again.
+24. **The three review passes over the screenshots (UI, UX, copy) run once the capture is in,**
+    against the lab's stills, and their findings are fixed on `feat/v1-app` in one wave before
+    the final review. The by-hand walk through the dev door (architecture §10 step 4) is done by
+    an agent with Maestro on the same simulator, against the local stack, with the paywall on its
+    no-offering form unless a Test Store key is present (ruling 16: the RevenueCat objects wait
+    for Calum).
