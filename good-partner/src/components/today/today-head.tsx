@@ -77,7 +77,8 @@ export function TodayHead({
           fit
           onPress={onPill}
           accessibilityRole="button"
-          accessibilityLabel={`${program.name}. ${gaps.pillHint}`}
+          accessibilityLabel={program.name}
+          accessibilityHint={gaps.pillHint}
           faceClassName="min-h-[42px] flex-row items-center gap-[8px] py-[8px] pl-[16px] pr-[12px]"
         >
           <ThemedText

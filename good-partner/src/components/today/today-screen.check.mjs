@@ -318,6 +318,15 @@ test("16: the evening notification's Did it", () => {
     { kind: "no-program" },
   ])
     assert.equal(intentStep({ intent, status: "ready", view: v }), "drop");
+  // A write out or a beat at its gate: the intent waits rather than being spent.
+  assert.equal(
+    intentStep({ intent, status: "ready", view: c, busy: true }),
+    "wait",
+  );
+  assert.equal(
+    intentStep({ intent, status: "ready", view: c, busy: false }),
+    "run",
+  );
 });
 
 test("17: how the card arrives", () => {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAppNav } from "@/components/shell/nav";
 import { useAuth } from "@/contexts/auth-context";
 import type { Copy } from "@/constants/copy";
@@ -18,7 +18,7 @@ import { nextMorning } from "@/utils/loop/day-key";
 import { laterOptions, typedLater } from "@/utils/loop/later-options";
 import { MIN } from "@/utils/loop/time";
 import type { LaterOption } from "@/utils/loop/types";
-import { customAccepts, customStart } from "./custom-time";
+import { customAccepts, customChosen, customStart } from "./custom-time";
 import { useTodaySeed, type SeedNotice } from "./scenario-seed";
 import { customShown, laterShown } from "./today-screen";
 
@@ -51,6 +51,8 @@ export function useTodayFlow(loop: Loop, o: { onFeedbackClosed(): void }) {
   const [sheet, setSheet] = useState<TodaySheet>(seed?.sheet ?? null);
   const [whenFor, setWhenFor] = useState<"onIt" | "remind">("onIt");
   const [held, setHeld] = useState<WallMs>(() => customStart(loop.now));
+  /** The Custom page's time while it is still being typed; null once it is set or blurred. */
+  const [draft, setDraft] = useState<Clock | null>(null);
   const [notice, setNotice] = useState<string | null>(() =>
     seedNotice(seed?.notice, copy),
   );
@@ -115,7 +117,11 @@ export function useTodayFlow(loop: Loop, o: { onFeedbackClosed(): void }) {
     }
   };
 
+  // Whether the Feedback is up, read after an await: a save that lands after Skip must not close it twice.
+  const feedbackUp = useRef(seed?.sheet === "feedback");
   const closeFeedback = () => {
+    if (!feedbackUp.current) return;
+    feedbackUp.current = false;
     setSheet(null);
     setSheetError(null);
     setNoteOpen(false);
@@ -255,23 +261,30 @@ export function useTodayFlow(loop: Loop, o: { onFeedbackClosed(): void }) {
       laterShown: laterShown({ options: later.length, custom }),
       /** Remind me: while another reminder fits the day, or the card already has one to replace (07 risk 7). */
       remindShown:
-        canRemindLater ||
-        (loop.view.kind === "card" && loop.view.remindAt !== null),
+        laterShown({ options: later.length, custom }) &&
+        (canRemindLater ||
+          (loop.view.kind === "card" && loop.view.remindAt !== null)),
       held,
+      /** What the button names and sets: the time being typed when the sheet takes it, else the time held. */
+      chosen: customChosen({ draft, held, now: loop.now, end }),
       end,
       now: () => pick(null),
       toLater: () => setSheet("later"),
       pick: (at: WallMs) => pick(at),
       toCustom: () => {
         setHeld(customStart(loop.now));
+        setDraft(null);
         setSheet("custom");
       },
-      step: (next: Clock) =>
+      step: (next: Clock) => {
+        setDraft(null);
         setHeld((h) =>
           typedLater({ typed: next, held: h, now: loop.now, end }),
-        ),
+        );
+      },
+      draft: setDraft,
       accept: (t: Clock) => customAccepts({ typed: t, now: loop.now, end }),
-      customGo: () => pick(held),
+      customGo: () => pick(customChosen({ draft, held, now: loop.now, end })),
     },
 
     // ── the Feedback and the note (07 §4.10) ──
@@ -283,6 +296,7 @@ export function useTodayFlow(loop: Loop, o: { onFeedbackClosed(): void }) {
       openNote: () => setNoteOpen(true),
       /** The Feedback's cue: the sheet rises for this completion. */
       open: (c: CompletionRow) => {
+        feedbackUp.current = true;
         setPicked(undefined);
         setNote(c.note ?? "");
         setSheetError(null);

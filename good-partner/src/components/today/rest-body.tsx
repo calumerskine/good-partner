@@ -18,8 +18,11 @@ import type { TodayFlow } from "./use-today-flow";
 export function RestContent({
   loop,
   beat,
+  revealed = true,
 }: {
   loop: Loop;
+  /** False from Did it on action 20 until its Feedback closes: the chart waits, unseen (07 §4.9). */
+  revealed?: boolean;
   beat?: DoneBeat | null;
 }) {
   const copy = useCopy();
@@ -47,7 +50,7 @@ export function RestContent({
         })}
         beat={beat}
       />
-      {loop.scores && dimensions.length > 0 ? (
+      {revealed && loop.scores && dimensions.length > 0 ? (
         <Card className="items-center">
           <Spider
             dimensions={dimensions}

@@ -118,9 +118,12 @@ export function intentStep(i: {
   intent: NavIntent | null;
   status: "loading" | "error" | "ready";
   view: TodayView;
+  /** A write is out or a beat waits at its gate: the intent waits for it rather than being spent. */
+  busy?: boolean;
 }): "none" | "wait" | "run" | "drop" {
   if (!i.intent) return "none";
-  if (i.status !== "ready" || i.view.kind === "pending") return "wait";
+  if (i.status !== "ready" || i.view.kind === "pending" || i.busy)
+    return "wait";
   return i.view.kind === "card" ? "run" : "drop";
 }
 

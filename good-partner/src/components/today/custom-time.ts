@@ -25,6 +25,24 @@ export function customAccepts(i: {
   );
 }
 
+/**
+ * The time the Custom page's button names and sets: the time still being typed when the sheet takes it, otherwise the
+ * time held (07 §4.5, "following the typed value"). A draft the sheet refuses never reaches the button.
+ */
+export function customChosen(i: {
+  draft: Clock | null;
+  held: WallMs;
+  now: WallMs;
+  end: WallMs;
+}): WallMs {
+  if (
+    i.draft === null ||
+    !customAccepts({ typed: i.draft, now: i.now, end: i.end })
+  )
+    return i.held;
+  return typedLater({ typed: i.draft, held: i.held, now: i.now, end: i.end });
+}
+
 /** The held time is on the calendar day after `now`'s. */
 export function onNextDate(at: WallMs, now: WallMs): boolean {
   return keyOf(at) > keyOf(now);
