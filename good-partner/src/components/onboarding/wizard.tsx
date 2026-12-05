@@ -16,6 +16,7 @@ import type { Program } from "@/utils/sanity/types/program";
 import { stepId, type Ctx, type FlowEvent, type FlowState } from "./flow";
 import { entranceFor, ONB, type Entrance } from "./motion";
 import { StepHead, StepHeadingProvider } from "./step-heading";
+import { FreeTextStep } from "./steps/free-text-step";
 import { IntroStep } from "./steps/intro-step";
 import { QuestionStep } from "./steps/question-step";
 import { SetupStep } from "./steps/setup-step";
@@ -165,7 +166,7 @@ function StepScreen(p: StepProps) {
     case "question":
       return <QuestionStep {...p} />;
     case "text":
-      return <Placeholder title={copy.freeText.title} />;
+      return <FreeTextStep {...p} />;
     case "results":
       return <Placeholder title={copy.results.title} />;
     case "program":

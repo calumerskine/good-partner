@@ -71,4 +71,6 @@ export const scenarios: Scenario[] = [
   still("quiz", "question · no answer yet", (b) => at(b, "question", { ...b.person("thriving", 0), text: "", i: b.at("question", 0) })),
   still("quiz", "question · answered", (b) => at(b, "question", { ...b.person("thriving", 4), text: "", i: b.at("question", 3) })),
   still("quiz", "question 13 · the blind spot", (b) => at(b, "question", { ...b.person("thriving"), text: "", i: b.at("question", 12) })),
+  still("quiz", "free-text · empty", (b) => at(b, "text", { ...b.person("thriving"), text: "" })),
+  still("quiz", "free-text · typed", (b) => at(b, "text", b.person("thriving"))),
 ];
