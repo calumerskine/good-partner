@@ -325,3 +325,19 @@ Format: what was decided, why, what it costs if wrong.
   Save). The builder's five choices and the tests for #42/#51 and "120 years" were confirmed. Fix
   round 1 sent. Worth checking in S1 and S5 at their reviews: any other sheet that holds a typed
   field needs `field` on `Sheet` and a Done label.
+- 17:20 S1 Today built on `feat/v1-today` (head `e881a08`) and merged (`7fe1e3f`). Typecheck 0,
+  lint 0, `npm run check` 601 pass on the merged tree. No foreign edits; fourteen copy gaps (the
+  three tile words and the three clock words under the shared keys). Builder's concerns, for its
+  review and wave 4: the ring pulse on today's tile is not built (`StageTiles` has no prop for it);
+  the tile's `justDelay` is 250 / 150 so it lands on the beat's cue at 340 / 240; the Feedback
+  rises sooner under Reduce Motion; one `ScreenShell` shared by every program body; the corner
+  piece in the lab's `action-soft` colours; two approximate scenarios. Its code review is running.
+  S6 Paywall builder dispatched (`feat/v1-paywall`).
+
+## Rulings (continued)
+
+16. **S6 does not create the RevenueCat dashboard objects;** it builds against the fake offering
+    and writes the exact objects out. They are created at wave 4 with the other hosted services,
+    after Calum confirms. Why: the authority for hosted changes was given to the first session and
+    is recorded here by an agent; a resumed session re-asks before changing a hosted service. Cost:
+    one step moves from S6 to wave 4.
