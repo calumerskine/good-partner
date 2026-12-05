@@ -103,3 +103,8 @@ Format: what was decided, why, what it costs if wrong.
    next wave is cut from the integration branch, and waiting for each review would hold it. Fixes
    land as a second merge from the slice's branch. Cost: a later slice may be cut from a tree with
    a defect the review then finds; it picks the fix up at its own merge.
+- 07:10 F1 Database built on `feat/v1-db` (head `e3efa19`) and merged (`23362fe`): the migration,
+  seed, 21-case smoke test, `database.ts`, the typed api. Typecheck 0, lint 0, `npm run check` 297
+  pass, `npm run check:db` 21 cases pass on the merged tree. Three review corrections applied.
+  Email confirmations were turned on (a guest's email claim now waits for its code). Nothing pushed
+  to the hosted project. Its code review is running.
