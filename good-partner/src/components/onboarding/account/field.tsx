@@ -29,6 +29,7 @@ function fieldClasses(error: boolean, face?: string) {
 
 /** On Android a TextInput's own padding beats the classes; an explicit style wins on both. */
 const inputStyle: TextStyle = { paddingHorizontal: 14, paddingVertical: 12, includeFontPadding: false, textAlignVertical: "center" };
+const codeInputStyle: TextStyle = { ...inputStyle, textAlign: "center" };
 
 /** `field-focus`: lavender over `dur-fast` on focus; an error takes it away at once. Reduce Motion: snap. */
 function FocusRing({ focused, error }: { focused: boolean; error: boolean }) {
@@ -149,8 +150,9 @@ export function CodeField({ value, onChange, label, placeholder, error, editable
           editable={editable}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className={fieldClasses(!!error, cn(objectType.stepperFigure, "text-center tracking-[10px]"))}
-          style={inputStyle}
+          className={fieldClasses(!!error, cn(objectType.stepperFigure, "tracking-[10px]"))}
+          // Centred by `style`: react-native-css throws on a TextInput's className alignment (native-style-mapping.check).
+          style={codeInputStyle}
         />
         <FocusRing focused={focused} error={!!error} />
       </View>
