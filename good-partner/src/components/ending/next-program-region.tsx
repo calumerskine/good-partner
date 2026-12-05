@@ -171,6 +171,7 @@ export function NextProgramContent({
   const reaction = startReaction(record, {
     active,
     userId,
+    ready: loop.status === "ready",
     run: loop.run ? { id: loop.run.id, status: loop.run.status } : null,
   });
   const [took, setTook] = useState<StartOutcome | null>(null);

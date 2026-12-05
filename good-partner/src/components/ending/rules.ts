@@ -146,21 +146,26 @@ export function startStep(r: StartRecord, e: StartEvent): StartRecord {
 }
 
 /**
- * What a next-program screen does with the store. Away (`active` false): nothing, the outcome waits for a screen.
- * Showing: a failure is shown (with its haptic) while the loop is still on the run it was tried from, for the same
- * user; a landing pans to Today while its run is the active one (and waits while the loop is still on the run the
- * start was made from). Anything else is stale and dropped, so nothing shows or pans at a later program's end.
+ * What a next-program screen does with the store (code review 16, I1, m3; re-review C1, m5). Away (`active` false):
+ * nothing, the outcome waits for a screen. Another user's outcome is dropped. A loop that is not `ready` (loading,
+ * or an error) is never a reason to drop:
+ * - a failure waits for it, then is shown while the loop is on the run it was tried from, and dropped on any other;
+ * - a landing goes to Today at once (right after the runs refetch, the new run's days and swaps are still loading
+ *   and the loop reads `loading` with no run). It is dropped only when the loop is ready on a third run, or on the new
+ *   run already completed (a later program's end), so nothing pans away from a later ending.
  */
 export function startReaction(
   r: StartRecord,
-  at: { active: boolean; userId: string | null; run: { id: string; status: string } | null },
+  at: { active: boolean; userId: string | null; ready: boolean; run: { id: string; status: string } | null },
 ): { kind: "none" } | { kind: "fail"; message: string } | { kind: "today" } | { kind: "drop" } {
   const o = r.outcome;
   if (o === null || !at.active) return { kind: "none" };
-  const sameUser = r.from !== null && r.from.userId === at.userId;
-  if (o.kind === "failed")
-    return sameUser && at.run !== null && at.run.id === r.from?.runId ? { kind: "fail", message: o.message } : { kind: "drop" };
-  // The loop still on the run the start was made from: the new run's refetch has not reached it yet.
-  if (sameUser && at.run !== null && at.run.id === r.from?.runId) return { kind: "none" };
-  return sameUser && at.run !== null && at.run.id === o.runId && at.run.status === "active" ? { kind: "today" } : { kind: "drop" };
+  if (r.from === null || r.from.userId !== at.userId) return { kind: "drop" };
+  const run = at.ready ? at.run : null;
+  if (o.kind === "failed") {
+    if (!at.ready) return { kind: "none" };
+    return run !== null && run.id === r.from.runId ? { kind: "fail", message: o.message } : { kind: "drop" };
+  }
+  if (run === null || run.id === r.from.runId) return { kind: "today" };
+  return run.id === o.runId && run.status !== "completed" ? { kind: "today" } : { kind: "drop" };
 }

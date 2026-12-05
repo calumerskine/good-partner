@@ -756,3 +756,10 @@ From `docs/superpowers/reviews/2026-12-05-v1-app-build-code-review-14-letter-and
   its new run while that run is active, so a stale outcome is dropped rather than shown at a later program's end. A
   landing waits while the loop is still on the old run (the refetch reaching it). Device pass: stall, back after
   10 s, re-enter, let it fail; and the same letting it succeed.
+- **Fix round 2 of the tidy review (re-review C1 and m5):** `startReaction` now takes the loop's `ready`. A loop
+  that is loading or in error is never a reason to drop. After the runs refetch, the new run's days and swaps are
+  still loading, and the loop reads `loading` with no run. A same-user landing therefore goes to Today at once. It
+  is dropped only when the loop is ready on a third run, or on the new run already completed (a later program's end:
+  kept from round 1 so a stale landing never pans away from a later ending). A failure waits while the loop is not
+  ready, then shows on its run or drops. Another user's outcome is dropped either way. The cases were rewritten,
+  and the m5 case was seen failing first. Device pass: an unstalled start reaches Today on the first tap.

@@ -232,25 +232,34 @@ test("startReaction: the screen showing acts on the outcome; away, it waits; a s
   const from = { runId: "r1", userId: "u1" };
   const failed = { since: null, from, outcome: { kind: "failed", message: "No" } };
   const landed = { since: null, from, outcome: { kind: "landed", runId: "r2" } };
-  const at = (o) => ({ active: true, userId: "u1", run: { id: "r1", status: "completed" }, ...o });
+  const at = (o) => ({ active: true, userId: "u1", ready: true, run: { id: "r1", status: "completed" }, ...o });
+  const loading = { ready: false, run: null };
   // Nothing settled yet, or still pending.
   assert.deepEqual(startReaction(START_IDLE, at()), { kind: "none" });
   assert.deepEqual(startReaction({ since: 5, from, outcome: null }, at()), { kind: "none" });
-  // Settle while showing (or a return after a failure): the failure, on the run it was tried from.
-  assert.deepEqual(startReaction(failed, at()), { kind: "fail", message: "No" });
-  // Settle while away: it waits for a screen.
+  // Away: any outcome waits for a screen.
   assert.deepEqual(startReaction(failed, at({ active: false })), { kind: "none" });
   assert.deepEqual(startReaction(landed, at({ active: false, run: { id: "r2", status: "active" } })), { kind: "none" });
-  // Landed, while showing or on a return: to Today, while the new run is the active one.
-  assert.deepEqual(startReaction(landed, at({ run: { id: "r2", status: "active" } })), { kind: "today" });
-  // Landed, but the loop has not yet caught up (still on the run the start was made from): wait, never drop.
-  assert.deepEqual(startReaction(landed, at()), { kind: "none" });
-  // m3: a failure from another run's end, or another user, is dropped, never shown.
+
+  // A failure, on the run it was tried from: shown (a settle while showing, or a return).
+  assert.deepEqual(startReaction(failed, at()), { kind: "fail", message: "No" });
+  // m3: a failure from another run's end, or another user, is dropped.
   assert.deepEqual(startReaction(failed, at({ run: { id: "r9", status: "completed" } })), { kind: "drop" });
   assert.deepEqual(startReaction(failed, at({ userId: "u2" })), { kind: "drop" });
-  assert.deepEqual(startReaction(failed, at({ run: null })), { kind: "drop" });
-  // A landing seen only at a later end (its run completed, or another run) is dropped, not a pan to Today.
-  assert.deepEqual(startReaction(landed, at({ run: { id: "r2", status: "completed" } })), { kind: "drop" });
+  assert.deepEqual(startReaction(failed, at({ userId: "u2", ...loading })), { kind: "drop" });
+  // Review 16, m5: a loop not ready (loading, or an error with no run) is never a reason to drop: it waits.
+  assert.deepEqual(startReaction(failed, at(loading)), { kind: "none" });
+  assert.deepEqual(startReaction(failed, at({ ready: false, run: { id: "r1", status: "completed" } })), { kind: "none" });
+
+  // Review 16, C1: a same-user landing goes to Today at once, a loading loop included (the new run's days and swaps
+  // are not fetched yet when the settle lands).
+  assert.deepEqual(startReaction(landed, at(loading)), { kind: "today" });
+  assert.deepEqual(startReaction(landed, at({ run: { id: "r2", status: "active" } })), { kind: "today" });
+  assert.deepEqual(startReaction(landed, at()), { kind: "today" }, "ready, still on the finished run");
+  // Dropped only when the loop is ready on a third run, or on the new run already completed (a later end).
   assert.deepEqual(startReaction(landed, at({ run: { id: "r3", status: "active" } })), { kind: "drop" });
+  assert.deepEqual(startReaction(landed, at({ run: { id: "r2", status: "completed" } })), { kind: "drop" });
+  // Another user's landing is dropped.
   assert.deepEqual(startReaction(landed, at({ userId: "u2", run: { id: "r2", status: "active" } })), { kind: "drop" });
+  assert.deepEqual(startReaction(landed, at({ userId: "u2", ...loading })), { kind: "drop" });
 });
