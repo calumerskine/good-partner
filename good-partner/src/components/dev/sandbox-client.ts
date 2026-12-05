@@ -3,10 +3,13 @@ import type { Fixture, FixtureContent } from "./fixtures.ts";
 
 /**
  * A closed world for one gallery scenario (the port of `capture-client`).
- * Queries never fetch (`enabled: false`, no retries): a hook shows only what
- * was seeded, and an invalidation cannot pull real data in. Every mutation
- * throws before its `mutationFn` runs. Content is seeded under F3's keys, the
- * user's rows under F1's for `fixture.userId`.
+ * Queries never fetch: every query's options are forced to `enabled: false`
+ * and a `queryFn` that rejects, over whatever the hook passed (a hook's own
+ * `enabled` or `queryFn` would otherwise win over a client default), so a hook
+ * shows only what was seeded and neither an invalidation nor a `fetchQuery`
+ * can pull real data in. Every mutation throws before its `mutationFn` runs.
+ * Content is seeded under F3's keys, the user's rows under F1's for
+ * `fixture.userId`, and the store's two queries with null.
  */
 /**
  * F3's content keys and F1's row keys, spelled out here so this module runs in Node without their clients.
@@ -25,7 +28,15 @@ export const SANDBOX_KEYS = {
   events: (userId: string): QueryKey => ["db", "events", userId],
   days: (runId: string): QueryKey => ["db", "days", runId],
   swaps: (runId: string): QueryKey => ["db", "swaps", runId],
+  customerInfo: ["revenuecat", "customer-info"] as QueryKey,
+  offerings: ["revenuecat", "offerings"] as QueryKey,
 };
+
+/** What a sandboxed query rejects with if anything asks it to fetch. */
+export const SANDBOX_FETCH = "sandbox: nothing fetches";
+
+/** Set while `pending` and `failed` build their own states. */
+let building = false;
 
 export function createSandboxClient(fixture: Fixture, content: FixtureContent): QueryClient {
   const keys = SANDBOX_KEYS;
@@ -40,7 +51,16 @@ export function createSandboxClient(fixture: Fixture, content: FixtureContent): 
       mutations: { retry: false },
     },
   });
+  const base = qc.defaultQueryOptions.bind(qc);
+  qc.defaultQueryOptions = ((options) => {
+    const o = base(options);
+    if (building) return o;
+    return { ...o, enabled: false, queryFn: () => Promise.reject(new Error(SANDBOX_FETCH)) };
+  }) as typeof qc.defaultQueryOptions;
+
   const seed = (key: QueryKey, data: unknown) => qc.setQueryData(key, data);
+  seed(keys.customerInfo, null);
+  seed(keys.offerings, null);
   seed(keys.copy, content.copy);
   seed(keys.programs, content.programs);
   seed(keys.actions, content.actions);
@@ -66,11 +86,15 @@ export function createSandboxClient(fixture: Fixture, content: FixtureContent): 
 /** Holds `key` in its loading state forever. */
 export function pending(qc: QueryClient, queryKey: QueryKey): void {
   qc.removeQueries({ queryKey, exact: true });
+  building = true;
   void qc.prefetchQuery({ queryKey, queryFn: () => new Promise(() => {}) });
+  building = false;
 }
 
 /** Puts `key` in its error state. */
 export function failed(qc: QueryClient, queryKey: QueryKey): void {
   qc.removeQueries({ queryKey, exact: true });
+  building = true;
   void qc.prefetchQuery({ queryKey, queryFn: () => Promise.reject(new Error("sandbox: forced error")) });
+  building = false;
 }
