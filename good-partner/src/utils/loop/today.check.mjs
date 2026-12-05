@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { today } from "./today.ts";
 import { daysTaken } from "./position.ts";
-import { A, open, row, run, seq } from "./fixtures.mjs";
+import { notificationPlan, sequenceAnchor } from "./notification-plan.ts";
+import { A, at, open, row, run, S, seq } from "./fixtures.mjs";
 
 // A zone with a three-quarter-hour offset: a local getter slipped into a rule fails here.
 process.env.TZ = "Pacific/Chatham";
@@ -68,4 +69,8 @@ test("today: two done before a locked action still opens the paywall", () => {
   const locked = (slot) => (slot >= 6 ? "locked" : "open");
   const view = today({ run: r, days: { [key]: row({ oneMore: true }) }, key, access: locked });
   assert.deepEqual(view, { kind: "done", slot: 5, canOneMore: false, opensPaywall: true, nextSlot: 6, final: false });
+  // No card tomorrow, so no morning and no last line; the purchase sequence counts from that day.
+  const plan = notificationPlan({ now: at("2026-12-04T14:00"), key, view, row: row({ oneMore: true }), settings: S, enrolledOn: r.enrolledOn, allowed: true, sentToday: 0, lock: null });
+  assert.ok(!plan.some((p) => p.type === "morning" || p.type === "stillHere"), JSON.stringify(plan));
+  assert.equal(sequenceAnchor({ view, completions: r.completions, everPurchased: false }), "2026-12-04");
 });
