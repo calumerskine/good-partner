@@ -89,3 +89,42 @@ foreign edits.
   double ring.
 - Pull after purchase against the real paywall and RevenueCat's listener timing.
 - The score strip's row at 92 next to `ScoreDelta` on a 375 pt phone.
+
+## Re-review of fix round 1
+
+Fix diff `e881a08..1b0fd7e` (four commits, docs excluded), read in the merged tree. The S1 checks pass (52,
+up from 51).
+
+Spec compliance: pass
+Quality: approved
+
+| # | Was | Now | How it was checked |
+| --- | --- | --- | --- |
+| 1 | important | fixed | `when-sheet.tsx` passes `field={page === "custom"}` and `labels.done: gaps.clockDone`, the same key and words as `me.ts`. `onDraft` feeds `draft`, and `customChosen` takes the draft only when `customAccepts` would, else `held`. The button's label, its commit (`customGo`) and the "tomorrow" sub line all read `chosen`. A step or a commit clears the draft. The new check case covers a draft, no draft and a refused draft. |
+| 2 | important | fixed | `use-beat.ts`: at the press `tile` is `{ slot, delay: 24 h }`, so `StageTiles` holds today's ring after the cache marks the tile done. The clip's `tile` cue sets the delay to 0, and `StageTiles`' effect restarts on `justDelay`, so the pop lands on the cue with its `tap`. The cue comes after the gate, which needs the view done, so the tile is always `done` by then. Hold and release, traced: a **failed write** (`fail()` clears the tile, and the tile never turned done); a **skip** (`tile` is a peak now, and `feedback` clears the tile in the same batch, so the tile ends done with no pop, but done); an **unmount mid-beat** (`StageTiles` clears its timer); the **day's second action** (a new hold on the new slot, the old one cleared at the earlier Feedback); **Reduce Motion or a screen reader** (no hold, so the tile is simply done). On the short form, clearing at 600 does not cut the pop (it ends at 660): `useLayoutEffect` runs on `landed` only, and the spring keeps going. No path leaves a tile held past its beat, except the pre-existing case where the gate never opens. |
+| 3 | minor | fixed | The reduced form no longer goes through `useClip`. `land()` plays `success`, sets `catching`, and raises the Feedback after 400 ms on a timer. A skip and an unmount both clear the timer. |
+| 4 | minor | fixed | A `feedbackUp` ref makes `closeFeedback` run once per opening. Skip and Add a note do nothing while `busy === "save"`. |
+| 5 | minor | fixed | The tile is cleared when the Feedback rises, so a remounted `TodayHead` gets `justDone` null and cannot pop a second time. `beat.run` still persists, but now only for the Done card's pose. |
+| 6 | minor | fixed | `onFeedbackClosed` moves focus to `DoneShape`'s outer view (`focusRef`) a frame later, below slot 20. Slot 20 still goes straight to `openEnding()`. |
+| 7 | minor | fixed | The deal latch resets `flipped` whenever `cardId` changes after the first card: One more today, a swap, a rollover, and the next day after a Not today. |
+| 8 | minor | fixed | `ClosedCard` sits in an `Animated.View` with `beatStyle`. |
+| 9 | minor | fixed | `RestContent` takes `revealed` and draws the chart only once the Feedback has closed. |
+| 10 | minor | fixed | The failure branch reads `readLoop(qc, userId).view`. It treats Did it as saved only when that view shows this slot done, `final`, or `complete`, which is to say only when the row exists. Could a real failure now pass as a success? A network failure on the insert also fails `guarded`'s refetch, so the cache still shows the card and the failure path runs. A lost response on an insert that did commit now lands the beat, which is correct, because the action is saved. `once` still shares a double tap. The gate still needs `written` and `shownDone`. |
+| 11 | minor | not fixed (handed back) | `today-ring-pulse` needs `StageTiles.pulse`, a part S1 does not own. Accepted as a kit gap for wave 4. Make sure it is in the ledger, not only in "As built". |
+| 12 | minor | fixed | `intentStep` takes `busy` (`flow.busy !== null || beat.waiting`) and returns `wait`. A check case covers it. |
+| 13 | minor | fixed | (a) The pill uses `accessibilityLabel={program.name}` with `accessibilityHint`. (b) `TodayMotion.burstAt` replaces the literal, and white comes from `Families.neutral.light.face`. (c) A skip uses `skipTo` to choose the haptics it drops, so `beat.check`'s `skipTo` case now covers live code. (d) `remindShown` needs `laterShown`. |
+
+**Exports and the foreign edit.** `TodayRegion`'s signature is unchanged. `intentStep` gains an optional
+`busy` and stays S1's own. `DoneCard` and `DoneShape` gain an optional `focusRef`, and only S1 uses them.
+`components/ui/ledge.tsx` gains an optional `accessibilityHint`, passed only to the pressable form. Every
+other caller is unaffected, and typecheck is green on the merged tree.
+
+**New defects:** none found.
+
+**Notes (code the fix round did not touch):**
+
+- Pre-existing: if a write resolves but the view never shows the slot done, the beat waits at its gate,
+  and now the header tile stays held as well. I found no path to this, given `today()` and the
+  `once`-guarded insert.
+- `findNodeHandle` plus `setAccessibilityFocus` under Fabric (RN 0.85) needs a VoiceOver check on a
+  device.

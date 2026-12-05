@@ -405,3 +405,8 @@ Format: what was decided, why, what it costs if wrong.
   Test Store app's `test_` key before the paywall shows anything but its no-offering form. A
   deferred (Ask to Buy) purchase still opens no letter; a fix is recorded, not built. Its code
   review is running.
+- 19:20 S1 re-review: spec compliance pass, quality approved; twelve fixed, one parked, no new
+  defect. The tile's hold and release and the read-after-failure path were traced and hold.
+  **S1 complete** (review clean after one fix round, 1 parked). **Parked for wave 4:** the ring
+  pulse on today's tile (`StageTiles.pulse?: number`, F5's part). Worktree and branch `v1-today`
+  removed.
