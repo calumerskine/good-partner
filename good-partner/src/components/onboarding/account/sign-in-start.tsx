@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { GoogleButton } from "@/components/ui/google-button";
 import { useCopy } from "@/hooks/use-copy";
 import { EmailField, FailureNotice, Head, OrLine } from "./field";
+import { KeyboardFooter, useKeyboardShown } from "./keyboard-footer";
 import type { Via } from "./machine";
 
 export type SignInStartProps = {
@@ -28,15 +29,18 @@ export function SignInStart(p: SignInStartProps) {
   const copy = useCopy();
   const s = copy.onboarding.signIn;
   const a = copy.onboarding.account;
+  const keyboardShown = useKeyboardShown();
   const footer = (
-    <View pointerEvents={p.inert ? "none" : "auto"}>
-      <Button onPress={p.onSubmitEmail} loading={p.pending === "email"}>
-        {s.emailCta}
-      </Button>
-    </View>
+    <KeyboardFooter>
+      <View pointerEvents={p.inert ? "none" : "auto"}>
+        <Button onPress={p.onSubmitEmail} loading={p.pending === "email"}>
+          {s.emailCta}
+        </Button>
+      </View>
+    </KeyboardFooter>
   );
   return (
-    <ScreenShell footer={footer}>
+    <ScreenShell footer={footer} footerRidesKeyboard keepEndInView={keyboardShown}>
       <Rise index={0}>
         <Head title={s.title} />
       </Rise>

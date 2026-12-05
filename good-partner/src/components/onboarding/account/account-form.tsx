@@ -8,6 +8,7 @@ import { GoogleButton } from "@/components/ui/google-button";
 import { Link, LinkRow } from "@/components/ui/link";
 import { useCopy } from "@/hooks/use-copy";
 import { EmailField, FailureNotice, Head, OrLine } from "./field";
+import { KeyboardFooter, useKeyboardShown } from "./keyboard-footer";
 import type { Via } from "./machine";
 
 export type AccountFormProps = {
@@ -34,20 +35,23 @@ export type AccountFormProps = {
 export function AccountForm(p: AccountFormProps) {
   const copy = useCopy();
   const a = copy.onboarding.account;
+  const keyboardShown = useKeyboardShown();
   const footer = (
-    <View pointerEvents={p.inert ? "none" : "auto"} className="gap-[12px]">
-      <Button onPress={p.onSubmitEmail} loading={p.pending === "email"}>
-        {a.emailCta}
-      </Button>
-      <LinkRow>
-        <Link tone="quiet" onPress={p.onSignIn}>
-          {a.signInLink}
-        </Link>
-      </LinkRow>
-    </View>
+    <KeyboardFooter>
+      <View pointerEvents={p.inert ? "none" : "auto"} className="gap-[12px]">
+        <Button onPress={p.onSubmitEmail} loading={p.pending === "email"}>
+          {a.emailCta}
+        </Button>
+        <LinkRow>
+          <Link tone="quiet" onPress={p.onSignIn}>
+            {a.signInLink}
+          </Link>
+        </LinkRow>
+      </View>
+    </KeyboardFooter>
   );
   return (
-    <ScreenShell footer={footer} footerRidesKeyboard={false}>
+    <ScreenShell footer={footer} footerRidesKeyboard keepEndInView={keyboardShown}>
       <Rise index={0}>
         <Head title={a.title} body={a.body} />
       </Rise>

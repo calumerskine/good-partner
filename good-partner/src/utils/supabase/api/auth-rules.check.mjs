@@ -1,7 +1,21 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/utils/supabase/api/auth-rules.check.mjs
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
 import { test } from "node:test";
-import { AUTH_REDIRECT, AuthFailure, authFailureOf, isTaken, normalizeEmail, parseAuthLink, sessionKind } from "./auth-rules.ts";
+import {
+  AUTH_REDIRECT,
+  AuthFailure,
+  authFailureOf,
+  isTaken,
+  jwtClaims,
+  linkFits,
+  normalizeEmail,
+  parseAuthLink,
+  PENDING_TTL_MS,
+  pendingFresh,
+  pendingOf,
+  sessionKind,
+} from "./auth-rules.ts";
 
 test("AUTH_REDIRECT is the exact entry in the redirect list", () => {
   assert.equal(AUTH_REDIRECT, "goodpartner://");
@@ -103,4 +117,71 @@ test("sessionKind", () => {
   // The spike's step 4: a claimed guest.
   assert.equal(sessionKind({ is_anonymous: true, email: "", new_email: "sam@example.com", app_metadata: {} }), "settled");
   assert.equal(sessionKind({ is_anonymous: false, email: "sam@example.com", app_metadata: { providers: ["email"] } }), "settled");
+});
+
+// ── Whose link is it (code review 10, finding 1) ──
+
+const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const jwt = (payload) => `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url(payload)}.sig`;
+const NOW = 1_800_000_000_000;
+const VICTIM_GUEST = "guest-victim";
+const ATTACKER = { sub: "user-attacker", email: "mallory@evil.test" };
+const VICTIM = { sub: "user-victim", email: "sam@example.com" };
+
+test("jwtClaims reads sub and email from the payload; garbage is null", () => {
+  assert.deepEqual(jwtClaims(jwt({ sub: "u1", email: "a@b.c", role: "authenticated" })), { sub: "u1", email: "a@b.c" });
+  assert.deepEqual(jwtClaims(jwt({ sub: "u1" })), { sub: "u1", email: null });
+  assert.deepEqual(jwtClaims(jwt({ sub: "u1", email: "zoë@exämple.com" })), { sub: "u1", email: "zoë@exämple.com" });
+  assert.equal(jwtClaims("not-a-jwt"), null);
+  assert.equal(jwtClaims("a.%%%.c"), null);
+  assert.equal(jwtClaims(`a.${Buffer.from("[1,").toString("base64url")}.c`), null);
+});
+
+test("pendingOf reads what was stored, and nothing else", () => {
+  assert.deepEqual(pendingOf(JSON.stringify({ email: "sam@example.com", at: NOW })), { email: "sam@example.com", at: NOW });
+  assert.equal(pendingOf(null), null);
+  assert.equal(pendingOf("{"), null);
+  assert.equal(pendingOf(JSON.stringify({ email: "sam@example.com" })), null);
+  assert.equal(pendingOf(JSON.stringify("sam@example.com")), null);
+});
+
+test("pendingFresh: inside the link's lifetime only", () => {
+  assert.equal(PENDING_TTL_MS, 3600 * 1000);
+  assert.equal(pendingFresh({ email: "a@b.c", at: NOW }, NOW), true);
+  assert.equal(pendingFresh({ email: "a@b.c", at: NOW - PENDING_TTL_MS }, NOW), true);
+  assert.equal(pendingFresh({ email: "a@b.c", at: NOW - PENDING_TTL_MS - 1 }, NOW), false);
+  assert.equal(pendingFresh({ email: "a@b.c", at: NOW + 10 * 60 * 1000 }, NOW), false);
+  assert.equal(pendingFresh({ email: "", at: NOW }, NOW), false);
+  assert.equal(pendingFresh(null, NOW), false);
+});
+
+test("linkFits: the attacker's tokens at the plain form (a guest held, nothing pending) are refused", () => {
+  assert.equal(linkFits({ claims: jwtClaims(jwt(ATTACKER)), heldSub: VICTIM_GUEST, pending: null, now: NOW }), false);
+  assert.equal(linkFits({ claims: jwtClaims(jwt(ATTACKER)), heldSub: null, pending: null, now: NOW }), false);
+});
+
+test("linkFits: the attacker's tokens while signed in are refused, even with the victim's own mail pending", () => {
+  assert.equal(linkFits({ claims: jwtClaims(jwt(ATTACKER)), heldSub: VICTIM.sub, pending: null, now: NOW }), false);
+  const pending = { email: VICTIM.email, at: NOW - 1000 };
+  assert.equal(linkFits({ claims: jwtClaims(jwt(ATTACKER)), heldSub: VICTIM.sub, pending, now: NOW }), false);
+});
+
+test("linkFits: the right link is adopted: the pending address (any case), or the guest's own claim", () => {
+  const pending = { email: "sam@example.com", at: NOW - 5 * 60 * 1000 };
+  assert.equal(linkFits({ claims: jwtClaims(jwt({ sub: VICTIM.sub, email: "Sam@Example.com" })), heldSub: VICTIM_GUEST, pending, now: NOW }), true);
+  // The claim's confirmation: the token's user is the guest this device holds, whatever is pending.
+  assert.equal(linkFits({ claims: jwtClaims(jwt({ sub: VICTIM_GUEST, email: VICTIM.email })), heldSub: VICTIM_GUEST, pending: null, now: NOW }), true);
+});
+
+test("linkFits: a stale pending record honours nothing", () => {
+  const stale = { email: VICTIM.email, at: NOW - PENDING_TTL_MS - 1 };
+  assert.equal(linkFits({ claims: jwtClaims(jwt(VICTIM)), heldSub: VICTIM_GUEST, pending: stale, now: NOW }), false);
+});
+
+test("linkFits: with no pending record, only the held user's own link fits", () => {
+  assert.equal(linkFits({ claims: jwtClaims(jwt(VICTIM)), heldSub: VICTIM_GUEST, pending: null, now: NOW }), false);
+  assert.equal(linkFits({ claims: jwtClaims(jwt(VICTIM)), heldSub: null, pending: null, now: NOW }), false);
+  assert.equal(linkFits({ claims: null, heldSub: VICTIM.sub, pending: null, now: NOW }), false);
+  // A token with no sub never matches "no user held".
+  assert.equal(linkFits({ claims: { sub: null, email: null }, heldSub: null, pending: null, now: NOW }), false);
 });

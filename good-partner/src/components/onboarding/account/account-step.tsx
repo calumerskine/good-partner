@@ -8,9 +8,10 @@ import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { haptics } from "@/utils/haptics";
 import { emailOk } from "@/utils/loop/account";
 import { claimEmail, linkApple, linkGoogle, sendSignInEmail, verifyEmailCode } from "@/utils/supabase/api/auth";
-import { authFailureOf, normalizeEmail, sessionKind } from "@/utils/supabase/api/auth-rules";
+import { AuthFailure, authFailureOf, normalizeEmail, sessionKind } from "@/utils/supabase/api/auth-rules";
 import { fetchProfile } from "@/utils/supabase/api/profile";
 import { fetchRuns } from "@/utils/supabase/api/runs";
+import { clearPendingAuth } from "@/utils/supabase/api/pending-auth";
 import { supabase } from "@/utils/supabase/client";
 import { AccountForm } from "./account-form";
 import { CodeScreen } from "./code-screen";
@@ -62,14 +63,27 @@ export function AccountStep(p: {
     switch (effect.kind) {
       case "auth": {
         const call = effect.via === "apple" ? linkApple() : effect.via === "google" ? linkGoogle() : claimEmail(effect.email ?? "");
-        call.then((o) => dispatch({ type: "outcome", kind: o.kind }), (e: unknown) => fail(e, effect.via === "email" ? "claim" : "link"));
+        call.then(
+          (o) => dispatch({ type: "outcome", kind: o.kind }),
+          (e: unknown) => {
+            // The session stopped being a guest under the claim (a link settled it): read that account (finding 5).
+            if (e instanceof AuthFailure && e.code === "not_a_guest") dispatch({ type: "outcome", kind: "signedInExisting" });
+            else fail(e, effect.via === "email" ? "claim" : "link");
+          },
+        );
         return;
       }
       case "verify":
         verifyEmailCode(effect.email, effect.code).then((o) => dispatch({ type: "outcome", kind: o.kind }), (e: unknown) => fail(e, "code"));
         return;
       case "resend":
-        sendSignInEmail(effect.email).then(() => dispatch({ type: "resent" }), (e: unknown) => fail(e, "send"));
+        sendSignInEmail(effect.email).then(
+          () => dispatch({ type: "resent" }),
+          (e: unknown) => {
+            haptics.warn();
+            dispatch({ type: "resendFailed", reason: authFailureOf(e, "send").reason });
+          },
+        );
         return;
       case "readUser":
         readExisting().then(
@@ -96,6 +110,8 @@ export function AccountStep(p: {
         onDone();
         return;
       case "leave":
+      case "forget":
+        clearPendingAuth();
         return;
     }
   };
@@ -134,7 +150,8 @@ export function AccountStep(p: {
   }, [registerBack, ref, dispatch]);
 
   useLinkEvent((e) => {
-    if (e.kind === "signedIn") dispatch({ type: "signedInElsewhere" });
+    if (e.kind === "signedIn") dispatch({ type: "signedInElsewhere", checked: true });
+    else if (e.kind === "notOurs") dispatch({ type: "signedInElsewhere", checked: false });
     else dispatch({ type: "linkFailed", reason: e.reason });
   });
 

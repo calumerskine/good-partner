@@ -3,7 +3,9 @@
 import { useEffect, useRef } from "react";
 import type { AuthFailureReason } from "@/utils/supabase/api/auth-rules";
 
-export type LinkEvent = { kind: "signedIn" } | { kind: "failed"; reason: AuthFailureReason };
+/** `signedIn`: a link whose identity was checked (`linkFits`) set the session. `notOurs`: a link that does not belong
+ *  to this device was refused, and nothing it carried was kept. */
+export type LinkEvent = { kind: "signedIn" } | { kind: "notOurs" } | { kind: "failed"; reason: AuthFailureReason };
 
 const listeners = new Set<(e: LinkEvent) => void>();
 

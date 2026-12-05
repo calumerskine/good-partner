@@ -7,6 +7,7 @@ import { haptics } from "@/utils/haptics";
 import { emailOk } from "@/utils/loop/account";
 import { sendSignInEmail, signInWithApple, signInWithGoogle, verifyEmailCode } from "@/utils/supabase/api/auth";
 import { authFailureOf, normalizeEmail } from "@/utils/supabase/api/auth-rules";
+import { clearPendingAuth } from "@/utils/supabase/api/pending-auth";
 import { CodeScreen } from "./code-screen";
 import { failureLine } from "./field";
 import { useLinkEvent } from "./link-events";
@@ -56,7 +57,13 @@ export function SignInFlow(p: {
         verifyEmailCode(effect.email, effect.code).then((o) => dispatch({ type: "outcome", kind: o.kind }), (e: unknown) => fail(e, "code"));
         return;
       case "resend":
-        sendSignInEmail(effect.email).then(() => dispatch({ type: "resent" }), (e: unknown) => fail(e, "send"));
+        sendSignInEmail(effect.email).then(
+          () => dispatch({ type: "resent" }),
+          (e: unknown) => {
+            haptics.warn();
+            dispatch({ type: "resendFailed", reason: authFailureOf(e, "send").reason });
+          },
+        );
         return;
       case "readUser":
         // Settled: the session is set. What follows is the mounting flow's.
@@ -64,6 +71,9 @@ export function SignInFlow(p: {
         signedIn.current = true;
         haptics.success();
         onSignedIn();
+        return;
+      case "forget":
+        clearPendingAuth();
         return;
       default:
         return;
@@ -103,7 +113,8 @@ export function SignInFlow(p: {
   }, [registerBack]);
 
   useLinkEvent((e) => {
-    if (e.kind === "signedIn") dispatch({ type: "signedInElsewhere" });
+    if (e.kind === "signedIn") dispatch({ type: "signedInElsewhere", checked: true });
+    else if (e.kind === "notOurs") dispatch({ type: "signedInElsewhere", checked: false });
     else dispatch({ type: "linkFailed", reason: e.reason });
   });
 

@@ -7,6 +7,7 @@ import { Notice } from "@/components/ui/notice";
 import { gaps } from "@/constants/copy-gaps/account";
 import { useCopy } from "@/hooks/use-copy";
 import { CodeField, FailureNotice, Head } from "./field";
+import { KeyboardFooter, useKeyboardShown } from "./keyboard-footer";
 
 export type CodeScreenProps = {
   email: string;
@@ -29,20 +30,25 @@ export type CodeScreenProps = {
 export function CodeScreen(p: CodeScreenProps) {
   const s = useCopy().onboarding.signIn;
   const six = /^\d{6}$/.test(p.code);
+  const keyboardShown = useKeyboardShown();
+  // The number pad has no return key: Continue rides above it (code review 10, finding 3). Nothing submits on the
+  // sixth digit.
   const footer = (
-    <View pointerEvents={p.verifying ? "none" : "auto"} className="gap-[12px]">
-      <Button onPress={p.onVerify} disabled={!six} loading={p.verifying}>
-        {s.codeCta}
-      </Button>
-      <LinkRow>
-        <Link tone="quiet" onPress={p.onResend}>
-          {s.resend}
-        </Link>
-      </LinkRow>
-    </View>
+    <KeyboardFooter>
+      <View pointerEvents={p.verifying ? "none" : "auto"} className="gap-[12px]">
+        <Button onPress={p.onVerify} disabled={!six} loading={p.verifying}>
+          {s.codeCta}
+        </Button>
+        <LinkRow>
+          <Link tone="quiet" onPress={p.onResend}>
+            {s.resend}
+          </Link>
+        </LinkRow>
+      </View>
+    </KeyboardFooter>
   );
   return (
-    <ScreenShell footer={footer}>
+    <ScreenShell footer={footer} footerRidesKeyboard keepEndInView={keyboardShown}>
       <Rise index={0}>
         <Head title={s.codeTitle} body={p.existing ? s.codeExisting : s.codeBody} email={p.email} />
       </Rise>

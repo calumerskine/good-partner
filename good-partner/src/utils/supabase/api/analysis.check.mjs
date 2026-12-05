@@ -8,7 +8,8 @@ import { join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { accepts } from "../../../../../supabase/functions/results-analysis/accept.ts";
-import { callerOk, parseInput } from "../../../../../supabase/functions/results-analysis/input.ts";
+import { ALL_PER_DAY, PER_USER_PER_DAY, slotOf, verifiedOf } from "../../../../../supabase/functions/results-analysis/cap.ts";
+import { callerOf, callerOk, parseInput } from "../../../../../supabase/functions/results-analysis/input.ts";
 import { SYSTEM_PROMPT, userMessage } from "../../../../../supabase/functions/results-analysis/prompt.ts";
 import { analysisAccepts } from "../../loop/analysis.ts";
 
@@ -169,6 +170,73 @@ test("callerOk: only a signed-in user, a guest included", () => {
   assert.equal(callerOk("Bearer not-a-jwt"), false);
   assert.equal(callerOk("Bearer a.%%%.c"), false);
   assert.equal(callerOk(`Bearer ${b64url({})}.bm90IGpzb24.c2ln`), false);
+});
+
+test("callerOf: the bearer token and its subject, for the same callers callerOk lets in", () => {
+  const t = token({ role: "authenticated", sub: "u1", is_anonymous: true });
+  assert.deepEqual(callerOf(t), { token: t.slice("Bearer ".length), sub: "u1" });
+  assert.equal(callerOf(token({ role: "anon" })), null);
+  assert.equal(callerOf(token({ role: "authenticated", sub: "" })), null);
+  assert.equal(callerOf(null), null);
+});
+
+// ── Code review 10, findings 2 and 8; ruling 18 ──
+
+test("the cap is ruling 18's: 5 model calls a user a day, 500 in all a day", () => {
+  assert.equal(PER_USER_PER_DAY, 5);
+  assert.equal(ALL_PER_DAY, 500);
+});
+
+test("verifiedOf: only the auth server's own user, with the token's subject, is the caller", () => {
+  assert.equal(verifiedOf(200, { id: "u1", is_anonymous: true }, "u1"), "ok");
+  // A token the auth server will not take: hand-made, unsigned, expired or of a deleted user.
+  assert.equal(verifiedOf(401, { code: "bad_jwt" }, "u1"), "refused");
+  assert.equal(verifiedOf(403, { code: "user_not_found" }, "u1"), "refused");
+  // A signed token of another user than the payload the gateway was shown cannot be: refuse it all the same.
+  assert.equal(verifiedOf(200, { id: "u2" }, "u1"), "refused");
+  // The auth server could not be asked or answered oddly: not known, so no model call.
+  assert.equal(verifiedOf(0, null, "u1"), "unknown");
+  assert.equal(verifiedOf(500, { msg: "down" }, "u1"), "unknown");
+  assert.equal(verifiedOf(200, null, "u1"), "unknown");
+  assert.equal(verifiedOf(200, { id: 7 }, "u1"), "unknown");
+  assert.equal(verifiedOf(200, "u1", "u1"), "unknown");
+});
+
+test("slotOf: only a plain true grants a model call; a full count or an unread one is the fallback", () => {
+  assert.equal(slotOf(200, true), "granted");
+  assert.equal(slotOf(200, false), "capped");
+  // The table is not there yet (the pending SQL not applied), the key is missing, the database is down.
+  assert.equal(slotOf(404, { code: "PGRST202" }), "unread");
+  assert.equal(slotOf(401, { code: "PGRST301" }), "unread");
+  assert.equal(slotOf(500, { code: "XX000" }), "unread");
+  assert.equal(slotOf(0, null), "unread");
+  assert.equal(slotOf(200, "true"), "unread");
+  assert.equal(slotOf(200, null), "unread");
+  assert.equal(slotOf(200, [true]), "unread");
+});
+
+const FN_DIR = fileURLToPath(new URL("../../../../../supabase/functions/results-analysis/", import.meta.url));
+
+test("the function asks who the caller is and takes a slot before the model, and never logs the token", () => {
+  const src = readFileSync(join(FN_DIR, "index.ts"), "utf8");
+  const verify = src.indexOf("verifiedOf(");
+  const slot = src.indexOf("slotOf(");
+  const model = src.indexOf("messages.create(");
+  assert.ok(verify > 0 && slot > verify && model > slot, "verify, then slot, then model");
+  assert.ok(src.includes("PER_USER_PER_DAY") && src.includes("ALL_PER_DAY"), "the two constants are passed");
+  assert.ok(!/log\([^)]*token/i.test(src), "no token in a log line");
+});
+
+test("the pending cap SQL: counted per user and per day, reachable by the service role only", () => {
+  const sql = readFileSync(fileURLToPath(new URL("../../../../../supabase/pending/account-analysis-calls.sql", import.meta.url)), "utf8");
+  assert.match(sql, /create table private\.analysis_calls\b/);
+  assert.match(sql, /create table private\.analysis_call_days\b/);
+  assert.match(sql, /references auth\.users\(id\) on delete cascade/);
+  assert.match(sql, /function public\.take_analysis_call\(p_user uuid, p_per_user integer, p_all integer\)/);
+  assert.match(sql, /security definer/);
+  assert.match(sql, /set search_path = ''/);
+  assert.match(sql, /revoke execute on function public\.take_analysis_call\(uuid, integer, integer\) from public, anon, authenticated;/);
+  assert.match(sql, /grant execute on function public\.take_analysis_call\(uuid, integer, integer\) to service_role;/);
 });
 
 test("no Anthropic key in the app", () => {

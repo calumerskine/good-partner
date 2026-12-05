@@ -2,6 +2,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } from "@react-native-google-signin/google-signin";
 import { supabase } from "@/utils/supabase/client";
 import { AUTH_REDIRECT, AuthFailure, authFailureOf, isTaken, normalizeEmail, sessionKind } from "./auth-rules";
+import { clearPendingAuth, setPendingAuth } from "./pending-auth";
 
 // Every call here (10 §4.4) throws `AuthFailure`, never a raw Supabase error. A cancelled native prompt is not a
 // failure: it resolves `{ kind: 'cancelled' }`. Claiming an email is Branch A of the spike (As built): the auth
@@ -144,13 +145,22 @@ export function ensureGuestSession(): Promise<string> {
  */
 export async function claimEmail(email: string): Promise<AuthOutcome> {
   const address = normalizeEmail(email);
-  await ensureGuestSession();
+  // The claim's link is the guest's own, but a taken address turns into a sign-in mail: record it either way.
+  await setPendingAuth(address);
+  const guestId = await ensureGuestSession();
   const taken = await guarded("claim", async () => {
+    // The guest this claim began under, and only it (code review 10, finding 5): a link that settled the device in
+    // the meantime changes the session's user, and the claim is then refused rather than made on that account.
     const { data, error } = await supabase.auth.getUser();
     if (error) throw error;
-    if (sessionKind(data.user) !== "guest") throw new AuthFailure("unknown", "not_a_guest");
+    if (data.user?.id !== guestId || sessionKind(data.user) !== "guest") throw new AuthFailure("unknown", "not_a_guest");
+    const { data: held } = await supabase.auth.getSession();
+    if (held.session?.user.id !== guestId) throw new AuthFailure("unknown", "not_a_guest");
     const claimed = await supabase.auth.updateUser({ email: address }, { emailRedirectTo: AUTH_REDIRECT });
-    if (!claimed.error) return false;
+    if (!claimed.error) {
+      if (claimed.data.user?.id !== guestId) throw new AuthFailure("unknown", "not_a_guest");
+      return false;
+    }
     if (isTaken(claimed.error)) return true;
     throw claimed.error;
   });
@@ -162,6 +172,8 @@ export async function claimEmail(email: string): Promise<AuthOutcome> {
 /** The sign-in mail (link and six-digit code) to an address that has an account; `noAccount` otherwise. */
 export function sendSignInEmail(email: string): Promise<void> {
   return guarded("send", async () => {
+    // Before the mail goes: its link, opened on this phone, is honoured only for the address asked for here.
+    await setPendingAuth(email);
     const { error } = await supabase.auth.signInWithOtp({
       email: normalizeEmail(email),
       options: { shouldCreateUser: false, emailRedirectTo: AUTH_REDIRECT },
@@ -175,6 +187,7 @@ export function verifyEmailCode(email: string, code: string): Promise<AuthOutcom
   return guarded("code", async () => {
     const { error } = await supabase.auth.verifyOtp({ email: normalizeEmail(email), token: code, type: "email" });
     if (error) throw error;
+    await clearPendingAuth();
     return { kind: "signedInExisting" };
   });
 }
@@ -209,5 +222,6 @@ export function resendConfirmation(): Promise<void> {
  */
 export async function signOut(): Promise<void> {
   await supabase.auth.signOut({ scope: "local" });
+  await clearPendingAuth();
   await GoogleSignin.signOut().catch(() => {});
 }

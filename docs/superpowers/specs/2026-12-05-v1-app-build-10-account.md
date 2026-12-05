@@ -944,3 +944,66 @@ keyboard over the email and code fields with the footer under it (no lift, see a
 the failure notices and the refused email; iOS one-time-code autofill into the 32 pt field with its wide
 tracking; Android back on the sign-in screens inside S3a's host. No Metro, simulator or Maestro ran in
 this slice; the seven stills compile and are listed in `scenarios/account.tsx`.
+
+### Fix round 1 (code review 10)
+
+5 December 2026, on `feat/v1-account` after merging `feat/v1-app`. Every finding of
+`reviews/2026-12-05-v1-app-build-code-review-10-account.md` is fixed, with rulings 17 and 18 as the controller
+gave them. Where this section and the rows above differ, this section wins: the "Footer and keyboard" row, "The
+function's auth" row, "Pending for the database" ("no migration") and the device-pass line's "no lift" are
+superseded below.
+
+| # | Finding | The fix |
+| --- | --- | --- |
+| 1 | Login CSRF through the deep link | Ruling 17. `sendSignInEmail` and `claimEmail` record the address asked for (`api/pending-auth.ts`, AsyncStorage key `gp.auth.pending`, `{ email, at }`, honoured for 3600 s, the links' lifetime) before the request goes. `use-auth-link.ts` judges a session link on its access token's payload before `setSession`: the pure `linkFits({ claims, heldSub, pending, now })` in `auth-rules.ts` adopts it only when its `sub` is the user held (a guest's own claim) or its address is the fresh pending one. A `token_hash` link with no fresh pending record is ignored without a server call; with one, `verifyOtp` runs and the user it returns must have the pending address, else the device signs out locally and keeps nothing. A refused link emits `notOurs`, which the machine takes as `signedInElsewhere { checked: false }`: no effect, no change of screen (the code screen shows `account.failed`). The pending record goes on a code sign-in, a used link, Back from the code screen (`forget` effect), leaving the account step, and sign-out. PKCE `code` links are exchanged as before (they need this device's verifier). Checks: `jwtClaims`, `pendingOf`, `pendingFresh`, `linkFits` (7 tests in `auth-rules.check.mjs`); the machine's walk asserts no `enrol` follows an unchecked link, and that an unchecked link moves nothing from any reachable state |
+| 2 | Nothing bounds what one caller can spend | Ruling 18, instead of the review's in-isolate throttle. Before each model call the function calls `take_analysis_call(p_user, 5, 500)` with the service role; the two numbers are `PER_USER_PER_DAY` and `ALL_PER_DAY` in `results-analysis/cap.ts`. The pure `slotOf(status, body)` grants only a plain `true`; `false` is `capped`, anything else (no table yet, no key, the database down) is `cap:unread`, and both answer the authored fallback. The table and function are in **`supabase/pending/account-analysis-calls.sql`** (not applied here): `private.analysis_calls` per user and UTC day (cascade on the user, earlier days dropped on the user's next call) and `private.analysis_call_days` for the day's total (so deleting an account does not hand its calls back); the day's row is locked first so two calls cannot both take the last slot; execute is revoked from `public, anon, authenticated` and granted to `service_role` only. Run once against the local database inside a transaction that was rolled back: six calls by one user gave `t,t,t,t,t,f`; with the total at 7 a second user's third call was `f`; a deleted user's rows went and the day total stayed; `authenticated` got `permission denied` |
+| 3 | iOS: the code screen's submit under the number pad | `account/keyboard-footer.tsx`: `KeyboardFooter` pads the footer by as much as the keyboard covers of it (`useAnimatedKeyboard`, frame by frame; Reduce Motion snaps to the end height on `keyboardWillChangeFrame`), iOS only (Android resizes). Used by the code screen, the account form and the sign-in start, each with `footerRidesKeyboard` and `keepEndInView` while the keyboard is up. Nothing submits on the sixth digit |
+| 4 | Results not tagged with their request | `resendFailed` is the resend's own failure event; `code` and `verifying` carry `sending`, and a second `resend` while one is out does nothing; in `verifying`, only the verify's `outcome`/`failed` or a checked link leaves, and a resend's answer only clears `sending`. Walk properties: "verifying is left only by its own answer or a checked link", "one resend out at a time" |
+| 5 | `linking` drops a link that settles the user | `linking` gains `settled`; a checked link while a request is out sets it, and whatever the request then answers leads to `readUser`. `AccountStep` treats `AuthFailure('unknown', 'not_a_guest')` from the claim as `signedInExisting`. `claimEmail` takes the guest id from `ensureGuestSession()`, refuses if `getUser()` or `getSession()` names anyone else, and refuses if `updateUser` answers for a different user |
+| 6 | Leaving before `onDone` | (b) `reading` + `read { anyRun: true }` goes to `enter` without `enrol`, even with no stamp: the shell heals the stamp, and enrolling would hold the hand-off and flick the scene home, onboarding, home. (a) Left as it is: a `readExisting` or `complete()` rejected after the region unmounted dispatches into a dead machine; the answers stay in SQLite until sign-out wipes it. Harmless |
+| 7 | The analysis asked twice when Results unmounts | `useAnalysis`'s query function no longer passes react-query's `signal` to `invoke`; `timeoutMs` bounds the request and its answer lands in the cache for the return |
+| 8 | `callerOk` never checks the signature | `callerOf(header)` (pure, `input.ts`) reads the token and its `sub`; `callerOk` is now `callerOf(...) !== null`, the same role and subject rule. Then the function asks the auth server (`GET /auth/v1/user` under the caller's token, 1 s deadline); the pure `verifiedOf(status, body, sub)` answers `ok` only for a 200 whose `id` is the token's `sub`, `refused` (401 `unauthorized`) for 401, 403 or another id, else `unknown` (the fallback, no model call). This runs after the key check, so with no key the function still answers `nokey` without a round trip, which spends nothing |
+| 9 | `maxLength` cut a pasted `123 456` | `maxLength` dropped; `onChangeText` keeps `.replace(/\D/g, "").slice(0, 6)` |
+
+**Chosen differently, and why.**
+
+- Finding 2: the review offered an in-isolate `Map` throttle until F1 had storage; ruling 18 asks for a table, so
+  there is no in-isolate throttle (it is weak across isolates and would only add a second, unexplained limit).
+- Finding 8: `GET /auth/v1/user` rather than `getClaims` (JWKS), so the function needs no `@supabase/supabase-js`
+  import; it also refuses a deleted user's token that is still in date.
+- The function's new outcomes in its one log line: `capped`, `cap:unread`, `verify:unknown`; `unauthorized` now
+  also covers a token the auth server refuses. Still no input, token or text in a line.
+- The function now reads `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` (the platform's
+  default function secrets). If any is missing it answers the fallback (`cap:unread`).
+
+**Residual risk.**
+
+- Finding 1: an implicit-flow link is still adopted when its address is the pending one, so an attacker who
+  could also mint a session for that very address could still use it; that needs the victim's mailbox. Moving
+  the mails to PKCE would close it fully. A `token_hash` link for another address, opened during a fresh pending
+  sign-in, signs the device out locally (the guest is lost; the answers stay in SQLite and a new guest is made
+  on the next claim).
+- Finding 5: between `getSession()` and `updateUser` a link could still settle the device; the update would then
+  run under that account, and `double_confirm_changes` mails both addresses, so nothing changes without the
+  owner confirming. The claim is then refused and the account read.
+
+**For the owner and wave 4.**
+
+- Wave 4's second migration applies `supabase/pending/account-analysis-calls.sql`. **Until it does, the hosted
+  function never calls the model** (`cap:unread`) and Results shows the authored fallback, which is the shipped
+  behaviour.
+- Even with the cap, set a monthly spend limit on the Anthropic workspace that holds `ANTHROPIC_API_KEY` before
+  `supabase secrets set` (review 10, finding 2 a). The cap bounds the calls per day, not their price.
+- Keep the gateway's `verify_jwt` on; the function no longer depends on it alone, but it keeps a forged token
+  from costing even the auth round trip.
+
+**Checks.** `npm run check`: 788 pass, 0 fail (782 after the merge; the cap and verification commit adds 6 tests
+in `analysis.check.mjs`, which failed first on the missing `cap.ts`). `typecheck` 0, `lint` 0,
+`deno check index.ts` passes. `check:db` was not run: no applied SQL changed (the pending file is wave 4's), and it
+was exercised in a rolled-back transaction instead.
+
+**Left for the device pass.** The keyboard footer on iOS over the number pad and the email keyboard, with Reduce
+Motion; one-time-code autofill with the field without `maxLength`; a sign-in link and a claim link opened on the
+phone, warm and cold, and a link from another device or another address being refused (`notOurs` on the code
+screen); the function served with a key: latency of the two added round trips against the app's 4 s, and the
+`capped` path once the pending SQL is applied.
