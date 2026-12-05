@@ -1,6 +1,7 @@
 // Every `expo-notifications` call the app makes (12 §4.1 to §4.3, §4.7), each wrapped: a missing or degraded
 // native module (Expo Go, a simulator) can throw synchronously as well as reject, and a failure here leaves a
-// pass degraded, never thrown. `cancelAllScheduledNotificationsAsync` is called only by `clearDeviceNotifications`.
+// pass degraded, never thrown. `cancelAllScheduledNotificationsAsync` runs only in `clearAll`: through `clearDeviceNotifications`, and
+// in `prepareDevice` when the stored list is another user's (12 §4.2).
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { ACTION_DID_IT, ACTION_NOT_TODAY, CATEGORY_EVENING, CHANNEL_ID, NOT_TODAY_OPENS_APP, PLAY_SOUND } from "./config";
