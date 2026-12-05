@@ -1,4 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { analysisKey, analysisView, type View } from "@/components/onboarding/account/analysis-view";
 import type { DimensionId, LivingSituation, RelationshipState, Scores } from "@/types/domain";
+import { analysisAccepts } from "@/utils/loop/analysis";
+import { fetchAnalysis } from "@/utils/supabase/api/analysis";
 
 export type AnalysisInput = {
   scores: Scores;
@@ -15,11 +20,54 @@ export type AnalysisInput = {
   timeoutMs: number;
 };
 
-/** S3b's analysis on Results. Stub until S3b: the fallback line at once. */
+/** The first view that left `loading`, per input, for this run of the app: a return to Results shows exactly it. */
+const settled = new Map<string, View>();
+
+/**
+ * The analysis on Results (10 §4.8). `input` is null until the quiz is complete; `cached` is the text stored with
+ * the answers. Asks the function once per input, under the guest session, and shows the fallback when it fails,
+ * refuses, or takes longer than `timeoutMs`. Once a view leaves `loading` it never changes in this run.
+ */
 export function useAnalysis(
   input: AnalysisInput | null,
   cached?: string | null,
 ): { status: "loading" | "ready" | "fallback"; text: string } {
-  void cached;
-  return { status: "fallback", text: input?.fallback ?? "" };
+  const key = input ? analysisKey(input) : null;
+  const done = key ? settled.get(key) : undefined;
+  const timeoutMs = input?.timeoutMs ?? 0;
+  const q = useQuery({
+    queryKey: ["analysis", key],
+    queryFn: ({ signal }) => {
+      if (!input) throw new Error("analysis: no input");
+      const { timeoutMs: ms, ...body } = input;
+      return fetchAnalysis(body, signal, ms);
+    },
+    enabled: input != null && !cached && !done,
+    retry: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+
+  const [timedOutKey, setTimedOutKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    const t = setTimeout(() => setTimedOutKey(key), timeoutMs);
+    return () => clearTimeout(t);
+  }, [key, timeoutMs]);
+
+  const view = analysisView({
+    input,
+    cached,
+    settled: done,
+    data: q.data,
+    error: q.isError,
+    timedOut: timedOutKey !== null && timedOutKey === key,
+    accepts: analysisAccepts,
+  });
+
+  useEffect(() => {
+    if (key && view.status !== "loading" && !settled.has(key)) settled.set(key, view);
+  }, [key, view]);
+
+  return view;
 }
