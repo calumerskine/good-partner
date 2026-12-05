@@ -68,13 +68,15 @@ export const BURST: BurstTiming = {
   curves: { out: [0.1, 0.7, 0.3, 1], fall: [0.5, 0, 0.9, 0.6] },
 };
 
-/** A piece at `t` ms after the burst's cue. */
+/** A piece at `t` ms after the burst's cue. `BURST` is read in the body, not as a default: the worklet runtime
+ *  only captures what the body names (worklet-defaults.check.mjs). */
 export function burstPose(
   t: number,
   p: Piece,
-  b: BurstTiming = BURST,
+  timing?: BurstTiming,
 ): { x: number; y: number; rotate: number; scale: number; opacity: number } {
   "worklet";
+  const b = timing ?? BURST;
   if (t <= 0) return { x: 0, y: 0, rotate: 0, scale: 0.3, opacity: 0 };
   if (t < b.out) {
     const k = bezierAt(b.curves.out, t / b.out);
