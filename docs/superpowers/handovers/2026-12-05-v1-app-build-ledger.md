@@ -437,3 +437,7 @@ Format: what was decided, why, what it costs if wrong.
   scheduled notifications; one already delivered stays in the shade with no user id in its payload,
   so the next user's day can be closed by the last user's "Not today". The builder's seven flagged
   points were judged sound. Fix round 1 sent.
+- 19:55 S5 fix round 1 merged (branch head `9baad9f`); typecheck 0, lint 0, `npm run check` green
+  on the merged tree. All six reported fixed: the clear dismisses delivered notifications, each
+  carries `data.uid`, and `routeTap` ignores a tap or action for anyone but the signed-in user.
+  Scoped re-review running.
