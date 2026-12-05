@@ -829,3 +829,118 @@ What it settles:
   `resendConfirmation` re-runs `updateUser` (review B row 6's fallback).
 - Sign-in by code works (7, same user id); an address with no account is `422 otp_disabled` (8); a
   wrong code is `403 otp_expired` (9).
+
+### What was built
+
+Tasks 1 to 11 in order, every file of §7 except the `apple-button.tsx` foreign edit (F5 ships `type`,
+Rulings §8) and the `useAccount` edit (the spike's claimed guest matches F4's `accountOf`). Checks:
+`auth-rules` (18), `machine` (5, the last walking every effective sequence of up to 7 events, several
+thousand runs), `analysis-view` (9), `analysis` (8), `text-parts` (4). `npm run check`: 579 pass (535 at
+the cut, the cut having moved on with other merges; this slice adds 44).
+
+- `api/auth.ts`: `ensureGuestSession` (one in-flight promise), `linkApple`, `linkGoogle` (link onto a
+  guest; `isTaken` signs in with the same token; a refused reused token earns one more prompt; no guest:
+  plain sign-in), `signInWithApple`, `signInWithGoogle` (now `AuthOutcome`), `claimEmail` (Branch A, with
+  review B row 3's guard), `sendSignInEmail`, `verifyEmailCode`, `resendConfirmation`, `signOut`
+  (`scope: 'local'`), `AuthFailure` re-exported. Every failure is an `AuthFailure`.
+- `machine.ts` with Rulings §8's `Existing = { onboarded, anyRun }` and `enrolPlan`; `AccountStep` and
+  `SignInFlow` drive it through `use-account-machine.ts`.
+- `results-analysis`: `index.ts`, `input.ts` (`parseInput`, `callerOk`), `accept.ts`, `prompt.ts`,
+  `deno.json` pinning **`npm:@anthropic-ai/sdk@1.17.0`** (the latest release on 5 December 2026);
+  `deno check index.ts` passes against it.
+
+### Task 5: the function served locally (`supabase functions serve results-analysis`, no key set; stopped after)
+
+| Request | Answer | Log line |
+| --- | --- | --- |
+| POST, a guest's access token (from `POST /auth/v1/signup {}`), a valid body | `200 {"text":"Things are hard right now. Your strongest area is Reliability.","fallback":true}` | `{"fn":"results-analysis","outcome":"nokey"}` |
+| POST, the guest's token, `{}` | `400 {"error":"bad_input"}` | `{"fn":"results-analysis","outcome":"bad_input"}` |
+| POST, **the anon key** as the bearer, a valid body | `401 {"error":"unauthorized"}` | `{"fn":"results-analysis","outcome":"unauthorized"}` |
+| GET, the guest's token | `405 {"error":"method_not_allowed"}` | `{"fn":"results-analysis","outcome":"method"}` |
+| POST, no `Authorization` | `401` from the gateway (`UNAUTHORIZED_NO_AUTH_HEADER`) | none |
+
+No line holds the input, the free text, the answers or a text.
+
+### Where it differs from the spec, and why
+
+| Point | As built | Why |
+| --- | --- | --- |
+| `Existing`, `enrolPlan` | `{ onboarded, anyRun }`; `['enter']` only when both | Rulings §8 |
+| `readUser` | Dispatches `read({ onboarded, anyRun })`, `anyRun` = a run not `abandoned` | Rulings §8 |
+| `form` + `signedInElsewhere` | `reading` with `readUser`; `AccountStep` listens to link events in every state | Review B row 3 (a) |
+| `claimEmail` | After `ensureGuestSession()`, reads the user; not a bare guest: `AuthFailure('unknown', 'not_a_guest')`, no `updateUser` | Review B row 3 (b); the machine check holds (c) |
+| `SignInFlow` | No top row, takes `registerBack` (code: back to start, address kept, `true`; start: `false`). `onBack` is called only when no `registerBack` is given (the gallery), by Android's back on the start screen | Rulings §8, review B row 2 |
+| `resendConfirmation` | A guest's claim: `updateUser({ email: new_email })` under the session again. An unconfirmed non-anonymous email user: `resend({ type: 'signup' })` | The spike's step 10: `resend({ type: 'email_change' })` sends nothing for a guest (review B row 6) |
+| The function's auth | `callerOk` in `input.ts`: `role === 'authenticated'` and a non-empty `sub`, else 401 `unauthorized` | Review B row 1 |
+| Prompt check | No em dash only | Review B row 4 |
+| `togetherMonths` bound in `parseInput` | 0 to 1200, not 851 | Amendments §1 (the server's bound); S3a's steppers stop at 851 anyway |
+| Machine events added | `resend` / `resent` (the resend effect has no state of its own otherwise), `edit` (a keystroke clears the wrong-code line and "no account for that email") ; `code` state carries `resent` | §4.2 lists the `resend` effect but the §5.2 types had no event for it; §4.3 asks the error to clear on the next keystroke |
+| Property 3 and 4 of the machine check | 3: any settling event (a sign-in, a fresh link after Back, `arrived settled`) between `needsCode` and `enrol`. 4: `enter` after a failed `enrol` is allowed when the retry's re-read finds the account complete | The literal forms fail on legal paths (Back from the code screen then Apple; an enrol whose response was lost but whose writes landed) |
+| Properties' sequences | Only events that change the state or emit an effect are extended (no-ops cannot move the machine), and a settling event must have been effective | Sequences of all 25 events to length 7 are 6e9; this reaches every state the full walk would, and is stricter |
+| Failure notices | F5's `InlineNotice` (announced on iOS) for failures; `Notice` only for "Sent" | F5's `Notice` says "a failure is `InlineNotice`'s" |
+| Footer and keyboard | `ScreenShell`'s `footer` without `footerRidesKeyboard`: the scroll view insets for the keyboard and the email field submits on "go" | `footerRidesKeyboard` only switches off the scroll inset; lifting a `ScreenShell` footer needs S3a's HUD lift, which is not a contract file. Device pass |
+| Code field face | `objectType.stepperFigure` (32/38 ExtraBold, tabular) with 10 px tracking | The lab's 28/36; no object type at 28 and only `ThemedText` names a family |
+| `Head`, `failureLine`, `FailureNotice` | In `account/field.tsx` | Shared by the three screens; inside S3b's directory |
+| `use-account-machine.ts` | Extra file in `account/` | The two drivers' reducer runner; the state is read from a ref so a late result steps from the state as it is |
+| `SignInFlow` and `readUser` | Its `readUser` effect is `onSignedIn()` (once); it never reads or enrols | §4.2 "it ends at `signedIn`" |
+| Gallery | Seven stills under group `account`, no fixture, no region | §8; they come before any run |
+| Spike step 1 | Confirms the taken account by its signup code from Mailpit | Confirmations are on (database As built) |
+
+### Foreign edits
+
+None.
+
+### Copy gaps (`constants/copy-gaps/account.ts`, shaped as `Copy.onboarding`)
+
+| Key | Words |
+| --- | --- |
+| `account.failed` | That didn't go through. Check your connection and try again. |
+| `account.rateLimited` | Too many emails just now. Wait a minute and try again. |
+| `account.saveFailed` | You're signed in, but your answers didn't save. Try again. |
+| `signIn.noAccount` | There's no account for that email yet. |
+| `signIn.expired` | That link has expired. Enter the code, or send it again. |
+| `signIn.resent` | Sent. Check your email. |
+| `signIn.codeLabel` | 6-digit code |
+| `signIn.codePlaceholder` | 000000 |
+
+`Copy.onboarding.account.appleCta` and `signIn.appleCta` are unused on screen (Apple's button draws its
+own label): for wave 4's copy review.
+
+### Pending for the database and the auth config
+
+- No column, no migration, no config change.
+- **`email_in_use()` has no caller** (Branch A). Wave 4 may drop it in the second migration (amendments
+  row 73); the owner flag on enumeration stands, since the auth server's own `email_exists` answers the
+  same question.
+
+### For the owner and wave 4
+
+- **`signOut()` now ends the session on this device only** (`scope: 'local'`, Rulings row 74): other
+  devices stay signed in. Flagged for the owner (shell review 22).
+- Hosted project: `supabase functions deploy results-analysis` (the gateway's `verify_jwt` stays on); the
+  owner sets `supabase secrets set ANTHROPIC_API_KEY=…`. Until then Results shows the fallback (`nokey`),
+  which is the shipped behaviour. Push the auth config F1 pinned (anonymous sign-ins, manual linking,
+  `otp_length` 6, confirmations on, templates, the `goodpartner://` redirects) before a guest can exist
+  remotely; without anonymous sign-ins Results shows the fallback and `claimEmail` fails with
+  `account.failed`, while Apple and Google still sign in.
+- Confirm on the hosted project that a guest's `updateUser` on a taken address answers `email_exists`
+  as locally (if it ever sends a mail instead, Branch B is the fallback design).
+
+### For a reviewer
+
+- The account step's `enter` for an existing account with a run and the stamp: the shell may route home
+  as soon as the session's profile and runs load, unmounting `AccountStep` before its own read finishes,
+  so `onDone` (and S3a's SQLite clear) may not run on that path. The answers then stay in SQLite until
+  sign-out wipes the database. Harmless, but the review across 09 and 10 (item 5) asked that F4 not leave
+  onboarding before `onDone`; F4 holds the hand-off only from `useCompleteOnboarding`.
+- A deep link opened while the account step is on the plain form now reads the user and may enrol them
+  (review B row 3 a). A claim link cannot arrive there (a claim leaves the form), and a sign-in link is
+  the existing account winning, as D §7 wants.
+
+### Left for the device pass
+
+All of §11, plus: the cross-slide between the form and the code screen and its Reduce Motion fade; the
+keyboard over the email and code fields with the footer under it (no lift, see above); VoiceOver hearing
+the failure notices and the refused email; iOS one-time-code autofill into the 32 pt field with its wide
+tracking; Android back on the sign-in screens inside S3a's host. No Metro, simulator or Maestro ran in
+this slice; the seven stills compile and are listed in `scenarios/account.tsx`.
