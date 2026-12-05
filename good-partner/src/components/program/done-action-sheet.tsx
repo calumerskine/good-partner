@@ -6,7 +6,6 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { DimensionToken } from "@/components/ui/dimension-token";
 import { LinedField } from "@/components/ui/lined-field";
-import { Link } from "@/components/ui/link";
 import { MetaRow } from "@/components/ui/meta-row";
 import { Notice } from "@/components/ui/notice";
 import { SheetHeader } from "@/components/ui/sheet-header";
@@ -19,6 +18,7 @@ import { useLoopActions } from "@/hooks/use-loop-actions";
 import { usePrograms } from "@/hooks/use-programs";
 import { actionMeta, stageTitle } from "@/utils/content/format";
 import { fill } from "@/utils/fill";
+import { TextAction } from "./text-action";
 import { doneActionView, noteChange, type DoneActionView } from "./done-action";
 
 type Target = { runId: string; slot: number } | null;
@@ -81,6 +81,19 @@ export function DoneActionPanel({
     actions: actions.data,
     programs: programs.data,
   });
+
+  // A target the data cannot draw, once the data is in (an action retired from the dataset after it was
+  // done): the sheet stays closed (§4.6), and the nav's target is cleared so nothing waits on a sheet that
+  // never opens (the soft offer reads it as a sheet up).
+  const unresolvable =
+    target !== null &&
+    view === null &&
+    loop.status === "ready" &&
+    actions.data !== undefined &&
+    programs.data !== undefined;
+  useEffect(() => {
+    if (unresolvable) onClose();
+  }, [unresolvable, onClose]);
 
   // Screen-reader focus goes back to the header when writing ends.
   const headerRef = useRef<View>(null);
@@ -196,9 +209,9 @@ function Reading({
         <View className="gap-[4px] rounded-[16px] bg-canvas p-[14px] dark:bg-canvas-dark">
           <View className="flex-row items-center justify-between gap-[12px]">
             <ThemedText type="meta">{fb.yourNote}</ThemedText>
-            <Link onPress={onWrite}>
+            <TextAction onPress={onWrite}>
               {completion.note ? fb.editNote : fb.addNote}
-            </Link>
+            </TextAction>
           </View>
           {completion.note ? (
             <PostHogMaskView>
