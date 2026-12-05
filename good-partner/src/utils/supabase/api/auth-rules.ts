@@ -133,8 +133,9 @@ const CLOCK_SKEW_MS = 60 * 1000;
 
 /** The sign-in or claim this device started: the address (lower-cased) and when it was asked (epoch ms). */
 export type PendingAuth = { email: string; at: number };
-/** Who a link signs in: from the access token's payload, or from the user `verifyOtp` returned. */
-export type LinkClaims = { sub: string | null; email: string | null };
+/** Who a link signs in: from the access token's payload (with its `exp`, epoch seconds), or from the user the server
+ *  returned after `setSession` (no `exp`). */
+export type LinkClaims = { sub: string | null; email: string | null; exp?: number | null };
 
 /** The pending record is still inside the link's lifetime. */
 export function pendingFresh(pending: PendingAuth | null, now: number): pending is PendingAuth {
@@ -167,8 +168,12 @@ export function jwtClaims(token: string): LinkClaims | null {
     );
     const v: unknown = JSON.parse(json);
     if (!v || typeof v !== "object") return null;
-    const { sub, email } = v as { sub?: unknown; email?: unknown };
-    return { sub: typeof sub === "string" && sub ? sub : null, email: typeof email === "string" && email ? email : null };
+    const { sub, email, exp } = v as { sub?: unknown; email?: unknown; exp?: unknown };
+    return {
+      sub: typeof sub === "string" && sub ? sub : null,
+      email: typeof email === "string" && email ? email : null,
+      exp: typeof exp === "number" && Number.isFinite(exp) ? exp : null,
+    };
   } catch {
     return null;
   }
@@ -184,4 +189,44 @@ export function linkFits(input: { claims: LinkClaims | null; heldSub: string | n
   if (heldSub !== null && claims.sub !== null && claims.sub === heldSub) return true;
   if (!pendingFresh(pending, now) || claims.email === null) return false;
   return normalizeEmail(claims.email) === normalizeEmail(pending.email);
+}
+
+// ── Before and after the session is set (code review 10, re-review N1 and N2; rulings 17 and 21) ──
+// auth-js's `setSession` verifies a live access token with the server (`getUser`), but one whose `exp` is missing
+// or past it never checks: it refreshes with the link's refresh token and keeps whatever that returns. So the
+// payload is trusted only when the token is live, and the user the server returned is judged again after.
+
+/** The token's `exp` is in the future, so `setSession` will have the server verify it. */
+export function tokenLive(claims: LinkClaims | null, now: number): boolean {
+  const exp = claims?.exp;
+  return typeof exp === "number" && Number.isFinite(exp) && exp * 1000 > now;
+}
+
+/**
+ * Whether a link may be opened at all, before any server call. A session link: a live token whose payload fits
+ * (`linkFits`). A PKCE `code`: yes, the exchange needs the verifier this device stored. A `token_hash` link: never,
+ * since no template sends one, so one that arrives is hand-made, and `verifyOtp` would replace the session before
+ * anything could be checked (ruling 21). An error link: nothing to adopt.
+ */
+export function mayAdopt(input: { link: AuthLink; claims: LinkClaims | null; heldSub: string | null; pending: PendingAuth | null; now: number }): boolean {
+  const { link, claims, heldSub, pending, now } = input;
+  if (link.kind === "code") return true;
+  if (link.kind !== "session") return false;
+  return tokenLive(claims, now) && linkFits({ claims, heldSub, pending, now });
+}
+
+/**
+ * After `setSession`: the user the server returned is the token's (`expected.sub`) and still fits, judged against
+ * the user held and the pending record as they were before the link. Anything else is signed out and not ours.
+ */
+export function adoptedFits(input: {
+  expected: LinkClaims | null;
+  user: { sub: string; email: string | null } | null;
+  heldSub: string | null;
+  pending: PendingAuth | null;
+  now: number;
+}): boolean {
+  const { expected, user, heldSub, pending, now } = input;
+  if (!expected || !user || expected.sub === null || user.sub !== expected.sub) return false;
+  return linkFits({ claims: { sub: user.sub, email: user.email }, heldSub, pending, now });
 }
