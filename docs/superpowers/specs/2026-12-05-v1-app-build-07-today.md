@@ -778,3 +778,111 @@ start; the day rolling over while Today is open.
    `states` (§8) and `today.program-complete`; the `waiting` group stays with S6.
 
 ## As built
+
+Built on `feat/v1-today` from `feat/v1-app` in 13 commits. From `good-partner/`, `npm run typecheck`,
+`npm run lint` and `npm run check` are at zero errors and zero warnings; `check` runs 515 tests, up
+from the baseline of 471.
+
+### What was built
+
+- **Pure modules, each with a check.** `today-screen.ts` (17 cases, §5.1), `beat.ts`,
+  `table/stamp-pose.ts` (rewritten as `beatPose`), `burst-pose.ts`, `score-step.ts`, `custom-time.ts`
+  and `source-forms.ts` (ported).
+- **The region.** `today-region.tsx` and `use-today-flow.ts`; `use-beat.ts`; and `motion.ts`, which
+  holds `TodayMotion`, `BEAT_SHAPE`, `BEAT_GATE` and `AUTO_GATE = false`.
+- **The parts.** `rise.ts`, the header, the skeleton, the action card (ported), the closed card, the
+  card body, the Done card and the burst, the Done body, the score strip, the stage moment, tomorrow's
+  line, the locked card, and the finished card with the rest body.
+- **The sheets.** When (pages `when`, `later`, `custom`), swap, Feedback and note.
+- **Dev only.** `scenario-seed.tsx`.
+- **Table pieces.** `table/deck.tsx` is rewritten as the corner piece. `table/use-deal.ts` is adapted
+  to the kinds `arrive`, `oneMore`, `swap`, `fade` and `none`.
+- **Gallery.** 26 scenarios: every id in §8 except `sheet.notification-time`, which is S5's.
+
+### Differences from this spec, and why
+
+1. **One shell for every program body.** The card, Done, locked and rest bodies stand on a single
+   `ScreenShell`. It holds the corner piece (`backdrop`), the header and a body group keyed on body
+   and day. This keeps the header in place when Done gives way to One more today's card, so the title
+   can cross-fade. It also lets the corner piece outlive every card, so a deal can measure it. The
+   skeleton, error and no-program states each have their own shell. Done still passes no footer.
+2. **Corner piece colours.** It uses `action-soft` and `action-soft-ledge`, as in the lab's
+   `todayCornerR1`, rather than `accent-soft` and `accent`. It is mounted under the content through
+   `backdrop`, not over it through `deck`.
+3. **Where the deal is chosen.** It is chosen once per card, in a render-phase latch in the region, so
+   the card mounts already knowing how it arrives. The arrive header rise is done by remounting
+   `TodayHead` under a new key. `useDeal` now takes the corner piece's anchor ref (`deckRef`) instead
+   of owning it. The mark is written when the deal starts. In a fixture the kind is always `none`, and
+   the mark is never read or written.
+4. **`today-ring-pulse` is not built.** `StageTiles` has no prop for it. This is a gap for F5 or
+   wave 4.
+5. **The intent does not finish a deal in flight.** The region has no handle on it. The beat's lift is
+   applied on a wrapper outside the deal's transforms, so the two compose. Intent and pull-after-purchase
+   run on the next frame (`requestAnimationFrame`), because lint forbids calling `setState` from an
+   effect.
+6. **The tile's `justDelay` is 250 (full) or 150 (short), not 340 or 240.** `StageTiles` starts its
+   delay when the tile turns done, which is at the gate (90). So the tile lands on the beat's `tile`
+   cue: 90 + 250 = 340, and 90 + 150 = 240.
+7. **The beat uses one `useClip` per form**, each with its own cue table. Skip's only peak is
+   `feedback`; the tile lands by itself, and haptics not yet fired are dropped. In the reduced form,
+   under Reduce Motion, `useClip` lands the clip at once, so the Feedback rises after `reduce.fade`
+   rather than after the gate plus 400. With only a screen reader on, the reduced form plays 0 to 400.
+8. **Error copy.** Errors use `Copy.chrome.genericErrorState` and `retryCta`. Failures use
+   `Copy.today.status.saveFailed`. There are no `errorHeading`, `errorBody`, `writeFailed` or
+   `noProgramHeading` gaps; `status.noProgramTitle` is used instead.
+9. **`customAccepts({ typed, now, end })`** follows review fix 6. It takes a typed time when
+   `parseClock` reads it and its next occurrence falls no later than `end`. The time already held is
+   accepted too.
+10. **Pure-module imports.** Every pure module imports `@/` as types only (acceptance 3). The hooks
+    (`use-today-flow.ts`, `use-beat.ts`), `motion.ts` and `rise.ts` import `@/` values, as hooks and
+    tokens must. The burst's numbers stay in `burst-pose.ts` because its node check cannot import
+    `motion.ts`; `motion.ts` re-exports them as `BURST_TIMING`.
+11. **Stage events.** The region acknowledges every pending `stage_complete` event of the run whose
+    slot is at most the completion count, once Done has been revealed. That covers the stage moment
+    and risk 10 in one rule. Each id is acknowledged once. In a fixture nothing is acknowledged.
+12. **Slot 20.** The rest body's button stays hidden until the Feedback has closed. Closing the
+    Feedback calls `nav.openEnding()`.
+13. **Scenario seeds.** Notices are seeded by key, for example `notificationsOff` or `swap.leftOne`.
+    `today.active` patches `remind: null`, because the `active` fixture already has 18:30;
+    `… · reminder set` uses the fixture as it is. `… · notifications refused` cannot set the
+    permission to `denied` while S5's hook is a stub, so it only seeds the notice. Feedback type and
+    intensity are patched on every action in the content. `today.one-more · dealt` adds the pulled
+    day row.
+14. **Formatting.** Files are formatted with the repo's `.prettierrc`.
+
+### Foreign edits
+
+None. F4 already provided `utils/local/today.ts` with the four functions of amendment 1.
+
+### Copy gaps (`constants/copy-gaps/today.ts`)
+
+| Key | Notes |
+| --- | --- |
+| `pillHint` | |
+| `tileDone`, `tileCurrent`, `tileLater` | Shared keys (Rulings §0.1) |
+| `noProgramBody` | |
+| `customTomorrow` | |
+| `cardFrontA11y`, `cardBackA11y` | |
+| `cardBackHead` | "{hint} · {dimension}" |
+| `clockEarlier`, `clockLater`, `clockField` | Shared keys |
+| `scoreA11y` | "{dimension}, {from} to {to}" |
+| `chartA11y` | |
+
+The card back's sources line uses `"{source}"` as its template, plus `Copy.today.card.sourcesMore`.
+
+### Pending for the database
+
+Nothing. There is no migration, and no Sanity write.
+
+### Left for the device pass
+
+§11 still applies in full. In addition:
+
+- Whether remounting the header for the arrive rise flashes a frame.
+- The swap's exit to the corner: Reanimated `exiting` on the keyed card.
+- The navy wash on the Done card before the slam.
+- Where the burst sits over the stamp.
+- The press catcher, which covers the region but not the tab bar.
+- The score strip's layout at 92.
+- Pull after purchase with the real paywall.
+- A cold start's `fade` against a tab return's `none`.
