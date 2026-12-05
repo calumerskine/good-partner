@@ -108,3 +108,8 @@ Format: what was decided, why, what it costs if wrong.
   pass, `npm run check:db` 21 cases pass on the merged tree. Three review corrections applied.
   Email confirmations were turned on (a guest's email claim now waits for its code). Nothing pushed
   to the hosted project. Its code review is running.
+- 07:20 F2 Rules code review: spec compliance pass, quality approved, 0 critical, 0 important, 5
+  minor (carried to F4 and F3 as notes: guard a short sequence, pass completions filtered and
+  sorted). **F2 complete** (`6a6efe3..a3ff1be`, review clean).
+- 07:20 F3 Content builder dispatched (`feat/v1-content`); its spec asked for no contract change, so
+  it does not wait for the reconciliation.
