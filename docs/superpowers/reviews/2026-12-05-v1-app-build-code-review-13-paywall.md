@@ -68,3 +68,53 @@ the accepted case), and none that unlocks without a store answer.
 - The store's own sheet over the soft layer, and Android back while the Play sheet is up.
 - The plan card's 36 pt figure and the badge's ring at large text sizes. A EUR `priceString` inside the CMS sentences.
 - Whether 4 s of stillness on the Done card feels right, and whether a scroll, a press on the note or the Feedback sheet each hold it off.
+
+## Re-review of fix round 1 (f378221..244527f)
+
+Read: `git diff f378221 244527f` (code in `model.ts`, `prices.ts`, `use-paywall-actions.ts`, `use-store.ts`, `paywall-screen.tsx`,
+`paywall-body.tsx`, `other-options-sheet.tsx`, `parts.tsx`, `motion.ts`, the two check files, spec 13's "As built"), against the
+nav's `openPaywall` / `closePaywall` / `purchased` (`nav.tsx` 280 to 295, 477 to 495), `full-screen-host.tsx` 128 to 140 and the
+binding ruling. I ran `node --test` on `model.check.mjs` and `prices.check.mjs`: 38 pass, 0 fail.
+
+### Findings
+
+| # | State | Evidence |
+| --- | --- | --- |
+| 1 | Fixed | `model.ts` 111 to 119: `credit` needs `offer.status === "ready"`, the `upgrade` pricing block, a filled `{upgradePrice}` figure (`pricedFigure` requires the token to be named and in the store) and a non-empty filled CTA. Otherwise the whole annual form. `sellable` false gives `status` `none` with `plan`, `main`, `oneShot`, `quotes` and `otherOptions` all empty, so (b) no longer leaves a skeleton beside an enabled buy. An empty `upgrade.cta` is null through `text()`. The sheet's `priceLine` is now a required string and `otherOptions` is `{ title, price, cta } \| null`, built only from a filled `{monthly}` line. A one-shot line needs its own `{oneShot}` named and filled. Cases for each (unfillable and empty `upgrade.cta`, no upgrade figure, bad `annualPrice`, empty `cta`, monthly line, one-shot without a token) pass. |
+| 2 | Fixed | No `track(` remains in `paywall-screen.tsx` or `use-paywall-actions.ts` for either event; the nav's `openPaywall` (294) sends `paywall_viewed` once per open and `closePaywall` (481) sends `paywall_dismissed` once and only while a paywall is the live full screen. `close` now also stops on `left.current`, so a second back press during the 300 ms exit adds nothing, and `onLeft` reaches the nav once. |
+| 3 | Fixed | `model.ts` 160 to 165: both one-shot lines check `held`. Case with `held: [2, 5]` and `[2]` passes. The screen passes `entitlements.programs`. |
+| 4 | Partly | Every link this slice draws (dismiss, no-offering close, "See other options") goes through `GatedLink`: half strength, no press, announced disabled. The full form's close icon is still drawn live while a call runs (the press is refused). The spec records it as F4's frame, which takes no `disabled`; that is what the review suggested. Remaining: the one ask to F4 (`closeDisabled` on `FullScreenFrame`). |
+| 5 | Fixed | `running` ref set before the first `await`, checked first, cleared only by the call that set it (`release`). A second press in the same instance never reaches the module `inFlight`. Instance-to-instance overlap still resolves `cancelled`/`failed` at the hook, but the screen holds one call per instance and `left` stops a second instance's owner being closed under a running call. |
+| 6 | Fixed | Both mutations compute `sandbox = useOverrides() !== null \|\| use(OverrideCtx) !== null` and resolve `failed` without the SDK. `StoreOverride` is used only by `dev/scenarios/paywall.tsx`. |
+| 7 | Out of scope | F4's `useStoreOffer`. (`284f57c` is the shell's round; I did not review it. Note `use-store-offer.ts` 27 still reads `failed: q.isError` in this tree.) |
+| 8 | Fixed | `hasHardPrice` knows 40 ISO codes and `R$`/`A$`-style signs on either side of a figure; `fillPrice` and `figureParts` return null for a template that carries one, so the slot is hidden at run time. Cases ("35 USD", "R$ 20", "USD35", "A$5" flagged; "P1Y", "3 USDA" not) pass. Residual in N2. |
+
+Count: 6 fixed, 1 partly, 0 not fixed (7 out of scope).
+
+### Money paths, as the diff leaves them
+
+- **Buy control without its price and label.** A main button exists only when `credit` (price figure and CTA both fill) or the annual form is whole (figure from `{annual}` and a non-empty `body.cta`). While `loading` it is drawn but disabled and has no price yet; it cannot charge. The monthly sheet and each one-shot line exist only with their price on screen. The one remaining raw label is `body.cta` itself (N2). I found no way to enable a buy with a skeleton or an absent price.
+- **Charge and leave locked.** Unchanged and intact: after `buy` returns `bought` the customer info is already written and invalidated, `finish` runs once. The new `left` flag cannot strand a purchase, because `close` is refused while `running.current` is set and a buy is refused once `left` is set, so a leave and a store call never overlap.
+- **Unlock without the store's answer.** Nothing in the diff touches the unlock path; sandbox now also covers `StoreOverride`.
+- **`paywall_viewed` / `paywall_dismissed`.** One of each per open and per user close. A showing that ends in a purchase or restore sends `paywall_viewed` and no `paywall_dismissed` (the nav's `purchased()` does not call `closePaywall`). That matches "dismissed" meaning a user close; the pair is not balanced, so a funnel must read `purchase_completed` as the other exit.
+- **Exports and shapes.** `useStore`'s seven exports are untouched; `PaywallScreen`, `SoftOfferHost` and `paywallModel`'s input gain `held` and `monthlyPrice`, and `PaywallModel.otherOptions` changes from `boolean` to an object or null. Both are slice-internal (the screen and body are the only consumers; the contract amendments name neither). `PaywallBody`'s `lines.otherOptions` was dropped, internal. No change against §11 or §6.6.
+
+### New defects
+
+No critical or important defects.
+
+| # | Severity | File:line | What and the failing scenario |
+| --- | --- | --- | --- |
+| N1 | minor | `paywall-screen.tsx` 150 to 158 with `model.ts` 117 | A showing made `none` by the model (a copy fault: `body.annualPrice` typo, empty `body.cta`) shows the store-trouble panel and a Retry that calls `store.refetch()`. The offering is fine, so Retry cannot change anything. Scenario: an editor saves `annualPrice: "{anual} / year"`; every user sees "no offering" with a Retry that spins and returns to the same screen. The close link still works, so nobody is trapped. Fix: when `store.status === "ready"` and the model is `none`, hide Retry (and ideally use a copy-fault line), or say in the hand-back that this is accepted. |
+| N2 | minor | `model.ts` 115, 180; `prices.ts` 77 to 86 | The hard-price screen covers only text that goes through `fillPrice` or `figureParts`. `body.cta` (`annualCta`, also the monthly sheet's button), `body.reassurance` (caption), `bullets`, badge and `oneShotNote` are taken raw. Scenario: an editor writes `cta: "Continue for 34.99 USD a year"`. The main button shows a figure that is not the storefront's price, `prices.check.mjs` stays green (it scans `src`, not Sanity), and the button is what the user presses. The as-built row says the Sanity side moves to `check:content`; until that exists the run-time guard has this gap. Fix: run `hasHardPrice` on `annualCta`, `creditCta` and the caption parts in the model (treat a hit as null, so the form is not sold), or add the check to `check:content` and name it in the spec. |
+
+### Outside this round
+
+- `paywall_dismissed` is not sent for a showing that ends in a purchase or restore, and `paywall_viewed` is not paired when `openPaywall` replaces an open paywall with another (`setFull` overwrites). Both are nav behaviour, untouched by the diff.
+- `paywall-screen.tsx` 150 to 164: in the soft variant with `none`, the foot draws both the no-offering close link and the soft dismiss link, two close links. Pre-existing, not in the diff.
+- `use-store-offer.ts` 27 (F4's) still maps `q.isError` to `none` while `readStoreOffer` prefers cached data, as in finding 7. Check it against the shell's round 3 if that round was meant to cover it.
+
+### Verdicts
+
+- **Spec compliance: pass.** The ruling holds: no buy control without its price and label, and the nav alone owns the two paywall events; the screen owns purchase and restore events. The one standing gap (the frame's close icon) is the recorded F4 limitation, not a rule breach.
+- **Quality: approved.** N1 and N2 are minor and can ride with the next round or be accepted; neither charges a wrong amount or traps a user.

@@ -491,3 +491,14 @@ Format: what was decided, why, what it costs if wrong.
     local stack, the simulator pass, the reviews, the docs) and asks once for the rest. Why: "resume"
     is a word to continue the build, not a fresh grant over hosted services. Cost: `check:content`
     stays red on the gap fields until the dataset is written.
+- 19:15 S6 Paywall re-review: spec compliance pass, quality **approved**; six fixed, one partly
+  (the full form's close icon stays live while a purchase runs: it is F4's `FullScreenFrame`, which
+  takes no `disabled`; recorded in the spec as left alone), no critical or important defect. The
+  money paths were traced again and hold. **S6 complete** (review clean after one fix round, 2
+  parked). **Parked for wave 4 (minor):** N1, a copy fault that makes the model read `none` shows
+  store trouble with a Retry that changes nothing; N2, the written-price guard covers only text
+  that goes through `fillPrice`, so a price typed into `body.cta`, the caption, a bullet, the badge
+  or `oneShotNote` in the CMS would show (the `check:content` rule already listed for wave 4 closes
+  it). Notes: a showing that ends in a purchase sends `paywall_viewed` and no `paywall_dismissed`;
+  `paywall_viewed` is not paired when `openPaywall` replaces an open paywall; the soft variant in
+  `none` draws two close links. Worktree and branch `v1-paywall` removed.
