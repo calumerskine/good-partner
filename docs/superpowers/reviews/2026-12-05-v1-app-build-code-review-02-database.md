@@ -29,3 +29,29 @@ usage for `public`, `anon` or `authenticated`. The paywall, the day key's value 
 - That the CLI deep-merges `[remotes.production.auth.email]` over `[auth.email]` instead of replacing it. If it replaces, `double_confirm_changes` and the other base keys would push as defaults. `supabase config diff` in wave 4 shows this.
 - The race reasoning under real concurrency. Under read committed, each statement after `for update` takes a fresh snapshot, so the post-lock repeat check, the count and `r.sequence` see a committed rival. That is reasoned, not run, because one transaction cannot show it.
 - The `email_change` mail for a non-guest with `double_confirm_changes = true`: two mails, the old address's mail saying "confirm {{ .NewEmail }}". It was proven only for a guest, who has no old address.
+
+## Re-review of fix round 1
+
+Scope: `git diff e3efa19..1704745` only, against the "Fix round 1" table in spec 02.
+
+Verdict: changes needed (finding 1 only).
+
+| # | Status | Notes |
+| --- | --- | --- |
+| 1 | partly fixed | The corrected owner flag is accurate and is the part that matters. The new address cap adds a defect: see R1 and R2 below. |
+| 2 | fixed | Case 17 now runs the run updates as u1 on its own runs (`sequence[1]`, then `status` and `completed_at`) and reads back the program 2 run. With an update policy added, either update would touch rows, so the case can fail. |
+| 3 | fixed | The key is now `denied`, documented as covering both "not signed in" and a row-security refusal, and `errors.check` asserts it. Nothing else imported the old key. Spec 02 §5.2 still shows `notSignedIn` in its code block, but "As built" records the rename. |
+| 4 | fixed | u2 sends smoke4's `user_id` on smoke4's run, with the true next slot 2 (`a02`) and an unswapped slot 3 for the swap. Every trigger rule passes, so the `42501` can only come from the policies. |
+| 5 | fixed | Both triggers now read the run's owner, without a lock, before the repeat check, and raise `GP001` or `GP101` for a non-owner, whether the run is missing or not theirs. The order stays sound: a retry on the owner's completed run still reads as `23505`. The locked re-read still re-checks `user_id` and `status`, and the owner of a run cannot change because there is no update policy. The leak remains only for a caller who sends a spoofed `user_id` and already knows both the victim's user id and run id, because RLS checks run after BEFORE triggers. That is negligible. |
+| 6 | fixed | A wrong `profile` raises `GP106`. A swap on smoke3's abandoned run passes the owner check and then raises `GP101` from the status branch. Case 21 now asserts that the sweep removed the count that was due, and still checks the four test users one by one. |
+
+New defects from the fixes:
+
+| # | Severity | File and line | What is wrong | Why it matters | The fix |
+| --- | --- | --- | --- | --- | --- |
+| R1 | important | `supabase/migrations/20261205000001_v1_revision.sql`, `email_in_use`, the `split_part(... 'x-forwarded-for' ..., ',', 1)` read | The cap keys on the **first** `x-forwarded-for` entry, which the client controls. Kong locally, and Cloudflare and the gateway on hosted, append the address they saw. They do not replace what the client sent, so the first entry is whatever the caller wrote. The cap therefore fails both ways. A bot sends a new `X-Forwarded-For` on each call and is never capped, which is the bypass the fix was meant to close. A bot can also send a victim network's address (a carrier NAT, an office) 30 times and lock every guest behind it out of `email_in_use` for the rest of the UTC day. Shared addresses also mean honest users can reach 30 a day without any attacker. | A cap that a header defeats gives false comfort, and S3b's account step can be shut for innocent users. | Key on an address the client cannot set: `cf-connecting-ip` on hosted (Cloudflare overwrites it), else the **last** `x-forwarded-for` entry, the one the gateway appended. Confirm which header reaches `request.headers` on the hosted project in wave 4. Tell S3b to treat `GP301` as "skip the pre-check and send the code anyway", never as a blocked claim. Or drop the RPC, as the corrected owner flag already argues. |
+| R2 | minor | Same function; `private.email_checks` | Rows keyed by `ip_hash` have no owner and are never deleted. Each call with a new (spoofed) address inserts a new row, up to 10 per throwaway guest, so the table grows without bound. Also, the sha256 of an IPv4 address can be reversed by trying all 2^32 values, so "stored only as a hash" is pseudonymous, not anonymous. | Unbounded growth, and a privacy claim that overstates. | Delete rows with `day < current_date` in the nightly sweep job, or at the start of `email_in_use`. Describe the hash as pseudonymous, or add a secret salt from a `private` setting. |
+
+The address counting itself is sound. `insert ... on conflict do update` serialises concurrent callers on the row. A `GP301` raise rolls back both increments, so the count stays at the cap and every later call is refused. The per-user and per-address increments commit or roll back together. With no header (psql), the function skips the address cap without error.
+
+I did not send a request through the local API to see which `x-forwarded-for` entries reach PostgREST, because that would write rows outside a rolled-back transaction. R1 rests on how Kong and Cloudflare are documented to handle the header.

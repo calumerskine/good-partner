@@ -123,3 +123,8 @@ Format: what was decided, why, what it costs if wrong.
   "clients cannot update `user_programs`" assertion runs as the run's owner; (c)
   `DB_ERROR.notSignedIn` becomes `DB_ERROR.denied`, since `42501` is also a row-security refusal and
   nobody should be signed out on it. The three minors are fixed too.
+- 08:05 F1 fix round 1 merged (`4b18050`, branch head `1704745`); checks green (298 offline, 21
+  database cases). Scoped re-review: findings 2 to 6 fixed; finding 1 partly, with a new defect: the
+  address cap read the first `x-forwarded-for` entry, which the caller sets. Fix round 2 sent: key
+  on `cf-connecting-ip`, else the last forwarded entry; the sweep clears old address rows; S3b reads
+  `GP301` as "unknown" and goes on, so a capped shared network blocks nobody.
