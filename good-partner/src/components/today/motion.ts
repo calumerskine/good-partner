@@ -2,6 +2,8 @@
 // this file reads and never changes.
 import { Motion } from "@/constants/motion";
 import { dealContact } from "@/components/table/deal-pose";
+import type { BeatShape } from "@/components/table/stamp-pose";
+import { BURST } from "./burst-pose";
 
 /** Contact on the deal's clock for a card dealt after the standard lead-in (arrive, One more today). */
 const DEAL_CONTACT = Motion.delay.deal + dealContact(Motion.deal);
@@ -36,3 +38,28 @@ export const TodayMotion = {
  * only from "Continue my program" and One more today. Kept false (Rulings §5): Today never opens a paywall by itself.
  */
 export const AUTO_GATE = false;
+
+/** The beat of Did it's shape (07 §5.2, §5.3; ledge.css `stampBeat` over 460 ms, `dropIn`, `stampWave`, `dip`). */
+export const BEAT_SHAPE: BeatShape = {
+  lift: { at: 87, scale: 1.02, y: -3 },
+  slam: { at: 110, scale: 0.965, y: 3 },
+  holdTo: 180,
+  rest: 460,
+  check: { at: 180, ms: 360 },
+  ring: { at: 260, ms: 420, scale: 3.4, opacity: 0.9 },
+  line: { full: 560, short: 300, ms: 300, y: 12 },
+  title: { full: 620, short: 360, ms: 260 },
+  dip: { at: 110, ms: 240, px: 3 },
+  curves: {
+    out: Motion.bezier.out,
+    in: [0.7, 0, 1, 1],
+    settle: [0.3, 1.6, 0.5, 1],
+    drop: [0.3, 1.6, 0.5, 1],
+  },
+};
+
+/** The beat's gate: the lift holds at its top here until the write has landed and the view shows the slot done. */
+export const BEAT_GATE = 90;
+
+/** The burst's numbers live beside its maths (`burst-pose.ts`, which a node check imports); named here too. */
+export const BURST_TIMING = BURST;

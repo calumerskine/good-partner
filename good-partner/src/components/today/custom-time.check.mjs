@@ -2,7 +2,12 @@
 // The Custom page's bounds (07 §5.4, with spec review note 6: a retyped held time is still a valid time).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clockValue, customAccepts, customStart, onNextDate } from "./custom-time.ts";
+import {
+  clockValue,
+  customAccepts,
+  customStart,
+  onNextDate,
+} from "./custom-time.ts";
 
 process.env.TZ = "Pacific/Chatham";
 
@@ -26,8 +31,14 @@ test("a typed time: refused when it is not a time or falls past the end, taken o
 });
 
 test("the next calendar date", () => {
-  assert.equal(onNextDate(at("2026-12-06T00:30"), at("2026-12-05T22:00")), true);
-  assert.equal(onNextDate(at("2026-12-05T23:30"), at("2026-12-05T22:00")), false);
+  assert.equal(
+    onNextDate(at("2026-12-06T00:30"), at("2026-12-05T22:00")),
+    true,
+  );
+  assert.equal(
+    onNextDate(at("2026-12-05T23:30"), at("2026-12-05T22:00")),
+    false,
+  );
 });
 
 test("the stepper's clock reading", () => {
