@@ -185,7 +185,7 @@ export function ProgramMomentContent({
     <View className="gap-[12px]">
       {failed ? <Notice text={gaps.continueError} /> : null}
       <Button onPress={() => void next()} loading={loading || busy}>
-        {copy.chrome.continueCta}
+        {copy.today.programEnd.continueCta}
       </Button>
     </View>
   );

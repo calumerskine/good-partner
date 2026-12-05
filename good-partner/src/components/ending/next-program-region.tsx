@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Rise, RiseHold } from "@/components/animation";
@@ -68,6 +69,7 @@ export function NextProgramContent({
   const loop = useLoop();
   const programs = usePrograms();
   const enrol = useEnrol();
+  const qc = useQueryClient();
 
   const [chosen, setChosen] = useState<RelationshipState | null>(initialState ?? null);
   const [pick, setPick] = useState<number | null>(null);
@@ -197,7 +199,8 @@ export function NextProgramContent({
         kind="error"
         heading={copy.chrome.genericErrorState.heading}
         body={copy.chrome.genericErrorState.body}
-        action={{ label: copy.chrome.retryCta, onPress: () => void programs.refetch() }}
+        // Every active query: the failure may be a program's sequences, not the programs.
+        action={{ label: copy.chrome.retryCta, onPress: () => void qc.refetchQueries({ type: "active" }) }}
       />
     );
   } else if (shown === null) {
