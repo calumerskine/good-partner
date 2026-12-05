@@ -1,0 +1,172 @@
+// node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/components/ending/rules.check.mjs
+// The ending's rules (14 §5.4): the letter's limit, the bonus as the moment draws it, the event Continue
+// acknowledges, the count of earlier runs, and what the next-program screen draws.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { scores } from "../../utils/loop/scores.ts";
+import {
+  bonusStep,
+  cutToLimit,
+  letterLength,
+  letterLimit,
+  lockedLabel,
+  nextChoice,
+  priorRunCount,
+  programCompleteEvent,
+} from "./rules.ts";
+
+const STEPS = { perAction: 1, completionBonus: 5 };
+const BASE = { presence: 42, expression: 38, initiative: 51, resilience: 47, curiosity: 55, reliability: 47 };
+const done = (dimension, n) => Array.from({ length: n }, () => ({ dimension }));
+
+test("letterLimit: the CMS number between 40 and the column's 160", () => {
+  assert.equal(letterLimit(undefined), 160);
+  assert.equal(letterLimit(null), 160);
+  assert.equal(letterLimit(500), 160);
+  assert.equal(letterLimit(120), 120);
+  assert.equal(letterLimit(10), 40);
+});
+
+test("the letter is counted and cut in code points, so an emoji is one", () => {
+  assert.equal(letterLength("ab😀"), 3);
+  assert.equal(cutToLimit("ab😀c", 3), "ab😀");
+  assert.equal(cutToLimit("abc", 3), "abc");
+  assert.equal(cutToLimit("", 3), "");
+});
+
+test("bonusStep, the lab's example: resilience 47, five done, steps 1 and 5, gives 52 to 57", () => {
+  const step = bonusStep({
+    baseline: BASE,
+    completions: done("resilience", 5),
+    steps: STEPS,
+    completedPrimaries: ["resilience"],
+    primary: "resilience",
+    score: scores,
+  });
+  assert.deepEqual(step, { dimension: "resilience", from: 52, to: 57 });
+});
+
+test("bonusStep at the cap: 98 gives 98 to 100, 100 gives 100 to 100", () => {
+  const at = (n) =>
+    bonusStep({
+      baseline: { ...BASE, presence: n },
+      completions: [],
+      steps: STEPS,
+      completedPrimaries: ["presence"],
+      primary: "presence",
+      score: scores,
+    });
+  assert.deepEqual(at(98), { dimension: "presence", from: 98, to: 100 });
+  assert.deepEqual(at(100), { dimension: "presence", from: 100, to: 100 });
+});
+
+test("a second program starts where the first left, and its from leaves out only its own bonus", () => {
+  const run1 = [...done("resilience", 12), ...done("presence", 8)];
+  const run2 = [...done("expression", 15), ...done("resilience", 5)];
+  const first = bonusStep({
+    baseline: BASE,
+    completions: run1,
+    steps: STEPS,
+    completedPrimaries: ["resilience"],
+    primary: "resilience",
+    score: scores,
+  });
+  const second = bonusStep({
+    baseline: BASE,
+    completions: [...run1, ...run2],
+    steps: STEPS,
+    completedPrimaries: ["resilience", "expression"],
+    primary: "expression",
+    score: scores,
+  });
+  assert.deepEqual(second, { dimension: "expression", from: 38 + 15, to: 38 + 15 + 5 });
+  // The picture before run 2's bonus keeps run 1's bonus on resilience.
+  const before = scores({ baseline: BASE, completions: [...run1, ...run2], steps: STEPS, completedPrimaries: ["resilience"] });
+  assert.equal(before.resilience, 47 + 17 + 5);
+  // Before run 2's first action, the scores are run 1's finished picture.
+  const start2 = scores({ baseline: BASE, completions: run1, steps: STEPS, completedPrimaries: ["resilience"] });
+  assert.equal(start2.resilience, first.to);
+  assert.equal(start2.presence, 42 + 8);
+  // The same program twice: only the last bonus is taken out.
+  const twice = bonusStep({
+    baseline: BASE,
+    completions: [],
+    steps: STEPS,
+    completedPrimaries: ["resilience", "expression", "resilience"],
+    primary: "resilience",
+    score: scores,
+  });
+  assert.deepEqual(twice, { dimension: "resilience", from: 52, to: 57 });
+});
+
+test("programCompleteEvent picks this run's program_complete and nothing else", () => {
+  const ev = (id, type, runId) => ({ id, type, runId, slot: type === "program_complete" ? 20 : 5, createdAt: "2026-12-01T00:00:00Z" });
+  const pending = [ev("a", "stage_complete", "r1"), ev("b", "program_complete", "r2"), ev("c", "program_complete", "r1")];
+  assert.equal(programCompleteEvent(pending, "r1"), "c");
+  assert.equal(programCompleteEvent([ev("a", "stage_complete", "r1"), ev("b", "program_complete", "r2")], "r1"), null);
+  assert.equal(programCompleteEvent([], "r1"), null);
+});
+
+test("priorRunCount: the run in hand and every earlier one", () => {
+  assert.equal(priorRunCount(null, []), 0);
+  assert.equal(priorRunCount({ id: "r2" }, [{ id: "r1" }]), 2);
+  assert.equal(priorRunCount({ id: "r1" }, []), 1);
+});
+
+const program = (programId) => ({ programId, name: `P${programId}` });
+const offered = (id) => ({ program: program(id), reason: `why ${id}` });
+const label = (n) => `${n} to go`;
+const ids = (rows) => rows.map((r) => r.program.programId);
+
+test("nextChoice: no pick shows the recommended and lists the others in order", () => {
+  const c = nextChoice({ recommended: offered(1), others: [offered(3), offered(5)], locked: [], pick: null, lockedLabel: label });
+  assert.equal(c.shown?.program.programId, 1);
+  assert.deepEqual(ids(c.rows), [3, 5]);
+  assert.equal(c.showLink, true);
+});
+
+test("nextChoice: a pick shows it and lists the recommended first, then the rest, without it", () => {
+  const c = nextChoice({ recommended: offered(1), others: [offered(3), offered(5), offered(6)], locked: [], pick: 5, lockedLabel: label });
+  assert.equal(c.shown?.program.programId, 5);
+  assert.deepEqual(ids(c.rows), [1, 3, 6]);
+});
+
+test("nextChoice: a pick the offer no longer holds shows the recommended", () => {
+  const c = nextChoice({ recommended: offered(1), others: [offered(3)], locked: [], pick: 9, lockedLabel: label });
+  assert.equal(c.shown?.program.programId, 1);
+  assert.deepEqual(ids(c.rows), [3]);
+});
+
+test("nextChoice: nothing recommended shows nothing and lists no rows", () => {
+  const c = nextChoice({ recommended: null, others: [], locked: [], pick: null, lockedLabel: label });
+  assert.equal(c.shown, null);
+  assert.deepEqual(c.rows, []);
+  assert.equal(c.showLink, false);
+});
+
+test("nextChoice: locked rows keep their order and labels; the link stays for them alone", () => {
+  const c = nextChoice({
+    recommended: offered(1),
+    others: [],
+    locked: [{ program: program(7), toGo: 2 }, { program: program(4), toGo: 1 }],
+    pick: null,
+    lockedLabel: label,
+  });
+  assert.deepEqual(c.rows, []);
+  assert.deepEqual(
+    c.locked.map((l) => [l.program.programId, l.label]),
+    [
+      [7, "2 to go"],
+      [4, "1 to go"],
+    ],
+  );
+  assert.equal(c.showLink, true);
+  const none = nextChoice({ recommended: offered(1), others: [], locked: [], pick: null, lockedLabel: label });
+  assert.equal(none.showLink, false);
+});
+
+test("lockedLabel: one, else other with the count", () => {
+  const copy = { one: "Unlocks after 1 more program", other: "Unlocks after {count} more programs" };
+  assert.equal(lockedLabel(1, copy), "Unlocks after 1 more program");
+  assert.equal(lockedLabel(2, copy), "Unlocks after 2 more programs");
+});

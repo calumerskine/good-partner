@@ -1,42 +1,305 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { StubLabel } from "@/components/dev/stub";
-import { ThemedText } from "@/components/themed-text";
+import { View } from "react-native";
+import { Rise, RiseHold } from "@/components/animation";
+import { ScreenShell } from "@/components/onboarding/screen-shell";
+import { OtherProgramsSheet } from "@/components/program/other-programs-sheet";
 import { useAppNav } from "@/components/shell/nav";
+import { useRegionHeading } from "@/components/stage/region";
+import { useOptionalStage } from "@/components/stage/stage";
+import { StateView } from "@/components/state-view";
+import { objectType, ThemedText } from "@/components/themed-text";
+import { Button } from "@/components/ui/button";
+import { EFFORT_FILLED, EffortBars } from "@/components/ui/effort-meter";
+import { IconButton } from "@/components/ui/icon-button";
+import { Link, LinkRow } from "@/components/ui/link";
+import { NavyCard } from "@/components/ui/navy";
+import { Notice } from "@/components/ui/notice";
+import { Segmented } from "@/components/ui/segmented";
+import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { useCopy } from "@/hooks/use-copy";
 import { useEnrol } from "@/hooks/use-enrol";
+import { useLoop } from "@/hooks/use-loop";
 import { useNextOffer } from "@/hooks/use-next-offer";
+import { usePrograms } from "@/hooks/use-programs";
+import { useScreenReader } from "@/hooks/use-screen-reader";
+import type { RelationshipState } from "@/types/domain";
+import { stageTitle } from "@/utils/content/format";
+import { fill } from "@/utils/fill";
+import { haptics } from "@/utils/haptics";
+import { canStart } from "@/utils/loop/access";
+import type { Program } from "@/utils/sanity/types/program";
+import { lockedLabel, nextChoice, priorRunCount, type Offered } from "./rules";
+
+const STATES: RelationshipState[] = ["thriving", "drifting", "strained"];
+/** Actions in a stage. */
+const STAGE_SIZE = 5;
 
 /**
- * S7's `next` region: the next program, started with `useEnrol`, then `nav.goToday()`. Stub until S7: a close and
- * a button that starts the recommended program.
+ * The `next` region (14 §4.4): a subscriber's next program. The state asked again, one recommended program as the
+ * screen's one navy card, Start this program, the others behind See other programs. Starting saves the state
+ * answered and enrols a second run, then Today. Android's back here is the home scene's (to Today), so this
+ * registers none (Rulings §0.2).
  */
 export function NextProgramRegion(): ReactNode {
+  return <NextProgramContent />;
+}
+
+/**
+ * The next-program screen. `initialState` and `initialSheet` (the gallery) open it on another state or with the
+ * sheet up. Every entry to the region starts from the profile's state, with no pick and the sheet closed.
+ */
+export function NextProgramContent({
+  initialState,
+  initialSheet = false,
+}: {
+  initialState?: RelationshipState;
+  initialSheet?: boolean;
+}): ReactNode {
+  const stage = useOptionalStage();
+  const active = stage === null || stage.region === "next";
+  // The camera is on this region and at rest: the entry deal may play.
+  const landed = active && (stage === null || stage.leaving === null);
+  const screenReader = useScreenReader();
+  const heading = useRegionHeading();
+  const copy = useCopy();
+  const np = copy.today.nextProgram;
+  const ps = copy.today.programScreen;
   const nav = useAppNav();
+  const loop = useLoop();
+  const programs = usePrograms();
   const enrol = useEnrol();
-  const offer = useNextOffer();
-  const [failed, setFailed] = useState(false);
-  const recommended = offer.recommended;
+  const qc = useQueryClient();
+
+  const [chosen, setChosen] = useState<RelationshipState | null>(initialState ?? null);
+  const [pick, setPick] = useState<number | null>(null);
+  const [sheet, setSheet] = useState(initialSheet);
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  // Once the answer or the pick has changed, the card re-deals at the quick pace.
+  const [redealt, setRedealt] = useState(false);
+  /** What was being started: held on screen while the start lands, so nothing re-deals under the pan. */
+  const [starting, setStarting] = useState<Offered | null>(null);
+  /** The finished program, for the overline, captured on entry. */
+  const [finished, setFinished] = useState<string | null>(null);
+
+  // Each entry starts from the profile's state. The region unmounts once the camera has left it, which usually
+  // does this; the latch covers a return while it is still leaving.
+  const [entered, setEntered] = useState(active);
+  if (entered !== active) {
+    setEntered(active);
+    if (active) {
+      setChosen(null);
+      setPick(null);
+      setSheet(false);
+      setFailed(null);
+      setRedealt(false);
+      setStarting(null);
+      setFinished(null);
+    }
+  }
+  if (active && finished === null && loop.program && loop.run?.status === "completed") setFinished(loop.program.name);
+
+  // Always with a state, so the offer is read even once the new run is active (a start landing).
+  const offer = useNextOffer(chosen ?? loop.profile?.relationshipState ?? undefined);
+  const state = chosen ?? offer.state;
+  const choice = nextChoice({
+    recommended: offer.recommended,
+    others: offer.others,
+    locked: offer.locked,
+    pick,
+    lockedLabel: (n) => lockedLabel(n, { one: np.lockedLabelOne, other: np.lockedLabelOther }),
+  });
+  const shown = starting ?? choice.shown;
+  const loading = !starting && (offer.status === "loading" || programs.isLoading || loop.status === "loading");
+  const errored = !starting && !loading && offer.status === "error";
+  const open =
+    shown !== null &&
+    canStart({
+      programId: shown.program.programId,
+      priorRuns: priorRunCount(loop.run, loop.history),
+      entitlements: loop.entitlements,
+    }) === "open";
+
+  const close = () => {
+    if (!pending) nav.goToday();
+  };
+
+  const changeState = (v: RelationshipState) => {
+    if (pending) return;
+    setChosen(v);
+    setPick(null);
+    // A failure belongs to the offer it was tried on.
+    setFailed(null);
+    setRedealt(true);
+  };
+
+  const pickOther = (id: number) => {
+    setPick(id);
+    setSheet(false);
+    setFailed(null);
+    setRedealt(true);
+  };
+
   const start = async () => {
-    if (!recommended) return;
-    setFailed(false);
+    if (pending || !shown || !open) return;
+    setPending(true);
+    setFailed(null);
+    setStarting(shown);
     try {
-      await enrol({ programId: recommended.program.programId });
+      await enrol({ programId: shown.program.programId, state });
       nav.goToday();
     } catch {
-      setFailed(true);
+      haptics.warn();
+      setStarting(null);
+      setFailed(fill(np.startError, { program: shown.program.name }));
+    } finally {
+      setPending(false);
     }
   };
+
+  const head = (
+    <View className="gap-[16px]">
+      <IconButton name="x" onPress={close} disabled={pending} accessibilityLabel={np.backA11y} />
+      <Rise index={0}>
+        <View className="gap-[4px]">
+          {finished ? <ThemedText type="overline">{fill(np.overline, { program: finished })}</ThemedText> : null}
+          <ThemedText ref={heading} type="display" accessibilityRole="header">
+            {np.title}
+          </ThemedText>
+        </View>
+      </Rise>
+    </View>
+  );
+
+  const control = (
+    <Rise index={1}>
+      <View pointerEvents={pending || loading ? "none" : "auto"} style={{ opacity: loading ? 0.5 : 1 }}>
+        <Segmented<RelationshipState>
+          label={np.stateLabel}
+          options={STATES.map((v) => ({ value: v, label: copy.onboarding.setup.stateOptions[v] }))}
+          value={state}
+          onChange={changeState}
+        />
+      </View>
+    </Rise>
+  );
+
+  const empty = !loading && !errored && shown === null;
+  let body: ReactNode;
+  if (loading) {
+    body = (
+      <SkeletonGroup label={copy.chrome.loadingLabel} className="gap-[16px]">
+        <Skeleton className="h-[320px] w-full rounded-[22px]" />
+      </SkeletonGroup>
+    );
+  } else if (errored) {
+    body = (
+      <StateView
+        kind="error"
+        heading={copy.chrome.genericErrorState.heading}
+        body={copy.chrome.genericErrorState.body}
+        // Every active query: the failure may be a program's sequences, not the programs.
+        action={{ label: copy.chrome.retryCta, onPress: () => void qc.refetchQueries({ type: "active" }) }}
+      />
+    );
+  } else if (shown === null) {
+    body = <StateView kind="empty" heading={np.emptyState.heading} />;
+  } else {
+    body = (
+      <View className="gap-[16px]">
+        {/* A new state or pick is a new deal: the card remounts and rises again. */}
+        <Rise key={`${state}:${shown.program.programId}`} index={2} pace={redealt ? "quick" : "full"}>
+          <PickCard program={shown.program} reason={shown.reason} />
+        </Rise>
+        {failed ? <Notice text={failed} /> : null}
+      </View>
+    );
+  }
+
+  const foot = empty ? (
+    <Button onPress={() => nav.goToday()}>{np.emptyState.cta}</Button>
+  ) : (
+    <>
+      <Button onPress={() => void start()} haptic="press" loading={pending} disabled={loading || errored || !open}>
+        {np.chooseCta}
+      </Button>
+      {!loading && !errored && choice.showLink ? (
+        <LinkRow>
+          <View pointerEvents={pending ? "none" : "auto"} style={{ opacity: pending ? 0.5 : 1 }}>
+            <Link tone="quiet" onPress={() => setSheet(true)}>
+              {ps.otherProgramsCta}
+            </Link>
+          </View>
+        </LinkRow>
+      ) : null}
+    </>
+  );
+
+  // With a screen reader on, nothing waits: focus goes to the heading on landing.
+  const held = !landed && !screenReader;
   return (
-    <StubLabel
-      name="next"
-      buttons={[
-        { label: "Close", onPress: () => nav.goToday(), testID: "stub-next-close" },
-        ...(recommended
-          ? [{ label: `Start ${recommended.program.name}`, onPress: () => void start(), testID: "stub-next-start" }]
-          : []),
-      ]}
-    >
-      <ThemedText type="body">{`offer: ${offer.status}`}</ThemedText>
-      {failed ? <ThemedText type="body">start failed</ThemedText> : null}
-    </StubLabel>
+    <>
+      <ScreenShell
+        footer={
+          <RiseHold held={held}>
+            <Rise index={3}>
+              <View className="gap-[4px]">{foot}</View>
+            </Rise>
+          </RiseHold>
+        }
+      >
+        <RiseHold held={held}>
+          {head}
+          {control}
+          {body}
+        </RiseHold>
+      </ScreenShell>
+      <OtherProgramsSheet
+        open={sheet && !loading && !errored}
+        onClose={() => setSheet(false)}
+        title={ps.otherProgramsTitle}
+        rows={choice.rows}
+        locked={choice.locked}
+        onPick={pickOther}
+      />
+    </>
+  );
+}
+
+/**
+ * The recommended program (the lab's `nextPickR1`): the screen's one navy anchor, flat, since Start is pinned in
+ * the foot. Its name, its one reason, the meta line, then the four stages, each with its effort bars and said with
+ * its effort word.
+ */
+function PickCard({ program, reason }: { program: Program; reason: string }) {
+  const copy = useCopy();
+  const total = program.stages.length * STAGE_SIZE;
+  return (
+    <NavyCard>
+      <View className="gap-[8px]">
+        <ThemedText type="subhead">{program.name}</ThemedText>
+        <ThemedText type="body" className="font-gabarito-medium">
+          {reason}
+        </ThemedText>
+        <ThemedText type="meta">{fill(copy.today.programScreen.meta, { stages: program.stages.length, actions: total })}</ThemedText>
+      </View>
+      <View className="gap-[10px] border-t-2 border-navy-track pt-[14px] dark:border-navy-track-dark">
+        {program.stages.map((s, i) => {
+          const title = stageTitle(copy, i + 1, s.theme);
+          return (
+            <View
+              key={i}
+              accessible
+              accessibilityLabel={`${title}. ${copy.chrome.effortLabels[s.intensity]}`}
+              className="flex-row items-center justify-between gap-[12px]"
+            >
+              <ThemedText className={`shrink ${objectType.link}`}>{title}</ThemedText>
+              <EffortBars filled={EFFORT_FILLED[s.intensity]} tone="navy" />
+            </View>
+          );
+        })}
+      </View>
+    </NavyCard>
   );
 }
