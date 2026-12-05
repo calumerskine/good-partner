@@ -12,11 +12,21 @@ const NOT_OURS = { type: "signedInElsewhere", checked: false };
 const E = "sam@example.com";
 const READ = [{ kind: "readUser" }];
 
-test("enrolPlan: the four combinations", () => {
+test("enrolPlan: the four combinations (ruling 22: a run enters without enrol, stamp or not)", () => {
   assert.deepEqual(enrolPlan({ onboarded: true, anyRun: true }), ["enter"]);
   assert.deepEqual(enrolPlan({ onboarded: true, anyRun: false }), ["enrol", "enter"]);
-  assert.deepEqual(enrolPlan({ onboarded: false, anyRun: true }), ["enrol", "enter"]);
+  assert.deepEqual(enrolPlan({ onboarded: false, anyRun: true }), ["enter"]);
   assert.deepEqual(enrolPlan({ onboarded: false, anyRun: false }), ["enrol", "enter"]);
+});
+
+test("step and enrolPlan agree on every Existing (ruling 22)", () => {
+  for (const onboarded of [true, false]) {
+    for (const anyRun of [true, false]) {
+      const existing = { onboarded, anyRun };
+      const r = step({ at: "reading", from: "submit" }, { type: "read", existing });
+      assert.equal(r.effects[0].kind, enrolPlan(existing)[0], JSON.stringify(existing));
+    }
+  }
 });
 
 test("busy: only while a request is out", () => {

@@ -54,10 +54,12 @@ export type Effect =
 
 export const INITIAL: State = { at: "form", notice: null };
 
-/** The existing account and its program win only when it has both a run and the stamp; every other case enrols,
- *  and F4's `useCompleteOnboarding` writes only what is missing (Rulings §8). */
+/** The existing account and its program win when it has a run, stamp or not: the shell writes a missing stamp in
+ *  the background (amendments §4.5), and enrolling would hold the hand-off and flick the shell from home back to
+ *  onboarding (ruling 22; code review 10, finding 6 b). Without a run it enrols, and F4's `useCompleteOnboarding`
+ *  writes only what is missing (Rulings §8). */
 export function enrolPlan(existing: Existing): ("enrol" | "enter")[] {
-  return existing.onboarded && existing.anyRun ? ["enter"] : ["enrol", "enter"];
+  return existing.anyRun ? ["enter"] : ["enrol", "enter"];
 }
 
 /** A request is out: every control but the spinning one is inert. */
@@ -132,9 +134,7 @@ export function step(s: State, e: Event): Step {
 
     case "reading":
       if (e.type === "read") {
-        // An account that already has a run owes at most the stamp, which the shell heals by itself: enrolling it
-        // would hold the hand-off and flick the shell from home back to onboarding (code review 10, finding 6 b).
-        return enrolPlan(e.existing).includes("enrol") && !e.existing.anyRun
+        return enrolPlan(e.existing).includes("enrol")
           ? { state: { at: "enrolling", from: s.from }, effects: [{ kind: "enrol" }] }
           : { state: { at: "done" }, effects: [{ kind: "enter" }] };
       }
