@@ -1,9 +1,10 @@
+import { useRef } from "react";
 import { View } from "react-native";
 import type { Clock } from "@/types/domain";
 import { parseClock, stepClock, typedClock } from "@/utils/loop/clock";
 import { clock } from "@/utils/loop/time";
 import { StepperButton } from "./stepper-button";
-import { TypedField } from "./typed-field";
+import { TypedField, type TypedFieldHandle } from "./typed-field";
 
 export type ClockStepperProps = {
   value: Clock;
@@ -31,6 +32,8 @@ export function ClockStepper({ value, onChange, step = 15, avoid = null, accept,
   const canEarlier = accept ? accept(earlier) : true;
   const canLater = accept ? accept(later) : true;
 
+  const field = useRef<TypedFieldHandle>(null);
+
   const commit = (typed: string) => {
     const next = typedClock(typed, value, avoid);
     onDraft?.(null);
@@ -39,7 +42,25 @@ export function ClockStepper({ value, onChange, step = 15, avoid = null, accept,
   };
 
   return (
-    <View className="flex-row items-center justify-center gap-[22px] py-[6px]">
+    <View
+      className="flex-row items-center justify-center gap-[22px] py-[6px]"
+      // One adjustable element for a screen reader: swipe up or down to step, double-tap to type.
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={labels.field}
+      accessibilityValue={{ text: clock(value) }}
+      accessibilityActions={[
+        { name: "increment", label: labels.later },
+        { name: "decrement", label: labels.earlier },
+        { name: "activate" },
+      ]}
+      onAccessibilityAction={(e) => {
+        const action = e.nativeEvent.actionName;
+        if (action === "increment" && canLater) onChange(later);
+        else if (action === "decrement" && canEarlier) onChange(earlier);
+        else if (action === "activate") field.current?.focus();
+      }}
+    >
       <StepperButton
         icon="minus"
         accessibilityLabel={labels.earlier}
@@ -50,6 +71,7 @@ export function ClockStepper({ value, onChange, step = 15, avoid = null, accept,
         }}
       />
       <TypedField
+        ref={field}
         value={clock(value)}
         allow="clock"
         maxLength={5}

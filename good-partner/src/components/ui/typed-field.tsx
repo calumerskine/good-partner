@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { InputAccessoryView, Platform, Pressable, TextInput, View } from "react-native";
 import { objectType, ThemedText } from "@/components/themed-text";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -26,6 +26,12 @@ export type TypedFieldProps = {
   muted?: boolean;
 };
 
+/** What a stepper may do to its field: focus it (the adjustable row's activate action). */
+export type TypedFieldHandle = { focus(): void };
+
+/** The smallest touch target; the drawn field is 42 (a 38 line and its ring), so a wrapper makes up the rest. */
+const MIN_TARGET = 44;
+
 const FILTER = { digits: /[^0-9]/g, clock: /[^0-9:]/g } as const;
 /** The focus ring's width: drawn as a border that is transparent at rest, so the figure never moves. */
 const RING = 2;
@@ -50,16 +56,22 @@ export function TypedField({
   accessibilityLabel,
   doneLabel,
   muted = false,
-}: TypedFieldProps) {
+  ref: handle,
+}: TypedFieldProps & { ref?: Ref<TypedFieldHandle> }) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const ref = useRef<TextInput>(null);
   const [focused, setFocused] = useState(false);
   const [text, setText] = useState(value);
   const barId = useId();
   const withBar = Platform.OS === "ios" && doneLabel !== undefined;
+  useImperativeHandle(handle, () => ({ focus: () => ref.current?.focus() }), []);
 
   return (
-    <View>
+    <Pressable
+      onPress={() => ref.current?.focus()}
+      accessible={false}
+      style={{ minHeight: MIN_TARGET, justifyContent: "center" }}
+    >
       <TextInput
         ref={ref}
         value={focused ? text : value}
@@ -121,6 +133,6 @@ export function TypedField({
           </View>
         </InputAccessoryView>
       ) : null}
-    </View>
+    </Pressable>
   );
 }
