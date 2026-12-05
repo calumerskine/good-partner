@@ -1,27 +1,38 @@
 // good-partner/src/utils/supabase/types/database.ts
 //
 // Hand-maintained on purpose. `supabase gen types typescript --local` widens
-// every check-constrained column to `string` and `dimension_scores` to `Json`;
-// the narrowed unions below are what the app actually relies on.
+// every check-constrained column to `string` and every jsonb to `Json`; the
+// narrowed unions below are what the app relies on.
 //
-// Verified column-for-column against the generated output and
-// supabase/migrations/20260521000001_initial_schema.sql on 2026-07-27.
-// When the schema changes, re-diff against the generated file rather than
-// overwriting this one.
+// Written against supabase/migrations/20261205000001_v1_revision.sql on
+// 2026-12-05. The diff rule: generate to a temp file outside the repo
+//   supabase gen types typescript --local > "$TMPDIR/database.generated.ts"
+// (from the repo root) and compare. Every table and column there appears here
+// with the same nullability and the same Insert optionality; a type may only be
+// narrowed, never widened or changed. Never pipe the generated file over this one.
+// `Update` lists only what a client may change (RLS and the freeze triggers
+// refuse the rest). Generated Functions left out on purpose: none (helpers and
+// triggers live in the `private` schema, which the API does not expose).
+// The check lists themselves are in ./values.ts, checked against the SQL.
+
+import type {
+  DayState,
+  DimensionId,
+  Feedback,
+  LivingSituation,
+  ProfileKey,
+  RelationshipState,
+  Scores,
+  SwapReason,
+} from '@/types/domain'
 
 export type Json = string | number | boolean | null | { [key: string]: Json } | Json[]
 
-/** Mirrors the `reflection` check constraint on user_action_completions. */
-export type Reflection = 'easy' | 'insightful' | 'challenging'
-
-export type DimensionScores = {
-  presence: number
-  expression: number
-  initiative: number
-  resilience: number
-  curiosity: number
-  reliability: number
-}
+type RunStatus = 'active' | 'completed' | 'abandoned'
+type SubscriptionStatus = 'free' | 'paid'
+type SwapKind = 'backup' | 'alternate'
+type ClosedBy = 'user' | 'notification'
+type EventType = 'stage_complete' | 'program_complete'
 
 export type Database = {
   public: {
@@ -29,46 +40,71 @@ export type Database = {
       profiles: {
         Row: {
           id: string
-          living_situation: 'cohabitants' | 'separated' | 'ldr' | null
-          relationship_state: 'thriving' | 'drifting' | 'strained' | null
-          blindspot_dimension: string | null
-          dimension_scores: DimensionScores | null
+          living_situation: LivingSituation | null
+          relationship_state: RelationshipState | null
+          baseline_scores: Scores | null
+          blindspot_dimension: DimensionId | null
           relationship_age_months: number | null
           onboarding_completed_at: string | null
-          subscription_status: 'free' | 'trial' | 'paid' | 'cancelled'
-          subscription_expires_at: string | null
-          onboarding_note: string | null
-          onboarding_note_at: string | null
-          onboarding_note_opened_at: string | null
+          onboarding_free_text: string | null
+          sealed_letter: string | null
+          sealed_letter_at: string | null
+          sealed_letter_opened_at: string | null
+          sealed_letter_asked_at: string | null
+          morning_time: string
+          morning_time_changed_on: string | null
+          evening_time: string
+          offers_opt_in: boolean
+          notification_asks: number
+          soft_offer_seen_at: string | null
+          paywall_first_seen_at: string | null
+          subscription_status: SubscriptionStatus
           created_at: string
         }
         Insert: {
           id: string
-          living_situation?: 'cohabitants' | 'separated' | 'ldr' | null
-          relationship_state?: 'thriving' | 'drifting' | 'strained' | null
-          blindspot_dimension?: string | null
-          dimension_scores?: DimensionScores | null
+          living_situation?: LivingSituation | null
+          relationship_state?: RelationshipState | null
+          baseline_scores?: Scores | null
+          blindspot_dimension?: DimensionId | null
           relationship_age_months?: number | null
           onboarding_completed_at?: string | null
-          subscription_status?: 'free' | 'trial' | 'paid' | 'cancelled'
-          subscription_expires_at?: string | null
-          onboarding_note?: string | null
-          onboarding_note_at?: string | null
-          onboarding_note_opened_at?: string | null
+          onboarding_free_text?: string | null
+          sealed_letter?: string | null
+          sealed_letter_at?: string | null
+          sealed_letter_opened_at?: string | null
+          sealed_letter_asked_at?: string | null
+          morning_time?: string
+          morning_time_changed_on?: string | null
+          evening_time?: string
+          offers_opt_in?: boolean
+          notification_asks?: number
+          soft_offer_seen_at?: string | null
+          paywall_first_seen_at?: string | null
+          subscription_status?: SubscriptionStatus
           created_at?: string
         }
+        // Every column but id and created_at. baseline_scores is write-once (GP201).
         Update: {
-          living_situation?: 'cohabitants' | 'separated' | 'ldr' | null
-          relationship_state?: 'thriving' | 'drifting' | 'strained' | null
-          blindspot_dimension?: string | null
-          dimension_scores?: DimensionScores | null
+          living_situation?: LivingSituation | null
+          relationship_state?: RelationshipState | null
+          baseline_scores?: Scores | null
+          blindspot_dimension?: DimensionId | null
           relationship_age_months?: number | null
           onboarding_completed_at?: string | null
-          subscription_status?: 'free' | 'trial' | 'paid' | 'cancelled'
-          subscription_expires_at?: string | null
-          onboarding_note?: string | null
-          onboarding_note_at?: string | null
-          onboarding_note_opened_at?: string | null
+          onboarding_free_text?: string | null
+          sealed_letter?: string | null
+          sealed_letter_at?: string | null
+          sealed_letter_opened_at?: string | null
+          sealed_letter_asked_at?: string | null
+          morning_time?: string
+          morning_time_changed_on?: string | null
+          evening_time?: string
+          offers_opt_in?: boolean
+          notification_asks?: number
+          soft_offer_seen_at?: string | null
+          paywall_first_seen_at?: string | null
+          subscription_status?: SubscriptionStatus
         }
         Relationships: []
       }
@@ -78,34 +114,27 @@ export type Database = {
           user_id: string
           program_id: number
           program_name: string
-          week_theme: string | null
-          current_day: number
-          total_days: number
-          status: 'active' | 'completed' | 'abandoned'
+          profile: ProfileKey
+          sequence: string[]
+          status: RunStatus
+          enrolled_on: string
           enrolled_at: string
           completed_at: string | null
-          swaps: Record<string, string> | null
         }
         Insert: {
           id?: string
           user_id: string
           program_id: number
           program_name: string
-          week_theme?: string | null
-          current_day?: number
-          total_days?: number
-          status?: 'active' | 'completed' | 'abandoned'
+          profile: ProfileKey
+          sequence: string[]
+          status?: RunStatus
+          enrolled_on: string
           enrolled_at?: string
           completed_at?: string | null
-          swaps?: Record<string, string> | null
         }
-        Update: {
-          week_theme?: string | null
-          current_day?: number
-          status?: 'active' | 'completed' | 'abandoned'
-          completed_at?: string | null
-          swaps?: Record<string, string> | null
-        }
+        // No update policy: only the definer triggers change a run.
+        Update: Record<string, never>
         Relationships: [
           {
             foreignKeyName: 'user_programs_user_id_fkey'
@@ -120,28 +149,36 @@ export type Database = {
         Row: {
           id: string
           user_id: string
-          program_id: number
-          day_number: number
+          user_program_id: string
+          slot: number
           action_id: string
-          completed_at: string
-          reflection: Reflection | null
+          dimension: DimensionId
+          day_key: string
+          pulled_forward: boolean
+          feedback: Feedback | null
           note: string | null
+          celebration_line: string | null
+          completed_at: string
         }
         Insert: {
           id?: string
-          user_id: string
-          program_id: number
-          day_number: number
+          user_id?: string
+          user_program_id: string
+          slot: number
           action_id: string
+          dimension: DimensionId
+          day_key: string
+          pulled_forward?: boolean
+          feedback?: Feedback | null
+          note?: string | null
+          celebration_line?: string | null
           completed_at?: string
-          reflection?: Reflection | null
-          note?: string | null
         }
-        // Only `reflection` and `note` are updatable — a BEFORE UPDATE trigger
-        // rejects any change to the other columns.
+        // The freeze trigger (GP010) refuses every other column.
         Update: {
-          reflection?: Reflection | null
+          feedback?: Feedback | null
           note?: string | null
+          celebration_line?: string | null
         }
         Relationships: [
           {
@@ -151,69 +188,104 @@ export type Database = {
             referencedRelation: 'profiles'
             referencedColumns: ['id']
           },
+          {
+            foreignKeyName: 'user_action_completions_user_program_id_fkey'
+            columns: ['user_program_id']
+            isOneToOne: false
+            referencedRelation: 'user_programs'
+            referencedColumns: ['id']
+          },
         ]
       }
-      user_extra_completions: {
+      user_days: {
         Row: {
-          id: string
+          user_program_id: string
+          day_key: string
           user_id: string
-          action_id: string
-          day: string
-          done_at: string | null
-          created_at: string
+          state: DayState
+          slot: number
+          remind_at: string | null
+          on_it_at: string | null
+          closed_by: ClosedBy | null
+          one_more: boolean
         }
         Insert: {
-          id?: string
-          user_id: string
-          action_id: string
-          day: string
-          done_at?: string | null
-          created_at?: string
+          user_program_id: string
+          day_key: string
+          user_id?: string
+          state?: DayState
+          slot: number
+          remind_at?: string | null
+          on_it_at?: string | null
+          closed_by?: ClosedBy | null
+          one_more?: boolean
         }
+        // Every column but the key (user_program_id, day_key) and the owner.
         Update: {
-          action_id?: string
-          day?: string
-          done_at?: string | null
+          state?: DayState
+          slot?: number
+          remind_at?: string | null
+          on_it_at?: string | null
+          closed_by?: ClosedBy | null
+          one_more?: boolean
         }
         Relationships: [
           {
-            foreignKeyName: 'user_extra_completions_user_id_fkey'
+            foreignKeyName: 'user_days_user_id_fkey'
             columns: ['user_id']
             isOneToOne: false
             referencedRelation: 'profiles'
             referencedColumns: ['id']
           },
+          {
+            foreignKeyName: 'user_days_user_program_id_fkey'
+            columns: ['user_program_id']
+            isOneToOne: false
+            referencedRelation: 'user_programs'
+            referencedColumns: ['id']
+          },
         ]
       }
-      user_check_ins: {
+      user_swaps: {
         Row: {
-          id: string
+          user_program_id: string
+          slot: number
           user_id: string
           program_id: number
-          week_number: number
-          dimension: string
-          answers: Json
-          score: number
+          profile: ProfileKey
+          original_action_id: string
+          replacement_action_id: string
+          kind: SwapKind
+          reason: SwapReason | null
           created_at: string
         }
         Insert: {
-          id?: string
-          user_id: string
+          user_program_id: string
+          slot: number
+          user_id?: string
           program_id: number
-          week_number: number
-          dimension: string
-          answers: Json
-          score: number
+          profile: ProfileKey
+          original_action_id: string
+          replacement_action_id: string
+          kind: SwapKind
+          reason?: SwapReason | null
           created_at?: string
         }
-        // Insert-only: there is no update policy.
+        // Insert-only: no update policy.
         Update: Record<string, never>
         Relationships: [
           {
-            foreignKeyName: 'user_check_ins_user_id_fkey'
+            foreignKeyName: 'user_swaps_user_id_fkey'
             columns: ['user_id']
             isOneToOne: false
             referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'user_swaps_user_program_id_fkey'
+            columns: ['user_program_id']
+            isOneToOne: false
+            referencedRelation: 'user_programs'
             referencedColumns: ['id']
           },
         ]
@@ -222,25 +294,21 @@ export type Database = {
         Row: {
           id: string
           user_id: string
-          event_type: 'action_complete' | 'week_complete' | 'program_complete'
-          payload: Json
+          event_type: EventType
+          payload: { user_program_id: string; slot: number }
           created_at: string
           processed_at: string | null
         }
         Insert: {
           id?: string
           user_id: string
-          event_type: 'action_complete' | 'week_complete' | 'program_complete'
-          payload?: Json
+          event_type: EventType
+          payload: { user_program_id: string; slot: number }
           created_at?: string
           processed_at?: string | null
         }
+        // The freeze trigger (GP202) refuses every other column.
         Update: {
-          id?: string
-          user_id?: string
-          event_type?: 'action_complete' | 'week_complete' | 'program_complete'
-          payload?: Json
-          created_at?: string
           processed_at?: string | null
         }
         Relationships: [
@@ -255,8 +323,16 @@ export type Database = {
       }
     }
     Views: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      delete_account: { Args: Record<string, never>; Returns: undefined }
+      email_in_use: { Args: { p_email: string }; Returns: boolean }
+    }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
   }
 }
+
+type Tables = Database['public']['Tables']
+export type Row<T extends keyof Tables> = Tables[T]['Row']
+export type Insert<T extends keyof Tables> = Tables[T]['Insert']
+export type Update<T extends keyof Tables> = Tables[T]['Update']
