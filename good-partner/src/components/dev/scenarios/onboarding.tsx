@@ -1,13 +1,62 @@
-import { StubLabel } from "@/components/dev/stub";
+import type { ReactNode } from "react";
+import type { FlowState } from "@/components/onboarding/flow";
+import { fresh } from "@/components/onboarding/flow";
+import { filled, type PersonaKey } from "@/components/onboarding/personas";
+import { useOnboardingScene, type OnboardingPreview } from "@/components/scenes/onboarding-scene";
+import { Stage, useStageController } from "@/components/stage/stage";
+import { useOnboardingContent } from "@/hooks/use-onboarding-content";
+import { onboardingSteps } from "@/utils/loop/onboarding-steps";
+import type { OnboardingStep } from "@/utils/loop/types";
+import type { OnboardingQuestion } from "@/utils/sanity/types/onboarding";
 import type { Scenario } from "../scenario";
 
-export const scenarios: Scenario[] = [
-  {
-    id: "onboarding.stub",
-    group: "onboarding",
-    label: "Onboarding (stub): the wizard",
-    fixture: "first",
-    region: "wizard",
-    render: () => <StubLabel name="onboarding" />,
-  },
-];
+/** What a still's flow is built from: the CMS's cards, and where a step sits in the list. */
+type Build = {
+  q13: OnboardingQuestion[];
+  at(kind: OnboardingStep["kind"], n?: number): number;
+  person(k: PersonaKey, upTo?: number): Partial<FlowState>;
+};
+
+/**
+ * One onboarding still: S3a's own scene on its own stage, on the wizard, with
+ * the flow fixed (`preview`: no SQLite, no network). The content is the
+ * gallery's sandbox, so the flow is built from the CMS's real cards.
+ */
+function OnboardingStill({ make, analysis }: { make(b: Build): FlowState; analysis?: OnboardingPreview["analysis"] }) {
+  const content = useOnboardingContent();
+  if (!content.data) return null;
+  const questions = content.data.questions;
+  const q13 = questions.filter((q) => !q.isOpenText);
+  const steps = onboardingSteps(questions);
+  const b: Build = {
+    q13,
+    at: (kind, n = 0) => steps.findIndex((st) => st.kind === kind && (st.kind !== "question" || st.index === n)),
+    person: (k, upTo) => filled(k, q13, upTo),
+  };
+  return <StillStage preview={{ flow: make(b), analysis }} />;
+}
+
+function StillStage({ preview }: { preview: OnboardingPreview }) {
+  const controller = useStageController("wizard");
+  const scene = useOnboardingScene({ controller, onComplete: () => undefined, preview });
+  return (
+    <Stage controller={controller} {...scene.hud}>
+      {scene.regions}
+    </Stage>
+  );
+}
+
+const still = (
+  group: string,
+  id: string,
+  make: (b: Build) => FlowState,
+  analysis?: OnboardingPreview["analysis"],
+): Scenario => ({
+  id,
+  group,
+  label: id,
+  bare: true,
+  render: (): ReactNode => <OnboardingStill make={make} analysis={analysis} />,
+});
+
+export const scenarios: Scenario[] = [still("start", "welcome", () => fresh())];

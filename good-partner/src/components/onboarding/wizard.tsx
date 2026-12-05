@@ -16,6 +16,7 @@ import type { Program } from "@/utils/sanity/types/program";
 import { stepId, type Ctx, type FlowEvent, type FlowState } from "./flow";
 import { entranceFor, ONB, type Entrance } from "./motion";
 import { StepHead, StepHeadingProvider } from "./step-heading";
+import { WelcomeStep } from "./steps/welcome-step";
 
 const LOGO = require("@/assets/images/splash-icon.png");
 
@@ -153,7 +154,7 @@ function StepScreen(p: StepProps) {
   const at = p.s.side ? null : p.ctx.steps[p.s.i];
   switch (at?.kind ?? "signIn") {
     case "welcome":
-      return <Placeholder title={copy.welcome.title} night />;
+      return <WelcomeStep {...p} />;
     case "setup":
       return <Placeholder title={copy.setup.title} />;
     case "intro":
@@ -174,9 +175,9 @@ function StepScreen(p: StepProps) {
 }
 
 /** A step not built yet: its heading. */
-function Placeholder({ title, night = false }: { title: string; night?: boolean }) {
+function Placeholder({ title }: { title: string }) {
   return (
-    <ScreenShell night={night}>
+    <ScreenShell>
       <StepHead title={title} />
     </ScreenShell>
   );
