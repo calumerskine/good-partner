@@ -762,3 +762,9 @@ Format: what was decided, why, what it costs if wrong.
   the email field's disabled state, four gallery scenarios, the capture loop's skipped states,
   then all 240 frames again and a look at 36 of them against the lab); and the docs pass in
   `feat/v1-docs`.
+- 00:40 **The analysis function, served by the local stack, round trip as a guest:** 200 with the
+  authored fallback in 53 ms cold and under 10 ms warm, with no key set (`outcome: nokey`). The
+  anon key as bearer is refused (401), a bad body is 400, a GET is 405; each writes its one log
+  line. What this does not measure is the model's own time against the app's 4 s limit: that
+  needs the key, which is the owner's to set (blocked list, row 2). The three throwaway guests
+  the test made were deleted.
