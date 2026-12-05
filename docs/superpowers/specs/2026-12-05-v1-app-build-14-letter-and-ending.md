@@ -626,3 +626,23 @@ Places built on these forms: §4.2 items 3 and 4 (A1, A2), §4.3 and §4.1's env
 
 ## As built
 
+
+5 December 2026, on `feat/v1-ending`.
+
+### Task 1: the contracts as built, read before coding
+
+| Question | Answer in the code | Built as |
+| --- | --- | --- |
+| `useLetter` | `text`, `sealedAt`, `openedAt`, `asked`, `seal(text)`, `skip()`, `markOpened()`. `seal` checks `letterOk` against the CMS's `limit` (not `letterLimit`) and rejects with `LetterError`; `markOpened` reads the cache and returns at once when there is no letter or it is already opened; every write rejects with `SandboxError` inside a fixture | `asked`, `text` and `openedAt` are captured once (review 4), so a write's refetch never cuts a scene short |
+| `useMilestones().acknowledge` | Resolves after the events refetch | Risk 4 closed: Continue awaits it, then hands back |
+| `useNextOffer(state?)` | `status` is required (A4). With an active run and no `state` it fetches nothing and stays `loading`; `after` is the finished program's `nextPrograms` | `NextProgramRegion` always passes a state (`chosen`, else the profile's), so the offer never falls back to `loading` while a start lands |
+| `useEnrol()` | Saves a changed state only when a run is inserted; resolves the `RunRow` after the runs refetch | As §4.4 |
+| `FullScreenFrame` | `night` holds the counted night ground and renders `<StatusBar style="light" />`; no `onClose` registers no back handler, so the host's swallow makes Android back do nothing; the body is a `KeyboardAvoidingView` (`padding` on iOS, nothing on Android) with the footer pinned under the content | S7 registers no back handler of its own on the three full screens. Each draws its own ground-coloured content (no `StubLabel` canvas), so the night shows between the moment and the letter |
+| `nav` | The host wires `LetterWrite.onDone` to `closeLetter()`, `ProgramMoment.onContinue` to `momentSeen(runId)` then `openEnding()`, `LetterReturn.onContinue` to `letterOpened()` then `openEnding()`. Android back on `next` is the home scene's `HomeBack` (to Today) | `NextProgramRegion` registers no `BackHandler` (Rulings §0.2) |
+| F5 parts | `Spider.step` plays when `active` turns true (A1); `ScoreDelta.play` (A2 as ruled); `Envelope.scheme` (A3) | No foreign edit to `envelope.tsx` |
+| Copy | Every path is in `Copy`: `paywall.sealedLetter.*`, `today.programEnd.*`, `today.celebrationLines.{programEnd, programEndStats}`, `today.nextProgram.*`, `today.programScreen.*`, `onboarding.setup.stateOptions`, `chrome.continueCta`, `chrome.retryCta`, `formats.stageLine` (through `stageTitle`) | Gaps only for the six lines of §7 |
+| F2 | `daysTaken` in `position.ts` (a `LoopRun`), `canStart` in `access.ts`, `letterOk` in `paywall.ts`, `scores` in `scores.ts` | `daysTaken` in Rulings §0.4's form |
+| Fixtures | `finished` is premium, letter skipped, moment seen; `FixtureSpec` has `letter` and `momentSeen`, and an unseen moment adds the run's `program_complete` event; `FIXTURE_LETTER` is the lab's `LETTER` | The letter and moment stills patch `finished`; "nothing left that fits" adds a completed run of program 2 through `Scenario.edit` |
+| `question-card.tsx` | Nothing imports it (the primitives gallery no longer does) | Deleted with no foreign edit |
+| `Segmented`, `Link` | Neither takes `disabled` | While a start is pending the control ignores a change and the link is inert and dimmed |
+| The `next` region | Not kept: it unmounts when the camera leaves | The entry latch still resets on a return while it is leaving |
