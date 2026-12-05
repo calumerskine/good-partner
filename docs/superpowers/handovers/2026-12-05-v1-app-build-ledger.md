@@ -44,3 +44,9 @@ Format: what was decided, why, what it costs if wrong.
 
 - 00:35 Pulled the lab notes: 6 open, 14 closed by Valentin, 2 new. Committed on `feat/v1-app` (`f8dad0d`).
 - 00:50 Dispatched: the architect (build architecture doc) and round 4 (spec, CMS, lab).
+- 01:00 Round 4 built and merged into `feat/v1-app` (`aad1c83`, `1478b8b`): the free-block line, the
+  first-time line retired, Done's order, `paywallPage.variants.soft.waitSeconds` (4). Lab checks
+  pass. Not deployed; nothing sent. Resolve commands: round 4 spec, "Ready to send".
+- 01:15 Architecture written (`7ab6b01`): D0, then F1 F2 F3 F5, then F4, then S1 S2 S3a S3b S4 S5 S6
+  S7, then integration. Changes from the first proposal are in its §1.
+- 01:20 Dispatched fourteen spec writers, one per slice (specs 01 to 14), all reading `feat/v1-app`.
