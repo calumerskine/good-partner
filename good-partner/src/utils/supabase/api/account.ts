@@ -11,7 +11,8 @@ export async function deleteAccount(): Promise<void> {
 
 /**
  * Whether another account already has this address. Provisional (S3b may stop
- * calling it). Ten checks a day per caller; the eleventh throws GP301
+ * calling it). Ten checks a day per user and thirty per client address; past
+ * either it throws GP301
  * (`DB_ERROR.emailChecksSpent`).
  */
 export async function emailInUse(email: string): Promise<boolean> {
