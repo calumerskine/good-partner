@@ -145,7 +145,6 @@ export function CodeField({ value, onChange, label, placeholder, error, editable
           keyboardType="number-pad"
           textContentType="oneTimeCode"
           autoComplete="one-time-code"
-          maxLength={6}
           autoFocus
           editable={editable}
           onFocus={() => setFocused(true)}
