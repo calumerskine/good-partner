@@ -21,6 +21,10 @@ const LEVEL: Scores = { presence: 0, expression: 0, initiative: 0, resilience: 0
  * The programs open next, ranked on today's scores (06 §4.12). A program whose sequences fail with `ContentError`
  * cannot start and is left out of every list, never an error. `status` is `loading` while a needed query is
  * pending, `error` when one failed with anything else; while not ready the lists are empty.
+ *
+ * The sequences are read only when the offer can be shown: the run in hand is completed, or the caller names a
+ * state. Otherwise (an active run, a guest in onboarding) nothing is fetched and the status stays `loading`; the
+ * region is mounted for the app's life and would otherwise ask Sanity for every program at each launch.
  */
 export function useNextOffer(state?: RelationshipState): NextOffer {
   const o = useOverrides();
@@ -31,12 +35,14 @@ export function useNextOffer(state?: RelationshipState): NextOffer {
 
   const finished = [...loop.history, ...(loop.run?.status === "completed" ? [loop.run] : [])];
   const completedIds = finished.map((r) => r.programId);
+  const wanted = state !== undefined || loop.run?.status === "completed";
   const open = o ? [] : (programs.data ?? []).filter((p) => !completedIds.includes(p.programId));
   const sequences = useQueries({
     queries: open.map((p) => ({
       queryKey: sequencesQueryKey(p.programId),
       queryFn: () => fetchSequences(p.programId),
       retry: retryUnlessContent,
+      enabled: wanted,
     })),
   });
 
@@ -44,6 +50,7 @@ export function useNextOffer(state?: RelationshipState): NextOffer {
   const empty: NextOffer = { status: "loading", state: s, recommended: null, others: [], locked: [] };
   const otherError = sequences.some((q) => q.isError && !(q.error instanceof ContentError));
   if (loop.status === "error" || programs.isError || config.isError || otherError) return { ...empty, status: "error" };
+  if (!o && !wanted) return empty;
   if (loop.status !== "ready" || !programs.data || !config.data || sequences.some((q) => q.isPending)) return empty;
 
   const cannotStart = o
