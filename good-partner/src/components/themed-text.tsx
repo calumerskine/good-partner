@@ -74,6 +74,8 @@ export const objectType = {
   link: "text-[15px] leading-[20px] font-gabarito-semi-bold",
   /** A line set over a card (`.aboveline`): Today's carried-over line. */
   aboveLine: "text-[15px] leading-[22px] font-gabarito-semi-bold",
+  /** A fact with its icon (`.metax`): the intro's "4-6 minutes" and "No wrong answers". */
+  metaFact: "text-[14px] leading-[18px] font-gabarito-medium",
   settingValue: "text-[17px] leading-[22px] font-gabarito-extra-bold tabular-nums",
 } as const;
 

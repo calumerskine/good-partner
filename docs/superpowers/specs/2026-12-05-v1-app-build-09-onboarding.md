@@ -808,3 +808,5 @@ other-programs sheet covering the HUD in the wizard region; the question card's 
   6 under the button. The HUD's link carries its tone (foreign edit to `scenes/onboarding-scene.tsx`).
 - **M8: option labels.** The quiz's option rows set their label as `label` (16/22 Medium) in both states, the lab's
   `pick` (`.t-label`); a chosen row keeps the action ink and no longer turns SemiBold.
+- **M7: the intro's two facts.** 14/18 Medium in the content colour with content-coloured icons, the lab's `.metax`,
+  through a new `objectType.metaFact` (added to spec 05's table); they were `meta` 13/18 muted.

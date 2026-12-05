@@ -136,6 +136,7 @@ field, the letter) is not on the content scale but still names its family only i
 | `link` | `text-[15px] leading-[20px] font-gabarito-semi-bold` | `Link tone="quiet"` and `"danger"` |
 | `settingValue` | `text-[17px] leading-[22px] font-gabarito-extra-bold tabular-nums` | `ChoiceRow valueTone="strong"` (amendment 1) |
 | `aboveLine` | `text-[15px] leading-[22px] font-gabarito-semi-bold` | Today's carried-over line (`.aboveline`; screen review today m-2) |
+| `metaFact` | `text-[14px] leading-[18px] font-gabarito-medium` | The intro's two facts with their icons (`.metax`; screen review program/onboarding M7) |
 
 `objectType` values go on a `ThemedText` through `className` (with `type="default"`) or on a
 `TextInput`. No file F5 creates names a `font-gabarito*` class.
