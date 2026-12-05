@@ -1,5 +1,5 @@
 import { Easing } from "react-native-reanimated";
-import { NOTE, RISE, ROUND, TRAY_LEAVE, TRAY_TO_ROWS, TURN } from "./motion-rounds";
+import { NOTE, RISE, TURN } from "./motion-rounds";
 
 /** Hoisted: `Motion.note`'s pose shapes carry them (`note-pose.ts` imports no `Motion`). */
 const SETTLE = { damping: 20, stiffness: 180, mass: 1 } as const;
@@ -212,12 +212,6 @@ export const Motion = {
     turn: TURN,
     /** How a quiz card arrives and leaves with no deck before the program (`RISE`). */
     rise: RISE,
-    /** A round's end: the throw, the token's flight and landing (`ROUND`; §6.3). */
-    round: ROUND,
-    /** The tokens leave the tray for the score rows (`TRAY_TO_ROWS`; §6.6). */
-    trayToRows: TRAY_TO_ROWS,
-    /** The empty tray leaves after the last token has departed (`TRAY_LEAVE`; §6.6). */
-    trayLeave: TRAY_LEAVE,
   },
   /**
    * The sealed note (`NOTE`, `motion-rounds.ts`; §6.5–6.7): the field's limits,
