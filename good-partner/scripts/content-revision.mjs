@@ -3,6 +3,7 @@
 import { COPY_BOUNDS, COPY_FALLBACK, SINGLETON_FIELDS } from '../src/constants/copy/generated.ts'
 import { retiredIn, stringsOf } from '../src/constants/copy/scan.ts'
 import { inBounds } from '../src/utils/sanity/merge-copy.ts'
+import { writtenPriceIn } from '../src/utils/paywall/prices.ts'
 import { SETUP_KEYS } from '../src/utils/sanity/normalise.ts'
 
 const DIMENSIONS = ['presence', 'expression', 'initiative', 'resilience', 'curiosity', 'reliability']
@@ -112,8 +113,9 @@ export function checkContent(data, check) {
   const pools = copy?.today?.celebrationLines ?? {}
   for (const pool of POOLS) check(Array.isArray(pools[pool]) && pools[pool].length > 0, `B5 celebration pool "${pool}" is empty`)
   for (const line of pools.stageEnd ?? []) check(String(line).includes('{n}'), `B5 a stageEnd line has no {n}: "${line}"`)
+  // B6: the app's own detector (utils/paywall/prices.ts), so the check and the paywall cannot disagree on a price.
   for (const [path, s] of stringsOf(singletons.paywallPage ?? {}, 'paywallPage'))
-    check(!/[$€£]\s?\d/.test(s), `B6 ${path} has a price in it: "${s}" (prices come from the store)`)
+    check(!writtenPriceIn(s), `B6 ${path} has a written price outside its {tokens}: "${s}" (prices come from the store)`)
 
   // --- C: the words ---------------------------------------------------------------------------------------
   for (const doc of everything)

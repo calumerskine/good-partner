@@ -4,7 +4,10 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { figureParts, fillPrice, hasHardPrice, pricesFor } from "./prices.ts";
+import { checkContent } from "../../../scripts/content-revision.mjs";
+import { COPY_FALLBACK } from "../../constants/copy/generated.ts";
+import { stringsOf } from "../../constants/copy/scan.ts";
+import { figureParts, fillPrice, hasHardPrice, pricesFor, writtenPriceIn } from "./prices.ts";
 
 // Stand-in price strings, as the store would return them (built so this file holds no written price either).
 const P = (n) => `P${n}`;
@@ -70,6 +73,50 @@ test("hard prices", () => {
     assert.equal(hasHardPrice(t), true, t);
   for (const t of ["{annual} / year", "Stage 2 of 4", "5 actions", "Increases to {standardAnnual}", "`${n}`", "P1Y", "3 USDA"])
     assert.equal(hasHardPrice(t), false, t);
+});
+
+test("writtenPriceIn: a price written outside the {token} slots", () => {
+  for (const t of ["€34.99 / year", "Then $4 a month", "{annual}, was 49 EUR", "Only GBP 3 today", "{monthly} / month (£2)"])
+    assert.equal(writtenPriceIn(t), true, t);
+  for (const t of ["{annual} / year", "{monthly} / month", "Upgrade for {upgradePrice} today", "Stage {n} of 4", "{count} / {limit}", "${n}"])
+    assert.equal(writtenPriceIn(t), false, t);
+});
+test("writtenPriceIn: a slot never joins the text around it into a figure", () => {
+  assert.equal(writtenPriceIn("€{n}"), false);
+  assert.equal(writtenPriceIn("{n}USD"), false);
+  assert.equal(writtenPriceIn("€ {n}"), false);
+});
+test("fillPrice and figureParts refuse a template with a written price", () => {
+  assert.equal(fillPrice("{annual} / year, was €49", { annual: "A" }), null);
+  assert.equal(figureParts("{annual} / year, was €49", { annual: "A" }), null);
+});
+test("every paywall fallback line is free of written prices", () => {
+  assert.deepEqual(stringsOf(COPY_FALLBACK.paywall, "paywall").filter(([, s]) => writtenPriceIn(s)), []);
+});
+
+/** check:content's rule B6 over a paywallPage document, by the failures it reports. */
+const b6 = (paywallPage) => {
+  const failed = [];
+  const data = { copy: COPY_FALLBACK, singletons: { paywallPage }, programs: [], actions: [], sequences: [], sequencesByProgram: {},
+    onboarding: null, config: null, everything: [], normalised: {} };
+  checkContent(data, (ok, message) => {
+    if (!ok && message.startsWith("B6")) failed.push(message);
+  });
+  return failed;
+};
+test("check:content B6 fails on a written price in any paywall string, and only there", () => {
+  const doc = {
+    _id: "paywallPage",
+    body: { annualPrice: "€34.99 / year", oneShot: "Or just finish this program: {oneShot}", bullets: ["All 8 programs", "Only USD 4"] },
+    variants: { launch: { priceNote: "Increases to {standardAnnual} after launch." }, upgrade: { priceNote: "Then 49,99 € a year." } },
+  };
+  const failed = b6(doc);
+  assert.equal(failed.length, 3, failed.join("\n"));
+  for (const path of ["paywallPage.body.annualPrice", "paywallPage.body.bullets[1]", "paywallPage.variants.upgrade.priceNote"])
+    assert.ok(failed.some((m) => m.includes(path)), path);
+});
+test("check:content B6 passes the fallbacks' paywall copy, tokens and all", () => {
+  assert.deepEqual(b6({ _id: "paywallPage", ...COPY_FALLBACK.paywall }), []);
 });
 
 // The architecture's rule: no digit follows a currency sign in copy or fallbacks. `utils/paywall/fake-store.ts` is
