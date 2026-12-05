@@ -106,7 +106,7 @@ export function CameraProbe({ onBack }: { onBack: () => void }) {
           >
             {(["A", "B"] as const).map((region) => (
               <View key={region} style={{ width: size.w, height: size.h }} className="p-4">
-                <ThemedText type="heading">Region {region}</ThemedText>
+                <ThemedText type="subhead">Region {region}</ThemedText>
                 <View className="my-3">
                   <TextInput
                     placeholder={`Type in ${region}`}

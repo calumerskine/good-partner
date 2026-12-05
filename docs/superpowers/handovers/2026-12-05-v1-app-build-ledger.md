@@ -185,3 +185,8 @@ Format: what was decided, why, what it costs if wrong.
 11. **F4 starts before F5 is merged.** Why: F4 is the longest slice and most of it (routing, hooks,
     rules, fixtures) needs no UI parts; F5's final props are fixed in the amendments. Cost if wrong:
     F4 waits a few minutes on a task that needs a part, or adapts a call at the merge.
+- 10:15 F5 Parts built on `feat/v1-parts` (head `aade18a`) and merged (`b87f279`): the v1 type scale
+  and every shared part, built to the amendments' props, importing F2's types and typing rules.
+  Typecheck 0, lint 0, `npm run check` 363 pass. Nothing run on a device: its "As built" lists
+  what the device pass must look at. Code review running. The F4 builder was told to merge it in.
+  **All four foundations are merged.**

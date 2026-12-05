@@ -7,6 +7,8 @@ import { ButtonHeight } from "./button";
 type AppleButtonProps = {
   onPress: () => void;
   loading?: boolean;
+  /** `signIn` (default): "Sign in with Apple". `continue`: "Continue with Apple", the account step's. */
+  type?: "continue" | "signIn";
 };
 
 /**
@@ -14,7 +16,7 @@ type AppleButtonProps = {
  * hand-rolled one would have to reproduce to pass review. iOS only; the caller
  * is responsible for not rendering it elsewhere.
  */
-export function AppleButton({ onPress, loading }: AppleButtonProps) {
+export function AppleButton({ onPress, loading, type = "signIn" }: AppleButtonProps) {
   const scheme = useColorScheme();
 
   return (
@@ -24,7 +26,11 @@ export function AppleButton({ onPress, loading }: AppleButtonProps) {
       style={{ opacity: loading ? 0.5 : 1, marginBottom: Depth.control }}
     >
       <AppleAuthentication.AppleAuthenticationButton
-        buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+        buttonType={
+          type === "continue"
+            ? AppleAuthentication.AppleAuthenticationButtonType.CONTINUE
+            : AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN
+        }
         buttonStyle={
           scheme === "dark"
             ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE

@@ -4,6 +4,8 @@ import Svg, { Circle as SvgCircle } from "react-native-svg";
 // One module per icon: the package root pulls in all ~1,500 of them.
 import { AnchorIcon } from "phosphor-react-native/src/icons/Anchor";
 import { ArrowClockwiseIcon } from "phosphor-react-native/src/icons/ArrowClockwise";
+import { ArrowRightIcon } from "phosphor-react-native/src/icons/ArrowRight";
+import { ArrowsLeftRightIcon } from "phosphor-react-native/src/icons/ArrowsLeftRight";
 import { ArrowsCounterClockwiseIcon } from "phosphor-react-native/src/icons/ArrowsCounterClockwise";
 import { BellIcon } from "phosphor-react-native/src/icons/Bell";
 import { CalendarBlankIcon } from "phosphor-react-native/src/icons/CalendarBlank";
@@ -19,7 +21,9 @@ import { HeartIcon } from "phosphor-react-native/src/icons/Heart";
 import { LeafIcon } from "phosphor-react-native/src/icons/Leaf";
 import { LightningIcon } from "phosphor-react-native/src/icons/Lightning";
 import { LockIcon } from "phosphor-react-native/src/icons/Lock";
-import { NoteIcon } from "phosphor-react-native/src/icons/Note";
+import { MinusIcon } from "phosphor-react-native/src/icons/Minus";
+import { NotePencilIcon } from "phosphor-react-native/src/icons/NotePencil";
+import { PlusIcon } from "phosphor-react-native/src/icons/Plus";
 import { ShieldIcon } from "phosphor-react-native/src/icons/Shield";
 import { ShuffleIcon } from "phosphor-react-native/src/icons/Shuffle";
 import { SparkleIcon } from "phosphor-react-native/src/icons/Sparkle";
@@ -36,6 +40,10 @@ import type { GlyphName } from "@/utils/theme/dimension-style";
  * Every key of `ICONS_PH` in `docs/design/ledge/parts.js` except the two-shapes
  * mark (`pair`), which is our own drawing. `cal` there is an alias of
  * `calendar`, not an icon.
+ *
+ * The v1 revision adds `minus` and `plus` (the steppers), `swap` (Today's swap
+ * link) and `arrow` (the score delta, in place of a "→" glyph in a string), and
+ * redraws `note` as the pencil on a page (`ICONS_PH.note` in the v1 parts).
  */
 export type UiIconName =
   | "leaf"
@@ -66,7 +74,11 @@ export type UiIconName =
   | "userfill"
   | "chat"
   | "note"
-  | "shuffle";
+  | "shuffle"
+  | "minus"
+  | "plus"
+  | "swap"
+  | "arrow";
 
 export type IconName = GlyphName | UiIconName | "pair";
 
@@ -121,7 +133,15 @@ export function Icon({ name, size = 24, color }: IconProps): ReactElement {
     case "chat":
       return <ChatCircleIcon size={size} color={color} weight="bold" />;
     case "note":
-      return <NoteIcon size={size} color={color} weight="bold" />;
+      return <NotePencilIcon size={size} color={color} weight="bold" />;
+    case "minus":
+      return <MinusIcon size={size} color={color} weight="bold" />;
+    case "plus":
+      return <PlusIcon size={size} color={color} weight="bold" />;
+    case "swap":
+      return <ArrowsLeftRightIcon size={size} color={color} weight="bold" />;
+    case "arrow":
+      return <ArrowRightIcon size={size} color={color} weight="bold" />;
     case "check":
       return <CheckIcon size={size} color={color} weight="bold" />;
     case "shuffle":
