@@ -70,3 +70,20 @@ Format: what was decided, why, what it costs if wrong.
 7. **F1 and F2 builders start while their review is still being written;** the review is forwarded
    to them when it lands. Why: neither has a contract dispute, and both are long. Cost: a builder may
    redo a module the review corrects.
+
+## Log (continued)
+
+- 02:05 **The account's usage limit was reached.** Six agents stopped mid-work: the shell spec
+  writer, the F1 and F2 builders, and all three spec reviewers. Nothing was lost: uncommitted work
+  stayed in the worktrees (`v1-db`: the migration and smoke test; `v1-rules`: one commit and four
+  modules).
+- 06:21 The limit reset. Resumed, each from where it stopped: the shell spec (06), F1, F2, and the
+  foundations review. The two feature reviews are resumed once the first builders report, to spread
+  the load.
+
+## Rulings (continued)
+
+8. **Fewer agents at once from here.** The first window was spent in ninety minutes by fourteen
+   spec writers running together. Why: a stalled night helps nobody. From now the critical path
+   runs first (06, the reconciliation, F1 to F5, F4) and reviews are staggered. Cost: slower wall
+   clock inside a window, but less chance of every agent stopping at once.
