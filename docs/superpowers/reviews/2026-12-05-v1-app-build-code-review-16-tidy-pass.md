@@ -237,3 +237,86 @@ claimed account.** `good-partner/src/utils/supabase/api/auth-rules.ts` 133–136
   the account step looks in both event orders.
 - **E with a deliberately broken `body.annualPrice` in a staging dataset.** The panel shows without Retry, and
   Continue closes.
+
+## Re-review of fix round 1 (ffe151d..cdb68d4)
+
+Three commits: `cb0df9c` (I1 and m3), `b7ca983` (m2) and `cdb68d4` (m1). m4 was left for the product owner. Read:
+
+- the builder's report and the whole package
+- `use-loop.ts` (`buildLoop`, and the `days` and `swaps` queries)
+- `hooks/loop/adapt.ts` (`pickRun`)
+- `use-enrol.ts`
+- `components/animation.tsx` (`ArrivalScope`, `useSnapOnTouch`)
+- the account machine's `linking` and `reading` states
+
+- **Spec compliance: fail.** I1 is not fixed. The new store drops the landing of a normal on-screen start (C1 below), so the
+  success path that worked before this round no longer pans to Today.
+- **Quality: changes needed.** 1 critical, 0 important, 1 minor.
+
+### Per finding
+
+| # | Status | From the code |
+| --- | --- | --- |
+| I1 | **Not fixed** (a regression on the happy path) | The reducer (`startStep`) is sound: start, a second start refused while pending, settle only while pending, taken. The failure path also holds. A screen that is showing, the original or one mounted on a return, sets the notice once during render (guarded by `took`), plays the haptic once in the effect, and then marks the outcome `taken`. The landing path is broken, though: see C1 |
+| m1 | Fixed | `useSnapOnTouch([ringPulse])`. `ArrivalScope` only observes `onTouchStart` and never becomes the responder, so the control underneath gets its touch with no delay. The reaction is a `useAnimatedReaction`, removed on unmount. It ignores its first run (`before === null`), and it cancels a pulse that is still in its `withDelay` or already in flight. At 1, `ringPulseFrame` draws nothing. Later touches set an already-finished value to 1 again, which is harmless |
+| m2 | Fixed | `linkStep` answers `settled` for the same id when it is no longer anonymous. `linkWith` then returns `signedInExisting` before calling `signInWithToken`, so the session is not touched. In both event orders the account step ends in `toRead("submit")`. If the link event comes first, `linking` gets `settled: true`, and any outcome leads to the read. If the outcome comes first, `signedInExisting` leads to the read, and `reading` ignores the later `signedInElsewhere`. The off-device case has no link event, and the outcome alone leads to the read. `readExisting` then reads the claimed account |
+| m3 | Fixed for failures | A failure carries `from {runId, userId}`. It is shown only while the loop is on that run for that user, and dropped otherwise. An account switch without a reload is caught by `userId`, and sign-out and delete reload the app. A landing stored while the user is away is dropped at the next program's end, because its run is `completed` by then, so it never pans. See m5 for the one order where a failure is dropped too early |
+
+**The orders asked about:**
+
+| Order | Result |
+| --- | --- |
+| Settle while showing, failure | Correct |
+| Settle while showing, success | Broken (C1) |
+| Settle while away | Waits in the store, correctly |
+| Return after a failure | Shown once, if the loop is ready (see m5) |
+| Return after a success | Can only happen at the next program's end, where the landing is dropped. Correct |
+| Second start while pending | Refused twice over, by `pending` and by `startStep` |
+| Sign-out or account switch with something stored | Cleared by the reload, or dropped by `userId` |
+| A success pans only from the screen the user is on | Yes: `startReaction` needs `active` |
+| A success pans exactly once | Yes, when it pans at all. The `taken` dispatch makes the reaction `none` afterwards |
+
+**The builder's stated dependency.** It is true that `enrolProgram` awaits
+`qc.refetchQueries({ queryKey: runsQueryKey(userId) })` before it returns (`use-enrol.ts` 73). The `existing` path
+returns without a refetch, but there the active run is already in the cache. The dependency does not hold, though:
+a refetched runs list is not enough for the loop to show the new run. See C1.
+
+### New defects
+
+#### Critical
+
+**C1. A successful start is dropped, not panned, because the loop is still loading the new run.**
+`good-partner/src/components/ending/rules.ts` 154–165 (`startReaction`'s last line) and `next-program-region.tsx`
+171–188 and 243, with `hooks/use-loop.ts` 121–124 and `hooks/loop/adapt.ts` 95.
+
+- **Why.** Once the runs refetch lands, `pickRun` makes the new active run the run in hand. `useLoop`'s `days` and
+  `swaps` queries are keyed by that run's id (`['db','days',runId]`), so they have no data yet. `buildLoop` then
+  counts them as missing and returns `status: "loading", run: null`.
+- **What happens.** The `landed` settle is dispatched in the microtask straight after `enrol` resolves, before any
+  network fetch can finish. The settle's render therefore sees `at.run === null`. `startReaction` falls through to
+  `{ kind: "drop" }`, and the effect dispatches `taken`.
+- **Scenario.** This needs no stall.
+  1. A subscriber taps "Start this program". The run is created and the spinner stops.
+  2. The screen stays on the next-program region with the held card. When the days query arrives, the loop shows the
+     new active run, but the outcome is already gone, so nothing pans.
+  3. The Start button is live again. A second tap resolves to `existing`, settles `landed`, and pans this time,
+     because the loop is ready. The close also works.
+- **Severity.** Nothing is lost, but every successful next-program start leaves the user on a stale screen that asks
+  them to start again. This was the one success path that worked before the round.
+- **Check gap.** The check has no case for `landed` with `run: null`. Its `run: null` case covers only a failure.
+- **Fix.**
+  1. In `startReaction`, treat `at.run === null` as `none` (wait) for both kinds, not as `drop`.
+  2. Better still, for a `landed` outcome with the same user, go to Today when `at.run` is null, is the new run, or
+     is still the `from` run. Drop only when the loop is ready on a third run, or on the new run `completed`. Today
+     already copes with a loading loop.
+  3. Add cases: landed with `run: null` gives `today` (or `none`), and landed on `from.runId` while loading.
+  4. Add to the device pass: an unstalled start reaches Today on the first tap.
+
+#### Minor
+
+**m5. A failure seen while the loop is briefly not ready is dropped, not kept.** `rules.ts` 162.
+- **Why.** A `failed` outcome with `at.run === null` reads `drop`. The loop can be `loading` or `error` with
+  `run: null` on a return, for example after a cold cache miss on days or swaps, or a refetch error on any needed part.
+- **Scenario.** A start fails while the user is away. They come back while the loop is momentarily loading. The
+  failure is marked taken and never shown, which is the I1 symptom again for this order.
+- **Fix.** This is the same change as C1: `run === null` waits (`none`). Add the case.
