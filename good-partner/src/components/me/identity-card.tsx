@@ -61,7 +61,8 @@ export function IdentityCard({ heading, line, pro, stats, labels }: IdentityCard
           {
             label: labels.week,
             children: (
-              <View accessible accessibilityLabel={`${stats.week} ${labels.week}`}>
+              // The tile is the one accessible element: it reads this text, then its label, once.
+              <View>
                 <ThemedText
                   numberOfLines={1}
                   adjustsFontSizeToFit
@@ -79,11 +80,7 @@ export function IdentityCard({ heading, line, pro, stats, labels }: IdentityCard
             : {
                 label: labels.focus,
                 children: (
-                  <View
-                    accessible
-                    accessibilityLabel={`${stats.focusName} ${labels.focus}`}
-                    className="items-start gap-[4px]"
-                  >
+                  <View className="items-start gap-[4px]">
                     {/* Stacked: beside the token, a six-letter name has about 40pt in a third of the card. */}
                     <DimensionToken dimensionId={stats.focus} size={24} />
                     <ThemedText
