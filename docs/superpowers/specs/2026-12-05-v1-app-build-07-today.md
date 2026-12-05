@@ -949,3 +949,5 @@ fixed except minor 11, which is the kit gap of item 4.
   (`source-forms.check.mjs`, seen failing first); the card draws the line unclipped and the count bold.
 - **Back hint (m-4).** "Back to the action" and its icon are in the content colour, as the lab's
   `.card-piece.back .fliphint`.
+- **Carried-over line (m-2).** Left-aligned, in the content colour, 600 15/22 (`.aboveline`), through a
+  new `objectType.aboveLine` (added to spec 05's object type table).

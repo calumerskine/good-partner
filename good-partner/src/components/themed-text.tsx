@@ -72,6 +72,8 @@ export const objectType = {
   deltaNowNight: "text-[24px] leading-[28px] font-gabarito-extra-bold tabular-nums",
   segment: "text-[15px] leading-[19px] font-gabarito-semi-bold",
   link: "text-[15px] leading-[20px] font-gabarito-semi-bold",
+  /** A line set over a card (`.aboveline`): Today's carried-over line. */
+  aboveLine: "text-[15px] leading-[22px] font-gabarito-semi-bold",
   settingValue: "text-[17px] leading-[22px] font-gabarito-extra-bold tabular-nums",
 } as const;
 

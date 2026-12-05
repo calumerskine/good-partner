@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from "react";
 import type { View, ViewStyle } from "react-native";
 import Animated, { type AnimatedStyle } from "react-native-reanimated";
 import { useDeal } from "@/components/table/use-deal";
-import { ThemedText } from "@/components/themed-text";
+import { objectType, ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Link, LinkRow } from "@/components/ui/link";
 import { Notice } from "@/components/ui/notice";
@@ -61,10 +61,7 @@ export function CardContent({
   return (
     <>
       {carried ? (
-        <ThemedText
-          type="body"
-          className="text-center text-content-muted dark:text-content-muted-dark"
-        >
+        <ThemedText className={objectType.aboveLine}>
           {t.position.carriedOver}
         </ThemedText>
       ) : null}
