@@ -104,3 +104,90 @@ including "As built"), Arch §3, §4.1 and §9, and the code it plugs into: `acc
 - The edge runtime's request-size cap before `req.json()` reads the body.
 - The analysis with a real key: its words, its latency against 4 s, and the refusal and `max_tokens` paths.
 - VoiceOver hearing the failure notices, and Android back inside S3a's host on both side screens.
+
+## Re-review of fix round 1 (e176c44..8f5554f)
+
+Read: the review package (8 commits, the full diff), the second builder's report, rulings 17 and 18, amendments §4.5
+and the `machine.ts` contract block, `supabase/config.toml` (auth and templates), `supabase/templates/*.html`,
+`migrations/20261205000001_v1_revision.sql` (the `private` schema and `email_checks`), `screen-shell.tsx`,
+`keyboard-lift.ts`, `onboarding-hud.tsx`, `use-analysis.ts`, `api/analysis.ts`, `auth-context.tsx`,
+`use-delete-account.ts`, and `GoTrueClient._setSession` in `node_modules/@supabase/auth-js`. Nothing was run.
+
+Spec compliance: fail (ruling 17 does not hold for the session actually adopted: new defect N1)
+Quality: changes needed
+
+| # | State | What the code does now |
+| --- | --- | --- |
+| 1 | partly | `linkFits` judges the link's access-token payload, and a `token_hash` link with no fresh pending record makes no call. But the session `setSession` adopts is not necessarily the payload's user: see N1. The rest holds: an attacker's real tokens are refused at the plain form, while signed in, and with a pending record for another address; the walk shows an unchecked link moves nothing and no `enrol` follows it |
+| 2 | fixed | Verify, then `take_analysis_call`, then the model (asserted by order in the check). Fails closed on a missing env secret, a missing function (404), any non-200, a non-boolean body, a fetch error or a 1 s timeout. The count is taken before the model call. The day row is locked `for update` first, so parallel calls serialise and cannot both take the last slot. Execute is revoked from `public, anon, authenticated` and granted to `service_role`. The tables sit in `private`, whose usage the existing migration revokes from `anon` and `authenticated`. The service key goes only into the RPC's headers, and is never logged or returned. The SQL qualifies every name under `search_path = ''`. It is not idempotent (`create table` without `if not exists`), which is fine for a one-shot migration placed after `20261205000001` (that migration creates `private`). Accepted by design: fresh guests (30 an hour per IP) can use up the 500 for everyone, which caps the spend and turns the rest of the day into the fallback |
+| 3 | fixed (device pass) | `KeyboardFooter` pads the footer by the keyboard's overlap on iOS. `footerRidesKeyboard` turns the scroll view's own inset off, so nothing is counted twice, and `keepEndInView` keeps the field in view. Continue sits above the number pad. On Android it renders the children unchanged, so there is no double avoidance (see "cannot verify") |
+| 4 | fixed | `resendFailed` is its own event. `sending` rides through `code` and `verifying`, a second resend is ignored, and `verifying` is left only by its own answer or a checked link. `code` + `failed` is now a no-op |
+| 5 | partly (residual acceptable) | `linking.settled`, and `not_a_guest` is read as `signedInExisting`. `claimEmail` pins `guestId` across `getUser`, `getSession` and the `updateUser` answer. The gap between `getSession()` and `updateUser` remains (judged below) |
+| 6 | fixed, with a deviation | (b) `reading` + `read { anyRun: true }` enters without `enrol`. (a) is noted in "As built". The deviation from the amendments is N5 |
+| 7 | fixed | No `signal` goes to `invoke`, and the `timeout` still aborts at `timeoutMs`. `settled` disables the query once the view has left `loading`, so a timed-out key is not asked again on remount |
+| 8 | fixed | `GET /auth/v1/user` under the caller's token, read by `verifiedOf`. A forged or unsigned token gets 401, an unreachable auth server gets the fallback, and the anon key is already refused by `callerOf` |
+| 9 | fixed | `maxLength` is gone. `.replace(/\D/g, "").slice(0, 6)` keeps `123 456` |
+
+### New defects
+
+| # | Grade | File and line | What is wrong | A failing scenario | The fix |
+| --- | --- | --- | --- | --- | --- |
+| N1 | important | `hooks/use-auth-link.ts` 24 to 27; `api/auth-rules.ts` 160, 181 | **`linkFits` checks the access token's unverified payload, but `setSession` may adopt a different user.** In `auth-js` `_setSession`, an access token whose `exp` is missing or past is never verified: the client calls `_callRefreshToken(refresh_token)` and saves whatever session that returns. The link carries both tokens, so an attacker controls both. | The attacker mails the victim `goodpartner://#access_token=<b64({alg:"none"})>.<b64({sub:"x",email:"sam@example.com"})>.x&refresh_token=<the attacker's own fresh refresh token>`. The victim claimed or asked for a sign-in in the last hour, so `gp.auth.pending` holds `sam@example.com` (after a successful claim it stays there, see N3). `linkFits` matches on the address, and `setSession` refreshes into the attacker's account. The device emits `signedIn`, the machine reads the attacker's account and enrols the victim's answers into it (or, at home, switches accounts silently). The attacker needs only the victim's address, which they have because they are mailing it, and a refresh token per mail, which is free. This is finding 1's scenario inside a one-hour window, against a fix that ruling 17 says closes it. | (1) Before `setSession`, refuse a token whose `exp` is missing or not in the future (`jwtClaims` also returns `exp`). `setSession` then takes the `_getUser` branch, which verifies the token on the server. (2) After `setSession`, run `linkFits` again on `data.user` (`{ sub: id, email }`, which the server returned), exactly as the `token_hash` path already does, and sign out locally plus return `notOurs` on a mismatch. Add both to the check: a no-`exp` payload, a past `exp`, and a post-adoption mismatch. |
+| N2 | minor | `hooks/use-auth-link.ts` 33 to 43 | The templates send only `{{ .ConfirmationURL }}` (the implicit `#access_token` form), so a `token_hash` link reaching the app is always hand-made. With a fresh pending record, `verifyOtp` replaces the session before the check. `onAuthStateChange` then logs the attacker's id into RevenueCat and analytics (`identify`), and the shell sees a settled user for a moment. The local sign-out then drops the victim's guest. | The victim is on the code screen. The attacker sends a link carrying their own unused magic-link `token_hash`. The guest is lost, and the shell flickers through the attacker's account. | Treat a `token_hash` link as `notOurs` without a call, since no template produces one. If the controller wants the ruling's wording kept, at least say in "As built" that the guest is lost and the attacker's id reaches RevenueCat and analytics. |
+| N3 | minor | `account/account-step.tsx` 106; `account/sign-in-flow.tsx` (the `readUser` case); `api/auth.ts` 149 | The pending record is not cleared when the step succeeds. That covers `enter` after a `linked` claim, and an Apple or Google sign-in in either flow. "As built" says it goes on "leaving the account step", but only Back from the form (`leave`) clears it. After a claim the record serves no purpose, because the claim's own link matches by `sub`. It stays fresh for an hour while the user is at home, which is N1's window. | Claim at step 8 and land home. For the next hour, any session link carrying that address is judged on the address. | Clear it in the `enter` effect and in `SignInFlow`'s `readUser`. Correct the "As built" sentence. |
+| N4 | minor | `supabase/functions/results-analysis/index.ts` 21, 102 | The worst case is now 1 s (verify) + 1 s (RPC) + 3.5 s (model) = 5.5 s, against the app's 4 s. The app does fall back cleanly on timeout: `invoke`'s `timeout` aborts, the view settles to `fallback`, and nothing is called again. But a model call that was counted and paid for is then thrown away. | A cold auth server (about 800 ms) followed by a 3 s model answer: the app has shown the fallback at 4 s, and the answer arrives at about 4.1 s. | Give the model what is left of a 3.5 s budget: `timeout: Math.max(0, 3500 - (Date.now() - start))`, and skip the call below about 1 s. Or cut `ASIDE_MS` to 500. |
+| N5 | minor | `account/machine.ts` 137 | `reading` + `read { onboarded: false, anyRun: true }` enters without enrolling. The amendments (the `machine.ts` contract note) say "a run without a stamp ... goes through `enrol`", and `enrolPlan` (unchanged, and still checked as the "four combinations") still answers `["enrol","enter"]`. Behaviour is safe, because amendments §4.5 has the shell write the stamp in the background. But the step and its exported plan now disagree, and the amendment is not changed. | None for the user. It is a contract drift that wave 4's review would flag. | Ask the controller to ratify the deviation in the amendments, or put the rule in `enrolPlan` itself (and its check) so the exported plan and the step agree. The other option the review gave, making `finish` idempotent on the scene side, keeps the amendment as written. |
+| N6 | minor | `good-partner/src/utils/supabase/api/pending-auth.ts` (new) | A new file in F1's `utils/supabase/api/`, outside S3b's paths (architecture §4: `api/auth.ts`, `api/analysis.ts`, plus `auth-rules.ts` by amendment B), and not listed under "Foreign edits". | None at runtime. | Move the three functions into `api/auth.ts`, or list the file as a foreign edit. |
+
+### The builder's leftovers, judged
+
+- **Finding 1, "an address match is accepted; PKCE would close it".** As stated, this residual is acceptable. With
+  `enable_confirmations = true`, nobody can hold a genuine session for the victim's address without the victim's
+  mailbox. It understates the risk today, though, because of N1. Once N1 is fixed, the statement is accurate and
+  the residual is fine to ship. PKCE remains the full fix: it needs `flowType: 'pkce'` and templates using
+  `{{ .TokenHash }}` or the code.
+- **Finding 5, the gap between `getSession()` and `updateUser`.** Acceptable. `setSession` and `updateUser` both
+  take auth-js's session lock, so the window is a single await. If it is hit, the post-check on
+  `claimed.data.user.id` refuses the claim. `double_confirm_changes` means the stray change mail confirms
+  nothing alone, and the only link that can settle the device in that window is one that passed `linkFits`.
+- **Finding 6 (a), noted rather than changed.** Agreed: it is harmless. Sign-out's teardown wipes SQLite.
+
+### Exported names and shapes
+
+Unchanged against the amendments:
+
+- `AccountStep` and `SignInFlow` props.
+- `useAnalysis(input, cached)`.
+- `useAuthLink(): void`.
+- Every `api/auth.ts` export and `AuthOutcome`.
+- `Existing` and `enrolPlan`'s signature.
+- `fetchAnalysis`.
+- `callerOk`, which is kept beside the new `callerOf`.
+
+`auth-rules.ts` gains `jwtClaims`, `linkFits`, `pendingOf`, `pendingFresh`, `PENDING_TTL_MS`, `PendingAuth` and
+`LinkClaims`. These are additive in a file S3b owns, and nothing outside S3b imports them. `LinkEvent` gains
+`notOurs`, and the machine's `signedInElsewhere` gains `checked`. Both are internal to `account/`: no other slice
+imports `link-events.ts` or `machine.ts` events.
+
+### Outside this round
+
+- `hooks/use-delete-account.ts` 23 calls `supabase.auth.signOut` directly, so a pending record survives an account
+  deletion. The one-hour TTL bounds it. Clear it in `localTeardown`, or call `api/auth.signOut`.
+- `linkApple` and `linkGoogle` do not pin the guest id the way `claimEmail` now does. A checked link landing
+  mid-prompt would link the identity onto that (the user's own) account. This is harmless as things stand.
+- On Android the code field's submit relies on the window resizing. S3a's `KeyboardRoom` handles a window that
+  does not resize, which can happen under edge-to-edge, and `KeyboardFooter` does not.
+
+### Cannot be verified without a device or the hosted project
+
+- The keyboard footer on iOS over the number pad and the email keyboard: the measured bottom edge if the region
+  is moving vertically when it lays out, and Reduce Motion when the keyboard is already up at mount (with no
+  `keyboardWillChangeFrame`, `snapped` stays 0). Also Android with edge-to-edge: does the window resize, so that
+  Continue clears the pad?
+- Whether the hosted function's environment still carries `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`
+  under the new key system, and whether PostgREST accepts an `sb_secret_…` key as `Bearer`. If not, the function
+  answers `cap:unread` for good.
+- The latency of the two added round trips on the hosted project against 4 s (N4).
+- A claim link and a sign-in link opened on the phone, warm and cold, that are adopted. A link for another
+  address that is refused. The N1 crafted link, which should be refused once fixed.
+- The pending SQL applied by wave 4's migration, and `check:db` after it.

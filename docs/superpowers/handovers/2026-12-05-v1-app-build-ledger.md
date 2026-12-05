@@ -518,3 +518,27 @@ Format: what was decided, why, what it costs if wrong.
   closed); the function needs the platform's `SUPABASE_URL`, `SUPABASE_ANON_KEY` and
   `SUPABASE_SERVICE_ROLE_KEY`; it was not served locally this round, so the two added requests are
   untimed against the app's 4 s limit. Its scoped re-review is running.
+- 19:55 S3b re-review: spec compliance **fail**, quality **changes needed**. Seven of nine fixed,
+  two partly. One important new defect: N1, the link rule reads the link's access token unverified
+  while `setSession` adopts whatever the link's refresh token returns (auth-js does not verify a
+  token whose `exp` is missing or past, it refreshes), so a forged token with the victim's address
+  and the attacker's refresh token signs the device into the attacker's account inside the hour a
+  pending record lives. Five minors (N2 to N6). The cap was attacked and holds: it fails closed on
+  every path, counts before the call, locks the day's row, and only `service_role` can run it. Fix
+  round 2 sent to the same builder with rulings 21 and 22.
+
+## Rulings (continued)
+
+21. **A `token_hash` link is never honoured;** only the implicit session link the two templates
+    send is, and only after its token is one the server will verify (an `exp` in the future) and
+    the user the server returns is the one the rule expected. Ruling 17's "ignored without a
+    server call" now covers every `token_hash` link, pending record or not. Why: no template
+    produces one, so one that arrives is hand-made, and `verifyOtp` replaces the session before
+    anything can be checked. Cost if wrong: a template later changed to `token_hash` links opens
+    nothing until this rule is changed with it.
+22. **A user who already has a run enters without `enrol`** (the builder's fix to finding 6), and
+    `enrolPlan` says so itself. This amends the amendments' `machine.ts` note ("a run without a
+    stamp goes through `enrol`"): the shell writes the stamp in the background (§4.5), so nothing
+    is lost. `pending-auth.ts` under `utils/supabase/api/` is accepted as a foreign edit. Why: the
+    step and its exported plan must agree, and the behaviour reviewed safe. Cost if wrong: none
+    for the user; one contract line differs from the amendments' text.
