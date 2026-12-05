@@ -11,7 +11,7 @@
  */
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Appearance, LogBox, Pressable, SectionList, View, type ColorSchemeName } from "react-native";
+import { Appearance, Keyboard, LogBox, Pressable, SectionList, View, type ColorSchemeName } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
@@ -92,6 +92,24 @@ function ScenarioView({ scenario, content }: { scenario: Scenario; content: Fixt
 
 type Load = { status: "loading" } | { status: "error" } | { status: "ready"; content: FixtureContent };
 
+/** The keyboard's height while it is up (iOS's will-events, Android's did-events), else 0. */
+function useKeyboardHeight(): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardWillShow", (e) => setHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener("keyboardWillHide", () => setHeight(0));
+    const showA = Keyboard.addListener("keyboardDidShow", (e) => setHeight(e.endCoordinates.height));
+    const hideA = Keyboard.addListener("keyboardDidHide", () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+      showA.remove();
+      hideA.remove();
+    };
+  }, []);
+  return height;
+}
+
 export function UiCapture({ onClose }: { onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const live = useQueryClient();
@@ -105,6 +123,9 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
   // The device spike: outside the scenario list, so the capture run's
   // numbering is untouched.
   const [spike, setSpike] = useState(false);
+  // A field that focuses itself (the sign-in code, a note being written) brings the keyboard up over the chrome:
+  // the chrome rides above it. Moving on unmounts the field, which puts the keyboard away.
+  const keyboard = useKeyboardHeight();
 
   const scenarios = SCENARIOS;
 
@@ -204,7 +225,7 @@ export function UiCapture({ onClose }: { onClose: () => void }) {
             the screen it is inspecting. Not the status bar: iOS keeps taps there. */}
         <View
           className="absolute left-0 right-0 flex-row items-center justify-center gap-4"
-          style={{ bottom: 0, height: Math.max(insets.bottom, 24), zIndex: 100 }}
+          style={{ bottom: keyboard, height: Math.max(keyboard > 0 ? 0 : insets.bottom, 24), zIndex: 100 }}
         >
           <Pressable
             accessibilityLabel="Back to capture list"
