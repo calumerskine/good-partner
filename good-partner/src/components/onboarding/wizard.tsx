@@ -16,6 +16,8 @@ import type { Program } from "@/utils/sanity/types/program";
 import { stepId, type Ctx, type FlowEvent, type FlowState } from "./flow";
 import { entranceFor, ONB, type Entrance } from "./motion";
 import { StepHead, StepHeadingProvider } from "./step-heading";
+import { IntroStep } from "./steps/intro-step";
+import { SetupStep } from "./steps/setup-step";
 import { WelcomeStep } from "./steps/welcome-step";
 
 const LOGO = require("@/assets/images/splash-icon.png");
@@ -156,9 +158,9 @@ function StepScreen(p: StepProps) {
     case "welcome":
       return <WelcomeStep {...p} />;
     case "setup":
-      return <Placeholder title={copy.setup.title} />;
+      return <SetupStep {...p} />;
     case "intro":
-      return <Placeholder title={copy.intro.title} />;
+      return <IntroStep {...p} />;
     case "question":
       return <Placeholder title={copy.quiz.cta} />;
     case "text":

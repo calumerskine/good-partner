@@ -59,4 +59,13 @@ const still = (
   render: (): ReactNode => <OnboardingStill make={make} analysis={analysis} />,
 });
 
-export const scenarios: Scenario[] = [still("start", "welcome", () => fresh())];
+const at = (b: Build, kind: OnboardingStep["kind"], o: Partial<FlowState> = {}): FlowState => ({ ...fresh(), i: b.at(kind), ...o });
+
+export const scenarios: Scenario[] = [
+  still("start", "welcome", () => fresh()),
+  still("start", "setup · nothing set", (b) => at(b, "setup")),
+  still("start", "setup · all three set", (b) => at(b, "setup", b.person("drifting"))),
+  // The number pad and its Done bar are the device's.
+  still("start", "setup · typing the years", (b) => at(b, "setup", { ...b.person("drifting"), years: 12, months: 0 })),
+  still("start", "intro", (b) => at(b, "intro", { ...b.person("drifting"), dim: "presence" })),
+];
