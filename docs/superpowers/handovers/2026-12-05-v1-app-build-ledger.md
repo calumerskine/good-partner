@@ -502,3 +502,19 @@ Format: what was decided, why, what it costs if wrong.
   it). Notes: a showing that ends in a purchase sends `paywall_viewed` and no `paywall_dismissed`;
   `paywall_viewed` is not paired when `openPaywall` replaces an open paywall; the soft variant in
   `none` draws two close links. Worktree and branch `v1-paywall` removed.
+- 19:30 S7 Letter and ending built on `feat/v1-ending` (head `9a2f76f`) and merged (`c1581a6`): the
+  second builder committed the cut-off `next-program-region.tsx` as sound (`7e7ef71`), merged
+  `feat/v1-app` in with no conflict, then built the gallery stills and "As built". Typecheck 0, lint
+  0, `npm run check` 779 pass on the merged tree. No foreign edits declared. Builder's points for
+  its review: Retry refetches every active query; the "nothing left that fits" still needs program
+  7 in the CMS and throws without it; the moment's Continue reads `today.programEnd.continueCta`;
+  it ran `npm install` by mistake in `v1-ending` (lock file deleted; that worktree's `node_modules`
+  may differ, the integration tree's do not). Its code review is running. **Every slice is merged.**
+- 19:40 S3b fix round 1 finished by the second builder (branch head `8f5554f`) and merged
+  (`adf8d45`); typecheck 0, lint 0, `npm run check` 795 pass. Seven findings were already fixed by
+  the inherited commits and verified; the spend cap (ruling 18) and the token check are `f290e3b`,
+  with the table in `supabase/pending/account-analysis-calls.sql`. For wave 4: until the pending
+  SQL is applied the function cannot read its count and always answers the fallback (failing
+  closed); the function needs the platform's `SUPABASE_URL`, `SUPABASE_ANON_KEY` and
+  `SUPABASE_SERVICE_ROLE_KEY`; it was not served locally this round, so the two added requests are
+  untimed against the app's 4 s limit. Its scoped re-review is running.
