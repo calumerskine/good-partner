@@ -26,6 +26,8 @@ const model = (o = {}) =>
     programName: "This program",
     done: 5,
     holdsOneShot: false,
+    held: [],
+    monthlyPrice: "{monthly} / month",
     next: null,
     ...o,
   });
@@ -170,9 +172,9 @@ test("quotes on with a non-empty list, off with an empty one", () => {
 
 test("other options on with a monthly package, never on upgrade", () => {
   const monthly = { monthly: true, upgrade: false };
-  assert.equal(model().otherOptions, false);
-  assert.equal(model({ offer: offer({ has: monthly }) }).otherOptions, true);
-  assert.equal(model({ variant: "upgrade", offer: offer({ has: monthly }), next: NEXT }).otherOptions, false);
+  assert.equal(model().otherOptions, null);
+  assert.deepEqual(model({ offer: offer({ has: monthly }) }).otherOptions, { title: B.otherOptions, price: "PM / month", cta: B.cta });
+  assert.equal(model({ variant: "upgrade", offer: offer({ has: monthly }), next: NEXT }).otherOptions, null);
 });
 
 test("none: head and about kept; plan, one-shot, quotes, other options, main and caption off", () => {
@@ -187,7 +189,7 @@ test("none: head and about kept; plan, one-shot, quotes, other options, main and
   assert.equal(m.plan, null);
   assert.equal(m.oneShot, null);
   assert.deepEqual(m.quotes, []);
-  assert.equal(m.otherOptions, false);
+  assert.equal(m.otherOptions, null);
   assert.equal(m.main, null);
   assert.equal(m.caption, null);
   assert.equal(m.mathsBox, null);
@@ -207,4 +209,62 @@ test("no field of any variant holds an unfilled token", () => {
   for (const variant of ["soft", "launch", "standard", "return", "upgrade"])
     for (const o of [offer(), offer({ launch: false }), upgradeOffer, offer({ status: "none" })])
       noBrace(model({ variant, offer: o, holdsOneShot: true, next: NEXT }));
+});
+
+// Fix round 1, finding 1: a buy control exists only when the price it charges and its own label are on screen.
+const withVariant = (key, patch) => ({ ...C, variants: { ...V, [key]: { ...V[key], ...patch } } });
+const withBody = (patch) => ({ ...C, body: { ...B, ...patch } });
+const creditCase = (copy) => model({ variant: "upgrade", done: 20, offer: upgradeOffer, holdsOneShot: true, next: NEXT, copy });
+
+test("an upgrade CTA that cannot fill drops the whole credit form, not just the button", () => {
+  const m = creditCase(withVariant("upgrade", { cta: "Upgrade for {price} today" }));
+  assert.equal(m.mathsBox, null);
+  assert.equal(m.plan.price.find((p) => p.figure).text, "PA");
+  assert.equal(m.plan.note, V.standard.priceNote);
+  assert.deepEqual(m.main, { label: B.cta, target: { kind: "annual" } });
+  assert.ok(m.caption.includes("PA"));
+});
+test("an empty upgrade CTA is not a button: the annual form sells", () => {
+  const m = creditCase(withVariant("upgrade", { cta: "  " }));
+  assert.deepEqual(m.main, { label: B.cta, target: { kind: "annual" } });
+  assert.equal(m.plan.price.find((p) => p.figure).text, "PA");
+});
+test("an upgrade price with no upgrade figure drops the credit form", () => {
+  const m = creditCase(withVariant("upgrade", { price: "Today only" }));
+  assert.deepEqual(m.main.target, { kind: "annual" });
+  assert.equal(m.mathsBox, null);
+});
+test("an annual price that cannot fill sells nothing: the no-offering way through", () => {
+  for (const annualPrice of ["{anual} / year", "Per year", "Only 34.99 USD a year"]) {
+    const m = model({ copy: withBody({ annualPrice }) });
+    assert.equal(m.status, "none", annualPrice);
+    assert.equal(m.main, null);
+    assert.equal(m.plan, null);
+    assert.equal(m.oneShot, null);
+    assert.equal(m.otherOptions, null);
+  }
+});
+test("an empty main CTA sells nothing", () => {
+  const m = model({ copy: withBody({ cta: "" }) });
+  assert.equal(m.status, "none");
+  assert.equal(m.main, null);
+});
+test("the monthly sheet is offered only with its price on screen", () => {
+  const monthly = offer({ has: { monthly: true, upgrade: false } });
+  assert.equal(model({ offer: monthly, monthlyPrice: "Monthly" }).otherOptions, null);
+  assert.equal(model({ offer: monthly, monthlyPrice: "{monthy} / month" }).otherOptions, null);
+  const { monthly: _, ...noMonthly } = PRICES;
+  assert.equal(model({ offer: monthly, pricesFinished: noMonthly }).otherOptions, null);
+});
+test("a one-shot line with no price in its template is not offered", () => {
+  assert.equal(model({ copy: withBody({ oneShot: "Or just finish this program" }) }).oneShot, null);
+});
+
+// Finding 3: no one-shot for a program already held.
+test("the upgrade's one-shot is not offered for a recommended program already held", () => {
+  const m = model({ variant: "upgrade", done: 20, offer: upgradeOffer, holdsOneShot: true, held: [2, 5], next: NEXT });
+  assert.equal(m.oneShot, null);
+  const n = model({ variant: "upgrade", done: 20, offer: upgradeOffer, holdsOneShot: true, held: [2], next: NEXT });
+  assert.deepEqual(n.oneShot.target, { kind: "oneShot", programId: 5 });
+  assert.equal(model({ held: [2] }).oneShot, null);
 });

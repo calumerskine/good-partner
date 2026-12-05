@@ -14,6 +14,7 @@ export const PAYWALL = {
   /** The soft layer: in, the panel rises on `spring.glide` and the scrim fades in over `duration.base`; out, both
    *  leave over `duration.sheetOut`, ease-in. Reduce Motion: a fade at `reduce.fade`, no slide. */
   over: { scrimInMs: Motion.duration.base, outMs: Motion.duration.sheetOut, reduceMs: Motion.reduce.fade },
-  /** The headline takes the screen reader's focus after the frame has placed its own (on the close button). */
+  /** How long after mount the headline takes the screen reader's focus: past the host's rise and iOS's own
+   *  screen-change focus, which would otherwise take it back. Tuned on a device. */
   focusAfterMs: Motion.duration.base,
 } as const;

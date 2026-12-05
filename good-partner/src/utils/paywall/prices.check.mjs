@@ -48,6 +48,11 @@ test("fillPrice: {n} from vars; an unknown name is unfilled", () => {
 test("fillPrice: a token that is both a var and a price takes the price", () => {
   assert.equal(fillPrice("{annual}", { annual: "A" }, { annual: "V" }), "A");
 });
+test("a template that carries a written price is never filled", () => {
+  assert.equal(fillPrice("Only 34.99 USD a year", { annual: "A" }), null);
+  assert.equal(fillPrice("{annual} / year, was $49", { annual: "A" }), null);
+  assert.equal(figureParts("{annual} / year, was 49 EUR", { annual: "A" }), null);
+});
 test("figureParts splits around the price", () => {
   assert.deepEqual(figureParts("{annual} / year", { annual: "A" }), [
     { text: "A", figure: true },
@@ -61,8 +66,9 @@ test("figureParts splits around the price", () => {
   assert.equal(figureParts("{n} a year", { annual: "A" }), null);
 });
 test("hard prices", () => {
-  for (const t of ["€34,99", "34,99 €", "$35", "US$ 4", "CHF 12", "£3"]) assert.equal(hasHardPrice(t), true, t);
-  for (const t of ["{annual} / year", "Stage 2 of 4", "5 actions", "Increases to {standardAnnual}", "`${n}`"])
+  for (const t of ["€34,99", "34,99 €", "$35", "US$ 4", "CHF 12", "£3", "35 USD", "34.99EUR", "R$ 20", "USD35", "A$5"])
+    assert.equal(hasHardPrice(t), true, t);
+  for (const t of ["{annual} / year", "Stage 2 of 4", "5 actions", "Increases to {standardAnnual}", "`${n}`", "P1Y", "3 USDA"])
     assert.equal(hasHardPrice(t), false, t);
 });
 

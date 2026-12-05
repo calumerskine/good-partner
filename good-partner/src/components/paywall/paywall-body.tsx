@@ -1,10 +1,9 @@
 import type { Ref } from "react";
 import { View, type Text } from "react-native";
 import { ThemedText } from "@/components/themed-text";
-import { Link } from "@/components/ui/link";
 import type { DimensionId, Scores } from "@/types/domain";
 import type { BuyTarget, PaywallModel } from "@/utils/paywall/model";
-import { Baseline, LegalRow, MathsBox, OfferHead, OneShotLine, PlanCard, ProgramChip, QuoteCard } from "./parts";
+import { Baseline, GatedLink, LegalRow, MathsBox, OfferHead, OneShotLine, PlanCard, ProgramChip, QuoteCard } from "./parts";
 import type { Busy } from "./use-paywall-actions";
 
 export type LegalItem = { key: string; label: string; onPress(): void; dim?: boolean };
@@ -26,7 +25,7 @@ export function PaywallBody({
   model: PaywallModel;
   headRef?: Ref<Text>;
   chart: { dimensions: { id: DimensionId; name: string }[]; scores: Scores } | null;
-  lines: { loading: string; noOfferingTitle: string; noOfferingBody: string; otherOptions: string };
+  lines: { loading: string; noOfferingTitle: string; noOfferingBody: string };
   legal: LegalItem[];
   busy: Busy;
   onBuy(target: BuyTarget, which: "oneShot"): void;
@@ -68,9 +67,7 @@ export function PaywallBody({
       ) : null}
       {model.otherOptions ? (
         <View className="items-center">
-          <Link tone="quiet" onPress={() => (busy === null ? onOtherOptions() : undefined)}>
-            {lines.otherOptions}
-          </Link>
+          <GatedLink label={model.otherOptions.title} onPress={onOtherOptions} disabled={busy !== null} />
         </View>
       ) : null}
       {model.status === "none" ? (

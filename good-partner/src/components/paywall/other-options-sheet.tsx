@@ -23,8 +23,8 @@ export function OtherOptionsSheet({
   open: boolean;
   onClose(): void;
   title: string;
-  /** The filled monthly price; null hides the row. */
-  priceLine: string | null;
+  /** The filled monthly price: the sheet exists only when it can be shown (the model's rule). */
+  priceLine: string;
   cta: string;
   notice: string;
   /** This sheet's purchase is running. */
@@ -36,11 +36,9 @@ export function OtherOptionsSheet({
   return (
     <Sheet open={open} onClose={onClose} accessibilityLabel={title} locked={busy}>
       <SheetHeader title={title} />
-      {priceLine ? (
-        <View className="min-h-[44px] justify-center">
-          <ThemedText type="label">{priceLine}</ThemedText>
-        </View>
-      ) : null}
+      <View className="min-h-[44px] justify-center">
+        <ThemedText type="label">{priceLine}</ThemedText>
+      </View>
       <Notice text={notice} />
       <Button haptic="press" loading={busy} disabled={disabled} onPress={onBuy}>
         {cta}

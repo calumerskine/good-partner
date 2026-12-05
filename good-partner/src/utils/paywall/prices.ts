@@ -41,8 +41,10 @@ function valueOf(name: string, prices: Prices, vars: Record<string, string | num
   return name in vars ? String(vars[name]) : undefined;
 }
 
-/** `{token}` from the prices and `{name}` from vars. Null when any `{…}` is left unfilled: the line is not drawn. */
+/** `{token}` from the prices and `{name}` from vars. Null when any `{…}` is left unfilled, or when the template
+ *  itself carries a written price (copy from the CMS): the line is not drawn. */
 export function fillPrice(tpl: string, prices: Prices, vars: Record<string, string | number> = {}): string | null {
+  if (hasHardPrice(tpl)) return null;
   let missing = false;
   const out = tpl.replace(SLOT, (whole: string, name: string) => {
     const v = valueOf(name, prices, vars);
@@ -57,6 +59,7 @@ export function fillPrice(tpl: string, prices: Prices, vars: Record<string, stri
 
 /** The template split around its price tokens, so the plan card can draw the figure large. Null on any unfilled token. */
 export function figureParts(tpl: string, prices: Prices): { text: string; figure: boolean }[] | null {
+  if (hasHardPrice(tpl)) return null;
   const parts: { text: string; figure: boolean }[] = [];
   let at = 0;
   for (const m of tpl.matchAll(SLOT)) {
@@ -71,8 +74,13 @@ export function figureParts(tpl: string, prices: Prices): { text: string; figure
   return parts.some((p) => !p.figure && p.text.includes("{")) ? null : parts;
 }
 
-/** A currency sign (or code) and a digit side by side, with an optional space between: a price written down. */
-const HARD_PRICE = /(?:US\$|CHF|[$€£¥₹₩])\s?\d|\d\s?(?:US\$|CHF|[$€£¥₹₩])/;
+/** The ISO codes of the storefronts most likely to be written next to a figure. */
+const CODES =
+  "USD|EUR|GBP|JPY|INR|KRW|CHF|CAD|AUD|NZD|SEK|NOK|DKK|ISK|PLN|CZK|HUF|RON|BRL|MXN|ARS|CLP|COP|ZAR|CNY|HKD|TWD|SGD|MYR|THB|IDR|PHP|VND|TRY|AED|SAR|ILS|EGP|NGN|RUB";
+/** A sign (`$`, `US$`, `R$`, `€`, `£`, `¥`, `₹`, `₩`) or an ISO code beside a figure, with an optional space. */
+const MONEY = `(?:[A-Z]{0,2}\\$|[€£¥₹₩]|(?<![A-Za-z])(?:${CODES})(?![A-Za-z]))`;
+/** A currency sign or code and a digit side by side: a price written down. */
+const HARD_PRICE = new RegExp(`${MONEY}\\s?\\d|\\d\\s?${MONEY}`);
 
 export function hasHardPrice(text: string): boolean {
   return HARD_PRICE.test(text);
