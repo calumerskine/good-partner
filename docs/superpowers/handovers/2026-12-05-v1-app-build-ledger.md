@@ -294,3 +294,9 @@ Format: what was decided, why, what it costs if wrong.
   `npm run check` 507 pass. Four minors reported fixed; a new file of the slice's own,
   `components/program/text-action.tsx` (a text control announced as a button, with `disabled`),
   so F5's `Link` is untouched. Scoped re-review running, covering the gate rule too.
+- 16:20 S3a Onboarding built on `feat/v1-onboarding` (head `78a8dd7`) and merged (`f1000e3`).
+  Typecheck 0, lint 0, `npm run check` 535 pass on the merged tree. No foreign edits; seven copy
+  gaps. One rule changed from the spec: `firstGap` with every answer in returns the account step,
+  not Results (the spec's own check 4 needs it). The flow saves nothing while the camera is off the
+  wizard (F4 calls the scene's hook on home too). Its code review is running. S3b Account builder
+  dispatched (`feat/v1-account`), cut from `f1000e3`, with S3a's seam notes.
