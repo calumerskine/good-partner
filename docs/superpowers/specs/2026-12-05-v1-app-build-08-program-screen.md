@@ -524,3 +524,81 @@ spoken tile labels with VoiceOver and TalkBack.
 
 ## As built
 
+
+5 December 2026, on `feat/v1-program`.
+
+### Task 1: what landed, read before coding
+
+| Question | Answer in the code |
+| --- | --- |
+| Who mounts `DoneActionSheet` (amendment 1) | F4: `components/scenes/home-scene.tsx` `ShellSheets` mounts it once in the overlay, `target={internal.doneAction}`, `onClose={internal.closeDoneAction}`; the target is private to the nav (`NavInternal`). S2 mounts it only in scenarios |
+| The two locked looks (amendment 2) | F5's `StageRow` has `preview` (Rulings §6): the locked form passes `preview` and `intensityWord`, the live form neither |
+| A HUD back icon on `board` (amendment 3) | None: the home scene's HUD is the tab bar and the overlay. Android back on `board` is the home scene's one `HomeBack` (`planBack` gives `closeProgram`), so `ProgramRegion` registers no `BackHandler` (Rulings §0.2) |
+| Copy paths | All present in `constants/copy/generated.ts`: `today.programScreen.{eyebrow, meta, freeBlock, startCta, otherProgramsCta, whyLabel, ...}`, `today.locked.cta`, `today.position.actionNumber`, `today.feedback.*`, `chrome.effortLabels`, `chrome.genericErrorState`, `chrome.retryCta`, `chrome.loadingLabel`. `copy-gaps/program.ts` exports an empty `gaps` |
+
+### What was built
+
+Every file of §7, with the exports of §6. Tasks 1 to 8 in order, each green.
+
+- **Rules** (`program-rows.ts`, `row-tone.ts`, `done-action.ts`, `motion.ts`): every case of §5, 25 in all.
+  `npm run check`: 496 pass (471 before).
+- **The live form** on `board`: back icon in its own first row, eyebrow, the name as the region's heading,
+  `StageList` from `programRows`, a done tile calling `nav.openDoneAction`, Continue my program pinned when
+  `anyLocked`. The loading skeleton, the error view with retry (`refetchQueries({ type: 'active' })`), no run,
+  no program, the completed run, and the store not answered each take §4.2's form.
+- **The locked form**: §4.3 top to bottom, `preview` and `intensityWord` on every row, the pinned free block,
+  Start and the quiet link, `showOthers`.
+- **The other-programs sheet**: `ProgramRow` (a `Ledge` in the primary dimension's family, tone by
+  `rowTone`), `LockedRow` (flat, dashed, never presses), rows in the order given, `onPick` leaves it open.
+- **The done-action sheet**: reading and writing in one `Sheet`, the content held through the dismissal, a
+  new target resets to reading, Save through `noteChange` and `saveNote`, locked in flight, the notice and
+  the text kept on failure, focus back to the header on return.
+- **Scenarios**: all eleven ids of §8 in `components/dev/scenarios/program.tsx` (the shell's `program.stub`
+  replaced). The locked ones read programs and config from the sandbox and build reasons with F2's
+  `rankPrograms`/`programReason` over §8's scores; a pick in their sheet swaps the program, so the fade can
+  be seen. The done-action ones set slot 5's note through `Scenario.edit`.
+
+### Where it differs from the spec, and why
+
+| Point | As built | Why |
+| --- | --- | --- |
+| `ProgramRegion` and Android back | Renders `ProgramScreen form="live"` and nothing else; no `BackHandler` | Rulings §0.2: the home scene's `HomeBack` owns back on `board` (§4.2's first paragraph is superseded) |
+| `StageList` | Passes `divider` on rows two to four and draws no rule itself; takes `stages`, `form`, `total`, `onPressDone` | Rulings §6. `total` feeds the spoken tile lines |
+| Live rows' spoken intensity | `intensityLabel` = the effort word (no `intensityWord`, no `preview`) | Rulings §6 forbids the word and `preview` on the live form, not the spoken label; without it the bars are silent |
+| The Edit / Add a note control | F5's `Link` (accent, 14/20) on the right of the note card's row, not a text `Button` | `Button` is full width at 19/24 bold; the lab's `.link` is accent 14/20, which `Link` is |
+| See other programs while starting | `Link tone="quiet"` in a `LinkRow`, inside a view that takes no touches and fades to 0.5; the press is also guarded | `Link` has no `disabled`; not announced as disabled to a screen reader (device pass) |
+| The locked form's scroll to top on a new program | `ScreenShell` is keyed on `programId`, so a new program is a new scroll view at its top | `ScreenShell` (S3a, frozen props) exposes no scroll ref. The footer remounts with it, which shows nothing |
+| The fade on a new program | Reanimated `FadeIn.duration(PROGRAM_SWAP.fadeMs)` as `entering` of the body, only after the program has changed since mount; none under Reduce Motion | §4.3 |
+| Text sizes off the six roles | `ProgramRow`'s name is `button` with `text-[16px] leading-[22px]` (16/22 bold); `FreeBlock` is `objectType.link` with `text-[14px]` (14/20 semibold) | Neither names a Gabarito family outside `ThemedText` |
+| Opening the done-action sheet writing (gallery) | `done-action-sheet.tsx` also exports `DoneActionPanel` (`startWriting`), which `DoneActionSheet` wraps with `false` | The contract's props are fixed; `sheet.done-action · writing` needs the second mode |
+| The header for focus | The reading header is `SheetHeader` inside an `accessible` header view (title and sub read as one) with right padding clear of the pinned close | `SheetHeader` takes no ref |
+| `sheet.other-programs · locked rows` | Rows are the whole of `nextPrograms(...).ranked` after program 1 (the spec's "3, 4, 5, 6"), locked rows its `locked` with `lockedLabelOne`/`lockedLabelOther` | Computed from the content, not hard-coded ids |
+| Locked-form scenarios' region | The default (`today`): the stage only places the region | No onboarding scene in the sandbox |
+
+### Foreign edits
+
+| File (owner) | Edit |
+| --- | --- |
+| `components/ui/stage-row.tsx` (F5) | `onPressDone` passed to `StageTiles` in a locked row too (was `locked ? undefined : onPressDone`). §4.2 and the lab (`stageTilesR1` keeps every done tile's act) both let a done tile in a locked row open its sheet: a lapsed subscriber's stage 3 with 11 and 12 done. Signature unchanged; no check covers it. The locked form passes no `onPressDone`, so nothing else changes |
+| `components/ui/lined-field.tsx` (F5) | Optional `autoFocus?: boolean` (default false) passed to the `TextInput`, so the note field takes focus and the keyboard on entering writing (§4.6). Every existing call is unchanged; no check covers it |
+
+### Copy gaps (`constants/copy-gaps/program.ts`, export `gaps`)
+
+`backA11y` "Back to Today", `tileDone` "Action {n} of {total}, done", `tileCurrent` "Action {n} of {total},
+today's", `tileLater` "Action {n} of {total}" (the three tile keys are S1's too, Rulings §0.1, proposed at
+`todayPage.position.*`), `stageLocked` "Locked", `doneActionSub` "{number} · {stage}", `whyLine`
+"{label} · {dimension}", `noteSaveFailed` "Couldn't save your note. Try again." (proposed at
+`todayPage.feedback`). `programScreen.feedbackLabel` still has no reader (risk 1).
+
+### For the database
+
+Nothing: no column, no migration, no pending SQL.
+
+### Left for the device pass
+
+§11, plus: the note field's `autoFocus` raising the keyboard inside the rising sheet (and the panel riding
+it on a small phone); VoiceOver and TalkBack focus returning to the header after Save; the See other
+programs link while Start is in flight (not announced disabled); the other-programs sheet with seven or
+more rows on a small phone (the `Sheet` does not scroll); the locked form's remount on a new program (no
+flash of the footer); a lapsed subscriber's done tiles in a locked row opening their sheet; review note 2
+(a free user's lock appears only once the store answers).

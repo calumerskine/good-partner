@@ -16,6 +16,8 @@ export type LinedFieldProps = {
   counter?: (left: number) => string;
   /** `page`: 236 tall, the free text. `sheet`: 104, the note in a sheet. */
   size?: "page" | "sheet";
+  /** Takes focus (and the keyboard) when it mounts: a note opened for writing. */
+  autoFocus?: boolean;
 };
 
 const BORDER = 2;
@@ -37,6 +39,7 @@ export function LinedField({
   accessibilityLabel,
   counter,
   size = "page",
+  autoFocus = false,
 }: LinedFieldProps) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const [focused, setFocused] = useState(false);
@@ -67,6 +70,7 @@ export function LinedField({
           placeholder={placeholder}
           placeholderTextColor={Colors[scheme].contentMuted}
           maxLength={limit}
+          autoFocus={autoFocus}
           multiline
           scrollEnabled={false}
           textAlignVertical="top"

@@ -97,7 +97,8 @@ export function StageRow({
         tiles={tiles}
         variant="program"
         locked={locked}
-        onPressDone={locked ? undefined : onPressDone}
+        // A done tile still opens its action in a locked row (a lapsed subscriber's stage 3, 08 §4.2).
+        onPressDone={onPressDone}
         label={tileLabel}
       />
     </View>
