@@ -5,7 +5,6 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { SheetHeader } from "@/components/ui/sheet-header";
-import { gaps } from "@/constants/copy-gaps/me";
 import { useCopy } from "@/hooks/use-copy";
 import { useDeleteAccount } from "@/hooks/use-delete-account";
 import { haptics } from "@/utils/haptics";
@@ -56,7 +55,7 @@ export function DeleteAccountSheet({
         <SheetHeader title={account.deleteTitle} sub={account.deleteBody} />
       </View>
       {subscriber ? <ThemedText type="body">{account.deleteSubscription}</ThemedText> : null}
-      {failed ? <Notice text={gaps.deleteFailed} /> : null}
+      {failed ? <Notice text={copy.me.account.deleteFailed} /> : null}
       <View className="gap-[8px]">
         <Button onPress={onClose} disabled={pending}>
           {copy.me.kept.cancel}

@@ -6,12 +6,12 @@ import { ThemedText, objectType } from "@/components/themed-text";
 import { useRegionHeading } from "@/components/stage/region";
 import { Icon } from "@/components/ui/icon";
 import { InlineNotice } from "@/components/ui/inline-notice";
+import type { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { Colors } from "@/theme";
 import { cn } from "@/utils/cn";
-import { gaps } from "@/constants/copy-gaps/account";
 import type { NoticeReason } from "./machine";
 import { splitAround } from "./text-parts";
 
@@ -203,20 +203,20 @@ export function FailureNotice({ message }: { message: string | null }) {
   return message ? <InlineNotice message={message} /> : null;
 }
 
-/** The line a failure shows (10 §4.7). `codeError` is the CMS's wrong-code line. */
-export function failureLine(reason: NoticeReason, codeError: string): string {
+/** The line a failure shows (10 §4.7), from the account and sign-in copy. */
+export function failureLine(reason: NoticeReason, copy: Copy["onboarding"]): string {
   switch (reason) {
     case "rateLimited":
-      return gaps.account.rateLimited;
+      return copy.account.rateLimited;
     case "noAccount":
-      return gaps.signIn.noAccount;
+      return copy.signIn.noAccount;
     case "badCode":
-      return codeError;
+      return copy.signIn.codeError;
     case "expired":
-      return gaps.signIn.expired;
+      return copy.signIn.expired;
     case "saveFailed":
-      return gaps.account.saveFailed;
+      return copy.account.saveFailed;
     default:
-      return gaps.account.failed;
+      return copy.account.failed;
   }
 }

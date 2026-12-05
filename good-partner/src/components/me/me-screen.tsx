@@ -7,7 +7,6 @@ import { useAppNav } from "@/components/shell/nav";
 import { StateView } from "@/components/state-view";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { AfterSkeleton, useLoadHandoff } from "@/components/ui/skeleton";
-import { gaps } from "@/constants/copy-gaps/me";
 import { useAuth } from "@/contexts/auth-context";
 import { useAccount } from "@/hooks/use-account";
 import { useAppConfig } from "@/hooks/use-app-config";
@@ -99,7 +98,7 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
     target: loop.position?.target ?? null,
     ...inputOverrides,
   };
-  const m = meModel(inputs, copy, gaps);
+  const m = meModel(inputs, copy);
   const handoff = useLoadHandoff(m.kind === "loading");
 
   const kept = copy.me.kept;
@@ -178,7 +177,7 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
       link={copy.me.identity.confirmResend}
       sent={resend.sent ? fill(copy.me.identity.confirmSent, { email: inputs.account?.email ?? "" }) : null}
       pending={resend.pending}
-      failed={resend.failed ? gaps.resendFailed : null}
+      failed={resend.failed ? copy.me.identity.resendFailed : null}
       onResend={() => void sendAgain()}
     />
   ) : null;

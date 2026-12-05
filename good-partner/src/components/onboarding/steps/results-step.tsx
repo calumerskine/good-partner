@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { Spider } from "@/components/ui/spider";
-import { gaps } from "@/constants/copy-gaps/onboarding";
 import { useAnalysis } from "@/hooks/use-analysis";
 import { useCopy } from "@/hooks/use-copy";
 import { ScreenGutter } from "@/theme";
@@ -47,8 +46,8 @@ export function ResultsStep({ s, dispatch, questions13, programs, dimensions, ha
   const size = Math.min(ONB.graph, win.width - 2 * ScreenGutter);
   const scores = d.scores;
   const graphLabel = scores
-    ? fill(gaps.results.graphA11y, {
-        scores: order.map((id) => fill(gaps.results.graphScore, { name: nameOf(id), score: scores[id] })).join(", "),
+    ? fill(copy.graphA11y, {
+        scores: order.map((id) => fill(copy.graphScore, { name: nameOf(id), score: scores[id] })).join(", "),
         startHere: copy.startHere,
         dimension: d.start ? nameOf(d.start) : "",
       })
@@ -76,7 +75,7 @@ export function ResultsStep({ s, dispatch, questions13, programs, dimensions, ha
       <AnalysisBlock
         status={shown.status}
         text={shown.text}
-        loadingLabel={gaps.results.analysisLoadingA11y}
+        loadingLabel={copy.analysisLoadingA11y}
         announce={handsFree}
       />
     </ScreenShell>

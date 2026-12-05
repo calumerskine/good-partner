@@ -90,8 +90,6 @@ export function paywallModel(i: {
   holdsOneShot: boolean;
   /** Every program held on its own (`entitlements.programs`). */
   held: number[];
-  /** The other options sheet's price line (`gaps.monthlyPrice`), with `{monthly}`. */
-  monthlyPrice: string;
   next: { programId: number; name: string; reason: string } | null;
 }): PaywallModel {
   const { variant, copy, offer } = i;
@@ -167,7 +165,7 @@ export function paywallModel(i: {
 
   // 6, 7. The blocks that wait on a decision. The monthly sheet sells only with its price and button on screen.
   const quotes = ready && blocks.quotes ? B.quotes.map((q) => ({ quote: q.quote, attribution: q.attribution })) : [];
-  const monthly = ready && blocks.otherOptions ? priced(i.monthlyPrice, "monthly", P) : null;
+  const monthly = ready && blocks.otherOptions ? priced(B.monthlyPrice, "monthly", P) : null;
   const otherOptions =
     monthly !== null && annualCta !== null && text(B.otherOptions) !== null
       ? { title: B.otherOptions, price: monthly, cta: annualCta }

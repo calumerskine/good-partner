@@ -156,7 +156,7 @@ export function SignInFlow(p: {
             dispatch({ type: "edit" });
           }}
           error={reason === "badCode" ? codeError : null}
-          notice={reason && reason !== "badCode" ? failureLine(reason, codeError) : null}
+          notice={reason && reason !== "badCode" ? failureLine(reason, copy.onboarding) : null}
           resent={state.at === "code" && state.resent}
           verifying={state.at === "verifying"}
           onVerify={() => dispatch({ type: "verify", code })}
@@ -180,8 +180,8 @@ export function SignInFlow(p: {
           setEmailInvalid(false);
           dispatch({ type: "edit" });
         }}
-        emailError={emailInvalid ? copy.onboarding.account.emailError : notice === "noAccount" ? failureLine(notice, codeError) : null}
-        notice={notice && notice !== "noAccount" ? failureLine(notice, codeError) : null}
+        emailError={emailInvalid ? copy.onboarding.account.emailError : notice === "noAccount" ? failureLine(notice, copy.onboarding) : null}
+        notice={notice && notice !== "noAccount" ? failureLine(notice, copy.onboarding) : null}
         pending={working ? via : null}
         inert={working || state.at === "done"}
         onApple={() => submit("apple")}

@@ -2,7 +2,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COPY_FALLBACK as copy } from "../../constants/copy/generated.ts";
-import { gaps } from "../../constants/copy-gaps/me.ts";
 import { onboardingProfilePatch } from "../../hooks/onboarding-patch.ts";
 import { fill } from "../../utils/fill.ts";
 import { position } from "../../utils/loop/position.ts";
@@ -55,8 +54,8 @@ const input = (o = {}) => ({
   target: 5,
   ...o,
 });
-const model = (o) => meModel(input(o), copy, gaps);
-const timeOf = (months, sinceKey = KEY, key = KEY) => identityLine({ living: null, months, sinceKey, key }, copy, gaps);
+const model = (o) => meModel(input(o), copy);
+const timeOf = (months, sinceKey = KEY, key = KEY) => identityLine({ living: null, months, sinceKey, key }, copy);
 
 test("#42, #51: the chain. The quiz result as F4 writes it, through F2's scores, shows six points in config order", () => {
   const baseline = onboardingProfilePatch(
@@ -133,23 +132,23 @@ test("time together grows with the calendar: 11 months given a month ago reads 1
 
 test('"120 years": months past the server\'s bound print no time part; the living label stands alone', () => {
   assert.equal(ME_MAX_TOGETHER_MONTHS, 1200);
-  const line = (months) => identityLine({ living: "ldr", months, sinceKey: KEY, key: KEY }, copy, gaps);
+  const line = (months) => identityLine({ living: "ldr", months, sinceKey: KEY, key: KEY }, copy);
   assert.equal(line(1440), copy.me.kept.living.ldr);
   assert.equal(line(null), copy.me.kept.living.ldr);
   assert.equal(line(0), copy.me.kept.living.ldr);
-  assert.equal(line(1200), fill(gaps.identityLine, { living: copy.me.kept.living.ldr, together: fill(copy.me.kept.yearsTogether, { n: 100 }) }));
-  assert.equal(identityLine({ living: null, months: null, sinceKey: null, key: KEY }, copy, gaps), null);
+  assert.equal(line(1200), fill(copy.me.identity.identityLine, { living: copy.me.kept.living.ldr, together: fill(copy.me.kept.yearsTogether, { n: 100 }) }));
+  assert.equal(identityLine({ living: null, months: null, sinceKey: null, key: KEY }, copy), null);
   assert.equal(timeOf(72), fill(copy.me.kept.yearsTogether, { n: 6 }));
 });
 
 test("identityHeading: Apple's relay names Apple; a real address shows; a guest has none", () => {
-  const h = (a) => identityHeading(a, copy, gaps);
-  const signedApple = fill(copy.me.account.signedInWith, { provider: gaps.providerApple });
+  const h = (a) => identityHeading(a, copy);
+  const signedApple = fill(copy.me.account.signedInWith, { provider: copy.me.account.providerApple });
   assert.equal(h({ via: "apple", email: "x7k2m9qd4f@privaterelay.appleid.com", confirmed: true, hidden: true }), signedApple);
   assert.equal(h({ via: "apple", email: "sam@icloud.com", confirmed: true, hidden: false }), "sam@icloud.com");
   assert.equal(h(EMAIL), "sam@example.com");
   assert.equal(h({ via: "apple", email: null, confirmed: true, hidden: false }), signedApple);
-  assert.equal(h({ via: "google", email: null, confirmed: true, hidden: false }), fill(copy.me.account.signedInWith, { provider: gaps.providerGoogle }));
+  assert.equal(h({ via: "google", email: null, confirmed: true, hidden: false }), fill(copy.me.account.signedInWith, { provider: copy.me.account.providerGoogle }));
   assert.equal(h({ via: "guest", email: null, confirmed: false, hidden: false }), null);
   assert.equal(h(null), null);
 });
@@ -237,9 +236,9 @@ test("Manage, the subscriber line and Pro wait for the entitlements", () => {
 
 test("chartLabel: every dimension with its score, up n only where it grew", () => {
   const points = ORDER.map((id) => ({ id, name: NAMES[id], score: BASELINE[id] }));
-  const label = chartLabel(points, { expression: 2 }, copy, gaps);
+  const label = chartLabel(points, { expression: 2 }, copy);
   for (const p of points) assert.ok(label.includes(fill(copy.me.kept.chartValueA11y, { name: p.name, score: p.score })), p.id);
-  assert.ok(label.includes(fill(gaps.chartValueGain, { name: "Expression", score: 38, n: 2 })));
+  assert.ok(label.includes(fill(copy.me.progress.chartValueGainA11y, { name: "Expression", score: 38, n: 2 })));
   assert.equal(label.split(", up").length, 2);
   assert.ok(label.startsWith(copy.me.kept.chartA11y.split("{values}")[0]));
 });

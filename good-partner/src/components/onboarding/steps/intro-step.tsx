@@ -2,7 +2,6 @@ import { View } from "react-native";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { ThemedText } from "@/components/themed-text";
 import { Icon } from "@/components/ui/icon";
-import { gaps } from "@/constants/copy-gaps/onboarding";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCopy } from "@/hooks/use-copy";
 import { Colors } from "@/theme";
@@ -36,7 +35,7 @@ export function IntroStep({ s, dispatch, dimensions, handsFree }: StepProps) {
         dimensions={dimensions}
         selected={s.dim}
         onSelect={(id) => dispatch({ type: "dim", id })}
-        groupLabel={gaps.intro.dimensionsA11y}
+        groupLabel={I.dimensionsA11y}
         announce={handsFree}
       />
     </ScreenShell>

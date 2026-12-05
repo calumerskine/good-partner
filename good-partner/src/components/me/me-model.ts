@@ -2,7 +2,6 @@
 // what to show. Pure: imports `@/` only as types, F2's rules and `fill` by relative path. Checked by
 // me-model.check.mjs, which carries the two bugs' guards (#42 and #51; "120 years") by name.
 import type { Copy } from "@/constants/copy";
-import type { MeGaps } from "@/constants/copy-gaps/me";
 import type { Account } from "@/hooks/account-of";
 import type { Clock, DayKey, DimensionId, Instant, LivingSituation, Scores } from "@/types/domain";
 import type { Dimension } from "@/utils/sanity/types/app-config";
@@ -70,7 +69,7 @@ function covers(scores: Scores, dimensions: Dimension[]): boolean {
   return dimensions.length > 0 && dimensions.every((d) => typeof scores[d.id] === "number" && Number.isFinite(scores[d.id]));
 }
 
-export function meModel(i: MeInputs, copy: Copy, gaps: MeGaps): MeModel {
+export function meModel(i: MeInputs, copy: Copy): MeModel {
   const kept = copy.me.kept;
   const settled = !i.entLoading;
   const kind: MeModel["kind"] =
@@ -93,7 +92,7 @@ export function meModel(i: MeInputs, copy: Copy, gaps: MeGaps): MeModel {
     const points = i.dimensions.map((d) => ({ id: d.id, name: d.name, score: scores[d.id] }));
     const gains = i.baseline ? gainsOf(scores, i.baseline) : {};
     const moved = Object.keys(gains).length > 0;
-    graph = { points, gains, ghost: moved ? i.baseline : null, label: chartLabel(points, gains, copy, gaps) };
+    graph = { points, gains, ghost: moved ? i.baseline : null, label: chartLabel(points, gains, copy) };
     insights = insightsOf(scores, i.dimensions, i.blindspot, copy);
   }
 
@@ -106,8 +105,8 @@ export function meModel(i: MeInputs, copy: Copy, gaps: MeGaps): MeModel {
 
   return {
     kind,
-    heading: identityHeading(i.account, copy, gaps),
-    line: identityLine({ living: i.living, months: i.months, sinceKey: i.sinceKey, key: i.key }, copy, gaps),
+    heading: identityHeading(i.account, copy),
+    line: identityLine({ living: i.living, months: i.months, sinceKey: i.sinceKey, key: i.key }, copy),
     pro: i.premium && settled,
     stats: full
       ? {
@@ -161,13 +160,13 @@ function insightsOf(scores: Scores, dimensions: Dimension[], blindspot: Dimensio
 }
 
 /** Who this is: the address, or how they signed in where there is none worth showing. Null for a guest. */
-export function identityHeading(account: Account | null, copy: Copy, gaps: MeGaps): string | null {
+export function identityHeading(account: Account | null, copy: Copy): string | null {
   if (!account || account.via === "guest") return null;
   const signedIn = copy.me.account.signedInWith;
-  if (hiddenEmail(account)) return fill(signedIn, { provider: gaps.providerApple });
+  if (hiddenEmail(account)) return fill(signedIn, { provider: copy.me.account.providerApple });
   if (account.email) return account.email;
-  if (account.via === "apple") return fill(signedIn, { provider: gaps.providerApple });
-  if (account.via === "google") return fill(signedIn, { provider: gaps.providerGoogle });
+  if (account.via === "apple") return fill(signedIn, { provider: copy.me.account.providerApple });
+  if (account.via === "google") return fill(signedIn, { provider: copy.me.account.providerGoogle });
   return null;
 }
 
@@ -176,7 +175,6 @@ export function identityHeading(account: Account | null, copy: Copy, gaps: MeGap
 export function identityLine(
   i: { living: LivingSituation | null; months: number | null; sinceKey: DayKey | null; key: DayKey },
   copy: Copy,
-  gaps: MeGaps,
 ): string | null {
   const living = i.living ? copy.me.kept.living[i.living] : null;
   const sane = i.months !== null && i.months <= ME_MAX_TOGETHER_MONTHS ? i.months : null;
@@ -188,7 +186,7 @@ export function identityLine(
     month: copy.me.identity.monthTogether,
   };
   const time = span ? fill(unit[span.unit], { n: span.n }) : null;
-  if (living && time) return fill(gaps.identityLine, { living, together: time });
+  if (living && time) return fill(copy.me.identity.identityLine, { living, together: time });
   return living ?? time;
 }
 
@@ -205,12 +203,12 @@ export function insightOf(d: Dimension, score: number, copy: Copy): string {
 }
 
 /** The graph, said once: every dimension with its score, and "up n" only where it grew. */
-export function chartLabel(points: GraphPoint[], gains: Partial<Scores>, copy: Copy, gaps: MeGaps): string {
+export function chartLabel(points: GraphPoint[], gains: Partial<Scores>, copy: Copy): string {
   const values = points
     .map((p) => {
       const n = gains[p.id];
       return n && n > 0
-        ? fill(gaps.chartValueGain, { name: p.name, score: p.score, n })
+        ? fill(copy.me.progress.chartValueGainA11y, { name: p.name, score: p.score, n })
         : fill(copy.me.kept.chartValueA11y, { name: p.name, score: p.score });
     })
     .join(", ");

@@ -11,7 +11,6 @@ import { Envelope } from "@/components/ui/envelope";
 import { Icon } from "@/components/ui/icon";
 import { OnNavyProvider } from "@/components/ui/navy";
 import { Notice } from "@/components/ui/notice";
-import { gaps } from "@/constants/copy-gaps/ending";
 import { Motion } from "@/constants/motion";
 import { useCopy } from "@/hooks/use-copy";
 import { useLetter } from "@/hooks/use-letter";
@@ -184,7 +183,7 @@ export function LetterReturnContent({
       onContinue();
     } catch {
       haptics.warn();
-      setNotice(gaps.continueError);
+      setNotice(pe.continueError);
     } finally {
       setBusy(false);
     }

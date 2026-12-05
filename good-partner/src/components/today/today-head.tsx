@@ -7,7 +7,7 @@ import { ThemedText } from "@/components/themed-text";
 import { Icon } from "@/components/ui/icon";
 import { Ledge } from "@/components/ui/ledge";
 import { StageTiles } from "@/components/ui/stage-tiles";
-import { gaps } from "@/constants/copy-gaps/today";
+import type { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCopy } from "@/hooks/use-copy";
@@ -31,14 +31,18 @@ type TodayHeadProps = {
   onDoneTile(n: number): void;
 };
 
-/** The spoken label of a tile, from the shared gap lines (Rulings §0.1). */
-export function tileLabel(n: number, state: TileState): string {
+/** The spoken label of a tile, from the tile lines Today shares with the program screen. */
+export function tileLabel(
+  lines: Copy["today"]["position"],
+  n: number,
+  state: TileState,
+): string {
   const line =
     state === "done"
-      ? gaps.tileDone
+      ? lines.tileDone
       : state === "current"
-        ? gaps.tileCurrent
-        : gaps.tileLater;
+        ? lines.tileCurrent
+        : lines.tileLater;
   return fill(line, { n, total: 20 });
 }
 
@@ -78,7 +82,7 @@ export function TodayHead({
           onPress={onPill}
           accessibilityRole="button"
           accessibilityLabel={program.name}
-          accessibilityHint={gaps.pillHint}
+          accessibilityHint={copy.today.position.pillHint}
           faceClassName="min-h-[42px] flex-row items-center gap-[8px] py-[8px] pl-[16px] pr-[12px]"
         >
           <ThemedText
@@ -120,7 +124,7 @@ export function TodayHead({
           justDone={justDone}
           justDelay={justDelay}
           onPressDone={onDoneTile}
-          label={tileLabel}
+          label={(n, state) => tileLabel(copy.today.position, n, state)}
         />
       </Animated.View>
     </View>

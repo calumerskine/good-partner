@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { gaps } from "@/constants/copy-gaps/paywall";
 import { useCopy } from "@/hooks/use-copy";
 import { usePurchase, useRestore } from "@/hooks/use-store";
 import { track } from "@/utils/analytics";
@@ -52,7 +51,7 @@ export function usePaywallActions(i: { variant: PaywallVariant; onPurchased(): v
       return true;
     }
     track("purchase_failed", { variant, target: target.kind, reason: kind });
-    if (kind === "pending") setNotice(gaps.pending);
+    if (kind === "pending") setNotice(copy.store.pending);
     if (kind === "failed") {
       haptics.warn();
       setNotice(copy.store.purchaseError);
@@ -69,7 +68,7 @@ export function usePaywallActions(i: { variant: PaywallVariant; onPurchased(): v
     release("restore");
     track("restore_completed", { variant, restored: kind === "restored", outcome: kind });
     if (kind === "restored") finish();
-    else setNotice(kind === "nothing" ? copy.store.restoreError : gaps.restoreFailed);
+    else setNotice(kind === "nothing" ? copy.store.restoreError : copy.store.restoreFailed);
   }
 
   /** Only the call that set the busy state clears it. */

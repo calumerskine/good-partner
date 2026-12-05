@@ -1,5 +1,4 @@
 import { useEffect, type ReactNode } from "react";
-import { gaps } from "@/constants/copy-gaps/notifications";
 import { useAuth } from "@/contexts/auth-context";
 import { useOverrides } from "@/hooks/overrides";
 import { useCopy } from "@/hooks/use-copy";
@@ -20,6 +19,7 @@ export function NotificationsHost(): ReactNode {
   const words = useCopy().today.notifications;
   const didIt = words.eveningDidIt;
   const notToday = words.eveningNotToday;
+  const channelName = words.channelName;
 
   useEffect(() => {
     if (sandbox || !userId) return;
@@ -28,9 +28,9 @@ export function NotificationsHost(): ReactNode {
 
   useEffect(() => {
     if (sandbox) return;
-    void ensureChannel(gaps.channelName);
+    void ensureChannel(channelName);
     void registerCategories({ didIt, notToday });
-  }, [sandbox, didIt, notToday]);
+  }, [sandbox, channelName, didIt, notToday]);
 
   useNotificationSync();
   useNotificationTaps();

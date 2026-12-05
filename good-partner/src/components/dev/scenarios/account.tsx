@@ -30,17 +30,17 @@ function NotAnEmail() {
 }
 
 function SavingFailed() {
-  const codeError = useCopy().onboarding.signIn.codeError;
-  return <AccountForm {...FORM} email={EMAIL} inert notice={failureLine("saveFailed", codeError)} onRetry={noop} />;
+  const onboarding = useCopy().onboarding;
+  return <AccountForm {...FORM} email={EMAIL} inert notice={failureLine("saveFailed", onboarding)} onRetry={noop} />;
 }
 
 function NoAccount() {
-  const codeError = useCopy().onboarding.signIn.codeError;
+  const onboarding = useCopy().onboarding;
   return (
     <SignInStart
       email={EMAIL}
       onEmail={noop}
-      emailError={failureLine("noAccount", codeError)}
+      emailError={failureLine("noAccount", onboarding)}
       notice={null}
       pending={null}
       inert={false}

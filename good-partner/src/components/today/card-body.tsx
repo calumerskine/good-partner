@@ -6,7 +6,6 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Link, LinkRow } from "@/components/ui/link";
 import { Notice } from "@/components/ui/notice";
-import { gaps } from "@/constants/copy-gaps/today";
 import { useAppConfig } from "@/hooks/use-app-config";
 import { useCopy } from "@/hooks/use-copy";
 import { haptics } from "@/utils/haptics";
@@ -246,15 +245,15 @@ function DealtCard({
           front: t.card.flipHint,
           back: t.card.backHint,
           backHead: dimensionName
-            ? fill(gaps.cardBackHead, {
+            ? fill(copy.today.card.backHead, {
                 hint: t.card.flipHint,
                 dimension: dimensionName,
               })
             : t.card.flipHint,
         }}
         a11y={{
-          front: fill(gaps.cardFrontA11y, { title: action.title }),
-          back: gaps.cardBackA11y,
+          front: fill(copy.today.card.frontA11y, { title: action.title }),
+          back: copy.today.card.backA11y,
         }}
         deal={deal}
         beatStyle={beatStyle}
