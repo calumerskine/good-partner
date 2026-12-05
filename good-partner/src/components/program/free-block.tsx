@@ -9,7 +9,12 @@ import { cn } from "@/utils/cn";
 export function FreeBlock({ text }: { text: string }) {
   return (
     <View className="rounded-[14px] bg-accent-soft px-[14px] py-[10px] dark:bg-accent-soft-dark">
-      <ThemedText className={cn(objectType.link, "text-[14px] text-center text-accent dark:text-accent-dark")}>
+      <ThemedText
+        className={cn(
+          objectType.link,
+          "text-[14px] text-center text-accent dark:text-accent-dark",
+        )}
+      >
         {text}
       </ThemedText>
     </View>

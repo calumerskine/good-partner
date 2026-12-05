@@ -34,10 +34,17 @@ export function programRows(i: {
     const first = firstOf(stage);
     const tiles = Array.from({ length: PER_STAGE }, (_, j) => {
       const n = first + j;
-      const state: TileState = done.has(n) ? "done" : n === current ? "current" : "later";
+      const state: TileState = done.has(n)
+        ? "done"
+        : n === current
+          ? "current"
+          : "later";
       return { n, state };
     });
-    const locked = first >= FIRST_GATED && i.access(first) === "locked" && tiles.some((t) => t.state !== "done");
+    const locked =
+      first >= FIRST_GATED &&
+      i.access(first) === "locked" &&
+      tiles.some((t) => t.state !== "done");
     return { stage, first, tiles, locked };
   });
   return { rows, anyLocked: rows.some((r) => r.locked) };
@@ -50,7 +57,10 @@ export function previewRows(): StageRowModel[] {
     return {
       stage,
       first,
-      tiles: Array.from({ length: PER_STAGE }, (_, j) => ({ n: first + j, state: "later" as const })),
+      tiles: Array.from({ length: PER_STAGE }, (_, j) => ({
+        n: first + j,
+        state: "later" as const,
+      })),
       locked: stage > 1,
     };
   });

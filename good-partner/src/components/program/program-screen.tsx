@@ -112,7 +112,10 @@ function LockedForm({
                 pointerEvents={starting ? "none" : "auto"}
                 style={starting ? { opacity: DISABLED_OPACITY } : undefined}
               >
-                <Link tone="quiet" onPress={() => (starting ? undefined : onSeeOthers())}>
+                <Link
+                  tone="quiet"
+                  onPress={() => (starting ? undefined : onSeeOthers())}
+                >
                   {ps.otherProgramsCta}
                 </Link>
               </View>
@@ -122,7 +125,11 @@ function LockedForm({
       }
     >
       <Animated.View
-        entering={changed && !reduceMotion ? FadeIn.duration(PROGRAM_SWAP.fadeMs) : undefined}
+        entering={
+          changed && !reduceMotion
+            ? FadeIn.duration(PROGRAM_SWAP.fadeMs)
+            : undefined
+        }
         className="gap-[24px]"
       >
         <View className="gap-[12px]">
@@ -133,9 +140,16 @@ function LockedForm({
             </ThemedText>
           </View>
           <ReasonCard dimensionId={program.primaryDimension} reason={reason} />
-          <ThemedText type="meta">{fill(ps.meta, { stages: program.stages.length, actions: total })}</ThemedText>
+          <ThemedText type="meta">
+            {fill(ps.meta, { stages: program.stages.length, actions: total })}
+          </ThemedText>
         </View>
-        <StageList rows={previewRows()} stages={program.stages} form="locked" total={total} />
+        <StageList
+          rows={previewRows()}
+          stages={program.stages}
+          form="locked"
+          total={total}
+        />
       </Animated.View>
     </ScreenShell>
   );
@@ -155,7 +169,11 @@ function LiveForm() {
 
   const back = (
     <View className="flex-row">
-      <IconButton name="back" onPress={() => nav.closeProgram()} accessibilityLabel={gaps.backA11y} />
+      <IconButton
+        name="back"
+        onPress={() => nav.closeProgram()}
+        accessibilityLabel={gaps.backA11y}
+      />
     </View>
   );
 
@@ -174,7 +192,10 @@ function LiveForm() {
         <StateView
           kind="error"
           heading={copy.chrome.genericErrorState.heading}
-          action={{ label: copy.chrome.retryCta, onPress: () => void qc.refetchQueries({ type: "active" }) }}
+          action={{
+            label: copy.chrome.retryCta,
+            onPress: () => void qc.refetchQueries({ type: "active" }),
+          }}
         />
       </ScreenShell>
     );
@@ -187,7 +208,10 @@ function LiveForm() {
     return (
       <ScreenShell>
         {back}
-        <StateView kind="plain" heading={copy.chrome.genericErrorState.heading} />
+        <StateView
+          kind="plain"
+          heading={copy.chrome.genericErrorState.heading}
+        />
       </ScreenShell>
     );
 
@@ -201,13 +225,17 @@ function LiveForm() {
     <ScreenShell
       footer={
         anyLocked ? (
-          <Button onPress={() => nav.openPaywall("gate")}>{copy.today.locked.cta}</Button>
+          <Button onPress={() => nav.openPaywall("gate")}>
+            {copy.today.locked.cta}
+          </Button>
         ) : undefined
       }
     >
       {back}
       <View className="gap-[4px]">
-        <ThemedText type="overline">{copy.today.programScreen.eyebrow}</ThemedText>
+        <ThemedText type="overline">
+          {copy.today.programScreen.eyebrow}
+        </ThemedText>
         <ThemedText ref={heading} type="display" accessibilityRole="header">
           {program.name}
         </ThemedText>

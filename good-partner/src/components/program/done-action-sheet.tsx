@@ -28,8 +28,16 @@ type Target = { runId: string; slot: number } | null;
  * in the overlay, opened by a done tile on Today or the program screen. Works for a slot of any run in
  * `useLoop()`'s `run` or `history`; a null target or data not yet in the cache keeps it closed.
  */
-export function DoneActionSheet({ target, onClose }: { target: Target; onClose(): void }): ReactNode {
-  return <DoneActionPanel target={target} onClose={onClose} startWriting={false} />;
+export function DoneActionSheet({
+  target,
+  onClose,
+}: {
+  target: Target;
+  onClose(): void;
+}): ReactNode {
+  return (
+    <DoneActionPanel target={target} onClose={onClose} startWriting={false} />
+  );
 }
 
 /**
@@ -85,7 +93,11 @@ export function DoneActionPanel({
 
   const save = async (typed: string) => {
     if (!view) return;
-    const change = noteChange(view.completion.note, typed, copy.today.feedback.noteLimit);
+    const change = noteChange(
+      view.completion.note,
+      typed,
+      copy.today.feedback.noteLimit,
+    );
     if (!change.save) {
       setWriting(false);
       return;
@@ -113,7 +125,11 @@ export function DoneActionPanel({
       {view === null ? null : writing ? (
         <NoteEditor view={view} saving={saving} failed={failed} onSave={save} />
       ) : (
-        <Reading view={view} headerRef={headerRef} onWrite={() => setWriting(true)} />
+        <Reading
+          view={view}
+          headerRef={headerRef}
+          onWrite={() => setWriting(true)}
+        />
       )}
     </Sheet>
   );
@@ -136,18 +152,30 @@ function Reading({
   const { action, completion, stage, theme, total } = view;
   const fb = copy.today.feedback;
   const reaction = action.feedbackType === "reaction";
-  const options: { value: string; label: string }[] = reaction ? fb.reactionOptions : fb.feelingOptions;
-  const answer = options.find((o) => o.value === completion.feedback)?.label ?? fb.noAnswer;
-  const dimension = config.data?.dimensions.find((d) => d.id === action.dimension)?.name ?? "";
+  const options: { value: string; label: string }[] = reaction
+    ? fb.reactionOptions
+    : fb.feelingOptions;
+  const answer =
+    options.find((o) => o.value === completion.feedback)?.label ?? fb.noAnswer;
+  const dimension =
+    config.data?.dimensions.find((d) => d.id === action.dimension)?.name ?? "";
   const sub = fill(gaps.doneActionSub, {
-    number: fill(copy.today.position.actionNumber, { n: completion.slot, total }),
+    number: fill(copy.today.position.actionNumber, {
+      n: completion.slot,
+      total,
+    }),
     stage: stageTitle(copy, stage, theme),
   });
 
   return (
     <>
       {/* One element to the reader (title and sub), so focus can come back to it. */}
-      <View ref={headerRef} accessible accessibilityRole="header" className={CLEAR_OF_CLOSE}>
+      <View
+        ref={headerRef}
+        accessible
+        accessibilityRole="header"
+        className={CLEAR_OF_CLOSE}
+      >
         <SheetHeader title={action.title} sub={sub} />
       </View>
       <View className="gap-[16px]">
@@ -159,14 +187,18 @@ function Reading({
         <ThemedText type="body">{action.description}</ThemedText>
 
         <View className="gap-[4px] rounded-[16px] bg-canvas p-[14px] dark:bg-canvas-dark">
-          <ThemedText type="meta">{reaction ? fb.reactionQuestion : fb.feelingQuestion}</ThemedText>
+          <ThemedText type="meta">
+            {reaction ? fb.reactionQuestion : fb.feelingQuestion}
+          </ThemedText>
           <ThemedText type="label">{answer}</ThemedText>
         </View>
 
         <View className="gap-[4px] rounded-[16px] bg-canvas p-[14px] dark:bg-canvas-dark">
           <View className="flex-row items-center justify-between gap-[12px]">
             <ThemedText type="meta">{fb.yourNote}</ThemedText>
-            <Link onPress={onWrite}>{completion.note ? fb.editNote : fb.addNote}</Link>
+            <Link onPress={onWrite}>
+              {completion.note ? fb.editNote : fb.addNote}
+            </Link>
           </View>
           {completion.note ? (
             <PostHogMaskView>
@@ -179,7 +211,10 @@ function Reading({
           <View className="flex-row items-center gap-[10px]">
             <DimensionToken dimensionId={action.dimension} size={28} />
             <ThemedText type="meta" className="shrink">
-              {fill(gaps.whyLine, { label: copy.today.programScreen.whyLabel, dimension })}
+              {fill(gaps.whyLine, {
+                label: copy.today.programScreen.whyLabel,
+                dimension,
+              })}
             </ThemedText>
           </View>
           <ThemedText type="body">{action.rationale}</ThemedText>
@@ -214,7 +249,11 @@ function NoteEditor({
           <LinedField
             value={text}
             onChange={setText}
-            placeholder={view.action.feedbackType === "reaction" ? fb.notePromptReaction : fb.notePromptFeeling}
+            placeholder={
+              view.action.feedbackType === "reaction"
+                ? fb.notePromptReaction
+                : fb.notePromptFeeling
+            }
             limit={fb.noteLimit}
             accessibilityLabel={title}
             size="sheet"

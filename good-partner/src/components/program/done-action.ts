@@ -45,7 +45,8 @@ export function doneActionView(i: {
 }
 
 /** At most `limit` characters, counted as the server counts them (code points). */
-const cap = (s: string, limit: number) => [...s].slice(0, limit).join("").trim();
+const cap = (s: string, limit: number) =>
+  [...s].slice(0, limit).join("").trim();
 
 /** What Save does: trims, caps at `limit`, blank becomes null; `save` false when nothing changed. */
 export function noteChange(
@@ -55,6 +56,7 @@ export function noteChange(
 ): { save: boolean; value: string | null } {
   const text = cap(typed.trim(), limit);
   const value = text.length === 0 ? null : text;
-  const before = saved === null || saved.trim().length === 0 ? null : saved.trim();
+  const before =
+    saved === null || saved.trim().length === 0 ? null : saved.trim();
   return { save: value !== before, value };
 }

@@ -7,7 +7,11 @@ const channel = (hex: string, at: number) => {
 
 /** WCAG relative luminance of a #RRGGBB colour. */
 function luminance(hex: string): number {
-  return 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+  return (
+    0.2126 * channel(hex, 1) +
+    0.7152 * channel(hex, 3) +
+    0.0722 * channel(hex, 5)
+  );
 }
 
 /** WCAG contrast ratio of two #RRGGBB colours. */

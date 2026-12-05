@@ -23,10 +23,23 @@ export type StageListProps = {
  * The program's four stages (the lab's `.stagerow` stack): 20 apart, the 2 pt rule above every row after the
  * first, drawn by the row itself (`divider`).
  */
-export function StageList({ rows, stages, form, total, onPressDone }: StageListProps) {
+export function StageList({
+  rows,
+  stages,
+  form,
+  total,
+  onPressDone,
+}: StageListProps) {
   const copy = useCopy();
   const tileLabel = (n: number, state: TileState) =>
-    fill(state === "done" ? gaps.tileDone : state === "current" ? gaps.tileCurrent : gaps.tileLater, { n, total });
+    fill(
+      state === "done"
+        ? gaps.tileDone
+        : state === "current"
+          ? gaps.tileCurrent
+          : gaps.tileLater,
+      { n, total },
+    );
   return (
     <View className="gap-[20px]">
       {rows.map((r, i) => {

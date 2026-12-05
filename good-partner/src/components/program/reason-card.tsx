@@ -7,7 +7,13 @@ import type { DimensionId } from "@/types/domain";
  * The program's one reason in a white card of its own (the lab's `reasonCardR1`, round 2 §3): the primary
  * dimension's token, then the reason. Nothing else. One element to the reader: the reason.
  */
-export function ReasonCard({ dimensionId, reason }: { dimensionId: DimensionId; reason: string }) {
+export function ReasonCard({
+  dimensionId,
+  reason,
+}: {
+  dimensionId: DimensionId;
+  reason: string;
+}) {
   return (
     <Card
       accessible
