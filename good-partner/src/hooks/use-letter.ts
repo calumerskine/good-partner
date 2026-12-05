@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { letterLimit } from "@/components/ending/rules";
 import { useAuth } from "@/contexts/auth-context";
 import type { Instant } from "@/types/domain";
 import { track } from "@/utils/analytics";
@@ -50,7 +51,8 @@ export function useLetter(): LetterValue {
     asked: profile?.sealedLetterAskedAt != null,
     async seal(text) {
       refuseInSandbox(o);
-      if (!letterOk(text, copy.paywall.sealedLetter.limit)) throw new LetterError();
+      // The limit the screen gates on (the CMS number clamped to 40..160), so the two never disagree (S7 review 6).
+      if (!letterOk(text, letterLimit(copy.paywall.sealedLetter.limit))) throw new LetterError();
       const now = nowDate().toISOString();
       await write({ sealedLetter: text.trim(), sealedLetterAt: now, sealedLetterAskedAt: now });
       track("letter_sealed");
