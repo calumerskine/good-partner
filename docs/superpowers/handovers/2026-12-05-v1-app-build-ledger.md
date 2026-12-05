@@ -236,3 +236,11 @@ Format: what was decided, why, what it costs if wrong.
   `/private/tmp/claude-501/s/076372438240/scratchpad/new-slice-worktree.sh` (scratch; it is ten
   lines: `git worktree add` from `feat/v1-app`, then clone-copy the three `node_modules`, the env
   files, `expo-env.d.ts` and `.vercel` from the `v1-app` worktree).
+- 14:50 F4 Shell code review: spec compliance pass (contracts match the amendments; only its own
+  paths changed), quality **changes needed**: 0 critical, 4 important, 7 minor. Important: Android
+  back swallowed on the first full screen (the host's swallow registers after the screen's own
+  handler); the nav reads home as not mounted on the commit where home appears (a cold-start
+  notification tap can be dropped); the in-flight guard in `useLoopActions` is keyed by name only,
+  so a second `saveFeedback`, `saveNote` or `remind` with new arguments is never written; a failed
+  background refetch of the app config unmounts the stage. Fix round 1 sent to the builder on
+  `feat/v1-shell`, all eleven findings, exported names fixed because wave 3 compiles against them.
