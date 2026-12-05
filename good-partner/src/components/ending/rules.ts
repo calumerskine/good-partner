@@ -109,3 +109,58 @@ export function startHoldLeft(since: number | null, now: number): number {
   if (since === null) return 0;
   return Math.max(0, START_HOLD_MS - Math.max(0, now - since));
 }
+
+// ── A start that outlives its screen (code review 16, I1 and m3) ──
+// The next-program screen unmounts when the camera leaves it, and a stalled start can be left after the hold. The
+// start's state lives in a module store; these are its transitions and what the screen on display does with them.
+
+/** How a start ended: its failure line, or the run it began. */
+export type StartOutcome = { kind: "failed"; message: string } | { kind: "landed"; runId: string };
+
+/** `since`: pending since then. `from`: the completed run and the user the start was made from. */
+export type StartRecord = {
+  since: number | null;
+  from: { runId: string | null; userId: string | null } | null;
+  outcome: StartOutcome | null;
+};
+
+export const START_IDLE: StartRecord = { since: null, from: null, outcome: null };
+
+export type StartEvent =
+  | { type: "start"; at: number; runId: string | null; userId: string | null }
+  | { type: "settle"; outcome: StartOutcome }
+  | { type: "taken" };
+
+/** The store's transitions. A second start while one is pending is refused (the same record comes back). */
+export function startStep(r: StartRecord, e: StartEvent): StartRecord {
+  switch (e.type) {
+    case "start":
+      if (r.since !== null) return r;
+      return { since: e.at, from: { runId: e.runId, userId: e.userId }, outcome: null };
+    case "settle":
+      if (r.since === null) return r;
+      return { since: null, from: r.from, outcome: e.outcome };
+    case "taken":
+      return r.outcome === null ? r : { ...r, outcome: null };
+  }
+}
+
+/**
+ * What a next-program screen does with the store. Away (`active` false): nothing, the outcome waits for a screen.
+ * Showing: a failure is shown (with its haptic) while the loop is still on the run it was tried from, for the same
+ * user; a landing pans to Today while its run is the active one (and waits while the loop is still on the run the
+ * start was made from). Anything else is stale and dropped, so nothing shows or pans at a later program's end.
+ */
+export function startReaction(
+  r: StartRecord,
+  at: { active: boolean; userId: string | null; run: { id: string; status: string } | null },
+): { kind: "none" } | { kind: "fail"; message: string } | { kind: "today" } | { kind: "drop" } {
+  const o = r.outcome;
+  if (o === null || !at.active) return { kind: "none" };
+  const sameUser = r.from !== null && r.from.userId === at.userId;
+  if (o.kind === "failed")
+    return sameUser && at.run !== null && at.run.id === r.from?.runId ? { kind: "fail", message: o.message } : { kind: "drop" };
+  // The loop still on the run the start was made from: the new run's refetch has not reached it yet.
+  if (sameUser && at.run !== null && at.run.id === r.from?.runId) return { kind: "none" };
+  return sameUser && at.run !== null && at.run.id === o.runId && at.run.status === "active" ? { kind: "today" } : { kind: "drop" };
+}

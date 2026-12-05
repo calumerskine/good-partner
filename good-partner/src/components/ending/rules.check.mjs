@@ -13,6 +13,9 @@ import {
   nextChoice,
   priorRunCount,
   START_HOLD_MS,
+  START_IDLE,
+  startReaction,
+  startStep,
   startHoldLeft,
   programCompleteEvent,
 } from "./rules.ts";
@@ -204,4 +207,50 @@ test("startHoldLeft: back and the close are held while a start is pending, for a
   assert.equal(startHoldLeft(t, t + 60_000), 0);
   // A clock that went back reads as just started, never as more than the cap.
   assert.equal(startHoldLeft(t, t - 5_000), 10_000);
+});
+
+// Code review 16, I1 and m3: a start outlives the screen that began it. Its outcome goes to the store, and whichever
+// next-program screen is showing reacts to it, only for the run and user it belongs to.
+test("startStep: start, a second start refused while one is pending, settle, taken", () => {
+  const from = { runId: "r1", userId: "u1" };
+  const a = startStep(START_IDLE, { type: "start", at: 100, ...from });
+  assert.deepEqual(a, { since: 100, from, outcome: null });
+  assert.equal(startStep(a, { type: "start", at: 200, ...from }), a, "a second start while one is pending is refused");
+  const failed = startStep(a, { type: "settle", outcome: { kind: "failed", message: "No" } });
+  assert.deepEqual(failed, { since: null, from, outcome: { kind: "failed", message: "No" } });
+  const landed = startStep(a, { type: "settle", outcome: { kind: "landed", runId: "r2" } });
+  assert.deepEqual(landed.outcome, { kind: "landed", runId: "r2" });
+  assert.equal(landed.since, null);
+  assert.deepEqual(startStep(failed, { type: "taken" }), { since: null, from, outcome: null });
+  // A settle with nothing pending (a reload in between) changes nothing.
+  assert.equal(startStep(START_IDLE, { type: "settle", outcome: { kind: "landed", runId: "r2" } }), START_IDLE);
+  // A new start once settled is allowed and clears the old outcome.
+  assert.deepEqual(startStep(failed, { type: "start", at: 300, ...from }), { since: 300, from, outcome: null });
+});
+
+test("startReaction: the screen showing acts on the outcome; away, it waits; a stale one is dropped", () => {
+  const from = { runId: "r1", userId: "u1" };
+  const failed = { since: null, from, outcome: { kind: "failed", message: "No" } };
+  const landed = { since: null, from, outcome: { kind: "landed", runId: "r2" } };
+  const at = (o) => ({ active: true, userId: "u1", run: { id: "r1", status: "completed" }, ...o });
+  // Nothing settled yet, or still pending.
+  assert.deepEqual(startReaction(START_IDLE, at()), { kind: "none" });
+  assert.deepEqual(startReaction({ since: 5, from, outcome: null }, at()), { kind: "none" });
+  // Settle while showing (or a return after a failure): the failure, on the run it was tried from.
+  assert.deepEqual(startReaction(failed, at()), { kind: "fail", message: "No" });
+  // Settle while away: it waits for a screen.
+  assert.deepEqual(startReaction(failed, at({ active: false })), { kind: "none" });
+  assert.deepEqual(startReaction(landed, at({ active: false, run: { id: "r2", status: "active" } })), { kind: "none" });
+  // Landed, while showing or on a return: to Today, while the new run is the active one.
+  assert.deepEqual(startReaction(landed, at({ run: { id: "r2", status: "active" } })), { kind: "today" });
+  // Landed, but the loop has not yet caught up (still on the run the start was made from): wait, never drop.
+  assert.deepEqual(startReaction(landed, at()), { kind: "none" });
+  // m3: a failure from another run's end, or another user, is dropped, never shown.
+  assert.deepEqual(startReaction(failed, at({ run: { id: "r9", status: "completed" } })), { kind: "drop" });
+  assert.deepEqual(startReaction(failed, at({ userId: "u2" })), { kind: "drop" });
+  assert.deepEqual(startReaction(failed, at({ run: null })), { kind: "drop" });
+  // A landing seen only at a later end (its run completed, or another run) is dropped, not a pan to Today.
+  assert.deepEqual(startReaction(landed, at({ run: { id: "r2", status: "completed" } })), { kind: "drop" });
+  assert.deepEqual(startReaction(landed, at({ run: { id: "r3", status: "active" } })), { kind: "drop" });
+  assert.deepEqual(startReaction(landed, at({ userId: "u2", run: { id: "r2", status: "active" } })), { kind: "drop" });
 });

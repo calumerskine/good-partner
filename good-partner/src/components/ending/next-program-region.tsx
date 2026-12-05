@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BackHandler, View } from "react-native";
 import { Rise, RiseHold } from "@/components/animation";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
@@ -18,6 +18,7 @@ import { NavyCard } from "@/components/ui/navy";
 import { Notice } from "@/components/ui/notice";
 import { Segmented } from "@/components/ui/segmented";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { useAuth } from "@/contexts/auth-context";
 import { useCopy } from "@/hooks/use-copy";
 import { useEnrol } from "@/hooks/use-enrol";
 import { useLoop } from "@/hooks/use-loop";
@@ -30,25 +31,40 @@ import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { canStart } from "@/utils/loop/access";
 import type { Program } from "@/utils/sanity/types/program";
-import { lockedLabel, nextChoice, priorRunCount, startHoldLeft, type Offered } from "./rules";
+import {
+  lockedLabel,
+  nextChoice,
+  priorRunCount,
+  START_IDLE,
+  startHoldLeft,
+  startReaction,
+  startStep,
+  type Offered,
+  type StartEvent,
+  type StartOutcome,
+  type StartRecord,
+} from "./rules";
 
 const STATES: RelationshipState[] = ["thriving", "drifting", "strained"];
 /** Actions in a stage. */
 const STAGE_SIZE = 5;
 
 /**
- * A start outlives the region (code review 14, N2): once the hold lets back go, the camera leaves and the region
- * unmounts while `enrolProgram` may still be running. `since` keeps the start pending for a region that comes back;
- * `late` keeps a failure that landed while the region was away, to be shown when the user returns.
+ * A start outlives the region (code review 14, N2; review 16, I1): once the hold lets back go, the camera leaves and
+ * the region unmounts while `enrolProgram` may still be running, and a later visit mounts a new screen. The start
+ * writes its state and its outcome here (`startStep`), and whichever screen is showing reacts (`startReaction`).
  */
-type StartRecord = { since: number | null; late: string | null };
-let startRecord: StartRecord = { since: null, late: null };
+let startRecord: StartRecord = START_IDLE;
 const startListeners = new Set<() => void>();
 const startStore = {
   get: (): StartRecord => startRecord,
-  set(next: Partial<StartRecord>): void {
-    startRecord = { ...startRecord, ...next };
-    startListeners.forEach((l) => l());
+  dispatch(e: StartEvent): StartRecord {
+    const next = startStep(startRecord, e);
+    if (next !== startRecord) {
+      startRecord = next;
+      startListeners.forEach((l) => l());
+    }
+    return next;
   },
   subscribe(l: () => void): () => void {
     startListeners.add(l);
@@ -93,6 +109,7 @@ export function NextProgramContent({
   const programs = usePrograms();
   const enrol = useEnrol();
   const qc = useQueryClient();
+  const { userId } = useAuth();
 
   const [chosen, setChosen] = useState<RelationshipState | null>(initialState ?? null);
   const [pick, setPick] = useState<number | null>(null);
@@ -102,7 +119,7 @@ export function NextProgramContent({
   /** The pending start has held back and the close for `START_HOLD_MS`: both work again. */
   const [released, setReleased] = useState(false);
   const holding = pending && !released;
-  const [failed, setFailed] = useState<string | null>(() => startStore.get().late);
+  const [failed, setFailed] = useState<string | null>(null);
   // Once the answer or the pick has changed, the card re-deals at the quick pace.
   const [redealt, setRedealt] = useState(false);
   /** What was being started: held on screen while the start lands, so nothing re-deals under the pan. */
@@ -119,8 +136,8 @@ export function NextProgramContent({
       setChosen(null);
       setPick(null);
       setSheet(false);
-      // A failure that landed while the region was away is shown on the way back.
-      setFailed(startStore.get().late);
+      // A failure that landed while the region was away is shown on the way back (the reaction below).
+      setFailed(null);
       setRedealt(false);
       setStarting(null);
       setFinished(null);
@@ -149,19 +166,27 @@ export function NextProgramContent({
       entitlements: loop.entitlements,
     }) === "open";
 
-  // Whether the region is on screen, for a start that settles after the user has left.
-  const live = useRef(active);
+  // How a start ended, for the screen on display: this one, or one mounted after the user left and came back. A
+  // failure is shown while the loop is on the run it was tried from; a landing pans to Today; a stale one is dropped.
+  const reaction = startReaction(record, {
+    active,
+    userId,
+    run: loop.run ? { id: loop.run.id, status: loop.run.status } : null,
+  });
+  const [took, setTook] = useState<StartOutcome | null>(null);
+  if (reaction.kind === "fail" && took !== record.outcome) {
+    setTook(record.outcome);
+    setStarting(null);
+    setFailed(reaction.message);
+  }
+  const outcome = record.outcome;
+  const react = reaction.kind;
   useEffect(() => {
-    live.current = active;
-    return () => {
-      live.current = false;
-    };
-  }, [active]);
-
-  // A late failure, now on screen, is the region's own again.
-  useEffect(() => {
-    if (active && failed !== null && startStore.get().late === failed) startStore.set({ late: null });
-  }, [active, failed]);
+    if (react === "none") return;
+    if (react === "fail") haptics.warn();
+    if (react === "today") nav.goToday();
+    if (outcome !== null && startStore.get().outcome === outcome) startStore.dispatch({ type: "taken" });
+  }, [react, outcome, nav]);
 
   // Android back while a start is pending is held, as the close is: the shell's handler would pan to Today. The
   // hold is capped (`START_HOLD_MS`): a stalled start must not trap the user, so after the cap back is the shell's
@@ -205,24 +230,20 @@ export function NextProgramContent({
 
   const start = async () => {
     if (pending || !shown || !open) return;
-    startStore.set({ since: Date.now(), late: null });
+    const before = startStore.get();
+    const at = startStore.dispatch({ type: "start", at: Date.now(), runId: loop.run?.id ?? null, userId });
+    // Refused: a start is already pending (another screen's).
+    if (at === before) return;
     setFailed(null);
     setStarting(shown);
+    // The outcome goes to the store, not to this screen: the screen showing when it settles reacts to it. A user who
+    // has left is not pulled back from wherever they went; one who came back sees it.
     try {
-      await enrol({ programId: shown.program.programId, state });
-      // A user who left during a long start is not pulled back from wherever they went.
-      if (live.current) nav.goToday();
+      const run = await enrol({ programId: shown.program.programId, state });
+      startStore.dispatch({ type: "settle", outcome: { kind: "landed", runId: run.id } });
     } catch {
       const message = fill(np.startError, { program: shown.program.name });
-      setStarting(null);
-      if (live.current) {
-        haptics.warn();
-        setFailed(message);
-      } else {
-        startStore.set({ late: message });
-      }
-    } finally {
-      startStore.set({ since: null });
+      startStore.dispatch({ type: "settle", outcome: { kind: "failed", message } });
     }
   };
 

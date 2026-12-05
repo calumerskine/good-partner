@@ -747,3 +747,12 @@ From `docs/superpowers/reviews/2026-12-05-v1-app-build-code-review-14-letter-and
   (`late`) are kept in a small module store in `next-program-region.tsx`, so a region that comes back still shows the
   start pending, or shows the late failure's notice; a late success no longer pans a user who left. Device pass:
   stall a start (a captive portal), wait 10 s, back, return.
+- **Fix round 1 of the tidy review (review 16, I1 and m3):** a start's settle is driven by the store, not by the
+  closure of the screen that began it. The pure `startStep` (start; a second start refused while one is pending;
+  settle; taken) and `startReaction` (none, fail, today, drop) live in `rules.ts`, 2 tests with 23 asserts, seen
+  failing first. The start writes `{ kind: "failed", message }` or `{ kind: "landed", runId }`. The screen on
+  display, whether the original or one mounted on a return, shows the failure with its haptic or pans to Today, then
+  marks the outcome taken. A failure is tied to the completed run and the user it was tried from, and a landing to
+  its new run while that run is active, so a stale outcome is dropped rather than shown at a later program's end. A
+  landing waits while the loop is still on the old run (the refetch reaching it). Device pass: stall, back after
+  10 s, re-enter, let it fail; and the same letting it succeed.
