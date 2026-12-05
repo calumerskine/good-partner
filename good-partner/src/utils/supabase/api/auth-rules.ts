@@ -120,3 +120,68 @@ export function sessionKind(user: UserLike | null): SessionKind {
   if (user.is_anonymous && !user.email && !user.new_email) return "guest";
   return "settled";
 }
+
+// ── Whose link is it (code review 10, finding 1) ──
+// An implicit-flow link carries a session, so anyone can mail one. A link is honoured only when it belongs to this
+// device: its user is the one held (the guest's own claim), or its address is the one this device just asked a
+// sign-in or a claim for.
+
+/** How long a pending sign-in or claim is honoured: the mail's link lifetime (`otp_expiry`, 3600 s). */
+export const PENDING_TTL_MS = 3600 * 1000;
+/** A clock that stepped back a little must not void a record made a moment ago. */
+const CLOCK_SKEW_MS = 60 * 1000;
+
+/** The sign-in or claim this device started: the address (lower-cased) and when it was asked (epoch ms). */
+export type PendingAuth = { email: string; at: number };
+/** Who a link signs in: from the access token's payload, or from the user `verifyOtp` returned. */
+export type LinkClaims = { sub: string | null; email: string | null };
+
+/** The pending record is still inside the link's lifetime. */
+export function pendingFresh(pending: PendingAuth | null, now: number): pending is PendingAuth {
+  if (!pending || typeof pending.email !== "string" || pending.email.length === 0 || !Number.isFinite(pending.at)) return false;
+  const age = now - pending.at;
+  return age >= -CLOCK_SKEW_MS && age <= PENDING_TTL_MS;
+}
+
+/** A stored value as a pending record, or null when it is not one. */
+export function pendingOf(raw: string | null): PendingAuth | null {
+  if (!raw) return null;
+  try {
+    const v: unknown = JSON.parse(raw);
+    if (!v || typeof v !== "object") return null;
+    const { email, at } = v as { email?: unknown; at?: unknown };
+    return typeof email === "string" && typeof at === "number" ? { email, at } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `sub` and `email` from a JWT's payload, unverified (the server verifies the token on use); null if unreadable. */
+export function jwtClaims(token: string): LinkClaims | null {
+  const part = token.split(".")[1];
+  if (!part) return null;
+  try {
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const json = decodeURIComponent(
+      Array.from(atob(b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), "=")), (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join(""),
+    );
+    const v: unknown = JSON.parse(json);
+    if (!v || typeof v !== "object") return null;
+    const { sub, email } = v as { sub?: unknown; email?: unknown };
+    return { sub: typeof sub === "string" && sub ? sub : null, email: typeof email === "string" && email ? email : null };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The link belongs to this device: its user is the one already held (`heldSub`), or its address matches a fresh
+ * pending sign-in or claim. Anything else (an attacker's tokens, a stale record, no record) is refused.
+ */
+export function linkFits(input: { claims: LinkClaims | null; heldSub: string | null; pending: PendingAuth | null; now: number }): boolean {
+  const { claims, heldSub, pending, now } = input;
+  if (!claims) return false;
+  if (heldSub !== null && claims.sub !== null && claims.sub === heldSub) return true;
+  if (!pendingFresh(pending, now) || claims.email === null) return false;
+  return normalizeEmail(claims.email) === normalizeEmail(pending.email);
+}
