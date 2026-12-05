@@ -1,4 +1,6 @@
+import type { ArriveShape, OpenShape, SealShape } from "@/components/table/note-pose";
 import type { MomentShape } from "@/components/table/program-pose";
+import { Motion } from "@/constants/motion";
 
 /**
  * The ending's motion numbers (14 §5.3). Springs and curves are `Motion`'s, by reference, never copied; the
@@ -26,3 +28,67 @@ export const MOMENT: MomentShape = {
   end: 4460,
   guard: GUARD,
 };
+
+/** The note card's lean at rest, degrees (`.notecard`): picked up to write, it straightens. */
+export const LEAN = -1.2;
+/** The lean straightening on focus and coming back on blur (ease-out). */
+export const STRAIGHTEN_MS = 150;
+
+/** The envelope's turn at rest (`.envelope`), degrees. */
+const REST_RZ = -6;
+
+/**
+ * The seal (`.sealscene.fx-seal`, handover "Slice 3 as built"), from the press of Seal it: the chrome goes over
+ * 150; the card folds in over 420 (gone from 280); the envelope lands shut from 300 on `spring.bounce`; the disc
+ * comes down at 860 and is pressed in at 1000 (`thud`, the hit-stop, a 3 px dip released on `spring.settle`); "Opens
+ * at action 20" rises from 1200; at 2600 the scene goes on. `back`: the cross-fade to writing after a failed write;
+ * `reducedHold`: how long the sealed rest holds under Reduce Motion before it goes on.
+ */
+export const SEAL: SealShape & { back: number; reducedHold: number } = {
+  chrome: { ms: 150 },
+  fold: { ms: 420, scale: 0.42, y: 70, fromRz: LEAN, toRz: REST_RZ, fadeAt: 280 },
+  envelope: { at: 300, ms: 520, fade: 120, y: -34, fromRz: -11, from: 0.9, restRz: REST_RZ },
+  disc: { at: 860, ms: 140, y: -40, fade: 80 },
+  press: { at: 1000, ms: 90, dip: 3 },
+  label: { at: 1200, ms: 300 },
+  go: 2600,
+  hitStop: Motion.camera.hitStop,
+  spring: { bounce: Motion.spring.bounce, settle: Motion.spring.settle },
+  ease: Motion.bezier,
+  back: 150,
+  reducedHold: 1600,
+};
+
+/** The letter coming back (`.letterback.fx-back`): it lands from 120 to 640, silent, and is drawn at 1.3. */
+export const BACK: ArriveShape & { scale: number } = {
+  at: 120,
+  ms: 520,
+  fade: 120,
+  y: -34,
+  rz: -5,
+  from: 0.9,
+  restRz: REST_RZ,
+  spring: Motion.spring.bounce,
+  ease: Motion.bezier,
+  scale: 1.3,
+};
+
+/**
+ * The opening (`.openscene.fx-open`), from the press: the seal breaks at 90, the flap opens at 180, the envelope
+ * drops away from 260, the note comes out from 300 on `spring.bounce`, the date and title rise at 700, Continue
+ * takes the foot at 860, at rest by 960.
+ */
+export const OPEN: OpenShape = {
+  restRz: REST_RZ,
+  disc: { at: 90, ms: 120, lift: 6 },
+  flap: { at: 180, ms: 120 },
+  envelope: { at: 260, ms: 520, drop: 150, rz: -14, to: 0.8 },
+  note: { at: 300, ms: 560, y: 46, from: 0.42, fromRz: REST_RZ, rz: LEAN },
+  head: 700,
+  foot: 860,
+  end: 960,
+  ease: Motion.bezier,
+};
+
+/** The date and title rising as the letter opens (`content-rise`). */
+export const OPEN_HEAD = { ms: 260, rise: 12 } as const;

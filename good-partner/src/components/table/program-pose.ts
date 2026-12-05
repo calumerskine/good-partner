@@ -44,6 +44,7 @@ const clamp01 = (v: number) => {
 
 const lerp = (a: number, b: number, u: number) => {
   "worklet";
+  if (u === 1) return b + 0;
   return a + (b - a) * u + 0;
 };
 
