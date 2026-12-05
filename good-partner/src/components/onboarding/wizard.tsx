@@ -17,6 +17,7 @@ import { stepId, type Ctx, type FlowEvent, type FlowState } from "./flow";
 import { entranceFor, ONB, type Entrance } from "./motion";
 import { StepHead, StepHeadingProvider } from "./step-heading";
 import { IntroStep } from "./steps/intro-step";
+import { QuestionStep } from "./steps/question-step";
 import { SetupStep } from "./steps/setup-step";
 import { WelcomeStep } from "./steps/welcome-step";
 
@@ -162,7 +163,7 @@ function StepScreen(p: StepProps) {
     case "intro":
       return <IntroStep {...p} />;
     case "question":
-      return <Placeholder title={copy.quiz.cta} />;
+      return <QuestionStep {...p} />;
     case "text":
       return <Placeholder title={copy.freeText.title} />;
     case "results":

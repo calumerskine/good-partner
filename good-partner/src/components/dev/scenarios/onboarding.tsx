@@ -68,4 +68,7 @@ export const scenarios: Scenario[] = [
   // The number pad and its Done bar are the device's.
   still("start", "setup · typing the years", (b) => at(b, "setup", { ...b.person("drifting"), years: 12, months: 0 })),
   still("start", "intro", (b) => at(b, "intro", { ...b.person("drifting"), dim: "presence" })),
+  still("quiz", "question · no answer yet", (b) => at(b, "question", { ...b.person("thriving", 0), text: "", i: b.at("question", 0) })),
+  still("quiz", "question · answered", (b) => at(b, "question", { ...b.person("thriving", 4), text: "", i: b.at("question", 3) })),
+  still("quiz", "question 13 · the blind spot", (b) => at(b, "question", { ...b.person("thriving"), text: "", i: b.at("question", 12) })),
 ];
