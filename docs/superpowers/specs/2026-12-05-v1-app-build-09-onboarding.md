@@ -676,3 +676,113 @@ cache.
    that form: S3a draws no dev control.
 
 ## As built
+
+5 December 2026, on `feat/v1-onboarding`.
+
+### The import map (task 1)
+
+Every name as merged on `feat/v1-app`. Where it differs from §4 to §6 the merged code is built to.
+
+| Name | Module | Note |
+| --- | --- | --- |
+| `onboardingSteps(questions)`, `leftCount(steps, i)`, `quizAdvances({ step, screenReader })`, `QUIZ_ADVANCE` (350) | `utils/loop/onboarding-steps.ts` | `onboardingSteps` drops any `isOpenText` item itself, so it takes the CMS list whole |
+| `OnboardingStep` (the step type) | `utils/loop/types.ts` | `{ kind: 'question'; index; key }` and seven plain kinds |
+| `setupComplete`, `stepTogether(t, field, delta, maxYears = 70)`, `typeTogether(t, field, typed, maxYears = 70)`, `togetherMonths` | `utils/loop/setup.ts` | |
+| `quizScores({ questions, answers })` | `utils/loop/quiz-scores.ts` | Returns `{ dimensionScores: Partial<Scores>, blindspotDimension, openText }` |
+| `rankPrograms`, `programReason`, `startHere` | `utils/loop/rank-programs.ts` | `programReason({ program, state, ranked, scores, copy, nameOf })`: it needs `ranked` and `scores`, so `reasonOf` passes them from `Derived` |
+| `strongest(scores, order, except)` | `utils/loop/scores.ts` | |
+| `analysisFallback({ state, copy, top, dimension })` | `utils/loop/analysis.ts` | |
+| `toShape(p: Program)` | `hooks/loop/adapt.ts` (F4) | Rulings §0.4: 09's own is not built |
+| Copy | `Copy.onboarding.{welcome, setup, intro, quiz, freeText, results}`; `Copy.today.programScreen.{scoreReason, otherReason, otherProgramsTitle}`; `Copy.chrome.{backCta, retryCta, genericErrorState}` | `setup.maxYears` (70), `freeText.limit` (500), `results.analysisTimeout` (4, seconds) are numbers |
+| `Spider` | `components/ui/spider.tsx` | `dimensions, scores, size, labels, printed, mark, markLabel, draw, active, delay, night, accessibilityLabel` |
+| `Segmented<T>` | `components/ui/segmented.tsx` | `{ label, options: { value, label }[], value: T \| null, onChange }` |
+| `NumberStepper` | `components/ui/number-stepper.tsx` | `{ value, min, max, unit, onChange, unset?, labels: { fewer, more, field, done? } }`; the iOS Done bar shows only with `labels.done` |
+| `LinedField` | `components/ui/lined-field.tsx` | `{ value, onChange, placeholder, limit, accessibilityLabel, counter?, size? }` |
+| `Scenario` | `components/dev/scenario.ts` | `{ id, group, label, fixture?, content?, edit?, region?, bare?, nav?, render() }`. Onboarding scenarios are `bare` and draw their own `Stage` on `useStageController('wizard')` |
+| `ProgramScreen` (locked), `OtherProgramsSheet` | `components/program/*` (S2 stubs) | Match Rulings §6: `{ form: 'locked', program, reason, starting?, showOthers?, onStart, onSeeOthers }`; `{ open, onClose, title, rows, locked?, onPick }` |
+| `AccountStep`, `SignInFlow` | `components/onboarding/account/*` (S3b stubs) | Match Rulings §8: both take the optional `registerBack` |
+| `useAnalysis(input, cached?)`, `AnalysisInput` | `hooks/use-analysis.ts` (S3b stub) | Matches §6. The stub returns `fallback` at once |
+| `OnboardingResult` | `hooks/use-complete-onboarding.ts` (re-exported from `hooks/onboarding-patch.ts`) | |
+
+The gallery's sandbox seeds every content key (Rulings §4.6), so `preview` takes no `content` (review B, 09
+row 5).
+
+### What was built
+
+Tasks 1 to 15, in order, Part A then Part B; every file of §7 except the two input deletes (D0 left neither
+file). The scene derives its HUD from the flow; the wizard draws only the step on screen, keyed, with its
+entrance; the eight steps and the two hosts are in `steps/`; the flow resumes from SQLite and saves as it goes.
+`flow.check.mjs` (13 cases), `motion.check.mjs` (6), `derive.check.mjs` (9). `npm run check`: 499 pass (471 at
+the cut). No foreign edit.
+
+### Where it differs from the spec, and why
+
+| Point | As built | Why |
+| --- | --- | --- |
+| `firstGap` with every answer in | The last index (the account), not the results index | With the results index, `resumeAt = min(saved, firstGap)` lands a resume on the program or account step back on Results, against check 4 and §1 ("lands on the same step"). `next` from the text step takes `min(i + 1, firstGap)`, so it still goes to Results, or to the gap |
+| `canGoBack(ctx, s)` | Takes `ctx` | It needs the step's kind |
+| `Ctx` | `{ steps; questions13; maxYears }`, `maxYears` from `setup.maxYears`, 70 when unset | Review B, 09 row 4 |
+| `encodeSaved`, `decodeSaved` | An object out; `decodeSaved(raw: unknown)` takes `row.answers` | Review B, 09 row 2 |
+| Events | Adds `signedIn`: the account step when every answer is in, else Setup; clears nothing | Rulings §7. A return from sign-in and a hydration also count a move, so the HUD's guard re-arms |
+| The one tap's timers | In `steps/question-step.tsx`, not `use-onboarding-flow.ts` | Acceptance 5 reads the timer there; the card is keyed, so its timers clear when it goes, which is when an `advance` would be dropped anyway |
+| `useOnboardingFlow` | Takes `active` (the camera is on the wizard): nothing is saved otherwise | F4 calls the scene's hook on the home scene too; a signed-in launch would write a fresh Welcome row |
+| `derive.complete` | Also needs all 13 answered | Check 8; an unanswered blind spot still scores six dimensions |
+| `toShape` | F4's, from `hooks/loop/adapt.ts` | Rulings §0.4 |
+| Two files outside §7 | `check-fixture.mjs` (the two checks' content: the revision dataset's cards and eight programs), `step-heading.tsx` (`StepHead`, and the slot the wizard focuses when an entrance ends) | Shared by several files of the slice; both under S3a's own directory |
+| Loading | The logo at 162 (Welcome's), light status bar on the night ground | The step that follows is Welcome; the splash's 216 hand-off is for the device pass |
+| The Intro's names | 14/18 SemiBold, ExtraBold and content when picked, as family classes on a `ThemedText` | No role has 14 at 800; `OptionRow` already names a family in this directory |
+| The Intro's iOS announcement | The description only | No composed string literal |
+| Android back | Obeys the step guard, as the icon does; consumed while the sheet is open or a Back shows | As `master` |
+| Reduce Motion, the ground | `Motion.reduce.fade` | Arch §8.1 |
+| `showOthers` on the locked screen | `false` when the ranking has no other program | The lab draws the link only when there are others |
+| A program or account step with nothing derivable | The generic error state, no action | Unreachable after a resume (it lands on the gap); kept so nothing renders half a screen |
+| Copy gaps | Seven, not five: adds `setup.typingDone` and `results.graphScore` | F5's `NumberStepper` shows the iOS Done bar only with `labels.done`; the graph's label is composed from one line per score |
+| Persona fixture | `filled(k, questions13, upTo)` takes cards with `isBlindSpot` and `options` and returns `Pick<FlowState, …>` | The lab's shape over F3's types |
+
+### Foreign edits
+
+None.
+
+### Copy gaps (`constants/copy-gaps/onboarding.ts`, shaped as `Copy.onboarding`)
+
+| Key | Words |
+| --- | --- |
+| `setup.fewerA11y` | Fewer {unit} |
+| `setup.moreA11y` | More {unit} |
+| `setup.typingDone` | Done |
+| `intro.dimensionsA11y` | The six dimensions |
+| `results.graphA11y` | Your six dimensions: {scores}. {startHere}: {dimension}. |
+| `results.graphScore` | {name} {score} |
+| `results.analysisLoadingA11y` | Writing your analysis |
+
+### Pending for the database
+
+Nothing. No column, no migration.
+
+### What S3b must know about the seam
+
+- `AccountStep` and `SignInFlow` are rendered bare in the step's slot, under the HUD's top row (Back, no
+  count). Each draws its own `ScreenShell` and foot and no top row.
+- `registerBack`: the handler is stored by the scene and asked first by Back (the icon and Android), unless the
+  other-programs sheet is open; `true` means it went back inside itself, `false` lets the flow go back (the
+  account step to the program step, sign-in to where it was opened). The slot calls `registerBack(null)` when
+  it unmounts.
+- `AccountStep.onDone`: S3a clears the saved flow, then calls `onComplete()`. Call it once, after
+  `useCompleteOnboarding` resolves.
+- `AccountStep.onSignIn` opens the sign-in side screen. `SignInFlow.onSignedIn` dispatches `signedIn`: with
+  every answer in it goes to the account step, where `AccountStep` enters or enrols; otherwise to Setup.
+  Nothing is cleared. `onBack` steps back too, though S3a's own Back is the one a user sees.
+- `useAnalysis(input, cached)` is called on every render of Results: `input` null until the quiz is complete
+  (and always in the gallery), `cached` the stored text when its key matches. When the status leaves
+  `loading` with a text, S3a stores it once under its key. A cached fallback reading `fallback` is fine: the
+  block shows the text either way. `AnalysisInput.answers` holds all 13 cards, the blind spot's answer as its
+  option's label and its `dimension` null.
+- S3a never calls `ensureGuestSession` and imports nothing from `utils/supabase` (acceptance 9).
+
+### Left for the device pass
+
+All of §11, plus: the loading logo against the splash's; the ring's landing and the glow's blur on Android;
+the Intro's ring and slab geometry round a picked token; the status bar going back to dark after Welcome; the
+other-programs sheet covering the HUD in the wizard region; the question card's swap at 150 ms against the
+350 ms one tap. Nothing was run on a device or simulator in this slice; the 19 stills compile and are listed in
+`scenarios/onboarding.tsx`.
