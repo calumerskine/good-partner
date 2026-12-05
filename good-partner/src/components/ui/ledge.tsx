@@ -261,6 +261,14 @@ function PressableLedge({
     );
   }, [faded, reduceMotion, opacity]);
   const pieceStyle = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  // Gone mid-press or mid-fade: nothing keeps running on the UI thread.
+  useEffect(
+    () => () => {
+      cancelAnimation(offset);
+      cancelAnimation(opacity);
+    },
+    [offset, opacity],
+  );
 
   // Read before the face resets the context below: a light face stood on the
   // navy ground is lifted in dark (see `ledgeClasses`).

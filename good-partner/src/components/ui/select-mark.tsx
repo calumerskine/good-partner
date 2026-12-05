@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { View } from "react-native";
 import Animated, {
   cancelAnimation,
@@ -36,6 +36,7 @@ export function useMarkerPop(selected: boolean) {
     scale.set(Motion.scale.markerFrom);
     scale.set(withSpring(1, Motion.spring.pop));
   }, [selected, reduceMotion, scale]);
+  useEffect(() => () => cancelAnimation(scale), [scale]);
   return useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 }
 
@@ -67,6 +68,7 @@ export function SelectMarker({ selected, round }: { selected: boolean; round: bo
     fill.set(withTiming(0, { duration: Motion.duration.fast, easing: Motion.easing.out }));
   }, [selected, round, reduceMotion, fill]);
 
+  useEffect(() => () => cancelAnimation(fill), [fill]);
   const pop = useMarkerPop(selected);
   const fillStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
 
