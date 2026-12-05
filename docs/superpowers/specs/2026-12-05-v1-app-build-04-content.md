@@ -807,3 +807,31 @@ Checks after the round: typecheck and lint clean; `npm run check` 336 of 336; `n
 clean, `CHECK=1` export matches; import dry run `Nothing to do.`; lab check 56 of 56 and smoke run clean,
 lab data unchanged. The first fix commit (`bbacd2f`) is red alone (it reads `CONFIG_BOUNDS`, generated in
 the next commit); the head is green.
+
+### Wave 4 content pass
+
+On `feat/v1-copy`. Every line of the eight `constants/copy-gaps/*.ts` files (63 entries, 53 distinct keys) is now a
+`copy()` field with the gap's exact wording as its `initialValue`, regenerated into `COPY_FALLBACK`, `Copy` and
+`copyQuery` by `export-app-copy.ts`, and read through `useCopy()` by its 27 callers. 52 fields: the clock words land
+once at `config.chrome.{clockEarlier, clockLater, clockField}`, the clock's and the setup's "Done" join as
+`config.chrome.keypadDone` (the gap file's note asked for it), the tile words once at
+`todayPage.position.{tileDone, tileCurrent, tileLater}`. Paths moved from their proposal: `chartValueGain` to
+`profilePage.progress.chartValueGainA11y` (not `kept`, which holds only 26 November lines); the ending's `saveError` to
+`paywallPage.sealedLetter.skipError` as its comment named it; today's unplaced lines to `card.{backHead, frontA11y,
+backA11y}`, `states.{scoreA11y, chartA11y}`, `whenSheet.customTomorrow`, `status.noProgramBody`, `position.pillHint`.
+The gap files keep an empty `gaps` export (`copy.check.mjs` still scans them, for the next round).
+
+- No change to the import: its seeding fills every new field from the schema. Dry run: Copy (5) singletons, 0 moves,
+  1 removal (`profilePage.kept.loadError`), nothing else. `check:content` B1 covers each new field from the fallback,
+  so it needs no list.
+- `Copy.me.kept.loadError` is removed from schema, type and `MOVES`: the Rulings give the Me tab's error the generic
+  state, so nothing was written for it to fill.
+- `mergeCopy`'s `shape` is required, `bounds` and `lists` both.
+- B6 uses the paywall's own `writtenPriceIn` (`utils/paywall/prices.ts`, also used by `fillPrice` and `figureParts`):
+  a currency sign or code beside a figure outside the `{token}` slots. Cases in `prices.check.mjs` drive B6 itself.
+- `meModel`, `identityLine`, `identityHeading`, `chartLabel` lose their `gaps` argument; `failureLine` takes
+  `Copy['onboarding']`; `paywallModel` reads `body.monthlyPrice` itself; `tileLabel` takes the position lines.
+
+Until the owner runs the import with `APPLY=1`, `check:content` fails on exactly the 52 new fields (B1, empty) and
+on `profilePage.kept.loadError` (B2, still in the dataset). Then `npx sanity schema deploy` and `npx sanity deploy`.
+`todayPage.programScreen.feedbackLabel` still has no reader (amendments §2 task 5): left for the owner.
