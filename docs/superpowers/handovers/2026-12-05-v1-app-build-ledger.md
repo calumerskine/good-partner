@@ -162,3 +162,8 @@ Format: what was decided, why, what it costs if wrong.
   scope `local`; whether `email_in_use` stays; a sealed letter opening straight after an upgrade
   purchase at the end of a run.
 - 09:00 F5 Parts builder dispatched (`feat/v1-parts`). Spec 06 sent back to its author for revision.
+- 09:15 F3 Content code review: spec compliance pass, quality **changes needed**: 0 critical, 2
+  important (bad or missing content normalised to an empty success instead of the error state; both
+  readers fall back to dataset `production`, whose shape the app no longer understands), 7 minor.
+  Fix round 1 sent with rulings: throw `ContentError`; default to `revision`; the import refuses any
+  dataset but `revision` without `ALLOW_DATASET=<name>`; all seven minors fixed.
