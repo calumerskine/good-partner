@@ -781,3 +781,51 @@ who already has an active run resolves without writing. Why: link first, enrol s
 
 ## As built
 
+5 December 2026, on `feat/v1-account`.
+
+### The spike (task 1): Branch A
+
+**Answer.** Locally, with F1's auth config (confirmations on), `updateUser({ email })` from a guest on
+an address that already has a confirmed account returns **`422 email_exists`** ("A user with this email
+address has already been registered"), changes nothing and sends **no mail**. The server folds case
+(step 3). So **Branch A** is built: `claimEmail` calls `updateUser` and, when `isTaken` matches,
+sends the sign-in code and answers `needsCode`. **`email_in_use()` has no caller**: wave 4 may drop
+it in the second migration (amendments row 73); it only answers whether an address has an account,
+which the auth server's own `email_exists` already reveals.
+
+Run with `node src/components/onboarding/account/spike/email-taken.mjs` from `good-partner/`.
+Step 1 differs from §4.1: with confirmations on, `signUp` is not confirmed at once, so the script
+confirms it with the code from Mailpit (1b). Step 10 is review B's row 6. Printed, redacted (ids and
+tokens out; `email_confirmed_at` shown as `<set>`):
+
+| # | Step | Printed |
+| --- | --- | --- |
+| 1 | A: signUp(spike-1796478049608-taken@example.com) | `{"data": {"user": {"email": "spike-1796478049608-taken@example.com", "is_anonymous": false, "email_confirmed_at": null, "app_metadata": {"provider": "email", "providers": ["email"]}}}, "error": null}` |
+| 1b | A: verifyOtp(signup code) confirms it | `{"data": {"user": {"email": "spike-1796478049608-taken@example.com", "is_anonymous": false, "email_confirmed_at": "<set>", "app_metadata": {"provider": "email", "providers": ["email"]}}}, "error": null}` |
+| 2a | B: signInAnonymously() | `{"data": {"user": {"email": "", "is_anonymous": true, "email_confirmed_at": null, "app_metadata": {}}}, "error": null}` |
+| 2 | B: updateUser({ email: taken }) | `{"data": {"user": null}, "error": {"status": 422, "code": "email_exists", "message": "A user with this email address has already been registered"}}` |
+| 3 | B': updateUser({ email: TAKEN upper-cased }) | `{"data": {"user": null}, "error": {"status": 422, "code": "email_exists", "message": "A user with this email address has already been registered"}}` |
+| 4 | C: updateUser({ email: fresh }) | `{"data": {"user": {"email": "", "new_email": "spike-1796478049608-fresh@example.com", "is_anonymous": true, "email_confirmed_at": null, "app_metadata": {}}}, "error": null}` |
+| 4b | C: getUser() after the claim | `{"data": {"user": {"email": "", "new_email": "spike-1796478049608-fresh@example.com", "is_anonymous": true, "email_confirmed_at": null, "app_metadata": {}}}, "error": null}` |
+| 5 | Mail | `{"mailsToTakenFromSteps2and3": 0, "claimMail": {"subject": "Confirm your email for The Good Partner", "code": "721339"}}` |
+| 10 | C: resend({ type: 'email_change', email: fresh }) | `{"data": {"user": null, "session": null}, "error": null} {"mailsToFreshAfterResend": 1}` |
+| 10b | C: updateUser({ email: fresh }) again | `{"data": {"user": {"email": "", "new_email": "spike-1796478049608-fresh@example.com", "is_anonymous": true, "email_confirmed_at": null, "app_metadata": {}}}, "error": null} {"mailsToFreshAfterSecondUpdate": 2}` |
+| 6 | C: verifyOtp({ email: fresh, token, type: 'email_change' }) | `{"data": {"user": {"email": "spike-1796478049608-fresh@example.com", "is_anonymous": false, "email_confirmed_at": "<set>", "app_metadata": {"provider": "email", "providers": ["email"]}}}, "error": null}` |
+| 7 | D: signInWithOtp({ email: taken, shouldCreateUser: false }) | `{"data": {"user": null, "session": null}, "error": null}` |
+| 7b | D: verifyOtp(type 'email'), subject "Your sign-in code for The Good Partner" | `{"data": {"user": {"email": "spike-1796478049608-taken@example.com", "is_anonymous": false, "email_confirmed_at": "<set>", "app_metadata": {"provider": "email", "providers": ["email"]}}}, "error": null} {"sameUserAsStep1": true}` |
+| 8 | D: signInWithOtp({ email: unknown, shouldCreateUser: false }) | `{"data": {"user": null, "session": null}, "error": {"status": 422, "code": "otp_disabled", "message": "Signups not allowed for otp"}}` |
+| 9 | D: verifyOtp(000000) | `{"data": {"user": null, "session": null}, "error": {"status": 403, "code": "otp_expired", "message": "Token has expired or is invalid"}}` |
+
+What it settles:
+
+- **A claimed guest** (step 4) is `{ email: "", new_email, is_anonymous: true, app_metadata: {} }`.
+  F4's `accountOf` already reads it as `{ via: 'email', email: new_email, confirmed: false }`, so no
+  edit to `hooks/account-of.ts` (amendment D). Confirmed by its code (step 6) it becomes a plain
+  confirmed email user (`is_anonymous: false`, providers `["email"]`), keeping its id.
+- **Mail.** A taken claim sends nothing (step 5). The claim mail carries a six-digit code.
+- **`resend({ type: 'email_change', email })` sends nothing for a guest's claim** (step 10: no error,
+  no second mail, 2.5 s after the first, past `max_frequency`). `updateUser({ email: new_email })`
+  again under the session does send it (10b), and the newest code confirms (step 6). So
+  `resendConfirmation` re-runs `updateUser` (review B row 6's fallback).
+- Sign-in by code works (7, same user id); an address with no account is `422 otp_disabled` (8); a
+  wrong code is `403 otp_expired` (9).
