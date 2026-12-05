@@ -19,6 +19,7 @@ import { StepHead, StepHeadingProvider } from "./step-heading";
 import { FreeTextStep } from "./steps/free-text-step";
 import { IntroStep } from "./steps/intro-step";
 import { QuestionStep } from "./steps/question-step";
+import { ResultsStep } from "./steps/results-step";
 import { SetupStep } from "./steps/setup-step";
 import { WelcomeStep } from "./steps/welcome-step";
 
@@ -168,7 +169,7 @@ function StepScreen(p: StepProps) {
     case "text":
       return <FreeTextStep {...p} />;
     case "results":
-      return <Placeholder title={copy.results.title} />;
+      return <ResultsStep {...p} />;
     case "program":
       return <Placeholder title={copy.results.cta} />;
     case "account":
