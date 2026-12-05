@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { DoneActionPanel } from "@/components/program/done-action-sheet";
+import { OtherProgramsSheet } from "@/components/program/other-programs-sheet";
 import { ProgramRegion } from "@/components/program/program-region";
+import { ProgramScreen } from "@/components/program/program-screen";
+import { toShape } from "@/hooks/loop/adapt";
+import { useAppConfig } from "@/hooks/use-app-config";
+import { useCopy } from "@/hooks/use-copy";
+import { usePrograms } from "@/hooks/use-programs";
+import type { DimensionId, RelationshipState, Scores } from "@/types/domain";
+import { programReason, rankPrograms } from "@/utils/loop/rank-programs";
+import type { ProgramShape } from "@/utils/loop/types";
 import { useFixture } from "../fixture-provider";
 import type { Fixture } from "../fixtures";
 import type { Scenario } from "../scenario";
@@ -27,7 +36,77 @@ function DoneAction({ writing = false }: { writing?: boolean }) {
   return <DoneActionPanel target={target} onClose={noop} startWriting={writing} />;
 }
 
+/** The locked form's scores (08 §8), as the lab's `derive(o)`: curiosity lowest, so program 5 is recommended. */
+const SCORES: Scores = { presence: 61, expression: 57, initiative: 54, resilience: 63, curiosity: 38, reliability: 58 };
+
+/**
+ * The locked form as onboarding hosts it: the recommended program (or `pick`) with its one reason, and the
+ * other-programs sheet over the ranking minus the one on screen. A pick swaps the program and closes the sheet,
+ * as the lab's `obPick`.
+ */
+function Locked({ state, pick, sheet = false }: { state: RelationshipState; pick?: number; sheet?: boolean }) {
+  const programs = usePrograms().data;
+  const dimensions = useAppConfig().data?.dimensions;
+  const ps = useCopy().today.programScreen;
+  const [chosen, setChosen] = useState<number | null>(pick ?? null);
+  const [open, setOpen] = useState(sheet);
+  if (!programs || !dimensions) return null;
+  const nameOf = (d: DimensionId) => dimensions.find((x) => x.id === d)?.name ?? "";
+  const ranked = rankPrograms({ programs: programs.map(toShape), state, scores: SCORES });
+  const reasonOf = (p: ProgramShape) =>
+    programReason({ program: p, state, ranked, scores: SCORES, copy: ps, nameOf });
+  const id = chosen ?? ranked[0]?.id;
+  const program = programs.find((p) => p.programId === id);
+  if (!program) return null;
+  const rows = ranked
+    .filter((r) => r.id !== id)
+    .flatMap((r) => {
+      const p = programs.find((x) => x.programId === r.id);
+      return p ? [{ program: p, reason: reasonOf(r) }] : [];
+    });
+  return (
+    <>
+      <ProgramScreen
+        form="locked"
+        program={program}
+        reason={reasonOf(toShape(program))}
+        showOthers={rows.length > 0}
+        onStart={noop}
+        onSeeOthers={() => setOpen(true)}
+      />
+      <OtherProgramsSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={ps.otherProgramsTitle}
+        rows={rows}
+        onPick={(next) => {
+          setChosen(next);
+          setOpen(false);
+        }}
+      />
+    </>
+  );
+}
+
 export const scenarios: Scenario[] = [
+  {
+    id: "program · locked form",
+    group: "locked",
+    label: "The locked form: thriving, the recommended program",
+    render: () => <Locked state="thriving" />,
+  },
+  {
+    id: "program · strained",
+    group: "locked",
+    label: "The locked form: strained, program 2 with its own reason",
+    render: () => <Locked state="strained" pick={2} />,
+  },
+  {
+    id: "program · another one picked",
+    group: "locked",
+    label: "The locked form: thriving, program 4 picked from the sheet",
+    render: () => <Locked state="thriving" pick={4} />,
+  },
   {
     id: "program.live",
     group: "live",

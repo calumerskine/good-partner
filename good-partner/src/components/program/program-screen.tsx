@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useAppNav } from "@/components/shell/nav";
 import { useRegionHeading } from "@/components/stage/region";
@@ -8,13 +9,24 @@ import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { Link, LinkRow } from "@/components/ui/link";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { gaps } from "@/constants/copy-gaps/program";
 import { useCopy } from "@/hooks/use-copy";
 import { useLoop } from "@/hooks/use-loop";
+import { useReduceMotion } from "@/hooks/use-reduce-motion";
+import { fill } from "@/utils/fill";
 import type { Program } from "@/utils/sanity/types/program";
-import { programRows } from "./program-rows";
+import { FreeBlock } from "./free-block";
+import { PROGRAM_SWAP } from "./motion";
+import { previewRows, programRows } from "./program-rows";
+import { ReasonCard } from "./reason-card";
 import { StageList } from "./stage-list";
+
+/** Actions in a stage. */
+const STAGE_SIZE = 5;
+/** A link that takes no press while Start is in flight. */
+const DISABLED_OPACITY = 0.5;
 
 export type ProgramScreenProps =
   | { form: "live" }
@@ -34,8 +46,99 @@ export type ProgramScreenProps =
  * own `ScreenShell` and pinned foot in both forms; the host wraps it in no scroll and publishes no footer.
  */
 export function ProgramScreen(p: ProgramScreenProps): ReactNode {
-  if (p.form === "locked") return null;
+  if (p.form === "locked")
+    return (
+      <LockedForm
+        program={p.program}
+        reason={p.reason}
+        starting={p.starting ?? false}
+        showOthers={p.showOthers ?? true}
+        onStart={p.onStart}
+        onSeeOthers={p.onSeeOthers}
+      />
+    );
   return <LiveForm />;
+}
+
+/**
+ * The locked form (onboarding step 7, the lab's `screen(o)` at `program`; the next-program screen): the name,
+ * its one reason in a card, the meta line, the four stages with stage 1 open and 2 to 4 locked in the
+ * preview look; pinned, the free block, Start and See other programs. No price, no action, no state.
+ *
+ * A pick from the sheet changes `program`: the scroll is back at the top at once and the body fades in over
+ * `PROGRAM_SWAP.fadeMs`. Reduce Motion: it is simply there.
+ */
+function LockedForm({
+  program,
+  reason,
+  starting,
+  showOthers,
+  onStart,
+  onSeeOthers,
+}: {
+  program: Program;
+  reason: string;
+  starting: boolean;
+  showOthers: boolean;
+  onStart(): void;
+  onSeeOthers(): void;
+}) {
+  const copy = useCopy();
+  const ps = copy.today.programScreen;
+  const heading = useRegionHeading();
+  const reduceMotion = useReduceMotion();
+  // Whether the program on screen has changed since mount: only a change fades.
+  const [shown, setShown] = useState(program.programId);
+  const [changed, setChanged] = useState(false);
+  if (program.programId !== shown) {
+    setShown(program.programId);
+    setChanged(true);
+  }
+  const total = program.stages.length * STAGE_SIZE;
+
+  return (
+    <ScreenShell
+      // A new program is a new scroll, at its top.
+      key={program.programId}
+      footer={
+        <>
+          <FreeBlock text={ps.freeBlock} />
+          <Button onPress={onStart} loading={starting} haptic="press">
+            {ps.startCta}
+          </Button>
+          {showOthers ? (
+            <LinkRow>
+              <View
+                pointerEvents={starting ? "none" : "auto"}
+                style={starting ? { opacity: DISABLED_OPACITY } : undefined}
+              >
+                <Link tone="quiet" onPress={() => (starting ? undefined : onSeeOthers())}>
+                  {ps.otherProgramsCta}
+                </Link>
+              </View>
+            </LinkRow>
+          ) : null}
+        </>
+      }
+    >
+      <Animated.View
+        entering={changed && !reduceMotion ? FadeIn.duration(PROGRAM_SWAP.fadeMs) : undefined}
+        className="gap-[24px]"
+      >
+        <View className="gap-[12px]">
+          <View className="gap-[4px]">
+            <ThemedText type="overline">{ps.eyebrow}</ThemedText>
+            <ThemedText ref={heading} type="display" accessibilityRole="header">
+              {program.name}
+            </ThemedText>
+          </View>
+          <ReasonCard dimensionId={program.primaryDimension} reason={reason} />
+          <ThemedText type="meta">{fill(ps.meta, { stages: program.stages.length, actions: total })}</ThemedText>
+        </View>
+        <StageList rows={previewRows()} stages={program.stages} form="locked" total={total} />
+      </Animated.View>
+    </ScreenShell>
+  );
 }
 
 /**
