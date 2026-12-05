@@ -311,3 +311,11 @@ Format: what was decided, why, what it costs if wrong.
   Three buttons work only once S3b and S5 land (resend the link; turn on notifications; open
   settings). Its code review is running. S5 Notifications builder dispatched
   (`feat/v1-notifications`).
+- 16:55 S4 Me merged as `c14b36a`: `npm run check` 557 pass on the merged tree.
+- 16:55 S3a Onboarding code review: spec compliance pass, quality **changes needed**: 0 critical,
+  2 important, 6 minor. Important: the wizard shows its error screen on a failed background refetch
+  with data still cached (a user back offline mid-onboarding loses their step; the same fault F4's
+  config gate had); the step guard covers only the HUD's buttons, so a double tap on Results'
+  Continue can land on the program screen's Start and skip the matched program. The builder's
+  `firstGap` change and its save timing were confirmed. Fix round 1 sent, the seam with S3b held
+  fixed.
