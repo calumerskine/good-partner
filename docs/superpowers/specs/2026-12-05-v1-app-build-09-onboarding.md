@@ -676,3 +676,33 @@ cache.
    that form: S3a draws no dev control.
 
 ## As built
+
+5 December 2026, on `feat/v1-onboarding`.
+
+### The import map (task 1)
+
+Every name as merged on `feat/v1-app`. Where it differs from §4 to §6 the merged code is built to.
+
+| Name | Module | Note |
+| --- | --- | --- |
+| `onboardingSteps(questions)`, `leftCount(steps, i)`, `quizAdvances({ step, screenReader })`, `QUIZ_ADVANCE` (350) | `utils/loop/onboarding-steps.ts` | `onboardingSteps` drops any `isOpenText` item itself, so it takes the CMS list whole |
+| `OnboardingStep` (the step type) | `utils/loop/types.ts` | `{ kind: 'question'; index; key }` and seven plain kinds |
+| `setupComplete`, `stepTogether(t, field, delta, maxYears = 70)`, `typeTogether(t, field, typed, maxYears = 70)`, `togetherMonths` | `utils/loop/setup.ts` | |
+| `quizScores({ questions, answers })` | `utils/loop/quiz-scores.ts` | Returns `{ dimensionScores: Partial<Scores>, blindspotDimension, openText }` |
+| `rankPrograms`, `programReason`, `startHere` | `utils/loop/rank-programs.ts` | `programReason({ program, state, ranked, scores, copy, nameOf })`: it needs `ranked` and `scores`, so `reasonOf` passes them from `Derived` |
+| `strongest(scores, order, except)` | `utils/loop/scores.ts` | |
+| `analysisFallback({ state, copy, top, dimension })` | `utils/loop/analysis.ts` | |
+| `toShape(p: Program)` | `hooks/loop/adapt.ts` (F4) | Rulings §0.4: 09's own is not built |
+| Copy | `Copy.onboarding.{welcome, setup, intro, quiz, freeText, results}`; `Copy.today.programScreen.{scoreReason, otherReason, otherProgramsTitle}`; `Copy.chrome.{backCta, retryCta, genericErrorState}` | `setup.maxYears` (70), `freeText.limit` (500), `results.analysisTimeout` (4, seconds) are numbers |
+| `Spider` | `components/ui/spider.tsx` | `dimensions, scores, size, labels, printed, mark, markLabel, draw, active, delay, night, accessibilityLabel` |
+| `Segmented<T>` | `components/ui/segmented.tsx` | `{ label, options: { value, label }[], value: T \| null, onChange }` |
+| `NumberStepper` | `components/ui/number-stepper.tsx` | `{ value, min, max, unit, onChange, unset?, labels: { fewer, more, field, done? } }`; the iOS Done bar shows only with `labels.done` |
+| `LinedField` | `components/ui/lined-field.tsx` | `{ value, onChange, placeholder, limit, accessibilityLabel, counter?, size? }` |
+| `Scenario` | `components/dev/scenario.ts` | `{ id, group, label, fixture?, content?, edit?, region?, bare?, nav?, render() }`. Onboarding scenarios are `bare` and draw their own `Stage` on `useStageController('wizard')` |
+| `ProgramScreen` (locked), `OtherProgramsSheet` | `components/program/*` (S2 stubs) | Match Rulings §6: `{ form: 'locked', program, reason, starting?, showOthers?, onStart, onSeeOthers }`; `{ open, onClose, title, rows, locked?, onPick }` |
+| `AccountStep`, `SignInFlow` | `components/onboarding/account/*` (S3b stubs) | Match Rulings §8: both take the optional `registerBack` |
+| `useAnalysis(input, cached?)`, `AnalysisInput` | `hooks/use-analysis.ts` (S3b stub) | Matches §6. The stub returns `fallback` at once |
+| `OnboardingResult` | `hooks/use-complete-onboarding.ts` (re-exported from `hooks/onboarding-patch.ts`) | |
+
+The gallery's sandbox seeds every content key (Rulings §4.6), so `preview` takes no `content` (review B, 09
+row 5).
