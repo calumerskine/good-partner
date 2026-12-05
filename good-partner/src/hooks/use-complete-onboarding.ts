@@ -19,6 +19,10 @@ import { enrolProgram } from "./use-enrol";
 export type { OnboardingResult } from "./onboarding-patch";
 export { OnboardingError, type OnboardingReason } from "./onboarding-patch";
 
+/** The call running now: a second call while it runs gets it, so a double tap makes one set of writes and the
+ *  loser cannot release the winner's hand-off. */
+let running: Promise<void> | null = null;
+
 /**
  * Ends onboarding (06 §4.11, Rulings §4.5): the answers, then the run, then the stamp, each only when owed.
  * Holds the hand-off from the call until the scene's `onComplete()` (or 2 s after it resolves). A throw before
@@ -27,7 +31,7 @@ export { OnboardingError, type OnboardingReason } from "./onboarding-patch";
 export function useCompleteOnboarding(): (r: OnboardingResult) => Promise<void> {
   const qc = useQueryClient();
   const o = useOverrides();
-  return async (r) => {
+  const complete = async (r: OnboardingResult): Promise<void> => {
     refuseInSandbox(o);
     beginHandOff();
     let enrolled = false;
@@ -80,5 +84,13 @@ export function useCompleteOnboarding(): (r: OnboardingResult) => Promise<void> 
     }
     if (enrolled) track("onboarding_completed", { programId: r.programId });
     settleHandOff();
+  };
+  return (r) => {
+    if (running) return running;
+    const p = complete(r).finally(() => {
+      if (running === p) running = null;
+    });
+    running = p;
+    return p;
   };
 }
