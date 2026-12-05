@@ -13,6 +13,8 @@ export const gaps = {
   customTomorrow: 'Tomorrow, before your next action opens',
   cardFrontA11y: '{title}. Tap for why this works.',
   cardBackA11y: 'Why this works. Tap to flip back.',
+  /** The card back's first line: `Copy.today.card.flipHint` and the dimension's name. */
+  cardBackHead: '{hint} · {dimension}',
   clockEarlier: 'Earlier',
   clockLater: 'Later',
   clockField: 'Time, on the 24-hour clock',

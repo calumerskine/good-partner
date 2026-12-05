@@ -20,9 +20,8 @@ export type Deal = {
   lead: number;
   /** Contact, on `t`'s clock. */
   contact: number;
-  /** The card's outer view (a ref callback) and the corner piece's centre, for the measure. */
+  /** The card's outer view (a ref callback), for the measure. */
   card: (node: View | null) => void;
-  deckRef: RefObject<View | null>;
   /** The card is in the air (mount its shadow and its back). */
   playing: boolean;
   /** Call from the card's `onLayout`: a deal owed before layout starts now. */
@@ -55,18 +54,21 @@ const flies = (kind: DealKind) => kind === "arrive" || kind === "oneMore" || kin
  * the card and the corner's centre are measured, and after the lead-in the card winds up face down at the corner,
  * flies to its slot turning face up by 60% of the flight and lands with `spring.thud`'s give, every transform a
  * function of `t`. `fade` is one `duration.fast` fade; `none` is the card at rest. One deal per mount: a new card is a
- * new mount (the body keys it on its slot and action).
+ * new mount (the body keys it on its slot and action). `deckRef` is the corner piece's centre anchor, which outlives
+ * the card.
  *
  * `onStart` runs once when the deal starts, whatever its kind (the device mark, `onArrived`); `onContact` at contact.
  * Reduce Motion: the card fades in over `reduce.fade` (the kind is `fade` by then; see `dealKindOf`).
  */
-export function useDeal(kind: DealKind, o: { onStart?(): void; onContact?(): void } = {}): Deal {
+export function useDeal(
+  kind: DealKind,
+  o: { deckRef: RefObject<View | null>; onStart?(): void; onContact?(): void },
+): Deal {
   const on = useSharedValue(false);
   const from = useSharedValue<DealFrom>({ dx: 0, dy: 0, sx: 1, sy: 1 });
   const appear = useSharedValue(kind === "none" ? 1 : 0);
   const started = useRef(false);
   const cardRef = useRef<View>(null);
-  const deckRef = useRef<View>(null);
   const lead = leadOf(kind);
   const contact = lead + dealContact(D);
 
@@ -99,7 +101,7 @@ export function useDeal(kind: DealKind, o: { onStart?(): void; onContact?(): voi
       appear.set(withTiming(1, { duration: Motion.reduce.fade }));
       return;
     }
-    const [card, deck] = await Promise.all([measure(cardRef), measure(deckRef)]);
+    const [card, deck] = await Promise.all([measure(cardRef), measure(o.deckRef)]);
     if (!card) {
       // Not laid out yet: the card's first layout tries again. After its layout, give up rather than hide it.
       if (fromLayout) {
@@ -142,7 +144,6 @@ export function useDeal(kind: DealKind, o: { onStart?(): void; onContact?(): voi
     card: (node) => {
       cardRef.current = node;
     },
-    deckRef,
     playing: clip.playing,
     onCardLayout: () => {
       start(true);
