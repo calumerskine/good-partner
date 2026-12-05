@@ -370,3 +370,14 @@ Format: what was decided, why, what it costs if wrong.
   flag that lifts only when the host mounts again; how a stored "Not today" is sent (once per
   drain, again on each foreground while it stands). Its code review is running. S7 Letter and
   ending builder dispatched (`feat/v1-ending`): the last slice.
+- 18:25 S5 merged as `40d2753`: `npm run check` 650 pass.
+- 18:30 S3b Account built on `feat/v1-account` (head `e176c44`) and merged. Typecheck 0, lint 0,
+  `npm run check` green on the merged tree. **The spike's answer:** on the local stack a guest's
+  `updateUser({ email })` on a taken address returns `422 email_exists`, sends no mail and ignores
+  case, so Branch A is built and `email_in_use()` has no caller (wave 4 may drop it; the blocked
+  list's product question 4 falls away with it). `resend({ type: 'email_change' })` sends nothing
+  for a guest, so the resend re-runs `updateUser`. The function served locally with no key: a
+  guest gets the fallback, the anon key gets 401. No foreign edits; eight copy gaps. `signOut()`
+  is now this device only. Two machine properties are read more loosely than the spec's text, and
+  the shell may route an existing account home before `AccountStep.onDone` runs (answers then stay
+  in SQLite until sign-out): both for its review. Its code review is running.
