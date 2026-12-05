@@ -15,7 +15,8 @@ import type { OnboardingQuestion } from "@/utils/sanity/types/onboarding";
 import type { Program } from "@/utils/sanity/types/program";
 import { stepId, type Ctx, type FlowEvent, type FlowState } from "./flow";
 import { entranceFor, ONB, type Entrance } from "./motion";
-import { StepHead, StepHeadingProvider } from "./step-heading";
+import { StepHeadingProvider } from "./step-heading";
+import { AccountSlot, SignInSlot } from "./steps/account-slot";
 import { FreeTextStep } from "./steps/free-text-step";
 import { IntroStep } from "./steps/intro-step";
 import { ProgramStep } from "./steps/program-step";
@@ -156,7 +157,6 @@ function EntranceView({ entrance, onEnd, children }: { entrance: Entrance; onEnd
 
 /** The one switch from a step to its screen (never a component held in a variable). */
 function StepScreen(p: StepProps) {
-  const copy = useCopy().onboarding;
   const at = p.s.side ? null : p.ctx.steps[p.s.i];
   switch (at?.kind ?? "signIn") {
     case "welcome":
@@ -174,17 +174,8 @@ function StepScreen(p: StepProps) {
     case "program":
       return <ProgramStep {...p} />;
     case "account":
-      return <Placeholder title={copy.account.title} />;
+      return <AccountSlot {...p} />;
     default:
-      return <Placeholder title={copy.signIn.title} />;
+      return <SignInSlot {...p} />;
   }
-}
-
-/** A step not built yet: its heading. */
-function Placeholder({ title }: { title: string }) {
-  return (
-    <ScreenShell>
-      <StepHead title={title} />
-    </ScreenShell>
-  );
 }
