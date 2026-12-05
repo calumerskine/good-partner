@@ -383,10 +383,19 @@ set search_path = ''
 as $$
 declare
   r     public.user_programs;
+  owner uuid;
   done  integer;
   today integer;
 begin
-  -- 1. A repeat reads as a repeat, so a retried insert can be read back.
+  -- The run is the writer's. Checked before the repeat, so nobody learns
+  -- whether a slot of someone else's run is done (23505 against GP001).
+  select p.user_id into owner from public.user_programs p where p.id = new.user_program_id;
+  if owner is null or owner is distinct from new.user_id then
+    raise exception 'completion: run % is not your active run', new.user_program_id using errcode = 'GP001';
+  end if;
+
+  -- 1. A repeat reads as a repeat, so a retried insert can be read back
+  -- (also on the owner's run once it is completed).
   if exists (select 1 from public.user_action_completions c
               where c.user_program_id = new.user_program_id and c.slot = new.slot) then
     raise exception 'completion: slot % is already done', new.slot using errcode = '23505';
@@ -403,6 +412,7 @@ begin
     raise exception 'completion: slot % is already done', new.slot using errcode = '23505';
   end if;
 
+  -- 2. Active, and still the writer's.
   if r.id is null or r.user_id is distinct from new.user_id or r.status <> 'active' then
     raise exception 'completion: run % is not your active run', new.user_program_id using errcode = 'GP001';
   end if;
@@ -505,8 +515,15 @@ set search_path = ''
 as $$
 declare
   r      public.user_programs;
+  owner  uuid;
   swaps  integer;
 begin
+  -- The run is the writer's, checked before the repeat (as in check_completion).
+  select p.user_id into owner from public.user_programs p where p.id = new.user_program_id;
+  if owner is null or owner is distinct from new.user_id then
+    raise exception 'swap: run % is not your active run', new.user_program_id using errcode = 'GP101';
+  end if;
+
   -- 0. A repeat reads as a repeat (its retry would otherwise fail rule 5).
   if exists (select 1 from public.user_swaps s
               where s.user_program_id = new.user_program_id and s.slot = new.slot) then
@@ -632,14 +649,20 @@ grant execute on function public.delete_account() to authenticated;
 -- unconfirmed address sits in email_change, not email, so a pending claim is
 -- not an account. Provisional: S3b may stop calling it.
 --
--- A guest gets an authenticated JWT in one request, so each caller may ask at
--- most ten times a (UTC) day; the eleventh raises GP301. Any install can still
--- learn whether ten addresses a day have accounts.
+-- Two caps a (UTC) day, either of which raises GP301: ten checks per user, and
+-- thirty per client address (the first x-forwarded-for entry PostgREST passes
+-- in request.headers, stored only as a sha256 hash). A guest costs one request,
+-- so the per-user cap alone bounds nothing; the address cap does, for one
+-- address. Without the header (psql, tests) only the per-user cap applies.
 create table private.email_checks (
-  user_id  uuid primary key references auth.users(id) on delete cascade,
+  user_id  uuid references auth.users(id) on delete cascade,
+  ip_hash  text,
   day      date not null,
-  n        integer not null
+  n        integer not null,
+  constraint email_checks_one_key check ((user_id is null) <> (ip_hash is null))
 );
+create unique index email_checks_user on private.email_checks(user_id) where user_id is not null;
+create unique index email_checks_ip on private.email_checks(ip_hash) where ip_hash is not null;
 
 create or replace function public.email_in_use(p_email text)
 returns boolean
@@ -650,6 +673,7 @@ set search_path = ''
 as $$
 declare
   me    uuid := auth.uid();
+  ip    text;
   spent integer;
 begin
   if me is null then
@@ -658,12 +682,27 @@ begin
 
   insert into private.email_checks as c (user_id, day, n)
   values (me, current_date, 1)
-  on conflict (user_id) do update
+  on conflict (user_id) where user_id is not null do update
     set n   = case when c.day = excluded.day then c.n + 1 else 1 end,
         day = excluded.day
   returning c.n into spent;
   if spent > 10 then
     raise exception 'email_in_use: too many checks' using errcode = 'GP301';
+  end if;
+
+  ip := nullif(trim(split_part(
+          coalesce(nullif(current_setting('request.headers', true), '')::json ->> 'x-forwarded-for', ''),
+          ',', 1)), '');
+  if ip is not null then
+    insert into private.email_checks as c (ip_hash, day, n)
+    values (encode(sha256(convert_to(ip, 'UTF8')), 'hex'), current_date, 1)
+    on conflict (ip_hash) where ip_hash is not null do update
+      set n   = case when c.day = excluded.day then c.n + 1 else 1 end,
+          day = excluded.day
+    returning c.n into spent;
+    if spent > 30 then
+      raise exception 'email_in_use: too many checks' using errcode = 'GP301';
+    end if;
   end if;
 
   return exists (

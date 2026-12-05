@@ -19,9 +19,15 @@ export const DB_ERROR = {
   swapMismatch: 'GP106',
   baselineSet: 'GP201',
   eventFrozen: 'GP202',
-  /** email_in_use asked more than ten times today by this caller. */
+  /** email_in_use asked more than ten times today by this user, or thirty from this address. */
   emailChecksSpent: 'GP301',
-  notSignedIn: '42501',
+  /**
+   * Refused. Covers both "not signed in" from delete_account and email_in_use
+   * and every row-security refusal (Postgres raises 42501 for a write a policy
+   * rejects, such as a write on a run that is not the caller's). It does not
+   * mean the session is gone: never sign a user out on it.
+   */
+  denied: '42501',
 } as const
 
 export type DbErrorKind = keyof typeof DB_ERROR | 'other'

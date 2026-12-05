@@ -14,6 +14,12 @@ test('each code maps to its key', () => {
   }
 })
 
+test('42501 is denied: a row-security refusal or no session, never a sign-out', () => {
+  assert.equal(dbErrorKind({ code: '42501', message: 'new row violates row-level security policy for table "user_days"' }), 'denied')
+  assert.equal(dbErrorKind({ code: '42501', message: 'email_in_use: not signed in' }), 'denied')
+  assert.ok(!('notSignedIn' in DB_ERROR))
+})
+
 test('anything without a known code is other', () => {
   assert.equal(dbErrorKind(new Error('boom')), 'other')
   assert.equal(dbErrorKind(null), 'other')
