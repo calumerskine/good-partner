@@ -18,7 +18,6 @@ export const todayLoopFields = [
       description: 'The "5" in the Me tab\'s "3 of 5" this week. A target, never a limit.',
       validation: (rule) => rule.required().integer().min(1).max(7),
     }),
-    copy('firstTimeIntro', 'One action a day, 5 days a week. Take a day off whenever you need.', 'Above the card on the first Today.'),
     copy('carriedOver', 'Still here when you\'re ready.', 'Above a card that came back from an earlier day.'),
   ]),
 
@@ -160,7 +159,7 @@ export const todayLoopFields = [
   section('programScreen', 'Program Screen', G, [
     copy('eyebrow', 'Your program', 'An eyebrow only, never a title.'),
     copy('meta', '{stages} stages · {actions} actions · 5 a week, days off whenever you need them', 'Onboarding form, under the reason.'),
-    copy('freeBlock', 'Stage 1 is free: your first 5 actions. You decide after that. No card needed today.'),
+    copy('freeBlock', 'Complete 5 actions to get through Stage 1, one a day, at your own pace.', 'Pinned with Start this program. The owner\'s line (lab feedback round 4); it also carries the rhythm the first Today no longer explains.'),
     copy('startCta', 'Start this program'),
     copy('otherProgramsCta', 'See other programs'),
     copy('scoreReason', 'Built around {dimension}, where you have the most room to grow.', 'The one reason for a thriving or drifting user. A strained user reads the program\'s own reason.'),

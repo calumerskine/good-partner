@@ -224,12 +224,15 @@ export const SUPERSEDED = {
   'onboardingFlow.results.analysisFallbackInDifficulty': ['{reason} Your strongest area is {top}.'],
   // The final lab build (2026-12-04): Return's line names the stage that is locked, not always stage 2.
   'paywallPage.variants.return.line': ['Your program is still here. Stage 2 is waiting.'],
+  // Lab feedback round 4: the owner's own line for the free block.
+  'todayPage.programScreen.freeBlock': ['Stage 1 is free: your first 5 actions. You decide after that. No card needed today.'],
 }
 
 /** Copy fields with no reader left, by document id. They leave the schema and the dataset together, so the Studio
- *  shows no unknown field. Round 2: Today no longer shows the action number or the weekly count. */
+ *  shows no unknown field. Round 2: Today no longer shows the action number or the weekly count. Round 4: the first
+ *  Today has no intro line; the program screen's free block carries the rhythm instead. */
 export const RETIRED = {
-  todayPage: ['position.actionNumberFirst', 'position.weeklyCount'],
+  todayPage: ['position.actionNumberFirst', 'position.weeklyCount', 'position.firstTimeIntro'],
 }
 
 export const REASON_IN_DIFFICULTY = {

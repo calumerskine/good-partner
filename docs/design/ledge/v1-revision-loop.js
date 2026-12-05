@@ -366,8 +366,12 @@ function paywallBlocks({ variant, launch, offering = {}, quotes = [], holdsOneSh
 /** The soft offer: once, after action 1, to a user who has bought nothing. Never while the store is unknown. */
 const softOfferDue = ({ slot, shown, entitlements: e }) => slot === 1 && !shown && !e.loading && !e.premium && !(e.programs ?? []).length;
 /** How long the soft offer waits on action 1's Done card before it rises, counted from the last touch (feedback
- *  round 3, §5). It rises only while the user is still, and it counts as shown when it rises, not when it is due. */
-const SOFT_OFFER_WAIT = 8000;
+ *  round 3, §5). It rises only while the user is still, and it counts as shown when it rises, not when it is due.
+ *  The owner has tuned it twice (8 s in round 3, then "halfway", 4 s, in round 4), so the number is content:
+ *  `paywallPage.variants.soft.waitSeconds`. This is the fallback when the CMS holds no usable number. */
+const SOFT_OFFER_WAIT = 4000;
+/** The wait in milliseconds from the CMS's seconds. Anything that is not a positive number gives SOFT_OFFER_WAIT. */
+const softOfferWait = (seconds) => (typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : SOFT_OFFER_WAIT);
 /** Whether the soft offer may still rise: action 1's Done card is what Today shows. One more today, the next
  *  morning or a purchase each close the window for good; leaving Today and coming back the same day does not. */
 const softOfferWindow = ({ view }) => view.kind === "done" && view.slot === 1 && !view.final;
@@ -477,7 +481,7 @@ const LOOP = {
   dayKey, nextMorning, profileKey, resolveAccess, openedOn, today, position, daysTaken, scores,
   celebrationLine, swapTarget, laterOptions, notificationPlan, canRemindLater,
   MORNINGS, MORNING_DAYS, LAST_CALL_DAY, EVENING_FLOOR, SEQUENCE, sequenceAnchor, purchaseSequence, notificationOpens,
-  paywallVariant, paywallBlocks, softOfferDue, SOFT_OFFER_WAIT, softOfferWindow, afterPurchase, letterOk,
+  paywallVariant, paywallBlocks, softOfferDue, SOFT_OFFER_WAIT, softOfferWait, softOfferWindow, afterPurchase, letterOk,
   BEATS, beatOf, QUIZ_ADVANCE, quizAdvances,
   canStart, programEndStep, nextPrograms, repeats,
   gains, monthsBetween, together, lowest, blindSpotFact, bandOf, stepClock, needsConfirm, hiddenEmail,

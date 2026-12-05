@@ -62,6 +62,14 @@ export const paywallOfferFields = [
       variant('soft', 'Soft offer', 'Once, after the Done state of action 1.', [
         copy('headline', 'That\'s one. Want the whole program?'),
         copy('dismiss', 'Not now, keep going for free', 'Plainly under the main button.'),
+        defineField({
+          name: 'waitSeconds',
+          title: 'Wait (seconds)',
+          type: 'number',
+          initialValue: 4,
+          description: 'How long action 1\'s Done card stays still before the offer rises. Any touch starts the wait again. Tuned twice by the owner: 8, then 4 (lab feedback round 4).',
+          validation: (rule) => rule.required().min(1).max(30),
+        }),
       ]),
       variant('launch', '1 · Launch', 'Action 6, while launch pricing is on.', [
         copy('headline', 'You\'ve already started becoming a better partner.'),
