@@ -1,5 +1,7 @@
-import { useLayoutEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSQLiteContext } from "expo-sqlite";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AppState, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DevPanel } from "@/components/dev/dev-panel";
 import { DevTimeScaleButton } from "@/components/dev/time-scale";
@@ -9,68 +11,212 @@ import { useOnboardingScene } from "@/components/scenes/onboarding-scene";
 import { Stage, useStageController } from "@/components/stage/stage";
 import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
+import { useAuth } from "@/contexts/auth-context";
+import { accountOf } from "@/hooks/account-of";
 import { useAppConfig } from "@/hooks/use-app-config";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuthLink } from "@/hooks/use-auth-link";
 import { useCopy } from "@/hooks/use-copy";
-import { NavProvider } from "./nav";
+import { useEntitlementsMirror } from "@/hooks/use-entitlements";
+import { useProfile, useRuns } from "@/hooks/use-profile";
+import { localTeardown } from "@/hooks/use-sign-out";
+import { track } from "@/utils/analytics";
+import { bumpClock, nowDate } from "@/utils/local/clock";
+import { nukeLocalDatabase } from "@/utils/sqlite/client";
+import { profileQueryKey, updateProfile } from "@/utils/supabase/api/profile";
+import type { RunRow } from "@/utils/supabase/api/runs";
+import { supabase } from "@/utils/supabase/client";
+import { releaseHandOff, useHandOff } from "./hand-off";
+import { MilestoneReplay, NavProvider } from "./nav";
+import { noteTouch } from "./touch";
 
 type Scene = "onboarding" | "home";
 
+const anyRunOf = (runs: RunRow[]) => runs.some((r) => r.status !== "abandoned");
+
+/** Users whose missing onboarding stamp has been written this launch. */
+const healed = new Set<string>();
+
 /**
- * The app: the gates, then one stage holding both scenes for the app's life.
- * Every hook is above the first return.
+ * The app: the gates, then one stage holding both scenes for the app's life
+ * (06 §4.1). Every hook is above the first return.
  */
 export function AppShell() {
   const { isLoading: authLoading, session } = useAuth();
   const config = useAppConfig();
   const chrome = useCopy().chrome;
+  const profile = useProfile();
+  const runs = useRuns();
+  const handOff = useHandOff();
   const [gallery, setGallery] = useState(false);
   const [devPanel, setDevPanel] = useState(false);
+  // Gate 3 holds only until the stage has mounted once: after that a session
+  // that appears or changes never unmounts it.
+  const [stageMounted, setStageMounted] = useState(false);
+
+  // The scene, kept as it last was while a session's profile or runs load.
+  const [scene, setScene] = useState<Scene>("onboarding");
+  const known = profile.data !== undefined && runs.data !== undefined;
+  const anyRun = runs.data ? anyRunOf(runs.data) : false;
+  const target: Scene = !session ? "onboarding" : !known ? scene : anyRun && !handOff.held ? "home" : "onboarding";
+  if (target !== scene) setScene(target);
+
+  // `fresh`: Today arrives from onboarding. Set on the render the hold is released.
+  const [fresh, setFresh] = useState(false);
+  const [releases, setReleases] = useState(handOff.releases);
+  if (releases !== handOff.releases) {
+    setReleases(handOff.releases);
+    setFresh(true);
+  }
+
+  useShellEffects({ anyRun, held: handOff.held });
 
   if (authLoading || config.isLoading) return null;
 
   if (config.isError || !config.data) {
     return (
-      <View className="flex-1 justify-center bg-canvas px-6 dark:bg-canvas-dark">
-        <StateView
-          kind="error"
+      <ErrorState
+        heading={chrome.genericErrorState.heading}
+        body={chrome.genericErrorState.body}
+        retry={chrome.retryCta}
+        onRetry={() => void config.refetch()}
+      />
+    );
+  }
+
+  if (!stageMounted && session) {
+    if (profile.isError || runs.isError) {
+      return (
+        <ErrorState
           heading={chrome.genericErrorState.heading}
           body={chrome.genericErrorState.body}
-          action={{ label: chrome.retryCta, onPress: () => void config.refetch() }}
+          retry={chrome.retryCta}
+          onRetry={() => {
+            void profile.refetch();
+            void runs.refetch();
+          }}
         />
-      </View>
-    );
+      );
+    }
+    if (!known) return null;
   }
 
   if (__DEV__ && gallery) return <UiCapture onClose={() => setGallery(false)} />;
 
-  const scene: Scene = session ? "home" : "onboarding";
-
   return (
-    <View className="flex-1">
-      <AppStage scene={scene} devPanel={devPanel} onCloseDevPanel={() => setDevPanel(false)} />
-      {__DEV__ ? (
-        <DevChips onGallery={() => setGallery(true)} onDevPanel={() => setDevPanel((v) => !v)} />
-      ) : null}
+    <View className="flex-1" onTouchStart={noteTouch}>
+      <AppStage
+        scene={target}
+        fresh={fresh}
+        onArrived={() => setFresh(false)}
+        onMounted={setStageMounted}
+        devPanel={devPanel}
+        onCloseDevPanel={() => setDevPanel(false)}
+      />
+      {__DEV__ ? <DevChips onGallery={() => setGallery(true)} onDevPanel={() => setDevPanel((v) => !v)} /> : null}
     </View>
   );
 }
 
+function ErrorState(p: { heading: string; body: string; retry: string; onRetry(): void }) {
+  return (
+    <View className="flex-1 justify-center bg-canvas px-6 dark:bg-canvas-dark">
+      <StateView kind="error" heading={p.heading} body={p.body} action={{ label: p.retry, onPress: p.onRetry }} />
+    </View>
+  );
+}
+
+/**
+ * What the shell keeps running for the app's life: the clock, the foreground
+ * refresh, the entitlements mirror, the deep link, the healed stamp and the
+ * dead session.
+ */
+function useShellEffects({ anyRun, held }: { anyRun: boolean; held: boolean }) {
+  const qc = useQueryClient();
+  const db = useSQLiteContext();
+  const { session, user, userId } = useAuth();
+  const profile = useProfile();
+
+  useAuthLink();
+  useEntitlementsMirror(qc);
+
+  // The clock: a bump at each minute boundary.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      bumpClock();
+      const now = nowDate();
+      timer = setTimeout(tick, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
+    };
+    tick();
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Foreground: a new reading, fresh rows and entitlements, and a link confirmed in another app shows on Me.
+  const userRef = useRef(user);
+  useEffect(() => {
+    userRef.current = user;
+  });
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active") return;
+      bumpClock();
+      void qc.invalidateQueries({ queryKey: ["db"] });
+      void qc.invalidateQueries({ queryKey: ["revenuecat"] });
+      const account = accountOf(userRef.current);
+      if (account?.via === "email" && !account.confirmed) void supabase.auth.refreshSession().catch(() => null);
+    });
+    return () => sub.remove();
+  }, [qc]);
+
+  // The stamp, healed: a run with no onboarding stamp (a failed last write) is written once per user per launch.
+  const missingStamp =
+    !!userId && anyRun && !held && !!profile.data && profile.data.onboardingCompletedAt === null;
+  useEffect(() => {
+    if (!missingStamp || !userId || healed.has(userId)) return;
+    healed.add(userId);
+    updateProfile(userId, { onboardingCompletedAt: nowDate().toISOString() })
+      .then((row) => qc.setQueryData(profileQueryKey(userId), row))
+      .catch(() => track("stamp_failed", { field: "onboarding_completed_at" }));
+  }, [missingStamp, userId, qc]);
+
+  // A dead session: the profile reads as no row (the account was deleted on another device). Sign this device
+  // out and wipe it as sign-out does, SQLite included, so that account's answers cannot carry into the next
+  // onboarding here.
+  const dead = !!session && profile.isSuccess && profile.data === null;
+  useEffect(() => {
+    if (!dead) return;
+    void (async () => {
+      await supabase.auth.signOut({ scope: "local" }).catch(() => null);
+      await localTeardown(userId);
+      await nukeLocalDatabase(db);
+    })();
+  }, [dead, userId, db]);
+}
+
 function AppStage({
   scene,
+  fresh,
+  onArrived,
+  onMounted,
   devPanel,
   onCloseDevPanel,
 }: {
   scene: Scene;
+  fresh: boolean;
+  onArrived(): void;
+  onMounted(v: true): void;
   devPanel: boolean;
   onCloseDevPanel(): void;
 }) {
   const controller = useStageController(scene === "home" ? "today" : "wizard");
-  const [fresh, setFresh] = useState(false);
-  const onboarding = useOnboardingScene({ controller, onComplete: () => setFresh(true) });
-  const home = useHomeScene({ controller, fresh, onArrived: () => setFresh(false) });
+  const onboarding = useOnboardingScene({ controller, onComplete: releaseHandOff });
+  const home = useHomeScene({ controller, fresh, onArrived });
 
-  // A scene change cuts the camera (before paint, so no frame shows the wrong region).
+  useEffect(() => {
+    onMounted(true);
+  }, [onMounted]);
+
+  // A scene change cuts the camera, before paint, so no frame shows the wrong region.
   const onWizard = controller.region === "wizard";
   useLayoutEffect(() => {
     if (scene === "home" && onWizard) {
@@ -93,7 +239,8 @@ function AppStage({
   );
 
   return (
-    <NavProvider controller={controller}>
+    <NavProvider controller={controller} home={scene === "home" && !onWizard}>
+      <MilestoneReplay />
       <Stage controller={controller} {...hud} overlay={overlay}>
         {onboarding.regions}
         {home.regions}

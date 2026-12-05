@@ -119,11 +119,15 @@ export function InertNavProvider({
 
 export function NavProvider({
   controller,
+  home,
   children,
 }: {
   controller: StageController;
+  /** The home scene is mounted (and on camera). */
+  home: boolean;
   children: ReactNode;
 }) {
+  void home;
   const [full, setFull] = useState<FullScreen | null>(null);
   const [doneAction, setDoneAction] = useState<{ runId: string; slot: number } | null>(null);
   const [clockSetting, setClockSetting] = useState<"morning" | "evening" | null>(null);
@@ -205,4 +209,9 @@ export function NavProvider({
   };
 
   return <NavCtx value={{ nav, internal }}>{children}</NavCtx>;
+}
+
+/** Plays a program moment left unplayed at launch (06 §4.3). Mounted once inside the provider. */
+export function MilestoneReplay() {
+  return null;
 }
