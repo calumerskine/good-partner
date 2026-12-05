@@ -320,6 +320,10 @@ type StageContext = {
   bottomAfter: number;
   setCovers: (update: (n: number) => number) => void;
   setModals: (update: (n: number) => number) => void;
+  /** Modals drawn inside a region (a region sheet): counted apart, they do not hide the world. */
+  setRegionModals: (update: (n: number) => number) => void;
+  /** Either counter above zero: some sheet or full screen is up. */
+  modalOpen: boolean;
 };
 
 const StageCtx = createContext<StageContext | null>(null);
@@ -394,12 +398,23 @@ export function useCoverHud(covered: boolean): void {
  * TalkBack could swipe from the sheet onto Today behind the scrim.
  */
 export function useModalOverlay(open: boolean): void {
-  const setModals = use(StageCtx)?.setModals;
+  const ctx = use(StageCtx);
+  // Inside a region the modal is part of the world: hiding the world would hide
+  // it too, so it counts apart and only `useModalOpen` sees it. Its own
+  // `accessibilityViewIsModal` isolates it on iOS.
+  const inRegion = use(RegionIdCtx) !== null;
+  const set = inRegion ? ctx?.setRegionModals : ctx?.setModals;
   useEffect(() => {
-    if (!open || !setModals) return;
-    setModals((n) => n + 1);
-    return () => setModals((n) => n - 1);
-  }, [open, setModals]);
+    if (!open || !set) return;
+    set((n) => n + 1);
+    return () => set((n) => n - 1);
+  }, [open, set]);
+}
+
+/** Whether any modal is up on this stage: a sheet in the overlay or in a region,
+ *  or a full screen. False off a stage. */
+export function useModalOpen(): boolean {
+  return use(StageCtx)?.modalOpen ?? false;
 }
 
 /**
@@ -466,6 +481,7 @@ export function Stage({
   const [tabsHeight, setTabsHeight] = useState(0);
   const [covers, setCovers] = useState(0);
   const [modals, setModals] = useState(0);
+  const [regionModals, setRegionModals] = useState(0);
   const root = useRef<View>(null);
   const reduceMotion = useReduceMotion();
 
@@ -632,7 +648,18 @@ export function Stage({
     : hud.bottom;
 
   return (
-    <StageCtx value={{ controller, size, hud, bottomAfter, setCovers, setModals }}>
+    <StageCtx
+      value={{
+        controller,
+        size,
+        hud,
+        bottomAfter,
+        setCovers,
+        setModals,
+        setRegionModals,
+        modalOpen: modals > 0 || regionModals > 0,
+      }}
+    >
       <CarryProvider root={root} toRest={toRest}>
         <View ref={root} className="flex-1 overflow-hidden" onLayout={onLayout}>
           <Animated.View
