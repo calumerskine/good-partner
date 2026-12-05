@@ -542,3 +542,12 @@ Format: what was decided, why, what it costs if wrong.
     is lost. `pending-auth.ts` under `utils/supabase/api/` is accepted as a foreign edit. Why: the
     step and its exported plan must agree, and the behaviour reviewed safe. Cost if wrong: none
     for the user; one contract line differs from the amendments' text.
+- 20:05 S7 Letter and ending code review: spec compliance pass, quality **changes needed**: 0
+  critical, 1 important, 6 minor. Important: the program moment strands the user when its queries
+  have settled but the scene cannot be drawn (the run's program unpublished, a null baseline or
+  scores, a run id not found): Continue spins for good, there is no close, back is swallowed, and
+  Today's "Choose your next program" reopens it. The builder's concerns were judged sound (Retry
+  refetching every active query; the `components/table/` rewrites were S7's to make; no foreign
+  edits). Fix round 1 sent to the same builder, all seven; the two that sit in F4's files (the
+  letter's seal checked against the raw CMS limit in `use-letter.ts`; Android back during a pending
+  start) go to it as minimal, declared foreign edits.
