@@ -432,3 +432,8 @@ Format: what was decided, why, what it costs if wrong.
     anon key ships in the app and mints guests, so without a cap the owner's model key can be spent
     by anyone. Cost if wrong: on a day with more than 500 new users, the later ones see the
     fallback analysis; the numbers are two constants in the function.
+- 19:40 S5 Notifications code review: spec compliance pass, quality **changes needed**: 0
+  critical, 1 important, 5 minor. Important: sign-out, delete and the other-user clear cancel only
+  scheduled notifications; one already delivered stays in the shade with no user id in its payload,
+  so the next user's day can be closed by the last user's "Not today". The builder's seven flagged
+  points were judged sound. Fix round 1 sent.
