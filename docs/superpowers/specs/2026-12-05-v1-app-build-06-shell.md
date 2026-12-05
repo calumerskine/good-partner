@@ -1277,6 +1277,14 @@ Checks: `nav-rules` (24 cases), `adapt`, `adapt-zone`, `derive-loop`, `store-rul
 | 10 | `useNextOffer` reads sequences only when the run in hand is completed or a state is given; otherwise it fetches nothing and stays `loading` | `use-next-offer.ts` |
 | 11 | The moment and letter marks and the spent replay live in the nav's ref and are reset when the user changes without a reload | `nav.tsx` |
 
+**Round 2.** `planPaywall('gate')` opens whenever the user has a locked stage ahead, not only from a
+Locked view or a Done whose next slot is locked: when neither gives a locked slot it takes the first
+locked stage opening (6, 11, 16; F2 exports no stage constant, so `nav-rules.ts` derives them from
+stage 1's five slots). So the program screen's "Continue my program" opens the paywall for a free
+user on actions 1 to 4, with the variant and the `firstSeenOn` stamp as before. Loading entitlements
+and nothing locked still close it. The in-flight guard shares a call only with the action's newest
+one (A, B, A writes A last).
+
 `MilestoneReplay` must stay mounted after S1 lands: `readLoop` is ready only while something observes
 the days and swaps queries.
 

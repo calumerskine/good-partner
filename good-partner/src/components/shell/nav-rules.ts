@@ -48,6 +48,11 @@ export type PaywallPlan =
 
 const CLOSED: PaywallPlan = { open: false };
 
+/** The first slot of stages 2 to 4 (6, 11, 16): five actions a stage, as F2's `resolveAccess` opens stage 1 to
+ *  slot 5. F2 exports no stage constant. */
+const STAGE_SIZE = 5;
+const STAGE_OPENINGS = [1, 2, 3].map((n) => n * STAGE_SIZE + 1);
+
 /** Whether a paywall opens, as what, and which stamp it writes. `internal`: the ending's `upgrade` step,
  *  which replaces the screen that is up. */
 export function planPaywall(trigger: PaywallTrigger, f: NavFacts, internal = false): PaywallPlan {
@@ -63,8 +68,12 @@ export function planPaywall(trigger: PaywallTrigger, f: NavFacts, internal = fal
     }
     case "gate": {
       if (f.entitlements.loading) return CLOSED;
+      // The view's own next slot when it is locked; else, from anywhere (the program screen's "Continue my
+      // program" in stage 1), the first stage this user has locked ahead.
       const next = v.kind === "locked" ? v.slot : v.kind === "done" ? v.nextSlot : null;
-      if (next === null || f.access(next) !== "locked") return CLOSED;
+      const locked =
+        next !== null && f.access(next) === "locked" ? next : (STAGE_OPENINGS.find((s) => f.access(s) === "locked") ?? null);
+      if (locked === null) return CLOSED;
       return {
         open: true,
         variant: variant(),
