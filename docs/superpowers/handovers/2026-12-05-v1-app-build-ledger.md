@@ -896,3 +896,54 @@ Format: what was decided, why, what it costs if wrong.
     per table). Why: review 18's I1; ending a session must end its access at once, or the claim's
     fix and "sign out of other devices" both leave an hour open. Cost: an indexed lookup on every
     request; an ended session sees empty results until the client notices.
+- 08:10 **Phase B is in** (`9df4aaf..1281f19`, sixteen commits on `feat/v1-app`; the builder's
+  report was in the session's scratch folder and is summarised here). The three claim migrations
+  are applied to the local stack (`20261206000001` ends other sessions, `…02` the arm, `…03` live
+  sessions). Review 18's C1 and I1 are fixed as rulings 34 and 35 word them, and M1 to M10 with
+  them (M6 in part: a keyless release logs an error at start, since app code cannot fail a
+  build). Proved over HTTP against the real auth server and kept as `npm run check:auth` (five
+  cases, in `check:all`): the claim mail has a code and no link; the confirming session works and
+  every other is refused; another guest's code, or a code with no arm, confirms nothing and ends
+  nothing; an arm two minutes old is refused; "sign out of other devices" leaves the others
+  reading and writing nothing at once. `check:db` has cases 22 to 24 for the same. Walked in the
+  app on the simulator: a first run with an email, a wrong code, another guest's code (the
+  wrong-code line, one `claim_not_armed` in the auth log, that guest unchanged), the device's own
+  code, a different address, sign out other devices, and being signed out from elsewhere (the
+  app lands on Welcome at its next foreground). The walk's defects: D2 (a spent link no longer
+  reaches the router), D3 (Continue above the keyboard), D4 (the no-offering card), D7 (one time
+  format), D8 (the caret) and D9 (spoken labels) fixed; D5 and D6 left as they are, because the
+  app matches the lab in both (the walk's missed tap was Maestro pressing a button at rest under
+  the tab bar). One new fault found in the stills and fixed, S1: iOS reuses a text field's native
+  view, so the code field's letter spacing came back on the email field after it ("E m a i l");
+  every `TextInput` now names its spacing, with a check. Not reproducible on the simulator: the
+  offline sign-out with an expired token (proved in Node in phase A). For Valentin: the account
+  step still reads "We'll email you a sign-in link" until the dataset is written (the import
+  source and the fallback say "a 6-digit code").
+- 08:15 The last capture was started, and **the session stopped: the machine's disk was full.**
+  Maestro died at dark frame 100 with "No space left on device". Every code change was already
+  committed; only the frames were left half written in the working tree.
+
+## Resumed 2026-12-06 13:45 (the third resume; wall clock from here on)
+
+- 13:45 Picked up by Calum's word ("the v1 rebuild processes stopped from disk space, resume the
+  rebuild"), with about 22 GB free. State read from this ledger, `git` and the old session's
+  scratch folder. No agent was live. The tree at `1281f19` was clean apart from the frames:
+  typecheck 0, lint 0, `npm run check` 902.
+- 13:55 **What the full disk broke, and how it was put right.** The Docker VM (Colima) had taken
+  write errors on both its disks: the database container had exited, Docker could not write its
+  own records, and `supabase start` failed on unreadable image layers. `colima stop` and
+  `colima start` brought it back (the data disk replayed its journal; the kernel still marks it
+  "mounted with errors, running e2fsck is recommended", which is the owner's to run, since the
+  same VM holds his other projects' containers). The local stack was then stopped and started
+  from this worktree: all ten migrations are present, the gateway mounts this worktree's mail
+  templates, `check:db` passes all 24 cases and `check:auth` all five. Nothing in the database
+  was lost that the checks can see. Metro on 8082 had survived.
+- 14:05 **The capture is finished** (`b013666`): the dark pass from frame 100 was taken on the
+  same simulator (iPhone 17e, iOS 26.3), and dark 99, which the full disk had cut short at a
+  block boundary, was retaken. 124 light and 123 dark frames, every file a whole PNG, light and
+  dark holding the same scenarios, numbers unbroken. Three new scenarios (`sheet.claim-code`,
+  `sheet.claim-address`, `sheet.sign-out-others`) move every frame from 76 on up by three. All
+  247 were looked over as contact sheets: none blank, none in the wrong scheme, no red screen.
+- 14:05 Review 19 dispatched: phase B's code (`9df4aaf..1281f19`), which no reviewer has read,
+  with the two migrations, the order of arm, verify and adopt, the dead-session path and the
+  link handling named as where to read hardest.

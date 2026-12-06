@@ -30,6 +30,7 @@ takes to replace the default. Kept current as slices land; the ledger
 | 14 | `supabase/seed.sql` must never run against the hosted project | It makes two users with a known password | Local only | `supabase db push` without the seed; never `--include-seed` on the remote |
 | 15 | Your uncommitted edit to `CLAUDE.md` in the main checkout | The merge to `master` changes `CLAUDE.md` too (the docs pass kept off the lines you changed), and git stops on a file with local edits | The branch is ready to merge | Commit it or set it aside, then merge |
 | 16 | The local Supabase stack runs from the `v1-app` worktree | It was restarted there on 2026-12-06 after its gateway died with the `v1-db` worktree | Works | After the merge: `supabase stop`, then `supabase start` from the main checkout, before `v1-app` is removed |
+| 17 | The Docker VM's data disk wants a filesystem check | The machine's disk filled on 2026-12-06 and Colima's two disks took write errors. A restart of the VM brought everything back, but the kernel still reports the data disk as "mounted with errors, running e2fsck is recommended". The same VM holds the containers of your other projects, so checking it is not this build's to do | The local stack runs and `check:db` and `check:auth` pass. If the local database ever misbehaves, `supabase db reset` rebuilds it from the migrations and the seed | With the VM stopped, run `e2fsck` on the data disk (or delete and recreate the Colima VM if nothing in it needs keeping) |
 
 ## Needs Valentin (product)
 
