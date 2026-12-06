@@ -3,6 +3,8 @@
 # panel pans to the program and back; the gate paywall rises (its no-offering
 # form when the store has nothing to sell) and closes by its close; the letter
 # rises forced and closes by Skip.
+# After each tap that opens the dev panel the flow waits for the sheet to settle: a tap sent while it is still
+# rising lands on the chip one row below (seen: "moment" for "paywall full").
 # Needs a development build already connected to Metro (no `clearState`: that
 # would drop the dev client's Metro URL), and the local Supabase stack (the door
 # is closed against any other). Relaunch the app the way scripts/capture-ui.sh
@@ -19,6 +21,8 @@ appId: com.goodpartner.app
 - runFlow: dismiss-logbox.yaml
 - tapOn:
     id: "open-dev-panel"
+- waitForAnimationToEnd:
+    timeout: 3000
 - runFlow:
     when:
       visible:
@@ -35,6 +39,8 @@ appId: com.goodpartner.app
           timeout: 20000
       - tapOn:
           id: "open-dev-panel"
+      - waitForAnimationToEnd:
+          timeout: 3000
 - scrollUntilVisible:
     element:
       id: "dev-door-guest-waiting"
@@ -64,6 +70,8 @@ appId: com.goodpartner.app
 # The camera from the panel: the program, and back.
 - tapOn:
     id: "open-dev-panel"
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: "dev-camera-board"
 - extendedWaitUntil:
@@ -77,6 +85,8 @@ appId: com.goodpartner.app
 # The paywall: up, and closed by its close.
 - tapOn:
     id: "open-dev-panel"
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: "dev-full-paywall"
 - extendedWaitUntil:
@@ -93,6 +103,8 @@ appId: com.goodpartner.app
 # The letter, forced: up, and closed by Skip.
 - tapOn:
     id: "open-dev-panel"
+- waitForAnimationToEnd:
+    timeout: 3000
 - scrollUntilVisible:
     element:
       id: "dev-full-letter-write"
