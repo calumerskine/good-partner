@@ -68,20 +68,29 @@ app), `utils/loop/analysis.check.mjs`, `components/onboarding/account/analysis-v
 
 **3. Account and sign-in.** The account step offers Apple, Google and email. Apple and Google link
 onto the guest, keeping its id; an identity that already has an account signs in to that account
-instead. Email claims the address on the guest (`updateUser({ email })`) and confirms it with a
-six-digit code; an address that already has an account answers `email_exists`, and the app sends
-the sign-in code instead. Sign-in from Welcome (code, Apple or Google) leads to the account step
-when every answer is in, else to Setup. A sign-in or claim link from the mail is honoured only on
-the device that asked for it, and only as the implicit session link the templates send, after the
-server confirms its user (ledger rulings 17 and 21); a `token_hash` link is never honoured. Sign-out
-is this device only (`scope: 'local'`); sign-out and account deletion clear the local data, the
-device's notifications and the pending sign-in record.
+instead. Email claims the address on the guest (`updateUser({ email })`) and lets the user straight
+in; an address that already has an account answers `email_exists`, and the app sends the sign-in
+code instead. **A claim is confirmed only by its six-digit code, typed in the app on the device that
+claimed** (ledger ruling 30): the claim mail carries the code and no link, and the code is entered
+later from Me's confirm row ("Enter the code"), where a guest whose only address is unconfirmed can
+also claim a different one. `confirmClaim` verifies the code on a side client and adopts the session
+only when its user is the guest held. When a claim is confirmed (or a guest is linked to Apple or
+Google), the database ends every other session of that user (migration `20261206000001`), so a
+device that claimed an address it does not own holds nothing once the owner confirms. Sign-in from
+Welcome (code, Apple or Google) leads to the account step when every answer is in, else to Setup. A
+sign-in link from the mail is honoured only on the device that asked for it, and only as the implicit
+session link the template sends, after the server confirms its user (ledger rulings 17 and 21); a
+`token_hash` link is never honoured. Sign-out is this device only (`scope: 'local'`), and a session
+auth-js leaves stored when it cannot reach the server is removed by hand before the reload; a
+confirmed account can also sign out its other devices (`scope: 'others'`). Sign-out and account
+deletion clear the local data, the device's notifications and the pending sign-in record.
 *Guarded by:* `utils/supabase/api/auth-rules.check.mjs` (link rules, `tokenLive`'s 60 s margin,
-`linkStep`, the teardown wiring), `components/onboarding/account/machine.check.mjs` (the state
+`linkStep`, the teardown wiring, the claim's rules and outcomes, the offline sign-out), `components/onboarding/account/machine.check.mjs` (the state
 machine, walked over every effective sequence up to seven events), `control-look.check.mjs`,
 `hooks/account-of.check.mjs`, `enrol-plan.check.mjs`, `utils/loop/account.check.mjs`, and `check:db`
-cases 1, 20 and 21 (signup defaults, `delete_account`, the nightly sweep of old guests). Real Apple
-and Google identities, the mail and the links on a phone are manual (§3).
+cases 1, 20, 21 and 22 (signup defaults, `delete_account`, the nightly sweep of old guests, a
+confirmed claim ending the other sessions; 22 skips until its migration is applied). Real Apple and
+Google identities, the mail, the claim code end to end and the links on a phone are manual (§3).
 
 **4. Today and Did it.** Today shows what `today()` derives (`utils/loop/today.ts`) from the run, the
 day rows and access: a card (waiting, active, closed), Done, locked, pending, complete, or no
@@ -114,7 +123,8 @@ tile state's look). The sheet with the keyboard and the spoken tile labels are m
 **6. Me.** Identity, the stat tiles, the spider with the gains since the quiz, the blind spot, the
 settings (morning and evening times in a clock sheet, notifications, offers), the sealed letter
 once opened, Manage subscription (the RevenueCat Customer Center, else the store's management URL),
-sign out and delete account. Scores missing a config dimension are an error state with Sign out
+the confirm row for an unconfirmed address (Enter the code, Use a different address), sign out, sign
+out other devices (a confirmed account), and delete account. Scores missing a config dimension are an error state with Sign out
 reachable, never a crash and never "no scores".
 *Guarded by:* `components/me/me-model.check.mjs` (the #42 and #51 cases, "120 years", the error and
 empty states), `clock-sheet.check.mjs`, `utils/loop/me-facts.check.mjs`, `clock.check.mjs`,
