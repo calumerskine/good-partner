@@ -8,11 +8,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { fadeAway, nudgeIn } from "@/components/animation";
 import { ThemedText } from "@/components/themed-text";
-import { Icon } from "@/components/ui/icon";
 import { Motion } from "@/constants/motion";
-import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
-import { Colors } from "@/theme";
 import { cn } from "@/utils/cn";
 
 /**
@@ -108,24 +105,21 @@ export const fieldInputStyleSingle: TextStyle = {
 };
 
 /**
- * The message under a field in error (`field-error`): a warning glyph and
- * danger text, so colour is never the only cue. It rises 8px into place over
- * `dur-base` and fades out over `dur-fast` when the next keystroke clears it.
- * No shake, no flash. The submit that raised it announces it and fires `warn`;
+ * The message under a field in error: the lab's `.fielderr`, one class for every field, so the same as the account
+ * form's (`account/field.tsx`): a plain danger `meta` line 12 under the field, no glyph (review 17 M4). It rises into
+ * place and fades out when the next keystroke clears it. The submit that raised it announces it and fires `warn`;
  * Android also hears it through the live region. Nothing at all without one.
  */
 export function FieldError({ message }: { message?: string }) {
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   if (!message) return null;
   return (
     <Animated.View
       entering={nudgeIn}
       exiting={fadeAway}
       accessibilityLiveRegion="polite"
-      className="mt-[4px] flex-row items-center gap-[4px]"
+      className="mt-[12px]"
     >
-      <Icon name="warn" size={14} color={Colors[scheme].danger} />
-      <ThemedText type="meta" role="alert" className="shrink text-danger dark:text-danger-dark">
+      <ThemedText type="meta" role="alert" className="text-danger dark:text-danger-dark">
         {message}
       </ThemedText>
     </Animated.View>
