@@ -692,3 +692,13 @@ each with a `.check.mjs`, plus `purity.check.mjs`, `coverage.check.mjs` and a sh
 `softOfferWait` takes the raw CMS value. A Done `TodayView` always carries `opensPaywall`, `nextSlot`, `final`.
 
 **Left for the device pass:** as §11 (`fromWall` in a DST gap on Hermes; the day rolling over on a real clock).
+
+### After the screen reviews and the runtime fixes (2026-12-06, docs pass)
+
+- **`letterLimit` lives beside `letterOk`** in `utils/loop/paywall.ts`, with `LETTER_MAX` (wave 4's tidy
+  pass); `hooks/use-letter.ts` seals against `letterOk(text, letterLimit(cms))`.
+- **The dimensions' order is not a rule here.** The app draws the CMS's order; the content is put in the
+  design's order by the studio import's `orderDimensions` (`studio-gp/scripts/revision-sources.mjs`, ledger
+  ruling 27, spec 04's J3).
+- The runtime fixes changed no rule here: the three crashes the simulator found were in parts and
+  screens, not in `utils/loop/`.

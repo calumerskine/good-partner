@@ -962,3 +962,14 @@ fixed except minor 11, which is the kit gap of item 4.
   card's rows are 4 apart (`.stack.g4`).
 - **The card footer's gap (with program/onboarding M1).** 4 apart, the lab's `.r1phone .foot`, and 6 more under a
   notice (`.foot .notice`); it was 12. Measured on lab-12: the links' row starts 4 pt under I'm on it's slab.
+
+### After the screen reviews and the runtime fixes (2026-12-06, docs pass)
+
+- **The Did it burst crashed on the device's UI thread.** `burstPose` defaulted a parameter to the
+  module's `BURST`, which the worklets plugin does not capture, so every burst threw. `BURST` is read in
+  the body now, and `components/worklet-defaults.check.mjs` fails on any worklet default that is not a
+  literal. Only the gallery was checked afterwards; Did it through the real app is on the device list.
+- **The ring pulse** on today's tile (wave 4) passes through `StageTiles`' `pulse`, and a touch that
+  skips the deal ends it.
+- **Copy:** `constants/copy-gaps/today.ts` is empty since wave 4's content pass; the lines listed above
+  are CMS fields read through `useCopy()` (spec 04).

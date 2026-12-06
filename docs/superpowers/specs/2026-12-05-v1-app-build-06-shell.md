@@ -1319,3 +1319,17 @@ fixture write through F1's triggers has not run against a real database), the st
 unmounting when the guest appears, the hold of a notification tap across a cold start, and the
 night ground held between `ProgramMoment` and `LetterReturn` (the stub's `StubLabel` paints canvas
 over the frame's ground, so on stubs only the status bar shows night).
+
+### After the screen reviews and the runtime fixes (2026-12-06, docs pass)
+
+- **The gallery, fixed for capture:** its chrome rides above the keyboard; a scenario that renders a
+  modal screen sits in its own `View collapsable={false}` so the gallery's controls stay in the
+  accessibility tree; the plan previews clear the status bar (`scenarios/notifications.tsx`); the capture
+  loop's first scroll waits as long as `capture-one.yaml`'s. The capture then took every scenario, light
+  and dark, on an iOS 26.3 simulator.
+- **The walk** (`maestro/shell-smoke.yaml`) is written and has still never been run.
+- **The local stack** is started once and shared by every worktree. Its gateway mounts the email
+  templates from the path it was started in, so it died when the `v1-db` worktree that started it was
+  removed; it was restarted from the `v1-app` worktree, and after the merge to `master` it should be
+  restarted from the main checkout (`docs/commands.md`).
+- An app built with Xcode 27 does not launch on iOS 27 (UIScene life cycle); blocked list row 7.

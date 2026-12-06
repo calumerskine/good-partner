@@ -817,3 +817,10 @@ other-programs sheet covering the HUD in the wizard region; the question card's 
   `rgb(187 207 255 / .3)`), where it was the opaque `navyTrack`, so it brightens over the glow as the lab's does.
 - **M1, the foot's gap.** The HUD footer's button and link are 4 apart (`.r1phone .foot`), where they were 8;
   Welcome's accent link keeps its 6 on top, the lab's `padding-top: 6px`.
+
+### After the screen reviews and the runtime fixes (2026-12-06, docs pass)
+
+- **Copy:** `constants/copy-gaps/onboarding.ts` is empty since wave 4's content pass; its lines are CMS
+  fields (spec 04).
+- **Setup's "Together for"** stepper lost its contents off screen until the stepper's buttons passed `fit`
+  (spec 05).

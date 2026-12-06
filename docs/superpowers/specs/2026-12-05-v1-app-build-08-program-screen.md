@@ -618,3 +618,11 @@ flash of the footer); a lapsed subscriber's done tiles in a locked row opening t
   the lab's `.r1phone .foot { gap: 4px }`, where §4.3 said 12; it is wrapped in its own View so `ScreenShell`'s
   footer is untouched. The same rule is applied to Today's card footer (with the lab's 6 under a notice), the HUD
   footer, the account form's and the code screen's foot.
+
+### After the screen reviews and the runtime fixes (2026-12-06, docs pass)
+
+- **`TextAction` moved to `components/ui/text-action.tsx`** in wave 4's tidy pass; the table above
+  names its first home, `components/program/`. It is used here, in the done sheet and on the
+  next-program screen.
+- **Copy:** `constants/copy-gaps/program.ts` is empty since wave 4's content pass; its lines are CMS fields
+  (spec 04).

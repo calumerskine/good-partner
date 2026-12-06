@@ -863,3 +863,23 @@ iOS Done bar on the number pad and Android's return key; `selectTextOnFocus` rep
 the clock field typing without a ":" key; the lined field's rules staying under the text as it grows
 (iOS and Android line heights); the letter's rotation on small screens; the score delta's arrow on
 the baseline; every part in dark against the lab's dark stills (the gallery's switch at the top).
+
+### After the screen reviews and the runtime fixes (2026-12-06, docs pass)
+
+- **`fit` is required on a self-aligned `Ledge`.** The face's `flexGrow` let a piece given `self-start`,
+  `self-center` or `self-end` fill the height on offer: `StepperButton`'s minus and plus became columns the
+  height of the screen (the clock sheets, Today's custom time, Setup's "Together for"), and `IconButton`'s
+  close became a capsule (the next-program screen, the full-screen paywalls). Both pass `fit` now, and
+  `ui/ledge-fit.check.mjs` fails on any `<Ledge>` that self-aligns without it.
+- **A `TextInput`'s `textAlign` goes in `style`.** NativeWind's preview throws on render for a `textAlign`
+  class on a `TextInput` (and a `bg-*` class on an `ImageBackground`); `theme/native-style-mapping.check.mjs`
+  scans for both. Found through the sign-in code field (spec 10).
+- **Foreign edits from the review fixes**, each with its slice's check: `Link` gains `disabled` and
+  `underline` (Me M2); `AppleButton` gains `disabled` and `disabledLabel` (account I4); `StageTiles` takes
+  `pulse` and `pulseDelay` (Today's ring pulse) and draws `tileLook`'s new `softEdge` (program M2);
+  `LetterPaper` takes `ground` (Me I3); `StatTiles` sizes through `stat-tiles-layout.ts` (Me I1);
+  `objectType` gains `aboveLine`, `metaFact` and `rowLink`; `global.css` gains the `corner` and
+  `corner-ledge` tokens with their dark pair.
+- **`TextAction` is a kit part,** `components/ui/text-action.tsx`, moved from S2's folder in wave 4's
+  tidy pass (it serves the program screen, its done sheet and the next-program screen).
+- **The sheet keeps its close control** (ledger ruling 28), a declared departure from the lab.

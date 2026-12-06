@@ -655,3 +655,10 @@ me at", and on Android 13 the prompt only after the channel; categories survivin
 sound; **the banner while the app is open, on Android too** (review 12 #1); a time-zone change setting
 every time again; the old build's reminders cleared on the first run (they are unknown pending ids). The
 gallery stills were type-checked, not looked at: no Metro or simulator in this slice.
+
+### After the screen reviews and the runtime fixes (2026-12-06, docs pass)
+
+- **Copy:** `constants/copy-gaps/notifications.ts` is empty since wave 4's content pass; its lines are CMS
+  fields (spec 04).
+- **The plan previews** in the gallery clear the status bar (`components/dev/scenarios/notifications.tsx`),
+  a capture fix; the app's own screens are unchanged.

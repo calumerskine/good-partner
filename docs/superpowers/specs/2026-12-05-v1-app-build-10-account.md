@@ -1074,3 +1074,12 @@ does nothing; the function's `late` path and the model's shortened timeout on th
   editable; `account/field.tsx` was out of this round's reach, so it is not announced as disabled. Try again stays live.
 - **I4, also on sign-in.** `SignInStart` takes the same `controlLook`: while a request is out, the controls that did
   not send it are dimmed and announced as disabled (Apple's under `signIn.appleCta`).
+
+### After the screen reviews and the runtime fixes (2026-12-06, docs pass)
+
+- **The six-digit code field threw on render.** `CodeField`'s `text-center` class went through
+  NativeWind's broken `textAlign` mapping for `TextInput` ("undefined is not a function"), so the code
+  screen could not draw. The centring is in `style` now; `theme/native-style-mapping.check.mjs` holds it
+  (spec 05).
+- **Copy:** `constants/copy-gaps/account.ts` is empty since wave 4's content pass; its lines are CMS fields
+  (spec 04). `Copy.onboarding.account.appleCta` is now read, as `AppleButton`'s `disabledLabel`.
