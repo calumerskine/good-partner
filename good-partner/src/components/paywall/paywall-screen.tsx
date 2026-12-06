@@ -94,8 +94,8 @@ export function PaywallScreen(p: {
   const legal: LegalItem[] = [];
   if (isRevenueCatConfigured)
     legal.push({ key: "restore", label: L.restore, onPress: () => void actions.restore(), dim: busy === "restore" });
-  if (L.termsUrl) legal.push({ key: "terms", label: L.terms, onPress: () => openUrl(L.termsUrl) });
-  if (L.privacyUrl) legal.push({ key: "privacy", label: L.privacy, onPress: () => openUrl(L.privacyUrl) });
+  if (L.termsUrl) legal.push({ key: "terms", label: L.terms, onPress: () => openUrl(L.termsUrl), external: true });
+  if (L.privacyUrl) legal.push({ key: "privacy", label: L.privacy, onPress: () => openUrl(L.privacyUrl), external: true });
 
   const dims = config.data?.dimensions;
   const chart = dims && loop.scores ? { dimensions: dims.map((d) => ({ id: d.id, name: d.name })), scores: loop.scores } : null;

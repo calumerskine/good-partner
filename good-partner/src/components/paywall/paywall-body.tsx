@@ -6,7 +6,8 @@ import type { BuyTarget, PaywallModel } from "@/utils/paywall/model";
 import { Baseline, GatedLink, LegalRow, MathsBox, OfferHead, OneShotLine, PlanCard, ProgramChip, QuoteCard } from "./parts";
 import type { Busy } from "./use-paywall-actions";
 
-export type LegalItem = { key: string; label: string; onPress(): void; dim?: boolean };
+/** `external`: the press opens a URL (terms, privacy), announced as a link; else an action (restore), a button. */
+export type LegalItem = { key: string; label: string; onPress(): void; dim?: boolean; external?: boolean };
 
 /**
  * A `PaywallModel`'s body, blocks 1 to 8 top to bottom (13 §4.2, the lab's `paywall(s, d)`). It draws what the

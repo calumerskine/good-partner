@@ -264,7 +264,7 @@ export function LegalRow({
   items,
   disabled,
 }: {
-  items: { key: string; label: string; onPress(): void; dim?: boolean }[];
+  items: { key: string; label: string; onPress(): void; dim?: boolean; external?: boolean }[];
   disabled: boolean;
 }) {
   if (items.length === 0) return null;
@@ -275,7 +275,7 @@ export function LegalRow({
           key={it.key}
           onPress={it.onPress}
           disabled={disabled}
-          accessibilityRole="link"
+          accessibilityRole={it.external ? "link" : "button"}
           accessibilityState={{ disabled }}
           hitSlop={PAYWALL.legalSlop}
           className={cn("min-h-[32px] justify-center", (disabled || it.dim) && "opacity-50")}
@@ -289,7 +289,7 @@ export function LegalRow({
 
 /**
  * A quiet text link that can be held off: while a store call runs it is drawn at half strength, takes no press,
- * and is announced as a disabled link.
+ * and is announced as a disabled button (an action, not a way out to a URL).
  */
 export function GatedLink({ label, onPress, disabled }: { label: string; onPress(): void; disabled: boolean }) {
   if (!disabled)
@@ -301,7 +301,7 @@ export function GatedLink({ label, onPress, disabled }: { label: string; onPress
   return (
     <View
       accessible
-      accessibilityRole="link"
+      accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: true }}
       pointerEvents="none"

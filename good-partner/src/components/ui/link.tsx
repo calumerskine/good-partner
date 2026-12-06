@@ -16,6 +16,9 @@ type LinkProps = {
   disabled?: boolean;
   /** `accent` only: the link inside a quiet row (the lab's `.quietrow .link`), 14/20 SemiBold and underlined. */
   underline?: boolean;
+  /** The press leaves the app for a URL: announced as a link. Otherwise it is an action (Not today, Swap, Sign
+   *  out), announced as a button. */
+  external?: boolean;
 };
 
 /** Complete literals, so Tailwind can read each class. */
@@ -31,13 +34,21 @@ const DANGER_TEXT = "text-danger dark:text-danger-dark";
  * link. `quiet`: muted, for the secondary ways out (Swap, Not today, Sign
  * out). `danger`: the same in danger (Delete account).
  */
-export function Link({ onPress, children, className, tone = "accent", disabled = false, underline = false }: LinkProps) {
+export function Link({
+  onPress,
+  children,
+  className,
+  tone = "accent",
+  disabled = false,
+  underline = false,
+  external = false,
+}: LinkProps) {
   const onNavy = useOnNavy();
   const quietish = tone !== "accent";
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="link"
+      accessibilityRole={external ? "link" : "button"}
       hitSlop={
         quietish
           ? { top: 2, bottom: 2, left: 11, right: 11 }
