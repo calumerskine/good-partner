@@ -205,3 +205,109 @@ token is still the one the null read was made with.
 7. **The effect of `session_alive` under load on the hosted instance:** one primary-key lookup per statement, measured only
    on the local stack.
 8. **Screen readers and the AX layout** for the spoken labels, the confirm row's gap and the no-offering card.
+
+## Re-review of the fix round (`eea2565..a2f8f93`)
+
+Package: `git diff eea2565..a2f8f93` (nine commits, 22 files). Read: every changed source file, the new migration, the
+live database's function definitions after it, auth-js 2.116.0's `handleError`, `_getUser` and `AuthSessionMissingError`,
+and the new cases. Run here against the local stack: a script that calls the real `supabase-js` `getUser()` on a session
+whose row was deleted (throwaway guest, deleted after), and a comparison of `linkMark` with Node's SHA-256 over 14 inputs.
+I did not re-run the suites; the coordinator's counts stand.
+
+**Spec compliance: not yet.** Two of the fixes do not do what they say: the lost-answer path (19-M2) can never fire against
+the real auth client, and migration 4 silently removed ruling 35's check from `arm_claim`.
+**Quality: changes needed.** Both are small, one-line fixes. The rest of the round is sound.
+
+Counts of new findings: **Critical 0, Important 2, Minor 3.**
+
+### Status of review 19's findings
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| 19-I1 (dead-session wipe in the claim gap) | **Fixed** | `confirmClaim` counts itself in `claimsInFlight` from before the arm to a `.finally` (`auth.ts:236-277`), so a throw cannot leave it set; the effect stands down while it is set and is re-run by `onClaimSettled` (an `invalidateQueries(["db"])`, which bumps `dataUpdatedAt` even on a repeated null); `planDeadSession` signs out only when the empty read and the session are the same token (`nav-rules.ts`). A genuinely ended session still lands on Welcome. Only a verify that never settles holds the flag (19-N3). |
+| 19-M1 (kept tokens outlive sign-out) | **Fixed** | `signOut()` clears `unadopted`; `keptClaimStep` adopts for the same user, drops for another, and adopts for no session only from the claim's own screens. A bare foreground with no session waits and does not strand anyone: the user is on Welcome and signs in by code. |
+| 19-M2 (lost verify answer) | **Not fixed** | `isSessionGone` reads `code === "session_not_found"`, but auth-js 2.116.0 turns that answer into `AuthSessionMissingError`, whose `code` is `undefined` (checked live: `{name:"AuthSessionMissingError", status:400, code: undefined}`). It is never true for a real error. See 19-N1. |
+| 19-M3 (arm lasts two minutes) | **Fixed, with a regression** | both functions use 30 seconds (live definitions checked); the docs and cases say 30 and 31. The migration also dropped a check (19-N2). |
+| 19-M4 (500 reads as wrong code) | **Fixed as asked** | `track("claim_confirm_refused")` on that answer, and a line in spec 10. |
+| 19-M5 (paid mark lost on update) | **Fixed, one narrow hole** | the carry marks the held user only with the old flag set, a purchase in the read, and no store user; see 19-N4. |
+| 19-M6 (repeated error link silent) | **Fixed** | `firstTime` returns true at once for any `error` link. |
+| 19-M7 (tokens in the handled list) | **Fixed** | the list holds 16 hex characters of the URL's SHA-256. The hand-written hash equals Node's for empty, one and multi-byte characters, surrogate pairs, 55, 56, 63, 64, 119, 120 and 5,000 bytes, and a 900-character multi-byte URL (0 mismatches). An old stored whole URL, a number or an upper-case string fails the `^[0-9a-f]{16}$` filter, so it is dropped on first read; the next write replaces the list. |
+| 19-M8 (checks without wiring) | **Fixed** | source-text cases for `+native-intent` and `KeyboardRoom`; `planDeadSession` and `keptClaimStep` are pure and covered. The wiring of the planner in `app-shell.tsx` is not text-checked (minor, not raised). |
+| 19-M9 (hosted two-guest run) | **Fixed (process)** | release checklist lines added. Nothing to run here. |
+
+### Important
+
+#### 19-N1. The lost-answer detection never matches, so M2 is unchanged, and its check asserts a shape the real client does not produce
+
+`good-partner/src/utils/supabase/api/auth-rules.ts` (`isSessionGone`), used at `auth.ts` (`sessionGone`, in `confirmClaim`),
+with `auth-rules.check.mjs` ("isSessionGone ...").
+
+**What is wrong.** In auth-js 2.116.0 `handleError` throws `new AuthSessionMissingError()` when the server's `error_code` is
+`session_not_found` (`lib/fetch.ts:127-132`), and that class passes `undefined` as its code (`lib/errors.ts:134-138`). I
+ran the real client against the local stack with a deleted session: the error is `AuthSessionMissingError`, status 400,
+`code` undefined, message "Auth session missing!". `isSessionGone` tests `codeOf(e) === "session_not_found"` and so is
+false. The unit case passes only because it feeds a hand-made `{ code: "session_not_found" }`.
+
+**Failing scenario.** A guest types the right code and the verify answer is lost. The server has confirmed and ended the
+guest's session. `confirmClaim` reads `getUser`, gets `AuthSessionMissingError`, `sessionGone()` is false, and the original
+network failure is thrown: the sheet says no connection. The user retries; `getUser` fails the same way; within moments the
+dead-session path signs out and wipes the device. They never see the "sign in with a code" line.
+
+**Fix.** `isSessionGone(e)` is `isAuthError(e) && e.name === "AuthSessionMissingError"` (or `e?.name === ...` to stay pure),
+and the case feeds the real shape `{ name: "AuthSessionMissingError", status: 400 }`. A plain offline state is
+`AuthRetryableFetchError` (status 0) and stays false; but note `getUser` with no stored session also gives this name
+without a request, which cannot happen here because the held user was read just before. Note too that auth-js removes the
+stored session when it returns this error (`GoTrueClient.ts:3274-3278`): the device is then signed out without the shell's
+SQLite wipe (19-N5).
+
+#### 19-N2. Migration 4 replaced `arm_claim` with migration 2's body, so an ended session can arm again (ruling 35, a regression)
+
+`supabase/migrations/20261206000004_claim_arm_thirty_seconds.sql:19-35`, against `20261206000003:62-80`.
+
+**What is wrong.** Migration 3 redefined `arm_claim` to refuse a token whose session has ended
+(`if me is null or not private.session_alive()`). Migration 4 re-creates it from migration 2's text, with
+`if me is null` only, and its header says "both functions are otherwise as they were". The live definition confirms it has
+no `session_alive` call. Grants, `security definer` and `search_path ''` are kept (checked: `authenticated` and
+`service_role` execute, `anon` does not; `claim_needs_arm` has no client grant). `delete_account` still has its check.
+Neither `check:db` case 24 nor `check:auth` exercises an ended session calling `arm_claim`, so nothing failed.
+
+**Failing scenario.** A device whose session was ended ("Sign out of other devices", or a claim confirmed elsewhere) still
+holds an unexpired token. Ruling 35 says it does nothing. It can call `arm_claim` and arm the claim of the user it belonged
+to, so for 30 seconds a confirmation of that user's pending address goes through without the live device arming it. It
+needs the right code as well, so the reach is small, but it is exactly the case ruling 35 closes.
+
+**Fix.** A migration 5 (or an edit before the push) restores `if me is null or not private.session_alive()` in
+`arm_claim` with the 30-second sweep. Add to `check:db` case 24: delete the session, then `perform public.arm_claim()` must
+raise 42501.
+
+### Minor
+
+- **19-N3. A verify that never settles holds the claim flag** (`auth.ts:236`, `app-shell.tsx:203`). The flag clears in
+  `.finally`, so a throw cannot stick it; a request that hangs (no timeout on the side client's fetch) keeps the shell's
+  dead-session effect standing down, and a genuinely ended session would not land on Welcome until it settles. React
+  Native's own request timeout bounds it, so this is a wait, not a trap. Fix: give the side client's fetch an
+  `AbortSignal.timeout(20_000)`.
+- **19-N4. The carry-over can mark a non-payer from another user's purchases** (`revenuecat.ts:39-44`,
+  `store-rules.ts`). With the old flag set and no store user (log-in not done), a customer read that has a purchase marks the
+  user held. If the SDK is still logged in as a previous payer (an account switch with no sign-out between) and the new
+  user's log-in failed, that read is the payer's, and the new user is marked. Narrow. Fix: carry only when
+  `await Purchases.isAnonymous()` is true at that read.
+- **19-N5. An empty read with no session left keeps without wiping** (`nav-rules.ts`, `planDeadSession`, `current === null`
+  gives "keep"). If auth-js has already removed the session (its failed refresh, or the `getUser` of 19-N1), the shell lands
+  on Welcome but `localTeardown` and `nukeLocalDatabase` never run, so the ended account's on-device answers can carry into
+  the next onboarding, which the effect exists to prevent. Fix: for a null current session after a dead read, run the
+  teardown (not `signOut`).
+
+### Would the new checks fail without their fixes?
+
+- `planDeadSession`, `keptClaimStep`, `linkMark` (against Node's SHA-256, including multi-byte), `linkCarriesCredential`,
+  the old-URL drop, `paidMarkOf` carry, the two source-text wiring cases: yes.
+- The 30-second cases (`check:db` 23 and `check:auth` case 4 with a 31-second arm): yes; a 31-second arm passed under the old
+  120-second rule, so they fail on the old migration. They do not check `arm_claim`'s own sweep interval.
+- `isSessionGone`: **no**. It passes, and would pass if the function were never wired, because it feeds a shape the real
+  client never produces (19-N1).
+- Nothing covers `arm_claim` on an ended session (19-N2).
+
+### Could not check
+
+The planner's wiring in `app-shell.tsx` (no text case), a hung verify on a device, and the hosted run of migration 4.
