@@ -2,10 +2,11 @@
 
 **good-partner** — a relationship self-improvement app. Users take an onboarding quiz, get
 scored across 6 dimensions (presence, expression, initiative, resilience, curiosity,
-reliability), are matched to a multi-week **Program**, and each day complete one **Action**.
+reliability), are matched to a **Program** of twenty actions in four stages of five, and do
+one **Action** a day.
 Completions drive a Postgres-backed event queue that triggers celebration screens.
 
-- **App:** React Native (Expo SDK ~56, RN 0.85, React 19) — `good-partner/`
+- **App:** React Native (Expo SDK ~57, RN 0.86, React 19) — `good-partner/`
 - **Database/Auth:** Supabase (Postgres + RLS + triggers) — `supabase/`
 - **CMS:** Sanity Studio v5 — `studio-gp/`
 
