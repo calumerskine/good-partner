@@ -1280,6 +1280,11 @@ begin
     assert false, '24: an ended session deleted the account';
   exception when sqlstate '42501' then null;
   end;
+  begin
+    perform public.arm_claim();
+    assert false, '24: an ended session armed a claim';
+  exception when sqlstate '42501' then null;
+  end;
   reset role;
   assert exists (select 1 from auth.users where id = u), '24: the account is gone';
 
