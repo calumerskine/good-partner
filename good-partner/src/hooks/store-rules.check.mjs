@@ -122,11 +122,13 @@ test("paidMarkOf: the earlier build's device-wide flag carries over to the user 
   const paid = { allPurchasedProductIdentifiers: ["gp_annual"] };
   const none = { allPurchasedProductIdentifiers: [] };
   // The launch log-in failed (no store user) with the old flag set: the read with a purchase marks the user held.
-  assert.equal(paidMarkOf(null, paid, { oldFlag: true, heldUser: "u1" }), "gp:customer-paid:u1");
+  assert.equal(paidMarkOf(null, paid, { oldFlag: true, heldUser: "u1", anonymous: true }), "gp:customer-paid:u1");
   // Never from the old flag alone: a read with no purchase, or no old flag, or no user held, marks nothing.
-  assert.equal(paidMarkOf(null, none, { oldFlag: true, heldUser: "u1" }), null);
-  assert.equal(paidMarkOf(null, paid, { oldFlag: false, heldUser: "u1" }), null);
-  assert.equal(paidMarkOf(null, paid, { oldFlag: true, heldUser: null }), null);
+  assert.equal(paidMarkOf(null, none, { oldFlag: true, heldUser: "u1", anonymous: true }), null);
+  assert.equal(paidMarkOf(null, paid, { oldFlag: false, heldUser: "u1", anonymous: true }), null);
+  assert.equal(paidMarkOf(null, paid, { oldFlag: true, heldUser: null, anonymous: true }), null);
   // A log-in that went through names the user itself, as before.
-  assert.equal(paidMarkOf("u2", paid, { oldFlag: true, heldUser: "u1" }), "gp:customer-paid:u2");
+  assert.equal(paidMarkOf("u2", paid, { oldFlag: true, heldUser: "u1", anonymous: true }), "gp:customer-paid:u2");
+  // The store is still logged in as someone else (an earlier payer, the new user's log-in failed): their purchases are not this user's.
+  assert.equal(paidMarkOf(null, paid, { oldFlag: true, heldUser: "u1", anonymous: false }), null);
 });

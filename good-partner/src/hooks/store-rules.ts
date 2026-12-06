@@ -129,12 +129,13 @@ export function paidMarkKey(userId: string): string {
 export function paidMarkOf(
   userId: string | null,
   info: { allPurchasedProductIdentifiers: string[] },
-  carry?: { oldFlag: boolean; heldUser: string | null },
+  carry?: { oldFlag: boolean; heldUser: string | null; anonymous: boolean },
 ): string | null {
   if (info.allPurchasedProductIdentifiers.length === 0) return null;
   if (userId) return paidMarkKey(userId);
   // Review 19 M5: the earlier build marked the whole device on any read. A payer who updates and opens the app with the
   // store unreachable has no per-user mark, and the launch log-in has failed, so there is no store user. The first read
-  // that has a purchase then marks the user held, but only with the old flag set, never from the flag alone.
-  return carry?.oldFlag && carry.heldUser ? paidMarkKey(carry.heldUser) : null;
+  // that has a purchase then marks the user held, but only with the old flag set and the store's customer anonymous (a customer still logged in as an earlier payer is
+  // not this user's), never from the flag alone.
+  return carry?.oldFlag && carry.anonymous && carry.heldUser ? paidMarkKey(carry.heldUser) : null;
 }
