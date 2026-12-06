@@ -839,3 +839,37 @@ Format: what was decided, why, what it costs if wrong.
     fallback until both exist.
 33. **The claim's fix lands before the merge to `master`,** as the final review advises: it
     amends a spec and adds a migration, and both are cheaper before `master` moves.
+- 06:20 `feat/v1-last` done (head `6cf82dc`): 20 of 21 items fixed, one skipped because the app
+  already matches the lab (the lab's live phone pins the paywall's foot too); the account
+  screens already draw Back, and only the gallery's stills lacked it. `npm run check` 876.
+- 06:40 `feat/v1-claim`, phase A done (head `8912134`). **The spike ran C1's premise against the
+  local auth server and it holds:** after an address is confirmed, the claiming device's access
+  and refresh tokens both still work; a verify with only the address and the code confirms, with
+  no session at all; the server updates the user first and inserts the confirming session about
+  3 ms later in the same transaction, so a trigger on the update ends the others and cannot
+  touch the new one. Built: the claim by code from Me (`ClaimSheet`: enter the code, send a new
+  one, use a different address), "sign out of other devices", the offline sign-out fix, the mail
+  with no link, the migration `20261206000001_claim_ends_other_sessions.sql` (not yet applied;
+  `check:db` case 22 skips until it is), 17 new lines of copy as CMS fields, all drafts for
+  Valentin. `npm run check` 864. Accepted and recorded: another device's access token can still
+  read the database until it expires (an hour at most) after its session is ended, because RLS
+  does not look at sessions; the auth server refuses it at once and it cannot be refreshed.
+- 07:10 **The by-hand walk is done** (`/private/tmp/claude-501/s/948040630899/scratchpad/walk-report.md`;
+  `shell-smoke.yaml` rewritten against the real screens and passing, `67319ba`): 46 steps
+  passed, 2 failed, 3 not reachable; no red box, no JS exception, nothing that blocks a user.
+  Failed: confirming a claim by its code (the same hole the final review found, from the user's
+  side), and a spent or expired auth link landing on expo-router's "Unmatched Route" page. Seven
+  smaller defects (Continue under the keyboard on the free-text step; the no-offering paywall's
+  words to a locked user; Done's lower blocks under the tab bar; the difficulty word clipped on
+  the program screen; two time formats; the cursor in dark; a double full stop in a spoken
+  label). Not reachable: the upgrade paywall at the end of a free run (no fixture), the soft
+  paywall (nothing to sell locally), and enrolling as a guest (the account step comes first, by
+  design).
+- 07:15 Both branches merged into `feat/v1-app` (`9df4aaf`; one conflict, two "As built"
+  sections in spec 11, both kept). Typecheck 0, lint 0, `npm run check` 886, `check:db` passes.
+  Worktrees and branches removed.
+- 07:20 The claim's builder resumed for phase B on `feat/v1-app`, with the stack and the
+  simulator: apply the migration, restart the stack for the mail, prove the claim end to end
+  with Mailpit and through the app, fix the walk's defects D2 to D9, look at what the last
+  builder changed blind, and capture every frame again. A reviewer reads the last wave's code
+  (`6437b48..9df4aaf`) meanwhile.
