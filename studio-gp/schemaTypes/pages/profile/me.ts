@@ -1,3 +1,4 @@
+import {defineField} from 'sanity'
 import {copy, section} from '../../shared/copy'
 
 /** The v1 revision's Me tab (design §13): scores read as progress, the weekly count replaces the
@@ -13,6 +14,7 @@ export const profileMeFields = [
     copy('statThisWeekValue', '{n} of {target}', 'Variables: {n}, {target}'),
     copy('baselineLegend', 'Where you started', 'DRAFT. Legend for the ghost outline on the spider graph.'),
     copy('insightLine', '{dimension} {band}.', 'DRAFT. How Strongest and Where to grow read: the dimension, then the line of its score band (Config, Dimensions). Variables: {dimension}, {band}'),
+    copy('chartValueGainA11y', '{name} {score} out of 100, up {n}', 'One value in the chart\'s spoken line (From The 26 November Build, chartA11y), when it has grown since the start. Variables: {name}, {score}, {n}'),
   ]),
   section('identity', 'Identity Line', G, [
     copy('monthsTogether', '{n} months', 'Under a year. Variable: {n}'),
@@ -23,6 +25,27 @@ export const profileMeFields = [
     copy('signOutTitle', 'Sign out?', "The build's line. Title of the sheet before signing out."),
     copy('signOutBody', 'Your progress stays saved to your account.', "The build's line. Under the title, for a confirmed account."),
     copy('signOutUnconfirmed', 'This account only lives on this phone until you confirm your email. Sign out and it is gone.', 'DRAFT. The warning before an unconfirmed account signs out.'),
+    copy('identityLine', '{living} · {together}', 'Under the name: where they live and the time together, joined. Variables: {living}, {together}'),
+    copy('resendFailed', 'Couldn\'t send the link. Try again.', 'Under the confirm row when sending the link again failed.'),
+    copy('signOutFailed', 'Couldn\'t sign out. Try again.', 'The notice in the sign-out sheet when signing out failed.'),
+    copy('confirmEnterCode', 'Enter the code', 'DRAFT. On the confirm row: opens the sheet that takes the 6-digit code from the email. The code is the only way to confirm an address.'),
+    copy('confirmOther', 'Use a different address', 'DRAFT. On the confirm row and in the code sheet: claim another address instead (a mistyped one, or one that is not theirs).'),
+    copy('confirmDone', 'Your email is confirmed.', 'DRAFT. Takes the confirm row\'s place once the code is accepted.'),
+    copy('codeTitle', 'Enter your code', 'DRAFT. Title of the sheet that takes the code.'),
+    copy('codeBody', 'We sent a 6-digit code to {email}. It works for an hour.', 'DRAFT. Under that title. Variable: {email}'),
+    copy('codeCta', 'Confirm', 'DRAFT. The sheet\'s main button, live once six digits are in.'),
+    copy('codeResend', 'Send a new code', 'DRAFT. Quiet link in the code sheet. A new code replaces the one before.'),
+    copy('addressTitle', 'Use a different address', 'DRAFT. Title of the sheet that takes another address.'),
+    copy('addressBody', 'We\'ll send a 6-digit code to the new address.', 'DRAFT. Under that title.'),
+    copy('addressCta', 'Send the code', 'DRAFT. The main button of that sheet.'),
+    copy('addressTaken', 'That email already has an account. Use a different address.', 'DRAFT. Under the field, or in the code sheet, when the address belongs to another account.'),
+    copy('signOutOthersLink', 'Sign out other devices', 'DRAFT. A quiet link in the foot of the Me tab, for a confirmed account.'),
+    copy('signOutOthersTitle', 'Sign out your other devices?', 'DRAFT. Title of the sheet that confirms it.'),
+    copy('signOutOthersBody', 'Any other phone signed in to this account is signed out. This one stays signed in.', 'DRAFT. Under that title.'),
+    copy('signOutOthersCta', 'Sign out other devices', 'DRAFT. The sheet\'s main button.'),
+    copy('signOutOthersDone', 'Your other devices are signed out.', 'DRAFT. Under the foot once it worked.'),
+    copy('confirmedSignIn', 'That address is confirmed. Sign in with a code.', 'DRAFT. In the code sheet when the address was confirmed but the answer never reached the phone (the connection dropped). The phone then signs out and the address signs in by code.'),
+    copy('signOutOthersFailed', 'Couldn\'t sign out your other devices. Try again.', 'The notice in that sheet when it failed.'),
   ]),
   section('settings', 'Settings', G, [
     copy('title', 'Notifications', 'DRAFT. Heads the three settings.'),
@@ -34,6 +57,7 @@ export const profileMeFields = [
     copy('eveningTitle', 'When should we check in the evening?', 'DRAFT. Title of the sheet that sets the evening time.'),
     copy('offers', 'Tell me about offers', 'The switch that mirrors the tick at the notification ask.'),
     copy('turnOn', 'Turn on notifications', 'DRAFT. Under the settings while the user has not been asked, or said Not now twice. Raises the system prompt.'),
+    copy('saveFailed', 'Couldn\'t save the time. Try again.', 'The notice in the time sheet when the new time did not save.'),
   ]),
   section('account', 'Account', G, [
     copy('signedInWith', 'Signed in with {provider}', 'DRAFT. Heads the card in place of the address when Apple hides the email behind a relay address. Variable: {provider}'),
@@ -43,9 +67,36 @@ export const profileMeFields = [
     copy('deleteBody', 'Your account, your answers, your scores, your notes and your letter are erased for good. This cannot be undone.', 'DRAFT. Under the title: what is erased.'),
     copy('deleteSubscription', 'This does not cancel your subscription. Cancel it in your App Store or Google Play account first.', 'DRAFT. Shown under it to a subscriber only: the store keeps billing a deleted account.'),
     copy('deleteCta', 'Delete my account', 'DRAFT. The quiet, red way on. Cancel is the main button.'),
+    copy('deleteFailed', 'Couldn\'t delete your account. Try again.', 'The notice in the delete sheet when deleting failed.'),
+    copy('providerApple', 'Apple', 'The {provider} in Signed in with, when Apple hides the address.'),
+    copy('providerGoogle', 'Google', 'The {provider} in Signed in with, for a Google account with no address.'),
   ], 'The foot of the Me tab: how the account is named, the opened letter, and deleting the account.'),
+  section('kept', 'From The 26 November Build', G, [
+    defineField({
+      name: 'living',
+      type: 'object',
+      description: 'How the identity line names where they live. Labels only: the values are the profile\'s.',
+      fields: [copy('cohabitants', 'Living together'), copy('separated', 'Living apart'), copy('ldr', 'Long distance')],
+    }),
+    copy('yearsTogether', '{n} years', 'Variable: {n}'),
+    copy('yearTogether', '{n} year', 'Exactly one year.'),
+    copy('blindSpotDiffer', 'You named {picked}. Your lowest score is {lowest}.', 'Variables: {picked}, {lowest}'),
+    copy('blindSpotMatch', 'You named {picked}, and it\'s your lowest score too.', 'Variable: {picked}'),
+    copy('chartTitle', 'Your six dimensions'),
+    copy('pro', 'Pro', 'Beside the name while the subscription is active.'),
+    copy('statActions', 'Actions done'),
+    copy('statFocus', 'Focus'),
+    copy('empty', '–', 'An empty stat. A placeholder, not a sentence.'),
+    copy('strongest', 'Strongest'),
+    copy('grow', 'Where to grow'),
+    copy('blindSpot', 'Your blind spot'),
+    copy('manage', 'Manage subscription'),
+    copy('signOut', 'Sign out'),
+    copy('cancel', 'Cancel', 'Closes the sign-out sheet.'),
+    copy('chartA11y', 'Your six dimensions: {values}', 'What a screen reader says for the chart. Variable: {values}'),
+    copy('chartValueA11y', '{name} {score} out of 100', 'One value in that line. Variables: {name}, {score}'),
+    copy('notificationsOff', 'Notifications are turned off for this app.', 'Under the settings when the system has refused notifications.'),
+    copy('openSettings', 'Open settings', 'Opens the system settings.'),
+    copy('noScores', 'Your six dimensions', 'Heads the tab before any score exists.'),
+  ], 'Lines of the 26 November build that the Me tab keeps as they were.'),
 ]
-
-/** Lines of the 26 November build that the Me tab keeps as they are. They are older fields of this
- *  page that were never filled in the dataset: the import seeds them from their own initial values. */
-export const PROFILE_KEPT = ['yearsTogether', 'yearTogether', 'blindSpotLabel', 'blindSpotDiffer', 'blindSpotMatch', 'signOutLabel', 'signOutCancelLabel']

@@ -2,7 +2,20 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {readSources} from './revision-read.mjs'
-import {EM_DASH_FIXES, parseCsv, parseLibrary, parseSequences, titleKey} from './revision-sources.mjs'
+import {
+  applyMoves,
+  DIMENSIONS,
+  orderDimensions,
+  EM_DASH_FIXES,
+  MOVES,
+  parseCsv,
+  parseLibrary,
+  parseSequences,
+  pruneToFields,
+  restructureSteps,
+  SETUP_KEYS,
+  titleKey,
+} from './revision-sources.mjs'
 
 test('csv: quotes, doubled quotes, commas and newlines inside a field', () => {
   const rows = parseCsv('a,b\r\n"one, two","say ""hi""\nthere"\n,\nlast,x\n')
@@ -52,4 +65,106 @@ test('every em dash rewrite removes the em dash', () => {
     assert.ok(from.includes('—'), from)
     assert.ok(!to.includes('—'), to)
   }
+})
+
+// --- the v1 shape -----------------------------------------------------------------------------------------
+
+const opt = (value, score, extra = {}) => ({_key: `o-${value}`, _type: 'object', value, label: value, score, ...extra})
+const card = (key, dimension, extra = {}) => ({
+  _key: `q-${key}`, _type: 'onboardingQuestion', key, title: `${key}?`, type: 'select_one', dimension, subtext: 'old',
+  options: [opt('rarely', 10), opt('sometimes', 35), opt('often', 62), opt('almost_always', 90)], ...extra,
+})
+const DIMS = ['presence', 'expression', 'initiative', 'curiosity', 'reliability', 'resilience']
+/** The 26 November shape: a setup quiz step, six rounds, a tail step (blind spot, free text), the paywall, the bridge. */
+const oldSteps = () => [
+  {_key: 'w', _type: 'welcomeStep', title: 'Welcome'},
+  {_key: 's', _type: 'quizStep', title: 'Relationship', questions: SETUP_KEYS.map((k) => ({...card(k, undefined), type: k.endsWith('months') ? 'number' : 'select_one'}))},
+  ...DIMS.map((d) => ({_key: `r-${d}`, _type: 'quizStep', layout: 'round', dimension: d, questions: [card(`${d}_1`, d), card(`${d}_2`, d)]})),
+  {_key: 't', _type: 'quizStep', questions: [
+    card('blind_spot', undefined, {isBlindSpot: true, options: DIMS.map((d) => opt(d, undefined, {mapsToDimension: d}))}),
+    {_key: 'q-open', _type: 'onboardingQuestion', key: 'open_text', title: 'Old title', type: 'text', isOpenText: true, subtext: 's', placeholder: 'p'},
+  ]},
+  {_key: 'res', _type: 'resultsStep'}, {_key: 'ov', _type: 'programOverviewStep'}, {_key: 'acc', _type: 'accountCreationStep'},
+  {_key: 'pay', _type: 'paywallStep'}, {_key: 'br', _type: 'bridgeStep'},
+]
+
+test('restructureSteps: the old flow becomes the six v1 steps, 13 cards then the free text, retitled', () => {
+  const {steps, errors} = restructureSteps(oldSteps(), 'New title')
+  assert.deepEqual(errors, [])
+  assert.deepEqual(steps.map((s) => s._type === 'flowStep' ? s.kind : s._key), ['welcome', 'setup', 'quiz', 'results', 'program', 'account'])
+  const qs = steps[2].questions
+  assert.equal(qs.length, 14)
+  assert.ok(qs.slice(0, 13).every((q) => q.type === 'select_one' && !q.isOpenText))
+  assert.equal(qs[12].key, 'blind_spot')
+  assert.equal(qs[13].key, 'open_text')
+  assert.equal(qs[13].title, 'New title')
+  for (const q of qs) for (const k of ['subtext', 'placeholder']) assert.ok(!(k in q), `${q.key} keeps ${k}`)
+  assert.ok(qs.every((q) => !SETUP_KEYS.includes(q.key)))
+  assert.equal(qs[0].options[0]._key, 'o-rarely')
+})
+
+test('restructureSteps: an answer keeps only its schema fields', () => {
+  const steps = oldSteps()
+  steps[2].questions[0].options[0].weight = 3
+  const {steps: out} = restructureSteps(steps, 'x')
+  assert.deepEqual(Object.keys(out[2].questions[0].options[0]).sort(), ['_key', '_type', 'label', 'score', 'value'])
+})
+
+test('restructureSteps: over its own output it changes nothing', () => {
+  const once = restructureSteps(oldSteps(), 'New title').steps
+  const twice = restructureSteps(once, 'New title')
+  assert.deepEqual(twice.errors, [])
+  assert.deepEqual(twice.steps, once)
+})
+
+test('restructureSteps: 12 cards is an error', () => {
+  const steps = oldSteps()
+  steps[2].questions.pop()
+  assert.match(restructureSteps(steps, 'x').errors.join(), /12 cards, expected 13/)
+})
+
+test('restructureSteps: two free-text questions is an error', () => {
+  const steps = oldSteps()
+  steps.at(-6).questions.push({_key: 'q-open2', key: 'open_2', type: 'text', isOpenText: true})
+  assert.match(restructureSteps(steps, 'x').errors.join(), /exactly one free-text question, found 2/)
+})
+
+test('applyMoves: a blank target takes the source; a filled target keeps its value', () => {
+  const doc = {_id: 'p', a: 'old a', b: {heading: 'old b'}, x: {y: 'kept'}}
+  const {doc: out, moved} = applyMoves(doc, {'n.a': 'a', 'n.b': 'b.heading', 'x.y': 'a', 'n.c': 'missing'})
+  assert.deepEqual(out.n, {a: 'old a', b: 'old b'})
+  assert.equal(out.x.y, 'kept')
+  assert.equal(moved.length, 2)
+  assert.equal(doc.n, undefined, 'never mutates')
+})
+
+test('MOVES names an old source for every target, and no target twice', () => {
+  for (const [id, moves] of Object.entries(MOVES)) {
+    assert.ok(Object.keys(moves).length > 0, id)
+    for (const [target, source] of Object.entries(moves)) assert.notEqual(target, source, `${id}.${target}`)
+  }
+})
+
+test('pruneToFields: unknown keys and inline _type go, document underscore keys and arrays stay', () => {
+  const defs = [
+    {name: 'sec', type: 'object', fields: [{name: 'a', type: 'string'}, {name: 'st', type: 'object', fields: [{name: 'heading', type: 'string'}]}]},
+    {name: 'list', type: 'array'},
+  ]
+  const doc = {_id: 'd', _type: 'page', old: 1, sec: {a: 'A', gone: 'x', st: {_type: 'screenState', heading: 'H', body: 'B'}}, list: [{_type: 'x', any: 1}]}
+  const {value, removed} = pruneToFields(doc, defs, 'd')
+  assert.deepEqual(value, {_id: 'd', _type: 'page', sec: {a: 'A', st: {heading: 'H'}}, list: [{_type: 'x', any: 1}]})
+  assert.deepEqual(removed.sort(), ['d.old', 'd.sec.gone', 'd.sec.st._type', 'd.sec.st.body'])
+})
+
+test("config.dimensions are put in the design's order, every member and field kept, idempotent", () => {
+  const dim = (id) => ({_key: `k-${id}`, _type: 'dimension', id: {current: id}, name: id, bands: [{_key: 'b', min: 0}]})
+  const asHeld = ['presence', 'expression', 'initiative', 'curiosity', 'reliability', 'resilience'].map(dim)
+  const ordered = orderDimensions(asHeld)
+  assert.deepEqual(ordered.map((d) => d.id.current), DIMENSIONS)
+  // A move, not a rebuild: the same objects, keys and all.
+  for (const d of ordered) assert.equal(d, asHeld.find((x) => x._key === d._key))
+  assert.deepEqual(orderDimensions(ordered), ordered)
+  // An id outside the six keeps its place after them, so nothing is lost (the import's own checks report it).
+  const stray = {_key: 'k-x', id: {current: 'stray'}}
+  assert.deepEqual(orderDimensions([stray, ...asHeld]).map((d) => d.id.current), [...DIMENSIONS, 'stray'])
 })

@@ -33,3 +33,13 @@ export function keyboardLift(contentBottom: number, keyboardTop: number | null, 
   if (keyboardTop === null) return 0;
   return Math.max(0, Math.ceil(contentBottom + gap - keyboardTop));
 }
+
+/**
+ * The lift for the footer's room as measured in the window. The room sits at the bottom of the HUD, which is anchored
+ * to the screen's bottom, so its padding grows it upward and its bottom edge (`y + h`) is where the content ends with
+ * no lift, whatever lift it has now. (The walk's D3: subtracting the current lift collapsed it to 0 on the keyboard's
+ * second frame change, which a first keystroke makes, and Continue went back under the keyboard.)
+ */
+export function roomLift(room: { y: number; h: number }, keyboardTop: number | null, gap: number): number {
+  return keyboardLift(room.y + room.h, keyboardTop, gap);
+}

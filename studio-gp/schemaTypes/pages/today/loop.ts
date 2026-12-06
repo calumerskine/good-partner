@@ -18,8 +18,11 @@ export const todayLoopFields = [
       description: 'The "5" in the Me tab\'s "3 of 5" this week. A target, never a limit.',
       validation: (rule) => rule.required().integer().min(1).max(7),
     }),
-    copy('firstTimeIntro', 'One action a day, 5 days a week. Take a day off whenever you need.', 'Above the card on the first Today.'),
     copy('carriedOver', 'Still here when you\'re ready.', 'Above a card that came back from an earlier day.'),
+    copy('pillHint', 'Opens your program', 'Spoken by the screen reader after Today\'s program pill.'),
+    copy('tileDone', 'Action {n} of {total}, done', 'A done tile of the 20, spoken: Today\'s head and the program screen. Variables: {n}, {total}'),
+    copy('tileCurrent', 'Action {n} of {total}, today\'s', 'The current tile, spoken, in the same places. Variables: {n}, {total}'),
+    copy('tileLater', 'Action {n} of {total}', 'A later tile, spoken, in the same places. Variables: {n}, {total}'),
   ]),
 
   section('moments', 'Moment, On The Meta Row', G, [
@@ -42,6 +45,8 @@ export const todayLoopFields = [
     copy('doneStatus', 'Done for today'),
     copy('firstNotToday', 'That\'s what days off are for.', 'Toast, the first Not today ever.'),
     copy('notificationsOff', 'Notifications are off, so no reminder later. Your action stays here.', 'After Later today with notifications refused.'),
+    copy('scoreA11y', '{dimension}, {from} to {to}', 'Spoken by the screen reader for the score strip on the Done card. Variables: {dimension}, {from}, {to}'),
+    copy('chartA11y', 'Your scores now, with where this program started', 'Spoken by the screen reader for the chart of the stage moment and of the rest state after action 20.'),
   ]),
 
   section('whenSheet', '"I\'m on it" Sheet', G, [
@@ -54,6 +59,7 @@ export const todayLoopFields = [
     copy('tonight', 'Tonight at 9pm'),
     clock('tonightTime', '21:00', 'When "Tonight" reminds. Keep it in step with the label above.'),
     copy('custom', 'Custom'),
+    copy('customTomorrow', 'Tomorrow, before your next action opens', 'On the Custom page when the time held falls after midnight.'),
   ]),
 
   section('swap', 'Swaps', G, [
@@ -99,6 +105,7 @@ export const todayLoopFields = [
     copy('notePrivacy', 'Only you can see this.', 'Under the note field.'),
     copy('yourNote', 'Your note', 'The note\'s label on a done card.'),
     copy('noteSave', 'Save', 'DRAFT.'),
+    copy('noteSaveFailed', 'Couldn\'t save your note. Try again.', 'The notice in a done action\'s sheet when the note did not save.'),
     defineField({
       name: 'noteLimit',
       type: 'number',
@@ -155,12 +162,15 @@ export const todayLoopFields = [
     copy('continueCta', 'Continue', 'DRAFT. The one button on the program moment, and under the opened letter. It goes on to the letter, then to the next program.'),
     copy('openLetterCta', 'Open your letter', 'DRAFT. Under the envelope when it comes back at action 20. The build said "Open your note"; a note is now the private text on an action.'),
     copy('letterDate', 'You wrote this on {date}', 'Above the opened letter. Variable: {date}, the day it was sealed. The build\'s line, kept.'),
+    copy('continueError', 'Couldn\'t save that. Try again.', 'The notice on the program moment and under the opened letter when Continue did not save.'),
+    copy('stagesDoneA11y', '{count} stages done: {names}', 'Spoken by the screen reader for the program moment\'s four ticked stages, as one. Variables: {count}, {names}'),
+    copy('graphA11y', '{dimension} went from {from} to {to}', 'Spoken by the screen reader for the program moment\'s graph. Variables: {dimension}, {from}, {to}'),
   ], 'After action 20: the program moment, the sealed letter opened, then the next program. The two lines of the moment itself are in Celebration Lines; the next-program screen keeps its own copy under Progress.'),
 
   section('programScreen', 'Program Screen', G, [
     copy('eyebrow', 'Your program', 'An eyebrow only, never a title.'),
     copy('meta', '{stages} stages · {actions} actions · 5 a week, days off whenever you need them', 'Onboarding form, under the reason.'),
-    copy('freeBlock', 'Stage 1 is free: your first 5 actions. You decide after that. No card needed today.'),
+    copy('freeBlock', 'Complete 5 actions to get through Stage 1, one a day, at your own pace.', 'Pinned with Start this program. The owner\'s line (lab feedback round 4); it also carries the rhythm the first Today no longer explains.'),
     copy('startCta', 'Start this program'),
     copy('otherProgramsCta', 'See other programs'),
     copy('scoreReason', 'Built around {dimension}, where you have the most room to grow.', 'The one reason for a thriving or drifting user. A strained user reads the program\'s own reason.'),
@@ -168,6 +178,10 @@ export const todayLoopFields = [
     copy('otherProgramsTitle', 'Other programs', 'DRAFT. The title of the list behind "See other programs".'),
     copy('feedbackLabel', 'The Feedback', 'DRAFT. Label on a done action\'s sheet, above the answer given.'),
     copy('whyLabel', 'Why this works'),
+    copy('backA11y', 'Back to Today', 'The live program screen\'s back icon, spoken only.'),
+    copy('stageLocked', 'Locked', 'Spoken by the screen reader before a locked stage\'s title.'),
+    copy('doneActionSub', '{number} · {stage}', 'Under the title of a done action\'s sheet. Variables: {number}, {stage}'),
+    copy('whyLine', '{label} · {dimension}', 'In a done action\'s sheet: Why this works with the dimension. Variables: {label}, {dimension}'),
   ]),
 
   section('notifications', 'Notifications', G, [
@@ -184,5 +198,40 @@ export const todayLoopFields = [
     copy('askCta', 'Remind me at {time}', 'Variable: {time}'),
     copy('askNotNow', 'Not now'),
     copy('permissionLine', 'We\'ll nudge you at that time, and in the evening only if you started something.', 'Frames the system prompt.'),
+    copy('channelName', 'Reminders', 'Android only: the name of the app\'s one notification channel, in the system\'s settings.'),
+  ]),
+
+  section('card', 'Card Back', G, [
+    copy('flipHint', 'Why this works', 'On the card\'s front; also heads its back.'),
+    copy('backHint', 'Back to the action', 'On the back, to turn the card over again.'),
+    copy('sourcesMore', '+{n}', 'Added after the first source when there are more. Variable: {n}'),
+    copy('backHead', '{hint} · {dimension}', 'The first line of the card\'s back: the flip hint above and the dimension\'s name. Variables: {hint}, {dimension}'),
+    copy('frontA11y', '{title}. Tap for why this works.', 'Spoken by the screen reader for the card\'s front. Variable: {title}, the action\'s'),
+    copy('backA11y', 'Why this works. Tap to flip back.', 'Spoken by the screen reader for the card\'s back.'),
+  ], 'The 26 November build\'s card lines that the v1 card keeps, and the card\'s spoken lines.'),
+
+  section('nextProgram', 'Next Program Screen', G, [
+    copy('title', 'Your next program'),
+    copy('overline', 'After {program}', 'Above the title. Variable: {program}, the finished program.'),
+    copy('stateLabel', 'Your relationship now', 'Over the three-way control for how things are between them now.'),
+    copy('chooseCta', 'Start this program', 'The best match\'s button.'),
+    copy('lockedLabelOne', 'Unlocks after 1 more program', 'A locked program with 1 more program to finish. A whole string, not a plural template.'),
+    copy('lockedLabelOther', 'Unlocks after {count} more programs', 'A locked program with 2 or more to finish. Variable: {count}'),
+    copy('startError', 'Couldn\'t start {program}. Try again.', 'Under the card when starting fails. Variable: {program}'),
+    copy('backA11y', 'Back to Today', 'The back icon\'s label, spoken only.'),
+    defineField({
+      name: 'emptyState',
+      title: 'Nothing Available',
+      description: 'When every program that fits that answer is done. The state control above already shows the way to other programs.',
+      type: 'object',
+      fields: [copy('heading', 'Every program that fits is done'), copy('cta', 'Back to Today')],
+    }),
+  ], 'The screen "Choose your next program" opens, once a program is finished.'),
+
+  section('status', 'Empty And Failed States', G, [
+    copy('noProgramTitle', 'No program yet', 'Today with no program to run.'),
+    copy('noProgramCta', 'Finish the quiz', 'Its button, back to the first question.'),
+    copy('noProgramBody', 'Your program starts once the quiz is done.', 'Under the no-program title on Today, where the state has no button.'),
+    copy('saveFailed', 'Couldn\'t save today. Try again.', 'Above the button when saving Did it fails. The button retries.'),
   ]),
 ]

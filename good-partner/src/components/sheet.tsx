@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { use, useEffect, useRef, useState, type ReactNode } from "react";
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -10,7 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
-import { useCoverHud, useModalOverlay } from "@/components/stage/stage";
+import { RegionIdCtx, useCoverHud, useModalOverlay, useOptionalStage } from "@/components/stage/stage";
 import { IconButton } from "@/components/ui/icon-button";
 import { Motion } from "@/constants/motion";
 import { useChrome } from "@/hooks/use-app-config";
@@ -64,9 +64,24 @@ export function Sheet({ open, onClose, accessibilityLabel, field = false, locked
   // Mounted from the frame it opens until its dismissal has played out.
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
-  useCoverHud(mounted);
+  // A sheet drawn inside a region (not the overlay) belongs to that region: it
+  // covers the HUD and counts as modal only while the camera is on it, so a
+  // locked sheet the camera has left does not keep the tab bar hidden. Off a
+  // stage (the gallery) nothing moves, so it always counts.
+  const regionId = use(RegionIdCtx);
+  const stage = useOptionalStage();
+  const here = regionId === null || stage === null || stage.region === regionId;
+  useCoverHud(mounted && here);
   // Modal on Android too: the world behind the scrim leaves the screen reader.
-  useModalOverlay(mounted);
+  useModalOverlay(mounted && here);
+  // The camera leaving the sheet's region closes it.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (open && !here) onCloseRef.current();
+  }, [open, here]);
 
   const offset = useSharedValue(1);
   const fade = useSharedValue(reduceMotion ? 0 : 1);
@@ -165,6 +180,9 @@ export function Sheet({ open, onClose, accessibilityLabel, field = false, locked
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       className="absolute inset-0 justify-end"
       pointerEvents={open ? "auto" : "none"}
+      // In a region the world is not hidden behind it (`useModalOverlay`): the
+      // root itself keeps VoiceOver inside the sheet.
+      accessibilityViewIsModal={regionId !== null}
     >
       <Animated.View className="absolute inset-0" style={scrimStyle}>
         <Pressable

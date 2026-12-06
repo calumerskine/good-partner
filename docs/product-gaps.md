@@ -12,6 +12,20 @@ in `docs/status.md`; this file is about the offering.
 
 Tick an item when it ships, and say how in one line.
 
+**After the v1 app build (2026-12-06, `feat/v1-app`, local only).** The rebuild changed several of
+the answers below; the items keep their 2026-11 wording as history. What is true now:
+- Scores move from completions, not check-ins: each dimension is its baseline plus a step per
+  action done in it, plus a bonus per completed program whose primary it is, and never goes down
+  (`utils/loop/scores.ts`). The weekly check-in and the side deck are gone, and so are their tables
+  (`user_check_ins`, `user_extra_completions`, dropped in `20261205000001_v1_revision.sql`).
+- Weeks became stages: four stages of five actions, a moment at actions 5, 10 and 15 and the
+  program moment at 20. One or two actions a day, no fixed calendar (D4's question is answered by
+  stages, not weeks).
+- D3 is closed: action 20 has its own Feedback, and the end steps open when it closes
+  (`components/today/today-region.tsx`).
+- The quiz is 13 question cards and one free-text question in a flat list (`docs/flows.md` §1);
+  the six rounds of D5 are not in the v1 app.
+
 ## A. The promise the app cannot keep yet
 
 - [x] **A1. Scores never change.** *Done 2026-11-26 on `feat/inner-app`: a two-question weekly check-in (days 5, 10, 15 on Today, week 4 after the finale, a skipped week on the board) scores the week's focus dimension with the onboarding function, blind-spot penalty included, into `user_check_ins`; the result is always shown against day 1 and Profile's spider draws the day-1 polygon as a dashed ghost under "now". The finale's baseline-to-now morph is not built.* `profiles.dimension_scores` is written once, by
@@ -83,7 +97,7 @@ Tick an item when it ships, and say how in one line.
       history list. See "Proposed features" below.
 - [x] **D2. The reflection is a dead end.** *Done 2026-11-26: an optional line (140 characters, `user_action_completions.note`) on any kept day, written in the kept-day sheet; Profile's "How it's felt" counts the three words and the lines written, never their text.* One of three words is stored per kept day and shown only
       in the kept-day sheet. There is no free-text note and nothing is done with the pattern.
-- [ ] **D3. Day 20 skips the day's own celebration.** The trigger emits only `program_complete` on the
+- [x] **D3. Day 20 skips the day's own celebration.** *Done in the v1 app build (2026-12-06): action 20's Feedback closes into the end steps.* The trigger emits only `program_complete` on the
       last day: no `action_complete`, so no "How did that feel?" for day 20 (`docs/status.md`, "Known
       asymmetry").
 - [ ] **D4. A "week" is five kept days, not a calendar week.** One action per calendar day, five per

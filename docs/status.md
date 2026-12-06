@@ -1,9 +1,67 @@
 ---
 name: status
-description: What's implemented, what's not, and the phased finish-line plan to a shippable build. Read when asking "is X done?", picking up the next piece of work, or updating progress.
+description: What the v1 app build delivered and what is left (blocked rows, hosted steps awaiting the owner, the device pass), then the older history and the phased finish-line plan. Read when asking "is X done?", picking up the next piece of work, or updating progress.
 ---
 
 # Current Status & Progress
+
+## The v1 app (2026-12-05 to 12-06, `feat/v1-app`): built, not yet seen on a device
+
+The app was rebuilt from the v1 revision (the Ledge design and the lab's loop). **All of it is local:**
+on the branch `feat/v1-app`, against the local Supabase stack and the Sanity `revision` dataset as it
+stood. Nothing is merged to `master`, pushed, or deployed. The sections below this one describe the
+app before the rebuild and are history. Plan and record: the specs
+`docs/superpowers/specs/2026-12-05-v1-app-build-00-architecture.md` to `-14-letter-and-ending.md`
+(each with an "As built" section), the ledger
+`docs/superpowers/handovers/2026-12-05-v1-app-build-ledger.md` (rulings 1 to 37), and the blocked list
+`docs/superpowers/handovers/2026-12-05-v1-app-build-blocked.md`.
+
+### What the build delivered
+- [x] Ground: Expo SDK 57, the v1 tokens, fonts and theme (spec 01).
+- [x] Database: the v1 schema in two migrations, and five more for the claim by code (stages, `user_days`, `user_swaps`, the twenty-slot
+      order, `stage_complete` at 5, 10, 15 and `program_complete` at 20, the nightly sweep of old
+      guests, `delete_account`, the analysis cap); check-ins, extra completions and
+      `subscription_expires_at` dropped (spec 02); a claim confirmed only by its own armed session, and
+      an ended session reading nothing (rulings 34 and 35), the arm good for thirty seconds. `check:db`: 24 cases.
+- [x] Rules: the lab's loop ported to pure functions in `utils/loop/`, with a check beside each (spec 03).
+- [x] Content: the app reads `revision`; every line is a CMS field with a generated fallback, read
+      through `useCopy()` (spec 04).
+- [x] Parts, the shell (one stage, two scenes, the camera, full screens), Today and Did it, the program
+      screen, onboarding and the quiz, account and sign-in, Me, notifications, the paywall, the
+      sealed letter and the end of a run, the next program (specs 05 to 14). The flows as built are
+      `docs/flows.md`.
+- [x] The `results-analysis` edge function with its spend cap (spec 10, ledger ruling 18).
+- [x] The dev gallery, the dev door and UI capture: every state captured light and dark, 123 of 123
+      frames each, on an iOS 26.3 simulator (ledger, 2026-12-06).
+- [x] The screen reviews' fixes and the runtime fixes merged on the branch; three checks added for
+      the crashes the simulator found (`docs/commands.md`).
+- [x] `npm run check` 915 pass (after review 19's two fix rounds), typecheck and lint clean,
+      `check:db` 24 cases pass, `check:auth` 5 pass.
+
+### What is left
+- [ ] **The iOS 27 / Xcode 27 launch blocker** (blocked row 7): a build from Xcode 27 ends at launch
+      on iOS 27. Clear it before any TestFlight build.
+- [ ] **The device pass:** `docs/release-smoke-checklist.md`. Nothing has been run on a phone;
+      `maestro/shell-smoke.yaml` passes on the simulator against the local stack (the by-hand walk, ledger
+      2026-12-06) and has never run on a device.
+- [ ] **Hosted steps, each waiting for the owner's go-ahead** (blocked row 8, rulings 16 and 20):
+      the content write to `revision` and the schema and Studio deploys (the order is in
+      `docs/commands.md`; until then `check:content` fails 72 of 9389 by design); `supabase db push`
+      and the auth config; the function's deploy; the RevenueCat objects; the EAS environment.
+- [ ] Owner rows of the blocked list: round 4 replies to Valentin (1), `ANTHROPIC_API_KEY` (2) after a
+      spend limit on the Anthropic workspace (2a), real store products (3), custom SMTP (4), the push
+      to `origin` (5), the hosted migration and auth config (6), and rows 9 to 17: the Sanity write
+      token in `origin`'s history (revoke it), session replay, the Apple token on account deletion,
+      the EAS environment, captcha and rate limits on hosted auth, the seed never run remotely, the
+      uncommitted `CLAUDE.md` edit that stops the merge, the local stack's home, and a filesystem
+      check of the Docker VM's disk.
+- [ ] Product decisions with a default built (blocked list, Valentin's rows): the terms and privacy
+      URLs (both point at the site's home page), real quotes, the monthly price, refund wording and
+      launch end date, Ask to Buy landing with no paywall up (opens nothing), a letter straight after an
+      upgrade purchase at a run's end, the notice that answers go to an AI service (row 8, which holds
+      the model key), and the draft words of the claim by code (row 10).
+- [ ] Merge `feat/v1-app` to `master`, then restart the local stack from the main checkout
+      (`docs/commands.md`).
 
 ## Implemented
 - [x] Expo Router file-based navigation + provider stack (SQLite / react-query / Auth)

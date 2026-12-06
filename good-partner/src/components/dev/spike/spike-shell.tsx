@@ -47,7 +47,7 @@ export function SpikeShell({
         className="gap-2 border-t border-border bg-card px-5 pt-3 dark:border-border-dark dark:bg-card-dark"
         style={{ paddingBottom: Math.max(insets.bottom, 12) }}
       >
-        <ThemedText type="caption" className="text-content-muted dark:text-content-muted-dark">
+        <ThemedText type="meta" className="text-content-muted dark:text-content-muted-dark">
           {note}
         </ThemedText>
         <FrameReadout meter={meter} />
@@ -87,7 +87,7 @@ export function Toggle({
       hitSlop={6}
       className="min-h-[44px] justify-center rounded-pill border border-border-strong px-3 dark:border-border-strong-dark"
     >
-      <ThemedText type="caption">
+      <ThemedText type="meta">
         {label}: <ThemedText type="overline">{value}</ThemedText>
       </ThemedText>
     </Pressable>

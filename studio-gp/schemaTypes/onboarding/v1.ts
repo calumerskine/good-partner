@@ -1,12 +1,47 @@
 import {defineField} from 'sanity'
 import {copy, section} from '../shared/copy'
-import {setupStepFields} from './setupStep'
 
 /** The v1 revision's onboarding: the copy bank of docs/product/specs/onboarding-spec.md, one object
- *  per step. It sits beside `steps[]`, which the 26 November build still reads and which is
- *  restructured with the onboarding build (design §15, phase 4). Every initial value is the owner's
- *  wording. Lines marked DRAFT have no source line yet and are listed for the owner in the lab. */
+ *  per step. `steps[]` beside it holds only the order and the questions; every word a step shows
+ *  lives here. Every initial value is the owner's wording. Lines marked DRAFT have no source line
+ *  yet and are listed for the owner in the lab. */
 const G = 'v1'
+
+/** "First, the two of you" (onboarding spec, step 2): living situation, state and time together on one screen.
+ *  The answers are stored as `living_situation`, `relationship_state` and `relationship_age_months`
+ *  (`SETUP_KEYS` in the app), the keys and values the old quiz used. */
+const setupStepFields = [
+  copy('title', 'First, the two of you'),
+  copy('subtitle', 'Three quick things, one screen.'),
+  copy('livingLabel', 'You live'),
+  defineField({
+    name: 'livingOptions',
+    type: 'object',
+    description: 'Labels only. The values are the profile\'s enum and cannot change here.',
+    fields: [copy('cohabitants', 'Together'), copy('separated', 'Apart'), copy('ldr', 'Long distance')],
+  }),
+  copy('stateLabel', 'Right now it feels'),
+  defineField({
+    name: 'stateOptions',
+    type: 'object',
+    description: 'Labels only. "Strained" is the UI label for the state the docs call In difficulty.',
+    fields: [copy('thriving', 'Thriving'), copy('drifting', 'Drifting'), copy('strained', 'Strained')],
+  }),
+  copy('timeLabel', 'Together for'),
+  copy('yearsUnit', 'years'),
+  copy('monthsUnit', 'months'),
+  defineField({
+    name: 'maxYears',
+    type: 'number',
+    initialValue: 70,
+    description: 'The years stepper stops here. Months run 0 to 11.',
+    validation: (rule) => rule.required().integer().min(1).max(100),
+  }),
+  copy('remaining', '{n} left', 'Top right on every screen from here to the free text. Variable: {n}'),
+  copy('ctaText', 'Continue'),
+  copy('fewerA11y', 'Fewer {unit}', 'Spoken by the screen reader on a stepper\'s minus. Variable: {unit}, the years or months word above'),
+  copy('moreA11y', 'More {unit}', 'Spoken by the screen reader on a stepper\'s plus. Variable: {unit}'),
+]
 
 export const onboardingV1Group = {name: G, title: 'v1: Onboarding'}
 
@@ -37,6 +72,7 @@ export const onboardingV1Fields = [
     copy('timeChip', '4-6 minutes', 'Open: to time again on the shorter flow.'),
     copy('noteChip', 'No wrong answers'),
     copy('cta', 'Continue'),
+    copy('dimensionsA11y', 'The six dimensions', 'Spoken by the screen reader for the group of six dimensions.'),
   ]),
 
   section('quiz', 'The 13 Questions', G, [
@@ -79,11 +115,14 @@ export const onboardingV1Fields = [
       description: 'Seconds to wait for the analysis before the fallback takes its place. Open with the owner.',
       validation: (rule) => rule.required().min(1).max(20),
     }),
+    copy('graphA11y', 'Your six dimensions: {scores}. {startHere}: {dimension}.', 'Spoken by the screen reader for the graph, once. Variables: {scores} (the six lines below, in config order), {startHere}, {dimension}'),
+    copy('graphScore', '{name} {score}', 'One dimension in that line. Variables: {name}, {score}'),
+    copy('analysisLoadingA11y', 'Writing your analysis', 'Spoken by the screen reader while the analysis is written.'),
   ]),
 
   section('account', 'Account', G, [
     copy('title', 'Create your account'),
-    copy('body', 'We\'ll email you a sign-in link. No password to remember.', 'DRAFT. Under the title.'),
+    copy('body', 'We\'ll email you a 6-digit code. No password to remember.', 'DRAFT. Under the title. An email address is confirmed by the code in that email, typed in the app.'),
     copy('appleCta', 'Continue with Apple', 'DRAFT.'),
     copy('googleCta', 'Continue with Google', 'DRAFT.'),
     copy('divider', 'or'),
@@ -91,6 +130,9 @@ export const onboardingV1Fields = [
     copy('emailCta', 'Continue with email', 'Main button. Creates the account and goes straight to Today.'),
     copy('emailError', 'Enter a valid email address.'),
     copy('signInLink', 'Already have an account? Sign in'),
+    copy('failed', 'That didn\'t go through. Check your connection and try again.', 'Under the form: no network, or a failure the app cannot name. Also on Sign In.'),
+    copy('rateLimited', 'Too many emails just now. Wait a minute and try again.', 'Under the form when the mail limit is reached. Also on Sign In.'),
+    copy('saveFailed', 'You\'re signed in, but your answers didn\'t save. Try again.', 'Signed in, but the profile or the program did not save. The retry sits under it.'),
   ]),
 
   section('signIn', 'Sign In', G, [
@@ -112,5 +154,10 @@ export const onboardingV1Fields = [
     copy('codeCta', 'Sign in', 'DRAFT. Live once six digits are in.'),
     copy('codeError', 'That code didn\'t match. Check it and try again.', 'DRAFT.'),
     copy('resend', 'Send it again', 'DRAFT.'),
+    copy('resent', 'Sent. Check your email.', 'The notice once the mail went again.'),
+    copy('noAccount', 'There\'s no account for that email yet.', 'Under the form: a sign-in mail to an address with no account.'),
+    copy('expired', 'That link has expired. Enter the code, or send it again.', 'When the link in the mail was spent or too old.'),
+    copy('codeLabel', '6-digit code', 'Spoken by the screen reader on the code field.'),
+    copy('codePlaceholder', '000000', 'Inside the code field.'),
   ], '"Already have an account? Sign in", from Welcome and from Create your account.'),
 ]

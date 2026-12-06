@@ -127,7 +127,7 @@ export function CarryProbe({ onBack }: { onBack: () => void }) {
             style={[{ position: "absolute", left: 0, top: 0, width: size.w * 2, height: size.h, flexDirection: "row" }, worldStyle]}
           >
             <View style={{ width: size.w, height: size.h }} className="p-5">
-              <ThemedText type="heading">Region A · bridge</ThemedText>
+              <ThemedText type="subhead">Region A · bridge</ThemedText>
               <View className="mt-16 items-center">
                 <View ref={cardRef} collapsable={false} style={{ width: CARD.w, height: CARD.h, opacity: at === "A" && !flying ? 1 : 0 }}>
                   <CarriedCard />
@@ -135,7 +135,7 @@ export function CarryProbe({ onBack }: { onBack: () => void }) {
               </View>
             </View>
             <View style={{ width: size.w, height: size.h }} className="p-5">
-              <ThemedText type="heading">Region B · Today</ThemedText>
+              <ThemedText type="subhead">Region B · Today</ThemedText>
               <View className="mt-40 items-end pr-4">
                 <View
                   ref={slotRef}

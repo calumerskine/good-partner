@@ -226,7 +226,8 @@ white pill top left, which is the only way to the program screen from Today; a d
 corner piece top right, which does nothing; the stage ("Stage 1 · Stabilise") as the screen's
 title in the Today title style; the stage intent; five numbered tiles for that stage; the action
 card; one main button; quiet text links. The Done state alone pins nothing (feedback round 3):
-its buttons follow the score in the page, and one line for tomorrow closes it.
+under the score and the note comes one line for tomorrow, then the buttons, which close the page
+(feedback round 4).
 
 | Was | Becomes |
 | --- | --- |
@@ -236,7 +237,7 @@ its buttons follow the score in the page, and one line for tomorrow closes it.
 | Card front with dimension token and name | No dimension on the front. Title, description, the meta row (minutes, moment, three bars), and the flip hint |
 | Card back | Unchanged: Why this works, the dimension, sources |
 | "Why this one" citing a score | The stage's intent line |
-| `TomorrowCard` with dimension | In the Done state only: one line on the page ground, "Next · tomorrow at 9:00", centred, closing the page under the buttons. Pressing it opens the morning time. No card, no stage line and no meta row (feedback round 3, §4) |
+| `TomorrowCard` with dimension | In the Done state only: one line on the page ground, "Next · tomorrow at 9:00", centred, under the score and the note and above the buttons (feedback round 4, §3). Pressing it opens the morning time. No card, no stage line and no meta row (feedback round 3, §4; the owner agreed to both drops on 2026-12-04) |
 
 ### 8.2 States
 
@@ -268,10 +269,12 @@ table. What each control does:
 3. The sheet closes onto the **Done** card: the celebration line (data-model §4.8), "Done for
    today", and a small spider on which the action's point steps outward and its number counts up
    in green ("42 → 43"). The card's tile turns mint.
-4. **One more today** is the main button when allowed (data-model §4.2), in the page under the
-   score and not pinned (feedback round 3, §2), so it covers nothing. It keeps the card-draw
+4. **One more today** is the main button when allowed (data-model §4.2), in the page and not
+   pinned (feedback round 3, §2), so it covers nothing. The page reads: the Done card, the score,
+   "Your note" when there is one, tomorrow's line, then the button section (One more today, Add a
+   note), which closes the page (feedback round 4, §3). On a page shorter than the screen the
+   section rests at the bottom; on a longer one it is met by scrolling. It keeps the card-draw
    motion and deals the next action in Waiting. If that card is not done it is tomorrow's.
-   Tomorrow's line closes the page under it.
 
 At slot 5, 10 and 15 the small spider is replaced by the stage moment: the full graph, animated,
 with the `stageEnd` line. This reuses the week-end celebration's place in the director. At slot
@@ -299,8 +302,10 @@ no One more: there is no open action. Routing is in §11.4.
 
 ### 8.6 First time
 
-The normal layout with two differences: the intro line above the card, and the notification sheet
-at the first "I'm on it". Stage 1's tiles show 1 as current. The card is dealt onto Today as the
+The normal layout with one difference: the notification sheet at the first "I'm on it". There is
+no intro line above the card (feedback round 4, §2): it competed with the card, and the rhythm it
+stated ("one a day") is now said one screen earlier, by the program screen's free block (§9).
+Stage 1's tiles show 1 as current. The card is dealt onto Today as the
 screen arrives; the blocks rise in reading order as they do now.
 
 ## 9. The program screen
@@ -316,8 +321,10 @@ One component in two forms, replacing the onboarding preview (`ProgramHero`, `Mi
   title with the program's primary dimension token on its left, and nothing else in the card (a
   program opened from "See other programs" shows its own reason there); the meta line "4 stages ·
   20 actions · 5 a week, days off whenever you need them"; stage 1 open and stages 2 to 4 locked
-  but readable, with the intensity word beside the bars; the free block from the spec; "Start
-  this program" and "See other programs". No price. In the other-programs sheet each row is a
+  but readable, with the intensity word beside the bars; the free block, "Complete 5 actions to get
+  through Stage 1, one a day, at your own pace." (feedback round 4, §1; it replaces the spec's
+  "Stage 1 is free: your first 5 actions. You decide after that. No card needed today."), pinned
+  with "Start this program"; and "See other programs". No price. In the other-programs sheet each row is a
   Ledge piece in its program's primary dimension colour, in that set's ink, in ranking order; the
   recommended program stays the one navy card (feedback round 2).
 - **Live form (the `board` region):** done tiles filled, the current tile marked, later tiles
@@ -461,7 +468,7 @@ price note and buttons, as the paywall spec's table lists.
 
 | Variant | Shown |
 | --- | --- |
-| `soft` | Once, after 8 s of stillness on action 1's Done card (feedback round 3, §5). Any touch or scroll restarts the wait; One more today or the next morning ends it. It rises over a dimmed Today and slides back down onto it, and counts as shown when it rises. "Not now, keep going for free" under the button. Its program chip reads "All 4 stages are ready for you" |
+| `soft` | Once, after 4 s of stillness on action 1's Done card (feedback round 3, §5, at 8 s; halved in round 4, §4). The wait is content, `paywallPage.variants.soft.waitSeconds`, default 4. Any touch or scroll restarts the wait; One more today or the next morning ends it. It rises over a dimmed Today and slides back down onto it, and counts as shown when it rises. "Not now, keep going for free" under the button. Its program chip reads "All 4 stages are ready for you" |
 | `launch` / `standard` | The first time Today would open action 6 without access |
 | `return` | From the locked card on any later day |
 | `upgrade` | Anyone without `premium` who has finished a program: a one-shot holder, or a subscriber who has lapsed |
@@ -537,8 +544,9 @@ flagged for the owner.
 
 A second program starts from the scores the first one left (data-model §4.4), counts toward the
 same week, has its own two swaps and its own sequence for the user's profile, and deals its first
-action the moment it is started. Nothing that was for the first time shows again: no intro line,
-no soft offer, no letter.
+action the moment it is started. Nothing that was for the first time shows again: no notification
+ask, no soft offer, no letter. (The first Today's intro line is gone altogether since feedback
+round 4.)
 
 Shown in the lab's "The end of a program" section. Its "For Valentin" lists what this section
 decides that the sources do not, among them that a strained user who finishes Getting through
@@ -709,7 +717,8 @@ are properly the owner's to confirm.
 35. Each notification is one line under the app's name. The sources give no title.
 36. Done pins nothing. Its buttons sit in the page under the score, and tomorrow's line closes the
     page. The owner asked for the buttons at the very bottom; on a phone that hides One more today
-    on every ordinary day, so they follow the score.
+    on every ordinary day, so they follow the score. (Feedback round 4 moved tomorrow's line above
+    the buttons, which now close the page: call 47.)
 37. Deleting an account erases everything at once, with no waiting period, and does not cancel a
     store subscription.
 38. The opened letter is kept on the Me tab from the moment it is opened, and never before.
@@ -722,3 +731,14 @@ are properly the owner's to confirm.
 44. Stage intensity words stay as imported: each is the level most of the stage's five actions
     carry in the program's main sequence.
 45. Did it celebrates at action 20 as on any other day; the program moment follows the Feedback.
+46. The owner's note on the program screen's free block (feedback round 4) is read as the "word in
+    onboarding" his note on the first Today promised, so the first Today loses its intro line with
+    nothing added in its place.
+47. Done's order is the card, the score, the note, tomorrow's line, then the buttons. The button
+    section takes `margin-top: auto`, so on a short page it rests at the bottom of the screen
+    (feedback round 4). Call 36 still holds: nothing on Done is pinned.
+48. The soft offer's wait is a CMS number in seconds (`paywallPage.variants.soft.waitSeconds`,
+    default 4, between 1 and 30), with 4 s in code as the fallback, because the owner has tuned it
+    twice.
+49. The free block is now one line of the owner's: it no longer says "free" or "No card needed
+    today". Stage 1 stays free; only the words changed.

@@ -44,8 +44,10 @@ export function IconButton({
       onNavy={onNavy}
       accessibilityLabel={accessibilityLabel}
       // `self-start`: the piece is a Pressable, which a column parent would
-      // otherwise stretch to full width.
+      // otherwise stretch to full width. `fit`: a self-aligned piece with the
+      // face's grow is blown up to the height on offer (see `Ledge`).
       className="self-start"
+      fit
       faceClassName={cn(
         "h-[40px] w-[40px] items-center justify-center",
         onNavy &&

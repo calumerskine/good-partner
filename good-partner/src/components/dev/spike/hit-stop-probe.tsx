@@ -204,7 +204,7 @@ function Table({ t }: { t: SharedValue<number> }) {
             style={mint}
             className="absolute inset-0 items-center justify-center rounded-card bg-done-face dark:bg-done-face-dark"
           >
-            <ThemedText type="heading" className="text-done-on dark:text-done-on-dark">
+            <ThemedText type="subhead" className="text-done-on dark:text-done-on-dark">
               ✓
             </ThemedText>
           </Animated.View>

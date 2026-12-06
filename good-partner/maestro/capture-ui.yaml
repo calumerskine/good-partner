@@ -7,7 +7,7 @@
 # scenario in capture-scenarios.tsx is captured without touching this file.
 appId: com.goodpartner.app
 ---
-- launchApp
+# The app is (re)launched by capture-ui.sh, against Metro, with the dev menu off.
 - extendedWaitUntil:
     visible: "Open UI capture"
     timeout: 60000
@@ -22,13 +22,43 @@ appId: com.goodpartner.app
 - takeScreenshot: ${OUT}/00-index
 
 # Light pass, then dark. The header's theme button cycles System → Light → Dark.
+# PASS=light|dark|both (default both), START resumes the pass(es) at a scenario id.
+# NAME (with START) takes just that one scenario, named NAME: for states that hide
+# the gallery chrome from the accessibility tree (the modal paywalls), where the
+# loop cannot read the label or press "next".
 - tapOn: "Cycle theme"
 - runFlow:
-    file: capture-loop.yaml
-    env:
-      PREFIX: ""
-- tapOn: "Cycle theme"
+    when:
+      true: ${PASS != 'dark'}
+    commands:
+      - runFlow:
+          when:
+            true: ${NAME == ''}
+          file: capture-loop.yaml
+          env:
+            PREFIX: ""
+            FIRST: ${START}
+      - runFlow:
+          when:
+            true: ${NAME != ''}
+          file: capture-one.yaml
+          env:
+            PREFIX: ""
 - runFlow:
-    file: capture-loop.yaml
-    env:
-      PREFIX: "dark-"
+    when:
+      true: ${PASS != 'light'}
+    commands:
+      - tapOn: "Cycle theme"
+      - runFlow:
+          when:
+            true: ${NAME == ''}
+          file: capture-loop.yaml
+          env:
+            PREFIX: "dark-"
+            FIRST: ${START}
+      - runFlow:
+          when:
+            true: ${NAME != ''}
+          file: capture-one.yaml
+          env:
+            PREFIX: "dark-"

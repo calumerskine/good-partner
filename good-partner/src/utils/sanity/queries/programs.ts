@@ -1,22 +1,8 @@
 export const programsQuery = /* groq */ `
-  *[_type == "program"] | order(programId asc) {
-    _id,
-    programId,
-    name,
-    primaryDimension,
-    supportingDimension,
-    eligibilityCriteria,
-    minCompletedPrograms,
+  *[_type == "program"] | order(programId asc){
+    programId, name, primaryDimension, supportingDimension, eligibilityCriteria, minCompletedPrograms,
     "nextPrograms": nextPrograms[]->programId,
-    weeks[] {
-      weekNumber,
-      theme,
-      outcome,
-      focusDimension,
-      primaryFocus,
-      supportingFocus,
-      intensityTarget,
-      actions
-    }
+    reasonInDifficulty,
+    stages[]{ theme, intent, intensity }
   }
 `

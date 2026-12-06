@@ -692,11 +692,11 @@ body[data-type="r1"] .t-caption { font: 500 13px/18px Gabarito; }
 /* The locked stage lies flat */
 .lockcard { display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 20px; background: var(--card); border: 2px solid var(--card-ledge); }
 .lockdisc { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: var(--canvas-subtle); color: var(--muted); } .lockdisc svg.i { width: 22px; height: 22px; }
-/* Done only (feedback round 3, §2 and §4). Nothing is pinned: the buttons follow the score in the page, so they cover
-   nothing and scroll with it, and tomorrow is one line on the page ground that closes the page. On a short page that
-   line rests at the bottom of the screen. */
-.r1tail { display: flex; flex-direction: column; gap: 8px; }
-.nextline { align-self: center; margin-top: auto; min-height: 44px; padding: 0 12px; border: 0; background: none; text-align: center; cursor: pointer; }
+/* Done only (feedback rounds 3 and 4). Nothing is pinned, so the buttons cover nothing and scroll with the page.
+   Tomorrow is one line on the page ground, under the score and the note; the button section comes after it and closes
+   the page. On a page shorter than the screen that section rests at the bottom; on a longer one it follows the line. */
+.r1tail { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.nextline { align-self: center; min-height: 44px; padding: 0 12px; border: 0; background: none; text-align: center; cursor: pointer; }
 .nextline u { color: var(--accent); text-underline-offset: 3px; } .nextline:active { opacity: .6; }
 
 /* Controls under the card: one main button, quiet text links */

@@ -6,6 +6,7 @@ import { PostHogProvider } from 'posthog-react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon'
+import { NotificationSessionWatch } from '@/components/notifications/notifications-host'
 import { AppStatusBar } from '@/components/app-status-bar'
 import { SanitySyncProvider } from '@/components/sanity-sync-provider'
 import { AuthProvider } from '@/contexts/auth-context'
@@ -33,6 +34,7 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <SanitySyncProvider>
           <AuthProvider>
+            <NotificationSessionWatch />
             <AppStatusBar />
             <AnimatedSplashOverlay />
             <Slot />
@@ -43,10 +45,11 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   )
 
-  // Wraps rather than replaces: the provider is what starts session replay and
-  // touch autocapture, and it must sit above everything it is meant to see. With
-  // no PostHog key the client is null and the app renders unwrapped — passing a
-  // null client would leave the provider trying to configure itself from
-  // nothing. Same degrade-to-nothing contract as RevenueCat.
+  // Wraps rather than replaces: the provider is what starts session replay (it
+  // is given no `autocapture` prop, so touch autocapture stays off), and it
+  // must sit above everything it is meant to see. With no PostHog key the
+  // client is null and the app renders unwrapped — passing a null client would
+  // leave the provider trying to configure itself from nothing. Same
+  // degrade-to-nothing contract as RevenueCat.
   return posthog ? <PostHogProvider client={posthog}>{app}</PostHogProvider> : app
 }

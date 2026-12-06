@@ -1,304 +1,121 @@
-import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, type ReactNode } from "react";
 import { BackHandler } from "react-native";
-import {
-  useCelebrationHost,
-  type CelebrationCapture,
-} from "@/components/celebrations/celebration-host";
-import type { CaptureWrite } from "@/components/dev/capture-write";
-import { PaywallScreen } from "@/components/paywall/paywall-screen";
-import { CheckInCover, CheckInFooter, useCheckIn } from "@/components/scenes/check-in";
-import { BoardBack } from "@/components/scenes/home/board-back";
-import { BoardRegion } from "@/components/scenes/home/board-region";
-import {
-  NextProgramRegion,
-  usePrefetchNextProgram,
-  type NextProgramCapture,
-} from "@/components/scenes/home/next-program-region";
-import { ProfileRegion } from "@/components/scenes/home/profile-region";
-import {
-  useTodayController,
-  type TodayController,
-} from "@/components/scenes/home/today-controller";
-import { TodayRegion } from "@/components/scenes/home/today-region";
-import { Sheet } from "@/components/sheet";
+import { RegionSheetProbe } from "@/components/dev/region-sheet-probe";
+import { NextProgramRegion } from "@/components/ending/next-program-region";
+import { ClockSettingSheet } from "@/components/me/clock-setting-sheet";
+import { MeRegion } from "@/components/me/me-region";
+import { NotificationsHost } from "@/components/notifications/notifications-host";
+import { SoftOfferHost } from "@/components/paywall/soft-offer-host";
+import { DoneActionSheet } from "@/components/program/done-action-sheet";
+import { ProgramRegion } from "@/components/program/program-region";
+import { FullScreenHost } from "@/components/shell/full-screen-host";
+import { useAppNav, useNavInternal } from "@/components/shell/nav";
+import { planBack } from "@/components/shell/nav-rules";
 import { Region } from "@/components/stage/region";
 import type { StageController, StageHud } from "@/components/stage/stage";
 import { TabBar } from "@/components/tab-bar";
-import { ExtraWhy } from "@/components/ui/extra-card";
-import { KeptDaySheet } from "@/components/ui/kept-day-sheet";
-import { ShuffleSheet } from "@/components/ui/shuffle-sheet";
-import { Motion } from "@/constants/motion";
-import { useChrome } from "@/hooks/use-app-config";
-import { fill } from "@/utils/fill";
-
-type HomeSceneProps = {
-  controller: StageController;
-  /** Past the free week without the entitlement: the paywall gate covers the table. */
-  locked: boolean;
-  /** Only from inside the gate, when the store has nothing to sell. */
-  onBypassPaywall: () => void;
-  /** Today is arriving from onboarding: its blocks rise in order and the tab
-   *  bar rises last as it appears, though the camera cut. */
-  fresh?: boolean;
-  /** The open day's Today has mounted with `fresh`: the arrival is spent. */
-  onArrived?: () => void;
-  /** Today's "Finish the quiz": back to the wizard's first question. */
-  onFinishQuiz: () => void;
-  /** The UI capture gallery only: Today with its sheet open or a failed write,
-   *  or a celebration on the table. */
-  capture?: {
-    keptDay?: number;
-    writeFailed?: boolean;
-    write?: CaptureWrite;
-    celebration?: CelebrationCapture;
-    next?: NextProgramCapture;
-  };
-};
+import { TodayRegion } from "@/components/today/today-region";
+import { useCopy } from "@/hooks/use-copy";
 
 /**
- * The signed-in table: Today, the board below it, Profile to its right.
- *
- * A scene, not a stage: the app has one `Stage` for its whole life, and each
- * scene hands it two things — its HUD and overlay (here the tab bar, the
- * kept-day sheet, a celebration's Continue, or the paywall)
- * and its regions. The scene owns the state that decides the HUD — Today's
- * controller and the celebrations' director included — and the regions draw
- * only what the camera sees.
+ * The signed-in table: Today, the program screen below it, Me to its right,
+ * the next program above. A scene, not a stage: it hands the one stage its HUD
+ * (the tab bar) and overlay (the notification and soft-offer hosts, the two
+ * shell sheets, the full-screen host) and its regions. Each region draws its
+ * own top row and footer. The HUD's parts read the nav themselves: they render
+ * inside `NavProvider`, which this hook is called above.
  */
-export function useHomeScene({
-  controller,
-  locked,
-  onBypassPaywall,
-  fresh,
-  onArrived,
-  onFinishQuiz,
-  capture,
-}: HomeSceneProps): { hud: StageHud; regions: ReactNode; today: TodayController } {
-  const chrome = useChrome();
-  // Whether a celebration has the table, for Today's `busy`. The host below is
-  // built from Today's controller, so its answer comes back through state:
-  // set during render, it re-renders at once, before anything is drawn.
-  const [celebrating, setCelebrating] = useState(false);
-  const today = useTodayController({
-    region: controller.region,
-    stage: controller,
-    celebrating,
-    onFinishQuiz,
-    // "Choose your next program": up to the next-program screen, above Today.
-    onChooseNext: () => controller.go("next", { kind: "pan", ...Motion.camera.tabPan }),
-    capture,
-  });
-  // The director: celebrations as end states on the table, started from the
-  // row Today's write returns (or, at launch, a queue left unfinished).
-  const celebration = useCelebrationHost({
-    controller,
-    today,
-    locked,
-    // Only a gallery scenario's celebration: Today's own scenarios never
-    // start one, nor read the seeded queue for a recovery.
-    capture: capture ? (capture.celebration ?? {}) : undefined,
-  });
-  const celebrationUp = celebration.hud !== null;
-  if (celebrationUp !== celebrating) setCelebrating(celebrationUp);
-  // The weekly check-in (spec §6.7): it plays in the region it was started
-  // from, and has the HUD while it is up.
-  const checkIn = useCheckIn({ today });
-  // On the board the Today tab stays selected: the board is Today's, below it.
-  const tab = controller.region === "profile" ? "profile" : "today";
-  // The finished program's footer leads up to the next-program screen: have
-  // its data in before the camera gets there.
-  usePrefetchNextProgram(today.kind === "program-complete");
+export function useHomeScene(o: {
+  controller: StageController;
+  fresh: boolean;
+  onArrived(): void;
+}): { hud: StageHud; regions: ReactNode } {
+  const { controller } = o;
+  const onNext = controller.region === "next";
+  // The bar drops away as the pan up starts, and goes once the camera has landed.
+  const tabs = onNext && controller.leaving === null ? undefined : <HomeTabs />;
 
-  // Back to Today from the board — the HUD's back icon, the Today tab, Android's
-  // back — is the pan down played upward: `camera.tabPan`. A HUD press ends any
-  // camera move first.
-  const panUp = () => {
-    controller.snap();
-    controller.go("today", { kind: "pan", ...Motion.camera.tabPan });
+  const hud: StageHud = {
+    tabs,
+    tabsAway: onNext,
+    overlay: (
+      <>
+        <HomeBack />
+        <NotificationsHost />
+        <SoftOfferHost />
+        <ShellSheets />
+        <FullScreenHost />
+      </>
+    ),
   };
-  // Android's back, only while a check-in is up or the board is the region,
-  // and nothing is over it (a celebration is modal; an open sheet takes the
-  // press first). A check-in's leaves it without saving, as its back icon does.
-  const checkingIn = checkIn.active !== null;
-  const backable =
-    !locked && !celebrationUp && (checkingIn || controller.region === "board");
-  const hardwareBack = useEffectEvent(() => {
-    if (checkIn.active) {
-      controller.snap();
-      checkIn.back();
-    } else {
-      panUp();
-    }
-  });
-  useEffect(() => {
-    if (!backable) return;
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      hardwareBack();
-      return true;
-    });
-    return () => sub.remove();
-  }, [backable]);
-
-  // The gate is the paywall as it always was: nothing beneath it, no tab bar.
-  // It blocks every region at once rather than sitting on Today.
-  if (locked) {
-    return {
-      hud: { overlay: <PaywallScreen source="gate" onDismiss={onBypassPaywall} /> },
-      regions: null,
-      today,
-    };
-  }
 
   const regions = (
     <>
       <Region id="today">
-        <CheckInCover flow={checkIn} region="today">
-          <TodayRegion
-            today={today}
-            celebration={celebration.today}
-            onCheckIn={(offer) => checkIn.start("today", offer)}
-            fresh={fresh}
-            onArrived={onArrived}
-          />
-        </CheckInCover>
+        <TodayRegion fresh={o.fresh} onArrived={o.onArrived} />
+        {__DEV__ ? <RegionSheetProbe id="today" /> : null}
       </Region>
       <Region id="board">
-        <CheckInCover flow={checkIn} region="board">
-          <BoardRegion
-            today={today}
-            celebration={celebration.board}
-            onCheckIn={(offer) => checkIn.start("board", offer)}
-          />
-        </CheckInCover>
+        <ProgramRegion />
+        {__DEV__ ? <RegionSheetProbe id="board" /> : null}
       </Region>
       <Region id="profile">
-        <CheckInCover flow={checkIn} region="profile">
-          <ProfileRegion
-            onFinishQuiz={onFinishQuiz}
-            finale={celebration.finale}
-            checkIn={
-              today.checkIn.week4
-                ? {
-                    offer: today.checkIn.week4,
-                    dimensionName: today.board.dimensionName(today.checkIn.week4.dimension),
-                    copy: today.copy.checkIn,
-                    disabled: today.busy,
-                    onPress: (offer) => checkIn.start("profile", offer),
-                  }
-                : null
-            }
-          />
-        </CheckInCover>
+        <MeRegion />
+        {__DEV__ ? <RegionSheetProbe id="profile" /> : null}
       </Region>
       <Region id="next">
-        <NextProgramRegion
-          // Back, the empty state, or a started program: down to Today.
-          onDone={() => controller.go("today", { kind: "pan", ...Motion.camera.tabPan })}
-          capture={capture?.next}
-        />
+        <NextProgramRegion />
       </Region>
     </>
   );
 
-  // A celebration (or the week-one paywall after one) has the HUD: its own
-  // Continue, no tab bar — it is modal, and nothing beneath it is live.
-  if (celebration.hud) return { hud: celebration.hud, regions, today };
+  return { hud, regions };
+}
 
-  // Outside the camera: the sheets do not move with the table under them.
-  // The kept day's, the extra card's why (spec §6.5), and today's shuffle.
-  const overlay = (
+/** The tab bar. On `board` the Today tab is the active one and pressing it pans back. */
+function HomeTabs() {
+  const nav = useAppNav();
+  const chrome = useCopy().chrome;
+  return (
+    <TabBar
+      active={nav.region === "profile" ? "profile" : "today"}
+      onChange={(t) => (t === "today" ? nav.goToday() : nav.goMe())}
+      labels={{ today: chrome.todayTabLabel, profile: chrome.profileTabLabel }}
+    />
+  );
+}
+
+/**
+ * Android's back for the four home regions, one handler (Rulings §0.2): `board`
+ * closes the program, `next` and `profile` go to Today, `today` lets the system
+ * act. A full screen and an open sheet register later and win.
+ */
+function HomeBack() {
+  const nav = useAppNav();
+  const plan = planBack({ region: nav.region });
+  const onBack = useEffectEvent(() => {
+    if (plan === "closeProgram") nav.closeProgram();
+    else nav.goToday();
+  });
+  const handles = plan !== "system";
+  useEffect(() => {
+    if (!handles) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      onBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [handles]);
+  return null;
+}
+
+/** The two sheets Today, the program screen and Me share, mounted once in the overlay. */
+function ShellSheets() {
+  const internal = useNavInternal();
+  return (
     <>
-      <Sheet
-        open={today.keptSheet !== null}
-        onClose={today.closeKept}
-        accessibilityLabel={fill(today.copy.historyRowLabel, { day: today.keptDay ?? 0 })}
-        field={today.lineEditing}
-        locked={today.lineSaving}
-      >
-        {today.keptSheet ? <KeptDaySheet {...today.keptSheet} /> : null}
-      </Sheet>
-      <Sheet
-        open={today.extraSheet !== null}
-        onClose={today.closeExtra}
-        accessibilityLabel={today.extraSheet?.title ?? ""}
-      >
-        {today.extraSheet ? <ExtraWhy {...today.extraSheet} /> : null}
-      </Sheet>
-      <Sheet
-        open={today.shuffleSheet !== null}
-        onClose={today.closeShuffle}
-        accessibilityLabel={today.shuffleSheet?.title ?? ""}
-        locked={today.shuffleSaving}
-      >
-        {today.shuffleSheet ? <ShuffleSheet {...today.shuffleSheet} /> : null}
-      </Sheet>
+      <DoneActionSheet target={internal.doneAction} onClose={internal.closeDoneAction} />
+      <ClockSettingSheet which={internal.clockSetting} onClose={internal.closeClockSetting} />
     </>
   );
-
-  // A check-in has the HUD while it is up: the back icon over its region,
-  // which leaves it without saving, and its footer. No tab bar: the way out is
-  // the back icon, as on the quiz.
-  if (checkIn.active) {
-    const at = checkIn.active.region;
-    return {
-      hud: {
-        top: (
-          <BoardBack
-            stage={controller}
-            region={at}
-            accessibilityLabel={chrome.backCta}
-            onPress={() => {
-              controller.snap();
-              checkIn.back();
-            }}
-          />
-        ),
-        topFloats: true,
-        footer: <CheckInFooter flow={checkIn} continueLabel={chrome.continueCta} />,
-        footerRegion: at,
-        overlay,
-      },
-      regions,
-      today,
-    };
-  }
-
-  // Today's button is the region's (fixed under its content), never the HUD's:
-  // a HUD footer that went away with Today grew Today's scroll view after the
-  // move, and a short scroll clamped back to the top.
-  //
-  // The next-program screen has no tab bar: its way out is its back icon. On
-  // the pan up the bar drops away (`tabsAway`), and is unmounted once the camera lands; on the way back down
-  // it rises again (`Stage`).
-  const tabsAway = controller.region === "next" && controller.leaving !== null;
-  const tabsHidden = controller.region === "next" && controller.leaving === null;
-  // The board's back icon: there for a move onto or off the board, fading in
-  // as the move lands and out as the move back starts.
-  const boardInView = controller.region === "board" || controller.leaving === "board";
-
-  return {
-    hud: {
-      top: boardInView ? (
-        <BoardBack stage={controller} accessibilityLabel={chrome.backCta} onPress={panUp} />
-      ) : undefined,
-      topFloats: true,
-      tabsAway,
-      tabsArrive: fresh,
-      tabs: tabsHidden ? undefined : (
-        <TabBar
-          active={tab}
-          // Today ↔ Profile is a 460 ms pan with a 4% pull-out (spec §9). A tab
-          // pressed mid-pan ends that pan first, then starts its own.
-          onChange={(t) => {
-            controller.snap();
-            controller.go(t, { kind: "pan", ...Motion.camera.tabPan });
-          }}
-          labels={{ today: chrome.todayTab, profile: chrome.profileTab }}
-        />
-      ),
-      overlay,
-    },
-    regions,
-    today,
-  };
 }

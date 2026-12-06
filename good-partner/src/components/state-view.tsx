@@ -4,7 +4,9 @@ import { useRegionHeading } from "@/components/stage/region";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { MarkArt } from "@/components/ui/mark-art";
-import type { ScreenState } from "@/utils/sanity/types/pages";
+
+/** The three optional lines a CMS-authored state carries. */
+type ScreenState = { heading?: string; body?: string; cta?: string };
 
 export type StateViewProps = {
   /** `plain`: the mark with no badge (Today's missing action). */
@@ -27,7 +29,7 @@ export function StateView({ kind, heading, body, action, notice }: StateViewProp
     <View className="items-start gap-[20px]">
       <MarkArt kind={kind} />
       <View className="gap-[4px]">
-        <ThemedText ref={headingRef} type="heading" accessibilityRole="header">
+        <ThemedText ref={headingRef} type="subhead" accessibilityRole="header">
           {heading}
         </ThemedText>
         {body ? (
@@ -51,7 +53,7 @@ export function StateView({ kind, heading, body, action, notice }: StateViewProp
       ) : null}
       {notice ? (
         <ThemedText
-          type="caption"
+          type="meta"
           role="alert"
           className="text-content-muted dark:text-content-muted-dark"
         >

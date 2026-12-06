@@ -106,7 +106,8 @@ as both the Studio initial value and the in-code fallback.
   The reflection options and the old celebration fields go.
 - **`paywallPage`**: restructured to one shared body (five bullets, one-shot line, reassurance,
   optional quotes, other-options label) and five variants (`soft`, `launch`, `standard`, `return`,
-  `upgrade`), each with headline, subhead, badge, price note and button labels. The trial timeline
+  `upgrade`), each with headline, subhead, badge, price note and button labels. The soft variant
+  also holds `waitSeconds`, the stillness before it rises (feedback round 4). The trial timeline
   fields go. An empty `quotes` array hides the block; the mockup's quotes are placeholders and
   must not be imported.
 - **`profilePage`**: reminder presets become morning time, evening time and the offers toggle.
@@ -151,7 +152,7 @@ One new migration reshapes the schema. Tables not listed are unchanged.
 | `evening_time` | New, `time`, default `20:00`. |
 | `offers_opt_in` | New, boolean, default false. |
 | `notification_asks` | New, smallint, default 0. The time sheet is offered while this is below 2 and permission is not granted. |
-| `soft_offer_seen_at` | New. The soft offer shows only while null. Stamped when the offer rises, not when it becomes due (feedback round 3): someone who leaves Today before it rises still gets it. |
+| `soft_offer_seen_at` | New. The soft offer shows only while null. Stamped when the offer rises, not when it becomes due (feedback round 3): someone who leaves Today before it rises still gets it. The offer rises after `paywallPage.variants.soft.waitSeconds` (default 4; 4 s in code when the CMS has none) of stillness on action 1's Done card (feedback round 4); the wait is not stored here. |
 | `paywall_first_seen_at` | New. Picks the Return variant. It does not anchor the purchase reminders, which must reach a user who never reopens the app (design §10.3). A tap on the day 3, 7 or 30 reminder that is the first sight of the paywall stamps it with the day action 5 was done, not today, so the rest of that day stays on Return. |
 | `subscription_status` | Check becomes `free`, `paid`. Still a client-written mirror for analytics, never the gate. |
 

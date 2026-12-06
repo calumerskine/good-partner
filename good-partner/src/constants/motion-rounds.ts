@@ -3,7 +3,7 @@
  * 2026-11-25-onboarding-rounds-and-note-design.md` §6.2–6.7). Kept in a module
  * of its own with no imports so a `.check.mjs` can read the very numbers the
  * app ships; `Motion` (`motion.ts`) spreads them in as `Motion.table.turn`,
- * `.round`, `.trayToRows`, `.trayLeave` and `Motion.note`. Springs and curves
+ * `.rise` and `Motion.note`. Springs and curves
  * are not here: the pose functions take them in their shapes, and `Motion`
  * adds `spring.settle` and `bezier` when it exposes `Motion.note`.
  */
@@ -47,41 +47,6 @@ export const RISE = {
   sink: { ms: 200, y: 40 },
   unlift: { ms: 240, y: -26 },
 } as const;
-
-/**
- * A round's end (§6.3). The hand lifts away (`RISE.lift`); the plate's token
- * flies `flight` ms (`full` for rounds 1 and 6, `low` between) on an arc
- * `lift` px above the straight line, then lands from `popFrom` on a spring
- * (`pop.full` peaks about 1.12; `pop.low`, stiffer in its damping, barely
- * overshoots). `plate`: the next plate rises `rise` px over `riseMs` from
- * `riseAt`, the old name and line fade over `textOutMs`. `ring`: the ring
- * leaves the socket at `at` over `ms`. `back` (§6.4): crossing back over a
- * round's end takes `ms`, nothing flies; the token fades out of its socket
- * over `tokenOut` and into the plate between `tokenIn[0]` and `tokenIn[1]`.
- */
-export const ROUND = {
-  flight: { full: 380, low: 280 },
-  lift: { full: 28, low: 16 },
-  popFrom: 0.55,
-  pop: {
-    full: { damping: 25, stiffness: 1000, mass: 1 },
-    low: { damping: 35, stiffness: 1000, mass: 1 },
-  },
-  plate: { riseAt: 40, riseMs: 240, rise: 10, textOutMs: 150 },
-  ring: { at: 240, ms: 150 },
-  back: { ms: 250, tokenOut: 150, tokenIn: [100, 250] },
-} as const;
-
-/**
- * The tokens leave the tray for the score rows (§6.6): token *i* starts at
- * `at` + `apart`·*i*, flies `ms` on ease-out and lifts `lift` px. Token *i*
- * lands at `at` + `ms` + `apart`·*i*, which is `Motion.reveal.barsAt` for the
- * first: bar *i* starts as token *i* lands.
- */
-export const TRAY_TO_ROWS = { at: 450, ms: 420, lift: 24, apart: 60 } as const;
-
-/** The empty tray pill leaves once the sixth token has departed (`at` = the last departure). */
-export const TRAY_LEAVE = { at: 750, ms: 260, lift: 14 } as const;
 
 /**
  * The note (§6.5–6.7). The field takes `max` characters and shows its counter

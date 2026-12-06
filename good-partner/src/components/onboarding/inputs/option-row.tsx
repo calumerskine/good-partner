@@ -39,14 +39,11 @@ export function OptionRow({ label, selected, onPress, role }: OptionRowProps) {
     >
       {/* `select-mark`: the fill on the press frame, the dot or tick pops. */}
       <SelectMarker selected={selected} round={round} />
-      {/* The one place a screen asks for a heavier weight: the family class,
-          not a weight class. The row grows by a hair when it is chosen. */}
+      {/* The lab's `pick`: `.t-label` 16/22 Medium in both states; a chosen
+          row's label takes the action ink, not a heavier weight. */}
       <ThemedText
-        type="body"
-        className={cn(
-          "flex-1",
-          selected && cn(FAMILY.action.inkText, "font-gabarito-semi-bold"),
-        )}
+        type="label"
+        className={cn("flex-1", selected && FAMILY.action.inkText)}
       >
         {label}
       </ThemedText>

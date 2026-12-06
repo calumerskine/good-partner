@@ -1,0 +1,19 @@
+# Dev builds only: clears React Native's LogBox (its full screen, then the toast
+# over the tab bar) so it cannot swallow the next tap. Without a RevenueCat
+# offering the SDK logs a console error on each fetch, and its toast sits over
+# the "Me" tab and the footers. A no-op when nothing is showing.
+appId: com.goodpartner.app
+---
+- repeat:
+    while:
+      visible: "Dismiss"
+    times: 8
+    commands:
+      - tapOn: "Dismiss"
+- runFlow:
+    when:
+      visible: ".*\\[RevenueCat\\].*"
+    commands:
+      # The toast's own close, at its right end.
+      - tapOn:
+          point: "92%,92%"

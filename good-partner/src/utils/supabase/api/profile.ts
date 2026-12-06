@@ -1,38 +1,29 @@
-import { supabase } from "@/utils/supabase/client";
-import type { LivingSituation } from "@/utils/sanity/types/pages";
-import type { Database, DimensionScores } from "@/utils/supabase/types/database";
+import { supabase } from '@/utils/supabase/client'
+import { toProfilePatch, toProfileRow, type ProfileRow } from './rows'
 
-export type ProfileRow = {
-  dimension_scores: DimensionScores | null;
-  living_situation: LivingSituation | null;
-  /** The state the next-program screen preselects: the quiz's answer, or the
-   *  one saved when the last program was started. The side deck's pool fits
-   *  it too (spec §6.5). */
-  relationship_state: Database["public"]["Tables"]["profiles"]["Row"]["relationship_state"];
-  /** The dimension the player named as their blind spot at onboarding. */
-  blindspot_dimension: string | null;
-  /** How long they had been together when they onboarded. */
-  relationship_age_months: number | null;
-  onboarding_completed_at: string | null;
-};
+export type { ProfileRow } from './rows'
 
-export const profileRowQueryKey = (userId: string | undefined) =>
-  ["profile-row", userId] as const;
+export const profileQueryKey = (userId: string): readonly unknown[] => ['db', 'profile', userId] as const
 
-/**
- * The user's scores, living situation, relationship state, blind spot and how
- * long they have been together. Throws on a Supabase error: a failed read must
- * not look like "no scores yet", which sends the user back to take the quiz
- * again.
- */
-export async function fetchProfileRow(userId: string): Promise<ProfileRow | null> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select(
-      "dimension_scores, living_situation, relationship_state, blindspot_dimension, relationship_age_months, onboarding_completed_at",
-    )
-    .eq("id", userId)
-    .maybeSingle();
-  if (error) throw error;
-  return data ?? null;
+/** A failed read throws: it must never look like a profile with nothing in it. Null only when no row exists. */
+export async function fetchProfile(userId: string): Promise<ProfileRow | null> {
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
+  if (error) throw error
+  return data ? toProfileRow(data) : null
+}
+
+/** Writes the fields given and returns the whole row. No row is PGRST116 (thrown). */
+export async function updateProfile(
+  userId: string,
+  patch: Partial<Omit<ProfileRow, 'id' | 'createdAt'>>,
+): Promise<ProfileRow> {
+  const update = toProfilePatch(patch)
+  if (Object.keys(update).length === 0) {
+    const current = await fetchProfile(userId)
+    if (!current) throw new Error('profile not found')
+    return current
+  }
+  const { data, error } = await supabase.from('profiles').update(update).eq('id', userId).select().single()
+  if (error) throw error
+  return toProfileRow(data)
 }

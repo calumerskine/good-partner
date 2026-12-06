@@ -49,6 +49,7 @@ export const paywallOfferFields = [
       initialValue: [],
     }),
     copy('otherOptions', 'See other options', 'Hidden while the offering has no monthly package.'),
+    copy('monthlyPrice', '{monthly} / month', 'The one row of the other options sheet, like the main card\'s price. Token: {monthly}'),
   ]),
 
   defineField({
@@ -62,6 +63,14 @@ export const paywallOfferFields = [
       variant('soft', 'Soft offer', 'Once, after the Done state of action 1.', [
         copy('headline', 'That\'s one. Want the whole program?'),
         copy('dismiss', 'Not now, keep going for free', 'Plainly under the main button.'),
+        defineField({
+          name: 'waitSeconds',
+          title: 'Wait (seconds)',
+          type: 'number',
+          initialValue: 4,
+          description: 'How long action 1\'s Done card stays still before the offer rises. Any touch starts the wait again. Tuned twice by the owner: 8, then 4 (lab feedback round 4).',
+          validation: (rule) => rule.required().min(1).max(30),
+        }),
       ]),
       variant('launch', '1 · Launch', 'Action 6, while launch pricing is on.', [
         copy('headline', 'You\'ve already started becoming a better partner.'),
@@ -108,6 +117,9 @@ export const paywallOfferFields = [
       description: 'Characters allowed in the letter.',
       validation: (rule) => rule.required().integer().min(40).max(500),
     }),
+    copy('count', '{count} / {limit}', 'Under the note card: the characters typed and the limit above. Variables: {count}, {limit}'),
+    copy('sealError', 'Couldn\'t seal your letter. Try again.', 'The notice when Seal it did not save.'),
+    copy('skipError', 'Couldn\'t save that. Try again.', 'The notice when Skip did not save.'),
   ], 'Shown once, right after any purchase.'),
 
   section('reminders', 'Reminders For Users Who Do Not Pay', G, [
@@ -117,4 +129,35 @@ export const paywallOfferFields = [
     copy('day30', 'Still thinking about it? Five minutes is enough to start again.', 'The last one.'),
     copy('launchEnding', 'Early access pricing ends on {date}.', 'Only to users who ticked offers, three days before the date. Variable: {date}'),
   ], 'Local notifications. Never the program, the stage theme or an action.'),
+
+  section('legal', 'Legal', G, [
+    copy('restore', 'Restore purchase'),
+    copy('terms', 'Terms of Service'),
+    copy('privacy', 'Privacy Policy'),
+    defineField({
+      name: 'termsUrl',
+      type: 'url',
+      initialValue: 'https://www.bethegoodpartner.com',
+      description: 'Where Terms of Service opens.',
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'privacyUrl',
+      type: 'url',
+      initialValue: 'https://www.bethegoodpartner.com',
+      description: 'Where Privacy Policy opens.',
+      validation: (rule) => rule.required(),
+    }),
+  ], 'The foot of the paywall. Both stores require the restore link and the two documents.'),
+
+  section('store', 'The Store', G, [
+    copy('loading', 'Loading plans…', 'While the store\'s offering loads.'),
+    copy('noOfferingTitle', 'Plans aren\'t available right now.', 'When the store has no offering to show.'),
+    copy('noOfferingBody', 'Check your connection and try again. You can keep going in the meantime.'),
+    copy('noOfferingCta', 'Continue'),
+    copy('purchaseError', 'Purchase failed. Please try again.'),
+    copy('restoreError', 'No previous purchase found.', 'When a restore finds nothing to restore.'),
+    copy('restoreFailed', 'Couldn\'t restore right now. Try again later.', 'When the restore itself fails.'),
+    copy('pending', 'Your purchase is waiting for approval. Your program opens as soon as it\'s approved.', 'When the payment waits for approval (Ask to Buy). The program opens on its own once approved.'),
+  ], 'What the store itself can make the paywall say.'),
 ]

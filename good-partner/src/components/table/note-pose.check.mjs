@@ -1,140 +1,139 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/components/table/note-pose.check.mjs
-// The seal (§6.5), the envelope's park in the corner (the arrivals lab) and its return
-// on the last day (§6.7), at the tables' key frames, with the numbers the app
-// ships (`NOTE` in motion-rounds.ts). The curves and the spring are what
-// `Motion` hands the app; the pose functions take them in the shape.
+// The sealed letter's three scenes (14 §5.2): the seal, the envelope coming back, and the opening. The numbers
+// are SEAL, BACK and OPEN's (components/ending/motion.ts); the springs and curves are Motion's.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { NOTE } from '../../constants/motion-rounds.ts'
-import { arrivePose, exchangePose, headingLeave, openPose, parkedPose, sealPose } from './note-pose.ts'
+import { arrivePose, openCues, openPose, sealCues, sealPose } from './note-pose.ts'
 
 const ease = { in: [0.32, 0, 0.67, 0], out: [0.33, 1, 0.68, 1], inOut: [0.37, 0, 0.63, 1] }
+const bounce = { damping: 16, stiffness: 200, mass: 1 }
 const settle = { damping: 20, stiffness: 180, mass: 1 }
-const S = { ...NOTE.seal, spring: settle, ease }
-const X = { ...NOTE.exchange, ease }
-const A = { ...NOTE.arrive, ease }
-const O = { ...NOTE.open, ease }
-const TO = { dx: 120, dy: -420 }
-const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`)
-const pick = (d) => ({ opacity: d.opacity, press: d.press })
+const LEAN = -1.2
+const SEAL = {
+  chrome: { ms: 150 },
+  fold: { ms: 420, scale: 0.42, y: 70, fromRz: LEAN, toRz: -6, fadeAt: 280 },
+  envelope: { at: 300, ms: 520, fade: 120, y: -34, fromRz: -11, from: 0.9, restRz: -6 },
+  disc: { at: 860, ms: 140, y: -40, fade: 80 },
+  press: { at: 1000, ms: 90, dip: 3 },
+  label: { at: 1200, ms: 300 },
+  go: 2600,
+  hitStop: 70,
+  spring: { bounce, settle },
+  ease,
+}
+const BACK = { at: 120, ms: 520, fade: 120, y: -34, rz: -5, from: 0.9, restRz: -6, spring: bounce, ease }
+const OPEN = {
+  restRz: -6,
+  disc: { at: 90, ms: 120, lift: 6 },
+  flap: { at: 180, ms: 120 },
+  envelope: { at: 260, ms: 520, drop: 150, rz: -14, to: 0.8 },
+  note: { at: 300, ms: 560, y: 46, from: 0.42, fromRz: -6, rz: LEAN },
+  head: 700,
+  foot: 860,
+  end: 960,
+  ease,
+}
 
-test('the seal: folded by 220, flap shut by 360, disc up and still 510, pressed in at 600, turned and labelled by 860', () => {
-  assert.equal(sealPose(0, S).card.scale, 1)
-  assert.equal(sealPose(160, S).card.text, 0)
-  assert.equal(sealPose(220, S).envelope.flap, -1)
-  assert.equal(sealPose(360, S).envelope.flap, 1)
-  assert.deepEqual(pick(sealPose(510, S).envelope.disc), { opacity: 1, press: 0 })
-  assert.equal(sealPose(600, S).envelope.disc.press, 1)
-  assert.equal(sealPose(860, S).envelope.disc.press, 1)
-  assert.equal(sealPose(860, S).envelope.rz, -6)
-  assert.equal(sealPose(850, S).envelope.label, 1)
-  assert.equal(sealPose(700, S).envelope.label, 0)
-  assert.equal(sealPose(860, S).titleAt, 760)
+const negZero = (v, path = 'pose') => {
+  if (typeof v === 'number') assert.ok(!Object.is(v, -0), `${path} is -0`)
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) negZero(x, `${path}.${k}`)
+}
+
+test('the seal at 0: the card at rest, no envelope, the chrome shown; the card gone by the end of its fold', () => {
+  const p = sealPose(0, SEAL)
+  assert.deepEqual(p.card, { scale: 1, opacity: 1, text: 1, rz: LEAN, y: 0 })
+  assert.equal(p.envelope.opacity, 0)
+  assert.equal(p.chrome, 1)
+  assert.equal(sealPose(SEAL.chrome.ms, SEAL).chrome, 0)
+  assert.equal(sealPose(SEAL.fold.ms, SEAL).card.opacity, 0)
+  assert.equal(sealPose(SEAL.fold.ms, SEAL).card.rz, SEAL.fold.toRz)
 })
 
-test('the seal: heading exits by 150, the card folds to 0.65 and is gone by 220', () => {
-  assert.deepEqual(sealPose(0, S).heading, { opacity: 1, x: 0 })
-  assert.deepEqual(sealPose(150, S).heading, { opacity: 0, x: -12 })
-  assert.equal(sealPose(220, S).card.scale, 0.65)
-  assert.equal(sealPose(140, S).card.opacity, 1)
-  assert.equal(sealPose(220, S).card.opacity, 0)
-  assert.equal(sealPose(0, S).card.rz, NOTE.tilt)
-  assert.equal(sealPose(220, S).card.rz, 0)
+test('the envelope: unseen before it lands, whole after its fade, at rest shut at restRz', () => {
+  assert.equal(sealPose(SEAL.envelope.at - 1, SEAL).envelope.opacity, 0)
+  assert.equal(sealPose(SEAL.envelope.at + SEAL.envelope.fade, SEAL).envelope.opacity, 1)
+  const rest = sealPose(SEAL.go, SEAL).envelope
+  assert.deepEqual(
+    { x: rest.x, y: rest.y, rz: rest.rz, scale: rest.scale, flap: rest.flap },
+    { x: 0, y: 0, rz: SEAL.envelope.restRz, scale: 1, flap: 1 },
+  )
+  for (let t = 0; t <= SEAL.go; t += 25) assert.equal(sealPose(t, SEAL).envelope.flap, 1, 'it arrives shut')
 })
 
-test('the heading leave: the seal\'s exit leg on any clock, at rest before 0 and past 150', () => {
-  assert.deepEqual(headingLeave(-20, S), { opacity: 1, x: 0 })
-  assert.deepEqual(headingLeave(0, S), { opacity: 1, x: 0 })
-  near(headingLeave(75, S).opacity, 0.5)
-  assert.ok(headingLeave(75, S).x < 0 && headingLeave(75, S).x > -6, 'ease-in: under half the drift at half time')
-  assert.deepEqual(headingLeave(150, S), { opacity: 0, x: -12 })
-  assert.deepEqual(headingLeave(900, S), { opacity: 0, x: -12 })
-  for (const t of [0, 40, 75, 120, 150]) assert.deepEqual(headingLeave(t, S), sealPose(t, S).heading)
+test('the seal is pressed at contact, the dip released by go, the label risen', () => {
+  const contact = SEAL.press.at
+  assert.equal(sealPose(contact - 1, SEAL).envelope.disc.press, 0)
+  assert.equal(sealPose(contact + SEAL.press.ms, SEAL).envelope.disc.press, 1)
+  assert.ok(sealPose(contact + 1, SEAL).envelope.y > 0, 'the envelope dips at contact')
+  assert.equal(sealPose(SEAL.go, SEAL).envelope.y, 0)
+  assert.equal(sealPose(SEAL.label.at, SEAL).envelope.label, 0)
+  assert.equal(sealPose(SEAL.label.at + SEAL.label.ms, SEAL).envelope.label, 1)
+  assert.equal(sealPose(SEAL.disc.at - 1, SEAL).envelope.disc.opacity, 0)
+  assert.equal(sealPose(SEAL.disc.at + SEAL.disc.ms, SEAL).envelope.disc.y, 0)
 })
 
-test('the seal: the envelope fades in 140-220 and the disc fades in 360-400', () => {
-  assert.equal(sealPose(140, S).envelope.opacity, 0)
-  assert.equal(sealPose(220, S).envelope.opacity, 1)
-  assert.equal(sealPose(360, S).envelope.disc.opacity, 0)
-  assert.equal(sealPose(400, S).envelope.disc.opacity, 1)
-  // The held beat: nothing about the disc moves between 400 and 510.
-  assert.deepEqual(sealPose(400, S).envelope.disc, sealPose(510, S).envelope.disc)
+test('any t past go is the pose at go', () => {
+  assert.deepEqual(sealPose(SEAL.go + 1, SEAL), sealPose(SEAL.go, SEAL))
+  assert.deepEqual(sealPose(99999, SEAL), sealPose(SEAL.go, SEAL))
 })
 
-test('the seal: the envelope dips 2 as the flap shuts and 3 on contact, then releases', () => {
-  assert.ok(sealPose(350, S).envelope.y > 1.9)
-  assert.equal(sealPose(360, S).envelope.y, 0)
-  assert.equal(sealPose(599, S).envelope.y, 0)
-  assert.equal(sealPose(600, S).envelope.y, 3)
-  assert.ok(sealPose(640, S).envelope.y < 3)
-  assert.equal(sealPose(860, S).envelope.y, 0)
+test('sealCues: seal at contact, go at the end, one freeze at contact', () => {
+  const c = sealCues(SEAL)
+  assert.deepEqual(c.cues, [
+    { at: 1000, id: 'seal' },
+    { at: 2600, id: 'go' },
+  ])
+  assert.deepEqual(c.freezes, [{ at: 1000, ms: 70 }])
 })
 
-test('the park: in the corner by 460, full size, on its side, solid, label gone by 120', () => {
-  const from = exchangePose(0, X, TO)
-  assert.deepEqual([from.x, from.y, from.scale, from.rz, from.opacity, from.label], [0, 0, 1, -6, 1, 1])
-  assert.equal(exchangePose(120, X, TO).label, 0)
-  // Above the straight line at the middle: it arcs up into the corner.
-  const mid = exchangePose(230, X, TO)
-  assert.ok(mid.y < -420 * 0.5)
-  const end = exchangePose(460, X, TO)
-  assert.deepEqual([end.x, end.y, end.scale, end.rz, end.opacity], [120, -420, 1, -81, 1])
-  // Still sealed all the way: flap shut, disc down.
-  assert.equal(end.flap, 1)
-  assert.equal(end.disc.press, 1)
-  for (let t = 0; t <= 460; t += 20) assert.equal(exchangePose(t, X, TO).opacity, 1)
+test('arrivePose: from nothing to rest at restRz, sealed', () => {
+  assert.equal(arrivePose(0, BACK).opacity, 0)
+  assert.equal(arrivePose(BACK.at - 1, BACK).opacity, 0)
+  const rest = arrivePose(BACK.at + BACK.ms, BACK)
+  assert.equal(rest.opacity, 1)
+  assert.equal(rest.rz, BACK.restRz)
+  assert.equal(rest.scale, 1)
+  assert.equal(rest.y, 0)
+  assert.equal(rest.disc.press, 1)
+  assert.deepEqual(arrivePose(9999, BACK), rest)
 })
 
-test('parked is the end of the park, where it is', () => {
-  const p = parkedPose(X)
-  assert.deepEqual([p.x, p.y, p.rz, p.scale, p.opacity, p.label], [0, 0, -81, 1, 1, 0])
+test('openPose starts where the return rests and ends with the envelope gone and the note at rest', () => {
+  assert.deepEqual(openPose(0, OPEN, bounce).envelope, arrivePose(BACK.at + BACK.ms, BACK))
+  const end = openPose(OPEN.end, OPEN, bounce)
+  assert.equal(end.envelope.opacity, 0)
+  assert.equal(end.envelope.flap, -1)
+  assert.deepEqual(end.note, { y: 0, scale: 1, rz: LEAN, opacity: 1 })
+  assert.deepEqual(openPose(99999, OPEN, bounce), end)
+  assert.equal(openPose(OPEN.note.at, OPEN, bounce).note.opacity, 0)
+  const cues = openCues(OPEN)
+  assert.deepEqual(cues.map((c) => c.id), ['note', 'head', 'foot'])
+  for (let k = 1; k < cues.length; k++) assert.ok(cues[k - 1].at < cues[k].at)
 })
 
-test('the arrival slides 40 down-right and straightens in 320', () => {
-  const a = arrivePose(0, A)
-  assert.deepEqual([a.x, a.y, a.rz, a.opacity], [-40, -40, -6, 0])
-  const b = arrivePose(320, A)
-  assert.deepEqual([b.x, b.y, b.rz, b.opacity, b.scale], [0, 0, 0, 1, 1])
-  for (const t of [0, 100, 320]) {
-    const p = arrivePose(t, A)
-    assert.equal(p.flap, 1)
-    assert.deepEqual(p.disc, { opacity: 1, y: 0, press: 0 })
-    assert.equal(p.label, 1)
+test('no -0 in any pose at 0, at each cue, or at the end', () => {
+  for (const t of [0, ...sealCues(SEAL).cues.map((c) => c.at), SEAL.go + 10]) negZero(sealPose(t, SEAL), `seal@${t}`)
+  for (const t of [0, BACK.at, BACK.at + BACK.ms]) negZero(arrivePose(t, BACK), `arrive@${t}`)
+  for (const t of [0, ...openCues(OPEN).map((c) => c.at), OPEN.end]) negZero(openPose(t, OPEN, bounce), `open@${t}`)
+})
+
+// Fix round 1, finding 7: the legs' `ms` govern the landings, so tuning them on the device changes the motion.
+test('the envelope lands by envelope.at + envelope.ms, and a shorter leg lands sooner', () => {
+  const landed = (t, s) => {
+    const e = sealPose(t, s).envelope
+    return { y: e.y, rz: e.rz, scale: e.scale }
   }
+  const rest = { y: 0, rz: SEAL.envelope.restRz, scale: 1 }
+  assert.deepEqual(landed(SEAL.envelope.at + SEAL.envelope.ms, SEAL), rest)
+  assert.notDeepEqual(landed(SEAL.envelope.at + SEAL.envelope.ms - 200, SEAL), rest)
+  const quick = { ...SEAL, envelope: { ...SEAL.envelope, ms: 360 } }
+  assert.deepEqual(landed(quick.envelope.at + 360, quick), rest)
 })
 
-test('opening: press, break, flap, note out by 660', () => {
-  assert.equal(openPose(0, O).envelope.disc.press, 0)
-  assert.equal(openPose(90, O).envelope.disc.press, 1)
-  assert.equal(openPose(90, O).envelope.disc.opacity, 1)
-  assert.equal(openPose(210, O).envelope.disc.opacity, 0)
-  assert.equal(openPose(210, O).envelope.disc.y, -6)
-  assert.equal(openPose(180, O).envelope.flap, 1)
-  assert.equal(openPose(300, O).envelope.flap, -1)
-  assert.deepEqual(openPose(0, O).note, { y: 60, scale: 0.9, rz: 0, opacity: 0 })
-  assert.equal(openPose(260, O).note.opacity, 0)
-  assert.deepEqual(openPose(660, O).note, { y: 0, scale: 1, rz: 1.6, opacity: 1 })
-  assert.equal(openPose(260, O).envelope.opacity, 1)
-  assert.equal(openPose(500, O).envelope.opacity, 0)
-  assert.equal(openPose(500, O).envelope.y, 8)
-})
-
-test('everything is at rest past its end, and at its start before 0', () => {
-  assert.deepEqual(sealPose(860 + 1000, S), sealPose(860, S))
-  assert.deepEqual(sealPose(-50, S), sealPose(0, S))
-  assert.deepEqual(exchangePose(460 + 1000, X, TO), exchangePose(460, X, TO))
-  assert.deepEqual(exchangePose(-50, X, TO), exchangePose(0, X, TO))
-  assert.deepEqual(arrivePose(320 + 1000, A), arrivePose(320, A))
-  assert.deepEqual(arrivePose(-50, A), arrivePose(0, A))
-  assert.deepEqual(openPose(660 + 1000, O), openPose(660, O))
-  assert.deepEqual(openPose(-50, O), openPose(0, O))
-})
-
-test('no pose returns a negative zero', () => {
-  const nums = (o) => (typeof o === 'number' ? [o] : Object.values(o).flatMap(nums))
-  for (let t = -10; t <= 1000; t += 10) {
-    for (const p of [sealPose(t, S), exchangePose(t, X, TO), arrivePose(t, A), openPose(t, O)]) {
-      for (const n of nums(p)) assert.ok(!Object.is(n, -0), `t=${t}`)
-    }
-  }
+test('the note lands by note.at + note.ms, and a shorter leg lands sooner', () => {
+  const rest = { y: 0, scale: 1, rz: OPEN.note.rz, opacity: 1 }
+  assert.deepEqual(openPose(OPEN.note.at + OPEN.note.ms, OPEN, bounce).note, rest)
+  const quick = { ...OPEN, note: { ...OPEN.note, ms: 400 } }
+  assert.deepEqual(openPose(quick.note.at + 400, quick, bounce).note, rest)
+  assert.notDeepEqual(openPose(OPEN.note.at + 400, OPEN, bounce).note, rest)
 })

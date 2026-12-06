@@ -35,6 +35,13 @@ export type LedgeProps = {
   /** Omitted → a static piece: flat, no slab, no travel, no role. */
   onPress?: () => void;
   onPressIn?: () => void;
+  /** Fires on release, drag-off and scroll-steal alike (a stepper's hold ends on it). */
+  onPressOut?: () => void;
+  /** Draws a pressable piece's slab and outline but takes no press: no travel,
+   *  no haptic, no role. The one sanctioned break of "a slab means it presses":
+   *  Today's header tiles, every one drawn as a piece (round 2 §1.2). Ignored
+   *  when `onPress` is given. */
+  inert?: boolean;
   /** Lavender frame and slab; the face keeps its colour and stays raised. */
   selected?: boolean;
   /** Half opacity, but still travels and fires `onPress` — the press runs
@@ -70,6 +77,8 @@ export type LedgeProps = {
   accessibilityRole?: "button" | "radio" | "checkbox" | "link" | "tab";
   accessibilityState?: { selected?: boolean; checked?: boolean; disabled?: boolean; busy?: boolean };
   accessibilityLabel?: string;
+  /** What pressing it does, when the label alone does not say (pressable only). */
+  accessibilityHint?: string;
   testID?: string;
 };
 
@@ -98,6 +107,7 @@ const MIN_TARGET = 44;
  * flat, with no slab — a slab means it presses (spec §1.4).
  */
 export function Ledge(props: LedgeProps) {
+  if (!props.onPress && props.inert) return <InertLedge {...props} />;
   if (!props.onPress) return <StaticLedge {...props} />;
   return <PressableLedge {...props} onPress={props.onPress} />;
 }
@@ -161,6 +171,47 @@ function StaticLedge({
   );
 }
 
+/** A piece at rest on its slab that never presses (`inert`): the pressable
+ *  piece's drawing, with no Pressable, no travel and no role. */
+function InertLedge({
+  children,
+  family = "neutral",
+  tone = "soft",
+  depth = "control",
+  radius = "card",
+  selected = false,
+  fit = false,
+  onNavy = false,
+  className,
+  faceClassName,
+  slabClassName,
+  accessibilityLabel,
+  testID,
+}: LedgeProps) {
+  const standsOnNavy = useOnNavy();
+  const classes = ledgeClasses({ family, tone, selected, raised: standsOnNavy && !onNavy });
+  const d = Depth[depth];
+  const r = Radii[radius];
+  return (
+    <View className={className} accessibilityLabel={accessibilityLabel} testID={testID}>
+      <View style={{ flexGrow: fit ? 0 : 1, paddingBottom: d }}>
+        <View
+          pointerEvents="none"
+          className={cn(classes.slab, slabClassName)}
+          style={{ position: "absolute", top: d, left: 0, right: 0, bottom: 0, borderRadius: r }}
+        />
+        <View
+          className={cn(classes.face, classes.outline, faceClassName)}
+          style={{ borderRadius: r, borderWidth: EDGE, flexGrow: fit ? 0 : 1 }}
+        >
+          <LitEdge radius={r} />
+          <OnNavyProvider value={onNavy}>{children}</OnNavyProvider>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function PressableLedge({
   children,
   family = "neutral",
@@ -169,6 +220,7 @@ function PressableLedge({
   radius = "card",
   onPress,
   onPressIn,
+  onPressOut,
   selected = false,
   dimmed = false,
   disabled = false,
@@ -182,6 +234,7 @@ function PressableLedge({
   accessibilityRole = "button",
   accessibilityState,
   accessibilityLabel,
+  accessibilityHint,
   testID,
 }: LedgeProps & { onPress: () => void }) {
   const reduceMotion = useReduceMotion();
@@ -211,6 +264,14 @@ function PressableLedge({
     );
   }, [faded, reduceMotion, opacity]);
   const pieceStyle = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  // Gone mid-press or mid-fade: nothing keeps running on the UI thread.
+  useEffect(
+    () => () => {
+      cancelAnimation(offset);
+      cancelAnimation(opacity);
+    },
+    [offset, opacity],
+  );
 
   // Read before the face resets the context below: a light face stood on the
   // navy ground is lifted in dark (see `ledgeClasses`).
@@ -274,6 +335,7 @@ function PressableLedge({
           )
         : withDelay(wait, withSpring(to, Motion.spring.bounce)),
     );
+    onPressOut?.();
   };
 
   return (
@@ -287,6 +349,7 @@ function PressableLedge({
       accessibilityRole={accessibilityRole}
       accessibilityState={{ ...accessibilityState, disabled }}
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       testID={testID}
       className={className}
     >

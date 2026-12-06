@@ -1,101 +1,70 @@
-import { useRef, useState } from 'react'
-import { StyleSheet, View, type LayoutRectangle } from 'react-native'
-import { Image } from 'expo-image'
-import { StatusBar } from 'expo-status-bar'
-import { Rise } from '@/components/animation'
-import { ScreenShell } from '@/components/onboarding/screen-shell'
-import { useStepHud } from '@/components/onboarding/step-hud'
-import { WelcomeField, WelcomeGlow } from '@/components/table/welcome-field'
-import { ThemedText } from '@/components/themed-text'
-import { Copy } from '@/constants/copy'
-import { Motion } from '@/constants/motion'
-import { useColorScheme } from '@/hooks/use-color-scheme'
-import type { StepScreenProps } from '../step-types'
+import { useState } from "react";
+import { useWindowDimensions, View } from "react-native";
+import { Image } from "expo-image";
+import { StatusBar } from "expo-status-bar";
+import { Rise, RiseSettled } from "@/components/animation";
+import { ScreenShell } from "@/components/onboarding/screen-shell";
+import { ThemedText } from "@/components/themed-text";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useCopy } from "@/hooks/use-copy";
+import { ScreenGutter, Spacing } from "@/theme";
+import { ONB } from "../motion";
+import { useStepHeading } from "../step-heading";
+import { WelcomeGlow } from "../welcome-glow";
+import { WelcomeRing } from "../welcome-ring";
+import type { StepProps } from "../wizard";
 
-/** The logo is drawn at 216 — where the splash leaves it (spec §14 Q8). */
-const LOGO = 216
-const logo = require('@/assets/images/splash-icon.png')
+const LOGO = require("@/assets/images/splash-icon.png");
 
 /**
- * The first night (spec §1.3): navy ground, the logo, the promise, "Get
- * started" and the way in for a returning user, with the ambient field over
- * the whole screen and the glow behind the logo (`welcome-ambient`). The field
- * keeps clear of the copy: its quiet zone is the copy block as laid out.
+ * Step 1 (§4.4; still `welcome`): the night ground, the still glow, the ring
+ * round the logo at 75% of 216, then the title (its line break is the CMS's)
+ * and the tagline, centred across and set from the top, as the lab's stage. The HUD's footer sits on the same axis. The ring
+ * and the copy's rise play on the first Welcome only; coming back, all is at
+ * rest. The art is hidden from the screen reader; the title is the heading.
  */
-export function WelcomeStepScreen({ step, onNext, onSkipToSignIn }: StepScreenProps) {
-  const scheme = useColorScheme()
-  const s = step._type === 'welcomeStep' ? step : undefined
-  // The field's box and the copy block, measured in the window: the copy's
-  // place in the field is the field's quiet zone.
-  const fieldBox = useRef<View>(null)
-  const copyBox = useRef<View>(null)
-  const [quiet, setQuiet] = useState<LayoutRectangle | null>(null)
-  const measureQuiet = () => {
-    const field = fieldBox.current
-    const copy = copyBox.current
-    if (!field || !copy) return
-    field.measureInWindow((fx, fy) => {
-      copy.measureInWindow((x, y, width, height) => {
-        if (width === 0 || height === 0) return
-        const next = { x: x - fx, y: y - fy, width, height }
-        setQuiet((q) =>
-          q && Math.abs(q.y - next.y) < 1 && Math.abs(q.height - next.height) < 1 ? q : next,
-        )
-      })
-    })
-  }
-
-  // Every hook runs before the early return below.
-  useStepHud({
-    showBack: false,
-    showTray: false,
-    night: true,
-    footer: s
-      ? {
-          label: s.controlsConfig?.ctaLabel || s.ctaText || Copy.welcome.ctaText,
-          state: 'ready',
-          onPress: onNext,
-          link: onSkipToSignIn
-            ? { label: s.signInPrompt || Copy.welcome.signInPrompt, onPress: onSkipToSignIn }
-            : undefined,
-        }
-      : null,
-  })
-
-  if (!s) return null
-
+export function WelcomeStep({ s, dimensions }: StepProps) {
+  const copy = useCopy().onboarding.welcome;
+  const scheme = useColorScheme();
+  const win = useWindowDimensions();
+  const heading = useStepHeading();
+  const [first] = useState(() => s.dir === "jump");
+  const size = Math.min(ONB.welcome.ring, win.width - 2 * ScreenGutter);
   return (
-    <ScreenShell
-      night
-      backdrop={
-        <View ref={fieldBox} pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <WelcomeField tempoMs={Motion.welcome.tempo} quiet={quiet} />
-        </View>
-      }
-    >
+    <ScreenShell night>
       {/* Light glyphs on the navy ground; dark mode already has them. */}
-      {scheme !== 'dark' ? <StatusBar style="light" /> : null}
-      <Rise index={0}>
-        <View className="h-[300px] items-center justify-center">
+      {scheme !== "dark" ? <StatusBar style="light" /> : null}
+      <View className="flex-1" style={{ gap: Spacing.lg }}>
+        <View
+          className="items-center justify-center"
+          style={{ height: ONB.welcome.art, marginTop: ONB.welcome.artTop, marginBottom: ONB.welcome.artBelow }}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
           <WelcomeGlow />
+          <WelcomeRing dimensions={dimensions.map((d) => d.id)} size={size} play={first} />
           <Image
-            source={logo}
+            source={LOGO}
             contentFit="contain"
-            style={{ width: LOGO, height: LOGO }}
+            style={{ width: ONB.welcome.logo, height: ONB.welcome.logo }}
             accessibilityIgnoresInvertColors
           />
         </View>
-      </Rise>
-      <Rise index={1}>
-        <View ref={copyBox} onLayout={measureQuiet} className="gap-[12px]">
-          <ThemedText type="display">{s.title}</ThemedText>
-          {s.subtitle ? (
-            <ThemedText type="body" className="text-navy-muted dark:text-navy-muted-dark">
-              {s.subtitle}
-            </ThemedText>
-          ) : null}
-        </View>
-      </Rise>
+        <RiseSettled settled={!first}>
+          <View className="items-center gap-[12px]">
+            <Rise index={1}>
+              <ThemedText ref={heading} type="display" accessibilityRole="header" className="text-center">
+                {copy.title}
+              </ThemedText>
+            </Rise>
+            <Rise index={2}>
+              <ThemedText type="body" className="text-center text-navy-muted dark:text-navy-muted-dark">
+                {copy.tagline}
+              </ThemedText>
+            </Rise>
+          </View>
+        </RiseSettled>
+      </View>
     </ScreenShell>
-  )
+  );
 }

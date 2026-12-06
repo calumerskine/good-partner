@@ -1,0 +1,6 @@
+# Taps "Open" on iOS's "Open in Good Partner?" prompt after a dev-client deep link.
+appId: com.goodpartner.app
+---
+- tapOn:
+    text: "Open"
+    optional: true

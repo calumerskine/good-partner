@@ -29,3 +29,22 @@ test('a keyboard that does not reach the footer lifts nothing (a window that res
 test('whole points only', () => {
   assert.equal(keyboardLift(748.2, 460, 16), 305)
 })
+
+test("roomLift: a second frame change with the footer already lifted keeps the lift (the walk, D3)", async () => {
+  const { roomLift } = await import("./keyboard-lift.ts");
+  // Measured on device (390x844): the room's frame, unlifted, then lifted by 317 (it grows upward from a fixed bottom).
+  assert.equal(roomLift({ y: 704, h: 106 }, 509, 16), 317);
+  // Typing changes the keyboard's frame (its suggestion bar): the same keyboard, the room now 423 tall, same bottom.
+  assert.equal(roomLift({ y: 387, h: 423 }, 509, 16), 317);
+  assert.equal(roomLift({ y: 387, h: 423 }, null, 16), 0);
+});
+
+test("KeyboardRoom is wired to roomLift with the room as measured, never less the lift it already holds (review 19 M8, the walk's D3)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("./onboarding-hud.tsx", import.meta.url), "utf8");
+  assert.match(src, /import \{ roomLift \} from "@\/components\/onboarding\/keyboard-lift"/);
+  assert.match(src, /measureInWindow\(\(_x, y, _w, h\) =>\s*\{\s*const next = roomLift\(\{ y, h \}, keyboardTop, Spacing\.md\)/s);
+  // The measure is passed whole: no lift is taken off it before the call (that collapsed the lift on the second frame).
+  assert.doesNotMatch(src, /roomLift\(\{[^}]*liftRef/);
+  assert.doesNotMatch(src, /roomLift\([^)]*-\s*lift/);
+});

@@ -1,42 +1,15 @@
-import type { ScreenState } from '@/utils/sanity/types/pages'
+import type { DimensionId } from '@/types/domain'
 
-export type ScoreBand = {
-  min: number
-  max: number
-  label: string
-  copy: string
-}
-
-export type AppDimension = {
-  id: string
+/** One of the six dimensions, as config holds it: the spider's labels, the intro's lines, the Me tab's bands. */
+export type Dimension = {
+  id: DimensionId
   name: string
-  description?: string
-  /** The round's one line under the dimension name. */
-  summary?: string
-  scoreBands?: ScoreBand[]
+  description: string
+  /** Sorted by `min`. `label` is `''` when the CMS leaves it unset. */
+  bands: { min: number; max: number; label: string; copy: string }[]
 }
 
-/** Global copy that rides the boot query — no extra fetch, no loading flash. */
-export type AppChrome = {
-  todayTabLabel?: string
-  profileTabLabel?: string
-  retryCta?: string
-  loadingLabel?: string
-  genericErrorState?: ScreenState
-  /** Variable: {weeks}. */
-  programWeeksLabel?: string
-  /** Variable: {actions}. */
-  programActionsLabel?: string
-  effortLabels?: { easy?: string; moderate?: string; vulnerable?: string }
-  continueCta?: string
-  finishCta?: string
-  backCta?: string
-  closeCta?: string
-}
+/** How far the spider graph moves (config.scoreSteps). */
+export type ScoreSteps = { perAction: number; completionBonus: number }
 
-export type AppConfig = {
-  _id: string
-  title?: string
-  dimensions: AppDimension[]
-  chrome?: AppChrome
-}
+export type AppConfig = { dimensions: Dimension[]; scoreSteps: ScoreSteps }

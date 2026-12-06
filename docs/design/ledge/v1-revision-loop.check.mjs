@@ -245,8 +245,13 @@ test("round 3: one tap moves on, the beat of Did it, and the soft offer's wait",
   assert.equal(L.beatOf(), "full");
   assert.equal(L.beatOf({ oneMore: true }), "short");
   assert.deepEqual(L.BEATS, { full: 1200, short: 600 });
-  // The soft offer waits 8 s, and only on action 1's Done card: not on a later one, not on the last, not on a card.
-  assert.equal(L.SOFT_OFFER_WAIT, 8000);
+  // The soft offer waits 4 s (round 4: "halfway" from round 3's 8 s), and only on action 1's Done card: not on a later
+  // one, not on the last, not on a card. The CMS's seconds win; anything unusable falls back to 4 s.
+  assert.equal(L.SOFT_OFFER_WAIT, 4000);
+  assert.equal(L.softOfferWait(4), 4000);
+  assert.equal(L.softOfferWait(6), 6000);
+  assert.equal(L.softOfferWait(2.5), 2500);
+  for (const bad of [undefined, null, 0, -3, NaN, Infinity, "4"]) assert.equal(L.softOfferWait(bad), 4000);
   assert.equal(L.softOfferWindow({ view: { kind: "done", slot: 1 } }), true);
   assert.equal(L.softOfferWindow({ view: { kind: "done", slot: 2 } }), false);
   assert.equal(L.softOfferWindow({ view: { kind: "card", slot: 2, state: "waiting" } }), false);

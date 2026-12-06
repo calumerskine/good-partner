@@ -56,7 +56,7 @@ has("Here's what we found".replace("'", '&#39;').replace('&#39;', "'")); has('St
 // Results is about the person (feedback round 2): a strained user's still opens by saying things are hard, and
 // nothing on the screen names a program or gives its reason. That is the next screen's, in a card of its own.
 has('Things are hard right now'); hasNot('so we start by steadying you'); for (const p of D.programs) hasNot(p.name);
-press('obNext'); has('Your program'); has('Stage 1 is free: your first 5 actions.'); has('class="card-flat reasoncard"'); has('Things are hard right now, so we start by steadying you.'); has('Vulnerable'); hasNot('Built around');
+press('obNext'); has('Your program'); has('Complete 5 actions to get through Stage 1, one a day, at your own pace.'); hasNot('No card needed today'); has('class="card-flat reasoncard"'); has('Things are hard right now, so we start by steadying you.'); has('Vulnerable'); hasNot('Built around');
 const first = /class="t-display">([^<]+)</.exec(live())[1], other = first === 'Getting through this' ? 'Warmth under pressure' : 'Getting through this';
 press('obOthers'); has('Other programs'); has(other); has('progrow dimrow dim-'); press('obPick', D.programs.find((p) => p.name === other).id); has(`class="t-display">${other}<`); has('class="card-flat reasoncard"');
 press('obBack'); has('Start here'); hasNot('aria-busy'); press('obNext'); has(other); // back to Results does not ask for the analysis again
@@ -76,7 +76,7 @@ for (const [who, program, profile, reason, analysis] of [['thriving', 'Staying c
 // Signing in from Welcome opens the account that exists.
 press('preset', 0); press('obSignIn'); has('Sign in with Apple'); type('onbemail', 'sam@example.com'); press('obSendLink'); has('Check your email'); type('onbcode', '407 112'); press('obCode'); has("Action 4 of 20, today's");
 
-press('preset', 1); has("Action 1 of 20, today's"); has('One action a day, 5 days a week');
+press('preset', 1); has("Action 1 of 20, today's"); hasNot('One action a day, 5 days a week'); hasNot('class="aboveline"'); // round 4: no intro line
 press('imOnIt'); has('When will you do it?'); press('when', 'now'); has('When should tomorrow'); press('askYes'); has('Would Like to Send'); press('sys', 'allow'); has("You're on it".replace("'", '&#39;').replace('&#39;', "'"));
 press('didIt'); has('How do you feel now?'); press('fb', 'lighter'); has('First one, done.'); has('Done for today'); has('One more today');
 const where = () => vm.runInContext('LAB_CONTEXT()', ctx).label, isAt = (t) => { if (where() !== t) throw new Error(`LAB_CONTEXT: expected "${t}", got "${where()}"`); };
@@ -97,10 +97,13 @@ press('imOnIt'); press('when', 'now'); hasNot('class="nextline'); press('didIt')
 // Did it plays its beat (round 3): the card stamps with its ring and burst, and the Feedback waits for it.
 has('donecard fx-stamp'); has('class="stampwave"'); has('class="r1burst"'); has('r1sheet rise beat full'); has('r1head beat');
 press('fbSkip'); hasNot('fx-stamp'); has('class="nextline'); has('Next · tomorrow at <u>9:00</u>'); has("Tomorrow's action arrives at 9:00. Change the time."); has('Action 2 of 20, done'); hasNot('aria-current="step"');
-// Done only: nothing is pinned. The buttons follow the score in the page, tomorrow's line closes it, and that line
-// opens the morning time.
-hasNot('class="foot"'); has('class="r1tail"'); if (live().indexOf('class="nextline') < live().indexOf('class="r1tail"')) throw new Error("Done: tomorrow's line closes the page, after the buttons");
+// Done only: nothing is pinned. Round 4: tomorrow's line sits under the score and the note, and the button section
+// closes the page. The line opens the morning time.
+hasNot('class="foot"'); has('class="r1tail"'); if (live().indexOf('class="nextline') > live().indexOf('class="r1tail"')) throw new Error("Done: tomorrow's line comes before the buttons");
 press('time'); has('When should tomorrow'); press('close');
+press('note'); press('saveNote', 2); has('notecardlet');
+{ const h = live(), at = ['class="scorestrip', 'notecardlet', 'class="nextline', 'class="r1tail"'].map((k) => h.indexOf(k));
+  if (at.some((i, n) => i < 0 || (n && i < at[n - 1]))) throw new Error(`Done with a note: expected score, note, line, buttons; got ${at}`); }
 press('oneMore'); has("Action 3 of 20, today's"); hasNot('class="nextline'); has('class="foot"');
 // The day's second completion plays the short form: the slam and the check, no ring, no burst, the sheet sooner.
 press('imOnIt'); press('when', 'now'); press('didIt'); has('donecard fx-stamp short'); hasNot('class="stampwave"'); hasNot('class="r1burst"'); has('r1sheet rise beat short'); press('fbSkip');
@@ -132,8 +135,8 @@ press('preset', 10); wait(); has("That's one. Want the whole program?"); press('
 // The soft offer (round 3, §5). It waits for stillness on action 1's Done card and counts as shown only when it rises:
 // leaving Today drops the wait and coming back starts it again; it rises over Today, which stays under it with its
 // tab bar, and slides back down onto it. One action into stage 1 its chip does not say stage 2 is ready.
-press('preset', 10); panel('it rises after 8 seconds of stillness'); let soft = ctx.__t; press('tab', 'me'); soft(); isAt('me'); panel('has not been shown');
-press('tab', 'today'); panel('it rises after 8 seconds of stillness'); wait(); has("That's one. Want the whole program?"); has('class="r1over fx-up"'); has('class="r1dim fx-up"'); has('class="tabbar"'); has('First one, done.');
+press('preset', 10); panel('it rises after 4 seconds of stillness'); let soft = ctx.__t; press('tab', 'me'); soft(); isAt('me'); panel('has not been shown');
+press('tab', 'today'); panel('it rises after 4 seconds of stillness'); wait(); has("That's one. Want the whole program?"); has('class="r1over fx-up"'); has('class="r1dim fx-up"'); has('class="tabbar"'); has('First one, done.');
 has('All 4 stages are ready for you'); hasNot('Stage 2 of 4 is ready for you'); panel('has had its one turn'); isAt('today · done · action 1 · paywall (soft)');
 press('closeOffer'); has('class="r1over fx-down"'); has('inert'); isAt('today · done · action 1'); press('tile', 1); hasNot('class="r1over'); press('close'); ctx.__t = null; press('tab', 'me'); press('tab', 'today'); if (ctx.__t) throw new Error('the soft offer has had its turn: it must not be set again');
 // One more today ends its window for good: the wait that was running finds nothing to do, and action 2's Done sets none.

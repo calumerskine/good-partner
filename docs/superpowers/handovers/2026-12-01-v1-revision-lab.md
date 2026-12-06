@@ -23,7 +23,9 @@ in the CMS, then the lab slice by slice, then the app.
 
 The lab is complete, and brought up to date on 2026-12-04: round 3 of Valentin's notes is built,
 and every question that was still open has a built default (see "Round 3 and the final build").
-**That build is in the working tree only: not committed, not deployed, and no thread answered.**
+Round 3 was committed and merged to `master` (`c48e047`, `7243d16`). **Round 4, the last of
+Valentin's notes on the lab (2026-12-05), is built and committed on `feat/v1-round4`: not deployed,
+and no thread answered** (see "Round 4").
 What is left is the little only the owner can supply (the lab's "For Valentin" section, "Only you
 can supply") and then the app, phase by phase (design §15).
 
@@ -365,6 +367,36 @@ answer" in the CMS. Design §17 calls 36 to 45 and traceability §6.8 record the
 - **`docs/product/specs/today-spec.md` is Valentin's** and was not edited. It still describes
   tomorrow's card, a pinned One more today and 14 mornings.
 
+## Round 4 (2026-12-05)
+
+Spec: `docs/superpowers/specs/2026-12-05-v1-revision-feedback-round-4.md`, the owner's last notes
+on the lab. Six threads open: four changes, two left as built.
+
+- **The free block** (`c_304ae2d1b2`) is his line: "Complete 5 actions to get through Stage 1, one
+  a day, at your own pace." `todayPage.programScreen.freeBlock`'s `initialValue` changed, and
+  `SUPERSEDED` in `revision-sources.mjs` moved the dataset's old line to it.
+- **No intro line on the first Today** (`c_f6e0d92737`). `todayBody`'s card branch no longer reads
+  it; `todayPage.position.firstTimeIntro` left the schema and is in `RETIRED`, so the import unset
+  it from `revision`. `.aboveline` stays: the carried-over line uses it.
+- **Done's order** (`c_351c312ade`): the card, the score, the note, `nextLineR1`, then `.r1tail`
+  (One more today, Add a note). `.r1tail` has `margin-top: auto`; `.nextline` no longer does. On
+  the 844 pt live phone, on a day with a two-line celebration line, One more today starts at the
+  fold and is met by scrolling, as his round 3 note asked; on a page that fits, the section rests
+  at the bottom of the screen. The smoke run asserts score, note, line, buttons in that order.
+- **The soft offer waits 4 s** (`c_fc1cda64c2`). `paywallPage.variants.soft.waitSeconds` (number,
+  default 4, 1 to 30) is exported with the paywall's variants. `LOOP.softOfferWait(seconds)` turns it
+  into milliseconds and falls back to `LOOP.SOFT_OFFER_WAIT` (now 4000) on anything unusable; the
+  lab reads it once as `SOFT_WAIT`, and every "N seconds" on the page is written from it.
+- **Not changed:** `c_86b9160025` (Done's button over the score, built in round 3) and
+  `c_b06f33abda` (typing a time, built in round 2). Both are for the device pass.
+- **In Sanity (`revision` only):** one transaction (`lKqDzsYlHtb2ygXHAdVIpx`); a second dry run
+  plans nothing.
+
+**Not done:** no deploy, and no reply or resolve sent. The round's "Ready to send" section has the
+exact commands, to run after a deploy and on Calum's word. Valentin's own specs
+(`docs/product/specs/today-spec.md`, `onboarding-spec.md`) still carry the old intro line and free
+block; they are his and were not edited.
+
 ## After the lab
 
 1. Pull the pinned notes (`node design-gp/scripts/feedback.mjs pull v1-revision`) and run a
@@ -376,8 +408,8 @@ answer" in the CMS. Design §17 calls 36 to 45 and traceability §6.8 record the
 ## Design calls made so far that you should keep to
 
 - The main button is pinned in the phone's foot. So is the program screen's free block. **The one
-  exception is Today's Done state** (round 3): nothing is pinned there, the buttons follow the
-  score in the page, and tomorrow's line closes it.
+  exception is Today's Done state** (round 3): nothing is pinned there. Since round 4 the page
+  reads card, score, note, tomorrow's line, then the buttons, which close it.
 - A "toast" in the spec is a line that rises in place (`noticeR1`). Ledge has no floating toast.
 - No dimension, and no dimension colour, in the daily flow or on a quiz question. Dimensions
   appear on Welcome's ring, the intro, Results, the Me tab, the card's back, the reason card on

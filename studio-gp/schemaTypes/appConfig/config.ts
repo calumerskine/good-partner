@@ -1,5 +1,51 @@
 import {defineField, defineType} from 'sanity'
+import {copy} from '../shared/copy'
 import {configRuleFields, configRulesGroup} from './rules'
+
+/** Lines every screen may need, loaded with the config before any screen renders. Each one is a
+ *  `copy()`: required, with the owner's wording as its initial value, which is also the app's
+ *  fallback (`studio-gp/scripts/export-app-copy.ts`). */
+export const configChromeField = defineField({
+  name: 'chrome',
+  title: 'Navigation & Global Copy',
+  type: 'object',
+  description: 'Tab icons are bundled assets and are not editable here.',
+  options: {collapsible: true, collapsed: true},
+  group: 'copy',
+  fields: [
+    copy('todayTabLabel', 'Today', 'The Today tab.'),
+    copy('profileTabLabel', 'Me', 'The Me tab. The field keeps its old name.'),
+    copy('retryCta', 'Try again', 'Used by any error state that has no button label of its own.'),
+    copy('loadingLabel', 'Loading…', 'Spoken by the screen reader on a busy button.'),
+    defineField({
+      name: 'genericErrorState',
+      title: 'Generic Error',
+      description: 'Any failure with no copy of its own: sign-in, starting the program.',
+      type: 'object',
+      options: {collapsible: true, collapsed: true},
+      fields: [
+        copy('heading', 'Something went wrong'),
+        copy('body', 'Please try again.'),
+        copy('cta', 'Try again'),
+      ],
+    }),
+    defineField({
+      name: 'effortLabels',
+      title: 'Effort Words',
+      description: 'The word beside the effort meter, by intensity.',
+      type: 'object',
+      options: {collapsible: true, collapsed: true},
+      fields: [copy('easy', 'Easy'), copy('moderate', 'Moderate'), copy('vulnerable', 'Vulnerable')],
+    }),
+    copy('continueCta', 'Continue', 'Onboarding "Continue".'),
+    copy('backCta', 'Back', 'Onboarding "Back".'),
+    copy('closeCta', 'Close', "Spoken by the screen reader on a sheet's close button."),
+    copy('clockEarlier', 'Earlier', "Spoken by the screen reader on the clock stepper's minus: the Custom time, the Me tab's time sheet, the notification ask."),
+    copy('clockLater', 'Later', "Spoken by the screen reader on the clock stepper's plus, in the same places."),
+    copy('clockField', 'Time, on the 24-hour clock', "Spoken by the screen reader on the clock stepper's typed field, in the same places."),
+    copy('keypadDone', 'Done', 'The bar over the number pad that commits a typed time or number: the Custom time, the Me tab\'s time sheet, the setup\'s years and months.'),
+  ],
+})
 
 export const configSchemaTypes = [
   defineType({
@@ -36,13 +82,6 @@ export const configSchemaTypes = [
               {name: 'name', title: 'Display Name', type: 'string'},
               {name: 'description', title: 'Description', type: 'text'},
               {
-                name: 'summary',
-                title: 'Summary',
-                type: 'string',
-                description: "The round's one line under the dimension name",
-                validation: (Rule) => Rule.max(40),
-              },
-              {
                 name: 'scoreBands',
                 title: 'Score Bands',
                 type: 'array',
@@ -69,98 +108,7 @@ export const configSchemaTypes = [
         group: 'content',
       }),
       ...configRuleFields,
-      defineField({
-        name: 'chrome',
-        title: 'Navigation & Global Copy',
-        type: 'object',
-        description:
-          'Loaded before any screen renders, so every field here is free of an extra fetch ' +
-          'and of a loading flash. Tab icons are bundled assets and are not editable here.',
-        options: {collapsible: true, collapsed: true},
-        group: 'copy',
-        fields: [
-          defineField({
-            name: 'todayTabLabel',
-            title: 'Today Tab',
-            type: 'string',
-            initialValue: 'Today',
-          }),
-          defineField({
-            name: 'profileTabLabel',
-            title: 'Profile Tab',
-            type: 'string',
-            initialValue: 'Profile',
-          }),
-          defineField({
-            name: 'retryCta',
-            title: 'Retry Button',
-            description: 'Used by any error state that has no button label of its own.',
-            type: 'string',
-            initialValue: 'Try again',
-          }),
-          defineField({name: 'loadingLabel', title: 'Loading', type: 'string', initialValue: 'Loading…'}),
-          defineField({
-            name: 'genericErrorState',
-            title: 'Generic Error',
-            description: 'Any failure with no copy of its own — sign-in, starting the program.',
-            type: 'screenState',
-          }),
-          defineField({
-            name: 'programWeeksLabel',
-            title: 'Program Length: Weeks',
-            description:
-              'Variable: {weeks}. The calendar chip on the program card and the overview.',
-            type: 'string',
-            initialValue: '{weeks} weeks',
-          }),
-          defineField({
-            name: 'programActionsLabel',
-            title: 'Program Length: Actions',
-            description:
-              'Variable: {actions}. The check chip beside the weeks on the program card and the overview.',
-            type: 'string',
-            initialValue: '{actions} daily actions',
-          }),
-          defineField({
-            name: 'effortLabels',
-            title: 'Effort Words',
-            description: 'The word beside the effort meter, by intensity.',
-            type: 'object',
-            options: {collapsible: true, collapsed: true},
-            fields: [
-              defineField({name: 'easy', title: 'Easy', type: 'string', initialValue: 'Easy'}),
-              defineField({
-                name: 'moderate',
-                title: 'Moderate',
-                type: 'string',
-                initialValue: 'Moderate',
-              }),
-              defineField({
-                name: 'vulnerable',
-                title: 'Vulnerable',
-                type: 'string',
-                initialValue: 'Vulnerable',
-              }),
-            ],
-          }),
-          defineField({name: 'continueCta', title: 'Onboarding "Continue"', type: 'string', initialValue: 'Continue'}),
-          defineField({
-            name: 'finishCta',
-            title: 'Onboarding Last-Step CTA',
-            description: 'Used when a step sets no CTA of its own.',
-            type: 'string',
-            initialValue: 'Get started',
-          }),
-          defineField({name: 'backCta', title: 'Onboarding "Back"', type: 'string', initialValue: 'Back'}),
-          defineField({
-            name: 'closeCta',
-            title: 'Sheet "Close"',
-            description: 'Spoken by the screen reader on a sheet\'s close button.',
-            type: 'string',
-            initialValue: 'Close',
-          }),
-        ],
-      }),
+      configChromeField,
     ],
   }),
 ]

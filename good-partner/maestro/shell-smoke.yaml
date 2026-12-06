@@ -1,0 +1,121 @@
+# The shell on the real screens: the "Dev" chip's door makes a guest from the
+# `waiting` fixture, which lands on Today; the tab bar pans to Me and back; the
+# panel pans to the program and back; the gate paywall rises (its no-offering
+# form when the store has nothing to sell) and closes by its close; the letter
+# rises forced and closes by Skip.
+# After each tap that opens the dev panel the flow waits for the sheet to settle: a tap sent while it is still
+# rising lands on the chip one row below (seen: "moment" for "paywall full").
+# Needs a development build already connected to Metro (no `clearState`: that
+# would drop the dev client's Metro URL), and the local Supabase stack (the door
+# is closed against any other). Relaunch the app the way scripts/capture-ui.sh
+# does first, then, from good-partner/:
+#   maestro test maestro/shell-smoke.yaml
+appId: com.goodpartner.app
+---
+- extendedWaitUntil:
+    visible:
+      id: "open-dev-panel"
+    timeout: 60000
+
+# The door. Signed in on home, the panel signs out first so the door shows.
+- runFlow: dismiss-logbox.yaml
+- tapOn:
+    id: "open-dev-panel"
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible:
+        id: "dev-readout"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "dev-sign-out"
+          direction: DOWN
+      - tapOn:
+          id: "dev-sign-out"
+      - extendedWaitUntil:
+          visible: "Get started"
+          timeout: 20000
+      - tapOn:
+          id: "open-dev-panel"
+      - waitForAnimationToEnd:
+          timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: "dev-door-guest-waiting"
+    direction: DOWN
+- tapOn:
+    id: "dev-door-guest-waiting"
+- extendedWaitUntil:
+    visible:
+      id: "tab-today"
+    timeout: 60000
+- assertVisible: "I'm on it"
+
+# The two tabs (LogBox's toast sits over "Me" in a dev build).
+- runFlow: dismiss-logbox.yaml
+- tapOn:
+    id: "tab-profile"
+- extendedWaitUntil:
+    visible: "Your six dimensions"
+    timeout: 5000
+- runFlow: dismiss-logbox.yaml
+- tapOn:
+    id: "tab-today"
+- extendedWaitUntil:
+    visible: "I'm on it"
+    timeout: 5000
+
+# The camera from the panel: the program, and back.
+- tapOn:
+    id: "open-dev-panel"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: "dev-camera-board"
+- extendedWaitUntil:
+    visible: "Your program"
+    timeout: 5000
+- tapOn: "Back to Today"
+- extendedWaitUntil:
+    visible: "I'm on it"
+    timeout: 5000
+
+# The paywall: up, and closed by its close.
+- tapOn:
+    id: "open-dev-panel"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: "dev-full-paywall"
+- extendedWaitUntil:
+    visible:
+      id: "full-screen-close"
+    timeout: 5000
+- tapOn:
+    id: "full-screen-close"
+- extendedWaitUntil:
+    notVisible:
+      id: "full-screen-close"
+    timeout: 5000
+
+# The letter, forced: up, and closed by Skip.
+- tapOn:
+    id: "open-dev-panel"
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: "dev-full-letter-write"
+    direction: DOWN
+- tapOn:
+    id: "dev-full-letter-write"
+- extendedWaitUntil:
+    visible: "Seal it"
+    timeout: 5000
+- runFlow: dismiss-logbox.yaml
+- tapOn: "Skip"
+- extendedWaitUntil:
+    visible: "I'm on it"
+    timeout: 10000
