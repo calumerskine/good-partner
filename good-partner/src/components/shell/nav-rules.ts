@@ -185,8 +185,11 @@ export function planDeadSession(f: {
   read: "row" | "empty" | "failed";
   readWith: string | null;
   current: string | null;
-}): "wait" | "keep" | "recheck" | "signOut" {
+}): "wait" | "keep" | "recheck" | "signOut" | "teardown" {
   if (f.claimInFlight) return "wait";
-  if (f.read !== "empty" || f.current === null) return "keep";
+  if (f.read !== "empty") return "keep";
+  // No session left: auth-js already removed it (a failed refresh, a getUser that found it ended). The device is signed
+  // out but its local state is not wiped: that runs without signing out again (review 19 N5).
+  if (f.current === null) return "teardown";
   return f.readWith === f.current ? "signOut" : "recheck";
 }

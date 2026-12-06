@@ -221,5 +221,9 @@ test("planDeadSession: an empty read made with a session since replaced reads ag
 test("planDeadSession: a row, a failed read, and no session left to end all keep", () => {
   assert.equal(planDeadSession({ claimInFlight: false, read: "row", readWith: "a", current: "a" }), "keep");
   assert.equal(planDeadSession({ claimInFlight: false, read: "failed", readWith: "a", current: "a" }), "keep");
-  assert.equal(planDeadSession({ claimInFlight: false, read: "empty", readWith: "a", current: null }), "keep");
+});
+test("planDeadSession: an empty read with no session left (auth-js already removed it) wipes the device without signing out again (review 19 N5)", () => {
+  assert.equal(planDeadSession({ claimInFlight: false, read: "empty", readWith: "a", current: null }), "teardown");
+  assert.equal(planDeadSession({ claimInFlight: false, read: "failed", readWith: "a", current: null }), "keep");
+  assert.equal(planDeadSession({ claimInFlight: true, read: "empty", readWith: "a", current: null }), "wait");
 });

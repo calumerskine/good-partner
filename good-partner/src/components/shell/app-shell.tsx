@@ -214,7 +214,7 @@ function useShellEffects({ anyRun, held }: { anyRun: boolean; held: boolean }) {
         if (again) qc.setQueryData(profileQueryKey(userId), again);
         return;
       }
-      await supabase.auth.signOut({ scope: "local" }).catch(() => null);
+      if (plan === "signOut") await supabase.auth.signOut({ scope: "local" }).catch(() => null);
       await localTeardown(userId);
       await nukeLocalDatabase(db);
     })();
