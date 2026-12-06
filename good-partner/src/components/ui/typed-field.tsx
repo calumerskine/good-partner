@@ -5,6 +5,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Colors } from "@/theme";
 import { cn } from "@/utils/cn";
 import { caretColors } from "@/theme/caret";
+import { letterSpacingOf } from "@/theme/input-letters";
 
 export type TypedFieldProps = {
   /** What it reads at rest ("9:00", "3"). */
@@ -116,6 +117,7 @@ export function TypedField({
           paddingHorizontal: PAD_X,
           paddingVertical: 0,
           includeFontPadding: false,
+          ...letterSpacingOf(-0.6), // stepperFigure's own tracking, named so a reused view cannot keep another
         }}
       />
       {withBar ? (

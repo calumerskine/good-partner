@@ -9,6 +9,7 @@ import { LEAN, STRAIGHTEN_MS } from "./motion";
 import { NOTE_PAPER } from "./note-paper";
 import { cutToLimit } from "./rules";
 import { caretColors } from "@/theme/caret";
+import { letterSpacingOf } from "@/theme/input-letters";
 
 /**
  * The note's lean: `LEAN` at rest; picked up to write, it straightens to 0 over `STRAIGHTEN_MS` (ease-out), and
@@ -80,6 +81,7 @@ export function LetterField({
         minHeight,
         padding: 0,
         includeFontPadding: false,
+        ...letterSpacingOf(),
         transform: [{ translateY: -INPUT_DROP }],
       }}
     />

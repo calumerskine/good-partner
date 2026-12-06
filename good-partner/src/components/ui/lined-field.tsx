@@ -6,6 +6,7 @@ import { Colors } from "@/theme";
 import { cn } from "@/utils/cn";
 import { LINED, RULE, ruleOffsets } from "./paper-rules";
 import { caretColors } from "@/theme/caret";
+import { letterSpacingOf } from "@/theme/input-letters";
 
 export type LinedFieldProps = {
   value: string;
@@ -91,7 +92,7 @@ export function LinedField({
           accessibilityLabel={accessibilityLabel}
           {...caretColors(Colors[scheme])}
           className={cn(objectType.linedInput, "text-content dark:text-content-dark")}
-          style={{ ...pad, minHeight: pad.minHeight - BORDER * 2, transform: [{ translateY: -INPUT_DROP }] }}
+          style={{ ...pad, ...letterSpacingOf(), minHeight: pad.minHeight - BORDER * 2, transform: [{ translateY: -INPUT_DROP }] }}
         />
       </View>
       {counter ? (

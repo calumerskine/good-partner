@@ -14,6 +14,7 @@ import { cn } from "@/utils/cn";
 import type { NoticeReason } from "./machine";
 import { splitAround } from "./text-parts";
 import { caretColors } from "@/theme/caret";
+import { letterSpacingOf } from "@/theme/input-letters";
 
 // The look of a field, copied from the onboarding's `inputs/field.tsx` (S3a's; only contract files cross slices):
 // a card-shaped box with a 2 px border that is the state, a lavender focus ring drawn over it, danger on error.
@@ -28,8 +29,8 @@ function fieldClasses(error: boolean, face?: string) {
 }
 
 /** On Android a TextInput's own padding beats the classes; an explicit style wins on both. */
-const inputStyle: TextStyle = { paddingHorizontal: 14, paddingVertical: 12, includeFontPadding: false, textAlignVertical: "center" };
-const codeInputStyle: TextStyle = { ...inputStyle, textAlign: "center" };
+const inputStyle: TextStyle = { paddingHorizontal: 14, paddingVertical: 12, includeFontPadding: false, textAlignVertical: "center", ...letterSpacingOf() };
+const codeInputStyle: TextStyle = { ...inputStyle, textAlign: "center", ...letterSpacingOf(10) };
 
 /** `field-focus`: lavender over `dur-fast` on focus; an error takes it away at once. Reduce Motion: snap. */
 function FocusRing({ focused, error }: { focused: boolean; error: boolean }) {
@@ -162,7 +163,7 @@ export function CodeField({ value, onChange, label, placeholder, error, editable
           accessibilityState={{ disabled: !editable }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className={fieldClasses(!!error, cn(objectType.stepperFigure, "tracking-[10px]"))}
+          className={fieldClasses(!!error, objectType.stepperFigure)}
           // Centred by `style`: react-native-css throws on a TextInput's className alignment (native-style-mapping.check).
           style={codeInputStyle}
         />

@@ -11,6 +11,7 @@ import { ThemedText } from "@/components/themed-text";
 import { Motion } from "@/constants/motion";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { cn } from "@/utils/cn";
+import { letterSpacingOf } from "@/theme/input-letters";
 
 /**
  * The one text-field box in the app, used by the quiz's text and number fields
@@ -96,6 +97,7 @@ export const fieldInputStyle: TextStyle = {
   paddingHorizontal: 14,
   paddingVertical: 12,
   includeFontPadding: false,
+  ...letterSpacingOf(),
 };
 
 /** Single-line fields also centre their text vertically on Android. */
