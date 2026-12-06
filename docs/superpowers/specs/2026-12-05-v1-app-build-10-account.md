@@ -1234,3 +1234,18 @@ screens on the simulator.
 - M8: source-text cases that `+native-intent` exports `redirectSystemPath` through `incomingRoute` and that `KeyboardRoom`
   calls `roomLift` with the measure whole; the dead-session decision is `planDeadSession`'s cases.
 - M9: the release checklist now holds the hosted two-guest run (nothing points a script at a hosted project).
+
+**Review 19, re-review (fix round 2).**
+- N1: `isSessionGone` reads the error's name, `AuthSessionMissingError`: auth-js 2.116.0 turns the server's `session_not_found`
+  into that error with no `code` (read against the real client on a deleted session, status 400). Its check case feeds that shape.
+- N2: migration `20261206000004` had re-created `arm_claim` from migration 2's text and lost migration 3's live-session
+  check, so an ended session could arm. `20261206000005_arm_claim_needs_live_session.sql` restores it; `check:db` case 24
+  asserts an ended session calling `arm_claim` raises 42501. Every function 000004 re-created was compared with its
+  earlier definition: only `arm_claim` had lost anything.
+- N3: the side client's requests were already bounded (20 s, `fetchWithTimeout`), but a signal passed by the caller replaced
+  the timer; both now abort the request (an `AbortController` and timer, not `AbortSignal.timeout`).
+- N4: the paid-mark carry-over needs the store's customer to be anonymous, so another payer's purchases are never marked for the
+  user held.
+- N5: `planDeadSession` answers `teardown` when an empty read finds no session left: the local wipe runs, and sign-out is not
+  called again.
+
