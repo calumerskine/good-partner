@@ -142,9 +142,10 @@ export function paywallModel(i: {
   } else if (variant === "upgrade") {
     about = i.next ? { kind: "chip", name: i.next.name, line: i.next.reason, stage: null } : null;
   } else if (i.programName !== null) {
-    // One action into stage 1, "Stage 2 of 4 is ready" is not yet true: the soft offer has its own line and no pips.
+    // One action into stage 1, "Stage 2 of 4 is ready" is not yet true: the soft offer has its own line. The pips
+    // are drawn on every form with the chip's own program, as the lab's `programChipR1` draws them (frame 96).
     const line = variant === "soft" ? B.programChipSoft : fillPrice(B.programChip, {}, { n: stage });
-    about = line === null ? null : { kind: "chip", name: i.programName, line, stage: variant === "soft" ? null : stage };
+    about = line === null ? null : { kind: "chip", name: i.programName, line, stage };
   }
 
   // 3. The upgrade's sum.

@@ -47,11 +47,11 @@ test("packageIdOf", () => {
   assert.equal(packageIdOf({ kind: "oneShot", programId: 4 }), "program_4");
 });
 
-test("soft: its headline, no subhead, the soft chip line with no pips, dismiss, main annual", () => {
+test("soft: its headline, no subhead, the soft chip line with the run's pips (the lab's frame 96), dismiss, main annual", () => {
   const m = model({ variant: "soft", done: 1 });
   assert.equal(m.head.headline, V.soft.headline);
   assert.equal(m.head.subhead, null);
-  assert.deepEqual(m.about, { kind: "chip", name: "This program", line: B.programChipSoft, stage: null });
+  assert.deepEqual(m.about, { kind: "chip", name: "This program", line: B.programChipSoft, stage: 2 });
   assert.equal(m.dismiss, V.soft.dismiss);
   assert.deepEqual(m.main, { label: B.cta, target: { kind: "annual" } });
   noBrace(m);
