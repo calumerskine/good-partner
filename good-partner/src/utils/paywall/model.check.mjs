@@ -290,3 +290,9 @@ test("none says why: the store has nothing, or the copy cannot be drawn", () => 
   // The credit form failing on its copy falls back to annual and sells: not none.
   assert.equal(creditCase(withVariant("upgrade", { cta: "" })).noneReason, null);
 });
+
+test("noOfferingFoot: only the soft offer says the user can keep going; a locked user's card has the title only and Close (the walk, D4)", async () => {
+  const { noOfferingFoot } = await import("./model.ts");
+  assert.deepEqual(noOfferingFoot("soft"), { body: true, close: "continue" });
+  for (const v of ["launch", "standard", "return", "upgrade"]) assert.deepEqual(noOfferingFoot(v), { body: false, close: "close" });
+});

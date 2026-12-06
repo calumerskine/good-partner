@@ -51,6 +51,16 @@ export type PaywallModel = {
   dismiss: string | null;
 };
 
+/**
+ * The no-offering card and its link (the walk, D4). Only the soft offer leaves the user free to go on, so only it
+ * says "You can keep going in the meantime" and closes with "Continue". Every other variant opens on a locked stage:
+ * its card keeps the title alone, and its link is the plain "Close" (`chrome.closeCta`). The locked card's own line
+ * ("Check your connection and try again.") is the product owner's to write.
+ */
+export function noOfferingFoot(variant: PaywallVariant): { body: boolean; close: "continue" | "close" } {
+  return variant === "soft" ? { body: true, close: "continue" } : { body: false, close: "close" };
+}
+
 /** The store as the model reads it: `useStore()` fits. */
 export type ModelOffer = {
   status: "loading" | "ready" | "none";

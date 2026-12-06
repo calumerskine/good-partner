@@ -13,7 +13,7 @@ import { useNextOffer } from "@/hooks/use-next-offer";
 import { customerInfoQueryKey } from "@/hooks/query-keys";
 import { useStore } from "@/hooks/use-store";
 import type { PaywallVariant } from "@/utils/loop/types";
-import { paywallModel } from "@/utils/paywall/model";
+import { noOfferingFoot, paywallModel } from "@/utils/paywall/model";
 import { pricesFor } from "@/utils/paywall/prices";
 import { isRevenueCatConfigured } from "@/utils/revenuecat";
 import { PAYWALL } from "./motion";
@@ -97,6 +97,7 @@ export function PaywallScreen(p: {
   }, []);
 
   const busy = actions.busy;
+  const noneFoot = noOfferingFoot(p.variant);
   const L = P.legal;
   const legal: LegalItem[] = [];
   if (isRevenueCatConfigured)
@@ -115,7 +116,7 @@ export function PaywallScreen(p: {
       lines={{
         loading: P.store.loading,
         noOfferingTitle: P.store.noOfferingTitle,
-        noOfferingBody: P.store.noOfferingBody,
+        noOfferingBody: noneFoot.body ? P.store.noOfferingBody : null,
       }}
       legal={legal}
       busy={busy}
@@ -166,7 +167,11 @@ export function PaywallScreen(p: {
               {copy.chrome.retryCta}
             </Button>
           ) : null}
-          <GatedLink label={P.store.noOfferingCta} onPress={actions.close} disabled={busy !== null} />
+          <GatedLink
+            label={noneFoot.close === "continue" ? P.store.noOfferingCta : copy.chrome.closeCta}
+            onPress={actions.close}
+            disabled={busy !== null}
+          />
         </View>
       ) : null}
       {model.dismiss ? (

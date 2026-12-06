@@ -26,7 +26,7 @@ export function PaywallBody({
   model: PaywallModel;
   headRef?: Ref<Text>;
   chart: { dimensions: { id: DimensionId; name: string }[]; scores: Scores } | null;
-  lines: { loading: string; noOfferingTitle: string; noOfferingBody: string };
+  lines: { loading: string; noOfferingTitle: string; noOfferingBody: string | null };
   legal: LegalItem[];
   busy: Busy;
   onBuy(target: BuyTarget, which: "oneShot"): void;
@@ -74,7 +74,7 @@ export function PaywallBody({
       {model.status === "none" ? (
         <View className="gap-[4px] rounded-[20px] bg-card px-[18px] py-[16px] dark:bg-card-dark">
           <ThemedText type="label">{lines.noOfferingTitle}</ThemedText>
-          <ThemedText type="meta">{lines.noOfferingBody}</ThemedText>
+          {lines.noOfferingBody ? <ThemedText type="meta">{lines.noOfferingBody}</ThemedText> : null}
         </View>
       ) : null}
       <LegalRow items={legal} disabled={busy !== null} />
