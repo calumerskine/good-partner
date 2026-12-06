@@ -2,10 +2,13 @@ import { useEffect } from "react";
 import { Platform, TextInput } from "react-native";
 import { cancelAnimation, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { Motion } from "@/constants/motion";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Colors } from "@/theme";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { LEAN, STRAIGHTEN_MS } from "./motion";
 import { NOTE_PAPER } from "./note-paper";
 import { cutToLimit } from "./rules";
+import { caretColors } from "@/theme/caret";
 
 /**
  * The note's lean: `LEAN` at rest; picked up to write, it straightens to 0 over `STRAIGHTEN_MS` (ease-out), and
@@ -54,9 +57,11 @@ export function LetterField({
   accessibilityLabel: string;
 }) {
   // The card's minimum, less its own padding and outline: the field fills it, so a tap anywhere on the paper writes.
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const minHeight = NOTE_PAPER.minHeight - NOTE_PAPER.padTop - NOTE_PAPER.padBottom - 2 * NOTE_PAPER.border;
   return (
     <TextInput
+      {...caretColors(Colors[scheme])}
       multiline
       scrollEnabled={false}
       textAlignVertical="top"

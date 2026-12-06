@@ -4,6 +4,7 @@ import { objectType, ThemedText } from "@/components/themed-text";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Colors } from "@/theme";
 import { cn } from "@/utils/cn";
+import { caretColors } from "@/theme/caret";
 
 export type TypedFieldProps = {
   /** What it reads at rest ("9:00", "3"). */
@@ -98,7 +99,7 @@ export function TypedField({
         autoCorrect={false}
         inputAccessoryViewID={withBar ? barId : undefined}
         accessibilityLabel={accessibilityLabel}
-        selectionColor={Colors[scheme].accent}
+        {...caretColors(Colors[scheme])}
         underlineColorAndroid="transparent"
         allowFontScaling={false}
         className={cn(

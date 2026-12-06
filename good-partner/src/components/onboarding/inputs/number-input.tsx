@@ -3,6 +3,7 @@ import { TextInput, View } from "react-native";
 import { Colors } from "@/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { FieldError, FieldFocusRing, fieldClasses, fieldInputStyleSingle } from "./field";
+import { caretColors } from "@/theme/caret";
 
 type Props = {
   value: number | undefined;
@@ -23,6 +24,7 @@ export function NumberInput({ value, onChange, placeholder, error }: Props) {
       {/* The field and its focus ring are one box; the message sits below. */}
       <View>
         <TextInput
+          {...caretColors(scheme === "dark" ? Colors.dark : Colors.light)}
           className={fieldClasses({ error: !!error }, "tabular-nums")}
           style={fieldInputStyleSingle}
           keyboardType="numeric"

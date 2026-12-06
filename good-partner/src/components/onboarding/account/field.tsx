@@ -13,6 +13,7 @@ import { Colors } from "@/theme";
 import { cn } from "@/utils/cn";
 import type { NoticeReason } from "./machine";
 import { splitAround } from "./text-parts";
+import { caretColors } from "@/theme/caret";
 
 // The look of a field, copied from the onboarding's `inputs/field.tsx` (S3a's; only contract files cross slices):
 // a card-shaped box with a 2 px border that is the state, a lavender focus ring drawn over it, danger on error.
@@ -100,6 +101,7 @@ export function EmailField({ value, onChange, onSubmit, placeholder, error, edit
     <View>
       <View>
         <TextInput
+          {...caretColors(Colors[scheme])}
           ref={inputRef}
           value={value}
           onChangeText={onChange}
@@ -145,6 +147,7 @@ export function CodeField({ value, onChange, label, placeholder, error, editable
     <View>
       <View>
         <TextInput
+          {...caretColors(Colors[scheme])}
           value={value}
           onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 6))}
           placeholder={placeholder}
