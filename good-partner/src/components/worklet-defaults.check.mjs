@@ -11,7 +11,8 @@ import { fileURLToPath } from "node:url";
  * 'BURST' doesn't exist` on the UI thread the first time Did it burst. A
  * worklet's defaults may only be literals; read anything else in the body
  * (`const timing = b ?? BURST`). This scans every worklet under `src/` and
- * lists each default that names something, as `file:line`.
+ * lists each default that names something, as `file:line`, including one inside
+ * a destructured parameter (`{ ms = Motion.duration.fast }`).
  */
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, "..");
@@ -27,13 +28,10 @@ export function workletDefaultCaptures(source) {
     const params = paramsBefore(source, brace);
     if (params === null) continue;
     for (const p of splitTop(params)) {
-      const eq = topLevelDefault(p);
-      if (eq < 0) continue;
-      const value = p
-        .slice(eq + 1)
-        .replace(/(["'`])(?:\\.|(?!\1).)*\1/g, "")
-        .replace(LITERAL_WORDS, "");
-      if (/[A-Za-z_$]/.test(value)) {
+      const named = defaultsOf(p).some((d) =>
+        /[A-Za-z_$]/.test(d.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, "").replace(LITERAL_WORDS, "")),
+      );
+      if (named) {
         hits.push({ line: source.slice(0, m.index).split("\n").length, param: p.trim().replace(/\s+/g, " ") });
       }
     }
@@ -81,6 +79,52 @@ function splitTop(s) {
   return out.filter((p) => p.trim() !== "");
 }
 
+/**
+ * Every default a parameter carries, its own and those inside a destructuring pattern (`{ ms = Motion.fast }`,
+ * `[a = A]`, `{ k: { j = J } }`), as their source text. A pattern's defaults are evaluated outside the body too,
+ * so the UI runtime cannot see them either (review 17 M7).
+ */
+function defaultsOf(param) {
+  const p = param.trim().replace(/^\.\.\./, "");
+  if (p[0] !== "{" && p[0] !== "[") {
+    const eq = topLevelDefault(p);
+    return eq < 0 ? [] : [p.slice(eq + 1)];
+  }
+  const close = matching(p, 0);
+  if (close < 0) return [];
+  const out = [];
+  for (const el of splitTop(p.slice(1, close))) {
+    const colon = p[0] === "{" ? topLevel(el, ":") : -1;
+    const eq = topLevelDefault(el);
+    out.push(...defaultsOf(colon >= 0 && (eq < 0 || colon < eq) ? el.slice(colon + 1) : el));
+  }
+  const rest = p.slice(close + 1);
+  const eq = topLevelDefault(rest);
+  if (eq >= 0) out.push(rest.slice(eq + 1));
+  return out;
+}
+
+/** The index of the bracket closing the one at `open`; -1 if none. */
+function matching(s, open) {
+  let depth = 0;
+  for (let i = open; i < s.length; i++) {
+    if ("([{".includes(s[i])) depth++;
+    else if (")]}".includes(s[i]) && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/** The first `ch` outside brackets; -1 if none. */
+function topLevel(s, ch) {
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    if ("([{<".includes(s[i])) depth++;
+    else if (")]}".includes(s[i]) || (s[i] === ">" && s[i - 1] !== "=")) depth--;
+    else if (s[i] === ch && depth === 0) return i;
+  }
+  return -1;
+}
+
 /** Where a parameter's `=` default starts, outside brackets and not an arrow; -1 if none. */
 function topLevelDefault(p) {
   let depth = 0;
@@ -115,6 +159,19 @@ export function burstPose(
   assert.deepEqual(workletDefaultCaptures(fn), [{ line: 7, param: "b: BurstTiming = BURST" }]);
   const arrow = `const f = (a: number, s = SPEED.fast) => {\n  'worklet';\n  return a * s;\n};`;
   assert.deepEqual(workletDefaultCaptures(arrow).map((h) => h.param), ["s = SPEED.fast"]);
+});
+
+test("a default inside a destructured parameter is caught too", () => {
+  const object = `function f({ ms = Motion.duration.fast }: O) {\n  "worklet";\n  return ms;\n}`;
+  assert.deepEqual(workletDefaultCaptures(object).map((h) => h.param), ["{ ms = Motion.duration.fast }: O"]);
+  const renamed = `function f({ a: { b = B } }: O) {\n  "worklet";\n}`;
+  assert.equal(workletDefaultCaptures(renamed).length, 1);
+  const array = `const g = ([x = X]: number[]) => {\n  "worklet";\n};`;
+  assert.equal(workletDefaultCaptures(array).length, 1);
+  const whole = `function f({ a }: O = DEFAULTS) {\n  "worklet";\n}`;
+  assert.equal(workletDefaultCaptures(whole).length, 1);
+  const literal = `function f({ ms = 200, on = true }: O, [a = "x"]: string[]) {\n  "worklet";\n}`;
+  assert.deepEqual(workletDefaultCaptures(literal), []);
 });
 
 test("literal defaults, plain functions and body reads are spared", () => {

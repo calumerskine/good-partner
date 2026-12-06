@@ -11,7 +11,10 @@ import { fileURLToPath } from "node:url";
  * offer: the close button became a 40 pt capsule the height of the screen and
  * pushed the next-program screen off it, and the stepper's minus and plus took
  * the clock sheet's whole height. A self-aligned `Ledge` must pass `fit`. This
- * lists every `<Ledge …>` tag under `src/` whose className self-aligns without it.
+ * lists every `<Ledge …>` tag under `src/` that self-aligns without it, through a
+ * `self-*` class or an `alignSelf` written in the tag. Its limit (review 17 M7):
+ * the alignment must sit inside the `<Ledge>` tag itself; one passed through a
+ * forwarded `className` prop or a style built elsewhere is not seen.
  */
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, "..", "..");
@@ -21,7 +24,9 @@ export function unfitSelfAligned(source) {
   const hits = [];
   for (const m of source.matchAll(/<Ledge(?![\w.])/g)) {
     const tag = source.slice(m.index, tagEnd(source, m.index + m[0].length));
-    const self = tag.match(/(?<![\w-])self-(?:start|center|end)(?![\w-])/);
+    const self =
+      tag.match(/(?<![\w-])self-(?:start|center|end)(?![\w-])/) ??
+      tag.match(/alignSelf\s*:\s*["'](?:flex-start|center|flex-end)["']/);
     if (!self || /(?<![\w-])fit(?:\s|=\{true\}|\/?>)/.test(tag)) continue;
     hits.push({ line: source.slice(0, m.index).split("\n").length, cls: self[0] });
   }
@@ -58,6 +63,7 @@ test("a self-aligned Ledge without fit is caught", () => {
   const icon = `<Ledge\n  family="neutral"\n  onPress={onPress}\n  className="self-start"\n  faceClassName="h-[40px] w-[40px]"\n>`;
   assert.deepEqual(unfitSelfAligned(icon), [{ line: 1, cls: "self-start" }]);
   assert.deepEqual(unfitSelfAligned(`<Ledge className={cn("self-center", x)} onPress={f}>`), [{ line: 1, cls: "self-center" }]);
+  assert.equal(unfitSelfAligned(`<Ledge style={{ alignSelf: "flex-start" }} onPress={f}>`).length, 1);
 });
 
 test("fit, stretched pieces and other elements are spared", () => {
