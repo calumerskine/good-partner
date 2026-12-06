@@ -20,6 +20,8 @@ export type Scenario = {
   region?: RegionId;
   /** No stage: a full screen. */
   bare?: boolean;
+  /** The stage's HUD top row, where the real scene draws one above the region (the onboarding HUD's Back). */
+  hudTop?(): ReactNode;
   nav?: Partial<AppNav>;
   render(): ReactNode;
 };

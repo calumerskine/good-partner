@@ -95,6 +95,9 @@ test("5. the HUD per step", () => {
   assert.equal(hud({ i: at("program") }).footer, null);
   assert.deepEqual(hud({ i: at("program") }).top, { back: true, left: 0 });
   assert.equal(hud({ i: at("account") }).footer, null);
+  // The account step has the HUD's Back (the lab's `top()`), and it is sound: the program step is before it.
+  assert.deepEqual(hud({ i: at("account") }).top, { back: true, left: 0 });
+  assert.equal(run(flow({ i: at("account") }), { type: "back" }).i, at("account") - 1);
   assert.deepEqual(hud({ i: at("welcome"), side: { kind: "signIn", from: 0 } }), { night: false, top: { back: true, left: 0 }, footer: null });
   assert.equal(hud({ i: at("text"), text: "" }).footer.link, "skip");
   assert.equal(hud({ i: at("text"), text: "   " }).footer.link, "skip");
