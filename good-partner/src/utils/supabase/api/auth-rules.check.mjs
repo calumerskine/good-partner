@@ -1,6 +1,7 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/utils/supabase/api/auth-rules.check.mjs
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import {
   adoptedFits,
@@ -8,6 +9,8 @@ import {
   handledLinksAfter,
   handledLinksOf,
   keptClaimStep,
+  linkCarriesCredential,
+  linkMark,
   incomingRoute,
   authStorageKeyOf,
   claimConfirmedFits,
@@ -421,18 +424,38 @@ test("incomingRoute: every URL the system hands the app lands on its one route, 
   }
 });
 
-test("handledLinks: a handled auth link is remembered across the sign-out reload, newest first, bounded", () => {
+test("handledLinks: a handled link is remembered by its mark across the sign-out reload, newest first, bounded", () => {
   assert.deepEqual(handledLinksOf(null), []);
   assert.deepEqual(handledLinksOf("{"), []);
-  assert.deepEqual(handledLinksOf(JSON.stringify(["a", 3, "b"])), ["a", "b"]);
+  const m = (n) => n.toString(16).padStart(16, "0");
+  assert.deepEqual(handledLinksOf(JSON.stringify([m(1), 3, m(2)])), [m(1), m(2)]);
   let list = [];
-  list = handledLinksAfter(list, "goodpartner://#error=x");
-  assert.deepEqual(list, ["goodpartner://#error=x"]);
-  list = handledLinksAfter(list, "goodpartner://#error=x");
-  assert.deepEqual(list, ["goodpartner://#error=x"], "no duplicate");
-  for (let i = 0; i < HANDLED_LINKS_MAX + 5; i++) list = handledLinksAfter(list, `u${i}`);
+  list = handledLinksAfter(list, m(7));
+  list = handledLinksAfter(list, m(7));
+  assert.deepEqual(list, [m(7)], "no duplicate");
+  for (let i = 0; i < HANDLED_LINKS_MAX + 5; i++) list = handledLinksAfter(list, m(100 + i));
   assert.equal(list.length, HANDLED_LINKS_MAX);
-  assert.equal(list[0], `u${HANDLED_LINKS_MAX + 4}`);
+  assert.equal(list[0], m(100 + HANDLED_LINKS_MAX + 4));
+});
+
+test("handledLinks: an entry stored by the earlier build (a whole URL, tokens in it) is dropped on first read (review 19 M7)", () => {
+  const url = "goodpartner://#access_token=aaa.bbb.ccc&refresh_token=r";
+  assert.deepEqual(handledLinksOf(JSON.stringify([url, "0123456789abcdef"])), ["0123456789abcdef"]);
+});
+
+test("linkMark: the first 16 hex characters of the URL's SHA-256, so the URL itself is never stored (review 19 M7)", () => {
+  for (const url of ["goodpartner://#access_token=a&refresh_token=b", "", "goodpartner://#x=é€😀", "u".repeat(300)]) {
+    assert.equal(linkMark(url), createHash("sha256").update(url, "utf8").digest("hex").slice(0, 16), url);
+  }
+  assert.notEqual(linkMark("goodpartner://#code=1"), linkMark("goodpartner://#code=2"));
+});
+
+test("linkCarriesCredential: only a link with a token or a code is remembered; an error redirect is not (review 19 M6)", () => {
+  assert.equal(linkCarriesCredential(parseAuthLink("goodpartner://#access_token=a&refresh_token=b")), true);
+  assert.equal(linkCarriesCredential(parseAuthLink("goodpartner://?code=abc")), true);
+  assert.equal(linkCarriesCredential(parseAuthLink("goodpartner://?token_hash=h&type=magiclink")), true);
+  assert.equal(linkCarriesCredential(parseAuthLink("goodpartner://#error=access_denied&error_code=otp_expired")), false);
+  assert.equal(linkCarriesCredential(parseAuthLink("goodpartner://%23error=access_denied&error_code=otp_expired")), false);
 });
 
 test("keptClaimStep: a confirmed claim's kept session is adopted only for the user it belongs to (review 19 M1)", () => {

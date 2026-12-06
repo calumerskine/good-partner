@@ -7,6 +7,8 @@ import {
   authFailureOf,
   handledLinksAfter,
   handledLinksOf,
+  linkCarriesCredential,
+  linkMark,
   jwtClaims,
   mayAdopt,
   parseAuthLink,
@@ -21,11 +23,17 @@ const handled = new Set<string>();
 /** Auth links handled before a reload: iOS hands the app's initial URL back after the sign-out reload (D2). */
 const HANDLED_KEY = "gp.auth.handledLinks";
 
-/** Whether `url` was handled before, and records it if not. A storage failure handles it (the rules still judge it). */
-async function firstTime(url: string): Promise<boolean> {
+/**
+ * Whether `url` was handled before, and records it if not. Only a link that carries a credential is remembered, and
+ * only as a short hash (review 19 M6, M7): an error redirect reads the same every time and must say so each time, and
+ * a session link's tokens are not kept in plain storage. A storage failure handles it (the rules still judge it).
+ */
+async function firstTime(url: string, link: AuthLink): Promise<boolean> {
+  if (!linkCarriesCredential(link)) return true;
+  const mark = linkMark(url);
   const list = handledLinksOf(await AsyncStorage.getItem(HANDLED_KEY).catch(() => null));
-  if (list.includes(url)) return false;
-  await AsyncStorage.setItem(HANDLED_KEY, JSON.stringify(handledLinksAfter(list, url))).catch(() => undefined);
+  if (list.includes(mark)) return false;
+  await AsyncStorage.setItem(HANDLED_KEY, JSON.stringify(handledLinksAfter(list, mark))).catch(() => undefined);
   return true;
 }
 
@@ -77,7 +85,7 @@ export function useAuthLink(): void {
     handled.add(url);
     const link = parseAuthLink(url);
     if (!link) return;
-    void firstTime(url).then((fresh) => {
+    void firstTime(url, link).then((fresh) => {
       if (!fresh) return;
       open(link).then(
         (e) => emit(e),
