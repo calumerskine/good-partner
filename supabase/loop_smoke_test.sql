@@ -37,10 +37,25 @@ $$;
 create function pg_temp.uid(p_email text) returns uuid
 language sql stable as $$ select id from auth.users where email = p_email $$;
 
+-- The JWT the auth server issues names its session (review 18-I1: an ended session reads nothing), so a user's
+-- claims name one of its live sessions: an existing one, else a new one.
+create function pg_temp.session_of(u uuid) returns uuid security definer
+language plpgsql as $$
+declare s uuid := (select id from auth.sessions where user_id = u order by created_at limit 1);
+begin
+  if s is null then
+    s := gen_random_uuid();
+    insert into auth.sessions (id, user_id, created_at, updated_at) values (s, u, now(), now());
+  end if;
+  return s;
+end;
+$$;
+
 create function pg_temp.claims(u uuid) returns void
 language sql as $$
   select set_config('request.jwt.claims',
-                    case when u is null then '' else json_build_object('sub', u, 'role', 'authenticated')::text end,
+                    case when u is null then ''
+                         else json_build_object('sub', u, 'role', 'authenticated', 'session_id', pg_temp.session_of(u))::text end,
                     true)
 $$;
 
@@ -1209,6 +1224,100 @@ begin
            where tgname = 'claim_needs_arm' and tgrelid = 'auth.users'::regclass),
     '23: claim_needs_arm is not an enabled BEFORE UPDATE row trigger on auth.users';
   raise notice '23 a claim needs its own arm passed';
+end $$;
+
+-- 24. An ended session reads and writes nothing, at once (migration 20261206000003, review 18-I1) -----------------
+-- A session ended by a confirmed claim, by "Sign out of other devices" or by a sign-out is a deleted auth.sessions
+-- row; its access token is still a valid JWT until it expires. Every table and every client-callable function asks
+-- for the live session the token names (one primary-key lookup per statement).
+do $$
+declare
+  u   uuid := pg_temp.uid('smoke1@test.local');
+  s   uuid;
+  run uuid := (select id from public.user_programs where user_id = pg_temp.uid('smoke1@test.local') limit 1);
+  t   text;
+  n   int;
+  before int[] := '{}';
+  plan text;
+  tabs text[] := array['profiles', 'user_programs', 'user_action_completions', 'user_days', 'user_swaps', 'user_event_queue'];
+begin
+  if to_regprocedure('private.session_alive()') is null then
+    raise notice '24 ended sessions read nothing skipped (migration 20261206000003 not applied)';
+    return;
+  end if;
+
+  -- Live: the user reads its own rows in every table.
+  perform pg_temp.claims(u);
+  s := (current_setting('request.jwt.claims')::json ->> 'session_id')::uuid;
+  set local role authenticated;
+  foreach t in array tabs loop
+    execute format('select count(*) from public.%I', t) into n;
+    before := before || n;
+  end loop;
+  assert (select bool_and(x > 0) from unnest(before) x), format('24: the live session misses rows %s', before);
+
+  -- Ended (its row deleted, as the auth server does): the same token reads nothing in any table, and writes nothing.
+  reset role;
+  delete from auth.sessions where id = s;
+  set local role authenticated;
+  foreach t in array tabs loop
+    execute format('select count(*) from public.%I', t) into n;
+    assert n = 0, format('24: an ended session still reads %s rows of %s', n, t);
+  end loop;
+  update public.profiles set relationship_state = relationship_state where id = u;
+  get diagnostics n = row_count;
+  assert n = 0, '24: an ended session updated its profile';
+  update public.user_event_queue set processed_at = now() where user_id = u;
+  get diagnostics n = row_count;
+  assert n = 0, '24: an ended session acknowledged events';
+  begin
+    insert into public.user_days (user_program_id, day_key, slot, user_id) values (run, date '2026-04-01', 1, u);
+    assert false, '24: an ended session inserted a day';
+  exception when sqlstate '42501' then null;
+  end;
+  begin
+    perform public.delete_account();
+    assert false, '24: an ended session deleted the account';
+  exception when sqlstate '42501' then null;
+  end;
+  reset role;
+  assert exists (select 1 from auth.users where id = u), '24: the account is gone';
+
+  -- A token naming no session (or another user's) reads nothing either.
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from public.profiles;
+  assert n = 0, '24: a token with no session_id read a profile';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated',
+                     'session_id', pg_temp.session_of(pg_temp.uid('smoke2@test.local')))::text, true);
+  set local role authenticated;
+  select count(*) into n from public.profiles;
+  assert n = 0, '24: a token naming another user''s session read a profile';
+  reset role;
+
+  -- A new live session reads again; the lookup is an index scan on auth.sessions.
+  perform pg_temp.claims(u);
+  set local role authenticated;
+  select count(*) into n from public.profiles;
+  assert n = 1, '24: a live session after an ended one reads nothing';
+  reset role;
+  -- (The test table is tiny, so the planner would scan it whole: seq scans off shows the key can serve the lookup.)
+  set local enable_seqscan = off;
+  explain (costs off) select 1 from auth.sessions where id = gen_random_uuid() and user_id = u into plan;
+  reset enable_seqscan;
+  assert plan like 'Index%Scan%on sessions%', format('24: the session lookup is not indexed (%s)', plan);
+
+  -- Shape: restrictive, for authenticated, on all six; the helper pinned.
+  assert (select count(*) from pg_policies where schemaname = 'public' and policyname = 'only a live session'
+            and permissive = 'RESTRICTIVE' and roles = '{authenticated}' and cmd = 'ALL' and tablename = any (tabs)) = 6,
+    '24: not one restrictive live-session policy on each of the six tables';
+  assert (select prosecdef and provolatile = 's' and proconfig = array['search_path=""'] from pg_proc
+           where oid = 'private.session_alive()'::regprocedure),
+    '24: session_alive is not stable security definer with an empty search_path';
+  assert not has_function_privilege('anon', 'private.session_alive()', 'execute'), '24: anon can execute session_alive';
+  perform pg_temp.claims(null);
+  raise notice '24 ended sessions read nothing passed';
 end $$;
 
 rollback;

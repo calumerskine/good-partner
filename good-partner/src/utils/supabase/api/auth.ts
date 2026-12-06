@@ -230,6 +230,8 @@ export function claimDifferentAddress(email: string): Promise<void> {
  */
 export function confirmClaim(code: string): Promise<void> {
   return guarded("code", async () => {
+    // A confirmation whose session was not adopted (its answer lost): adopt that, and the code is not asked again.
+    if (await adoptConfirmedClaim()) return;
     const { data, error } = await supabase.auth.getUser();
     if (error) throw error;
     const held = data.user;
@@ -248,14 +250,44 @@ export function confirmClaim(code: string): Promise<void> {
       await side.auth.signOut({ scope: "local" }).catch(() => undefined);
       throw new AuthFailure("unknown", "not_ours");
     }
-    const adopted = await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
-    if (adopted.error) throw adopted.error;
-    if (!claimConfirmedFits(held.id, adopted.data.user?.id ?? null)) {
-      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
-      throw new AuthFailure("unknown", "not_ours");
-    }
-    await clearPendingAuth();
+    // The server has confirmed, and the guest's own session is gone: from here this session is the only way back in.
+    unadopted = { heldId: held.id, accessToken: session.access_token, refreshToken: session.refresh_token };
+    await adoptUnadopted(unadopted);
   });
+}
+
+/**
+ * A claim the server confirmed whose session this device has not yet adopted (review 18 M3): `setSession` failed, on
+ * the network, after the verify. Kept in memory and adopted on the next try, the next sheet open or the next
+ * foreground, so the user sees the address confirmed instead of being asked for a code already spent. Lost with the
+ * process; then the guest's ended session reads nothing and the device lands signed out (`app-shell`'s dead
+ * session), and the address signs in by code.
+ */
+let unadopted: { heldId: string; accessToken: string; refreshToken: string } | null = null;
+
+async function adoptUnadopted(held: { heldId: string; accessToken: string; refreshToken: string }): Promise<void> {
+  const adopted = await supabase.auth.setSession({ access_token: held.accessToken, refresh_token: held.refreshToken });
+  if (adopted.error) throw adopted.error;
+  unadopted = null;
+  if (!claimConfirmedFits(held.heldId, adopted.data.user?.id ?? null)) {
+    await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+    throw new AuthFailure("unknown", "not_ours");
+  }
+  await clearPendingAuth();
+}
+
+/** Adopts a confirmed claim's session left over from a lost answer; true when it did. Never throws. */
+export async function adoptConfirmedClaim(): Promise<boolean> {
+  const held = unadopted;
+  if (!held) return false;
+  try {
+    await adoptUnadopted(held);
+    return true;
+  } catch (e) {
+    // Kept only while the failure is the connection's: anything else is a session that will not be adopted.
+    if (authFailureOf(e, "code").reason !== "network") unadopted = null;
+    return false;
+  }
 }
 
 /** The sign-in mail (link and six-digit code) to an address that has an account; `noAccount` otherwise. */
@@ -322,9 +354,9 @@ export async function signOut(): Promise<void> {
 }
 
 /**
- * Ends every other session of the user held (`scope: 'others'`, ruling 30): other phones are signed out on their
- * next request to the auth server; this one stays. Their access tokens already issued still read the database until
- * they expire (at most `jwt_expiry`, an hour).
+ * Ends every other session of the user held (`scope: 'others'`, ruling 30); this one stays. The database answers an
+ * ended session's still-valid access token with no rows and refuses its writes at once (migration `20261206000003`,
+ * review 18-I1), and the other phone lands signed out at its next profile read (`app-shell`'s dead session).
  */
 export function signOutOthers(): Promise<void> {
   return guarded("signOut", async () => {

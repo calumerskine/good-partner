@@ -1180,6 +1180,26 @@ arm is a second file rather than a rewrite of the first).
   `signup` branch that could mail a link is gone. `claimDifferentAddress` records the new address as the pending
   sign-in (M3's half).
 
+**Phase B: an ended session reads nothing (review 18-I1).** `supabase/migrations/20261206000003_ended_sessions_read_nothing.sql`:
+`private.session_alive()` (stable, security definer, `search_path ''`): the token's `session_id` names a row of
+`auth.sessions` for the token's own user. Every token the local auth server issues carries `session_id`, guests and
+accounts alike; the anon and service keys carry none. A restrictive policy "only a live session" `for all to
+authenticated` on the six tables, beside the existing ones; the same check in `delete_account` and `arm_claim`.
+`authenticated` gets usage on `private` and execute on `session_alive` and the two check-constraint validators only;
+every other `private` function is revoked from `public`. The service role bypasses RLS (the edge function checks its
+caller at `/auth/v1/user` first, which already refuses an ended session). The lookup is an index scan, once per
+statement. Proved over HTTP: after a confirmation and after `scope=others`, the ended session's unexpired token reads
+0 rows and its update changes 0 rows, `delete_account` answers 403, at once; the surviving session reads and writes.
+`check:db` case 24, and `pg_temp.claims` now names a live session.
+- The app: an ended session's reads come back empty, not as errors. The shell's dead-session path (the profile reads
+  as no row) already signs the device out and wipes it; it now reads the profile again first, so a read sent with a
+  session just replaced (a claim confirmed here) cannot sign out the new one. A failed write re-reads the profile
+  (`MutationCache.onError`), and every foreground already re-reads `['db']`. So the other phone lands on Welcome at
+  its next foreground, its next refused write, or its next fetch, and at the latest at its token refresh.
+- Review 18 M3: a verified claim whose `setSession` failed keeps its session in memory and is adopted on the next
+  try, the claim sheet's next open, or the next foreground (`adoptConfirmedClaim`); lost with the process, the guest's
+  ended session lands signed out and the address signs in by code.
+
 **Left for phase B.** Apply the migration; restart the stack from a checkout holding the new template (the running
 gateway mounts the templates from the `v1-app` worktree); prove end to end with Mailpit that the claim mail has no
 link, that `confirmClaim` keeps the confirming session and the claiming device's other session is gone, that a second

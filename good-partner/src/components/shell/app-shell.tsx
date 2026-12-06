@@ -22,7 +22,8 @@ import { localTeardown } from "@/hooks/use-sign-out";
 import { track } from "@/utils/analytics";
 import { bumpClock, nowDate } from "@/utils/local/clock";
 import { nukeLocalDatabase } from "@/utils/sqlite/client";
-import { profileQueryKey, updateProfile } from "@/utils/supabase/api/profile";
+import { adoptConfirmedClaim } from "@/utils/supabase/api/auth";
+import { fetchProfile, profileQueryKey, updateProfile } from "@/utils/supabase/api/profile";
 import type { RunRow } from "@/utils/supabase/api/runs";
 import { supabase } from "@/utils/supabase/client";
 import { releaseHandOff, useHandOff } from "./hand-off";
@@ -162,7 +163,8 @@ function useShellEffects({ anyRun, held }: { anyRun: boolean; held: boolean }) {
     const sub = AppState.addEventListener("change", (s) => {
       if (s !== "active") return;
       bumpClock();
-      void qc.invalidateQueries({ queryKey: ["db"] });
+      // A claim confirmed while the answer was lost is adopted first, so the reads below carry its session.
+      void adoptConfirmedClaim().finally(() => void qc.invalidateQueries({ queryKey: ["db"] }));
       void qc.invalidateQueries({ queryKey: ["revenuecat"] });
       const account = accountOf(userRef.current);
       if (account?.via === "email" && !account.confirmed) void supabase.auth.refreshSession().catch(() => null);
@@ -181,18 +183,27 @@ function useShellEffects({ anyRun, held }: { anyRun: boolean; held: boolean }) {
       .catch(() => track("stamp_failed", { field: "onboarding_completed_at" }));
   }, [missingStamp, userId, qc]);
 
-  // A dead session: the profile reads as no row (the account was deleted on another device). Sign this device
-  // out and wipe it as sign-out does, SQLite included, so that account's answers cannot carry into the next
-  // onboarding here.
+  // A dead session: the profile reads as no row. The account was deleted on another device, or this session was
+  // ended (a claim confirmed elsewhere, "Sign out of other devices": the database answers an ended session with no
+  // rows at all, review 18-I1). Sign this device out and wipe it as sign-out does, SQLite included, so that account's
+  // answers cannot carry into the next onboarding here. The read is made again first: one sent with a session just
+  // replaced (a claim confirmed here adopts a new session for the same user) must not sign out the new one.
   const dead = !!session && profile.isSuccess && profile.data === null;
+  const deadAt = dead ? profile.dataUpdatedAt : 0;
   useEffect(() => {
-    if (!dead) return;
+    if (!deadAt || !userId) return;
     void (async () => {
+      if (await adoptConfirmedClaim()) return void qc.invalidateQueries({ queryKey: ["db"] });
+      const again = await fetchProfile(userId).catch(() => undefined);
+      if (again !== null) {
+        if (again) qc.setQueryData(profileQueryKey(userId), again);
+        return;
+      }
       await supabase.auth.signOut({ scope: "local" }).catch(() => null);
       await localTeardown(userId);
       await nukeLocalDatabase(db);
     })();
-  }, [dead, userId, db]);
+  }, [deadAt, userId, db, qc]);
 }
 
 function AppStage({

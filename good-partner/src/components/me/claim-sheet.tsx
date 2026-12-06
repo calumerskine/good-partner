@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { failureLine, CodeField, EmailField, FailureNotice } from "@/components/onboarding/account/field";
 import { Sheet } from "@/components/sheet";
@@ -12,6 +12,7 @@ import { useCopy } from "@/hooks/use-copy";
 import { fill } from "@/utils/fill";
 import { haptics } from "@/utils/haptics";
 import { emailOk } from "@/utils/loop/account";
+import { adoptConfirmedClaim } from "@/utils/supabase/api/auth";
 import { AuthFailure, normalizeEmail, type AuthFailureReason } from "@/utils/supabase/api/auth-rules";
 
 /** Room on the right of the sheet's header for the `Sheet`'s pinned close button. */
@@ -59,6 +60,11 @@ export function ClaimSheet({
   const [address, setAddress] = useState("");
   const [addressErr, setAddressErr] = useState<"invalid" | "taken" | null>(null);
   const [claimed, setClaimed] = useState<string | null>(null);
+  // A claim confirmed while its answer was lost (review 18 M3): opening the sheet adopts it, and Me then shows the
+  // address confirmed instead of asking for a code already spent. Nothing to adopt in the gallery.
+  useEffect(() => {
+    if (open) void adoptConfirmedClaim();
+  }, [open]);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);

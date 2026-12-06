@@ -87,7 +87,12 @@ sign-in link from the mail is honoured only on the device that asked for it, and
 session link the template sends, after the server confirms its user (ledger rulings 17 and 21); a
 `token_hash` link is never honoured. Sign-out is this device only (`scope: 'local'`), and a session
 auth-js leaves stored when it cannot reach the server is removed by hand before the reload; a
-confirmed account can also sign out its other devices (`scope: 'others'`). Sign-out and account
+confirmed account can also sign out its other devices (`scope: 'others'`). **An ended session reads
+and writes nothing at once** (review 18-I1, migration `20261206000003`): a restrictive policy on
+each of the six tables, and a check in `delete_account` and `arm_claim`, ask that the session the
+token names still exists (`private.session_alive()`), so the other phone's unexpired token gets no
+rows; its next profile read (on foreground, after a refused write, or at the next fetch) reads as no
+row and the shell signs it out and wipes it as a deleted account does. Sign-out and account
 deletion clear the local data, the device's notifications and the pending sign-in record.
 *Guarded by:* `utils/supabase/api/auth-rules.check.mjs` (link rules, `tokenLive`'s 60 s margin,
 `linkStep`, the teardown wiring, the claim's rules and outcomes, the offline sign-out), `components/onboarding/account/machine.check.mjs` (the state
