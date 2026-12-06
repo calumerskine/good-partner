@@ -4,6 +4,10 @@ import { Buffer } from "node:buffer";
 import { test } from "node:test";
 import {
   adoptedFits,
+  HANDLED_LINKS_MAX,
+  handledLinksAfter,
+  handledLinksOf,
+  incomingRoute,
   authStorageKeyOf,
   claimConfirmedFits,
   isClaimTaken,
@@ -366,4 +370,46 @@ test("signOut reads its result and drops a session left behind; the claim confir
   assert.doesNotMatch(auth, /drops the stored session even when the call fails/, "the stale comment is gone");
   assert.match(auth, /type: "email_change"/, "a claim is confirmed by its code");
   assert.match(auth, /scope: "others"/, "other devices can be signed out");
+});
+
+// ── D2 (the by-hand walk): every incoming URL lands on the app's one route, and an auth link is handled once ──
+
+test("parseAuthLink: the auth server's error redirect arrives with its # percent-encoded (the walk, D2)", () => {
+  assert.deepEqual(parseAuthLink("goodpartner://%23error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired"), {
+    kind: "error",
+    code: "otp_expired",
+    description: "Email link is invalid or has expired",
+  });
+  // The encoded marker is a fragment marker only where the fragment would start.
+  assert.deepEqual(parseAuthLink("goodpartner://%23access_token=a&refresh_token=b"), { kind: "session", accessToken: "a", refreshToken: "b" });
+  assert.equal(parseAuthLink("goodpartner://today%23x"), null);
+});
+
+test("incomingRoute: every URL the system hands the app lands on its one route, never the router's error page", () => {
+  for (const url of [
+    "goodpartner://#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired",
+    "goodpartner://%23error=access_denied&error_code=otp_expired",
+    "goodpartner://#access_token=a&refresh_token=b",
+    "goodpartner://?token_hash=h&type=magiclink",
+    "goodpartner://today",
+    "goodpartner://",
+    "/--/anything/else",
+    "exp+good-partner://expo-development-client/?url=x",
+  ]) {
+    assert.equal(incomingRoute(url), "/", url);
+  }
+});
+
+test("handledLinks: a handled auth link is remembered across the sign-out reload, newest first, bounded", () => {
+  assert.deepEqual(handledLinksOf(null), []);
+  assert.deepEqual(handledLinksOf("{"), []);
+  assert.deepEqual(handledLinksOf(JSON.stringify(["a", 3, "b"])), ["a", "b"]);
+  let list = [];
+  list = handledLinksAfter(list, "goodpartner://#error=x");
+  assert.deepEqual(list, ["goodpartner://#error=x"]);
+  list = handledLinksAfter(list, "goodpartner://#error=x");
+  assert.deepEqual(list, ["goodpartner://#error=x"], "no duplicate");
+  for (let i = 0; i < HANDLED_LINKS_MAX + 5; i++) list = handledLinksAfter(list, `u${i}`);
+  assert.equal(list.length, HANDLED_LINKS_MAX);
+  assert.equal(list[0], `u${HANDLED_LINKS_MAX + 4}`);
 });

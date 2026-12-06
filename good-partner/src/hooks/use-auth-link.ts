@@ -1,12 +1,33 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Linking from "expo-linking";
 import { useEffect } from "react";
 import { emit, type LinkEvent } from "@/components/onboarding/account/link-events";
-import { adoptedFits, authFailureOf, jwtClaims, mayAdopt, parseAuthLink, type AuthLink } from "@/utils/supabase/api/auth-rules";
+import {
+  adoptedFits,
+  authFailureOf,
+  handledLinksAfter,
+  handledLinksOf,
+  jwtClaims,
+  mayAdopt,
+  parseAuthLink,
+  type AuthLink,
+} from "@/utils/supabase/api/auth-rules";
 import { clearPendingAuth, readPendingAuth } from "@/utils/supabase/api/pending-auth";
 import { supabase } from "@/utils/supabase/client";
 
 /** URLs already handled in this run: a URL is spent once (a cold-start URL is reported again on remount). */
 const handled = new Set<string>();
+
+/** Auth links handled before a reload: iOS hands the app's initial URL back after the sign-out reload (D2). */
+const HANDLED_KEY = "gp.auth.handledLinks";
+
+/** Whether `url` was handled before, and records it if not. A storage failure handles it (the rules still judge it). */
+async function firstTime(url: string): Promise<boolean> {
+  const list = handledLinksOf(await AsyncStorage.getItem(HANDLED_KEY).catch(() => null));
+  if (list.includes(url)) return false;
+  await AsyncStorage.setItem(HANDLED_KEY, JSON.stringify(handledLinksAfter(list, url))).catch(() => undefined);
+  return true;
+}
 
 async function heldSub(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
@@ -56,9 +77,12 @@ export function useAuthLink(): void {
     handled.add(url);
     const link = parseAuthLink(url);
     if (!link) return;
-    open(link).then(
-      (e) => emit(e),
-      (e: unknown) => emit({ kind: "failed", reason: authFailureOf(e, "deepLink").reason }),
-    );
+    void firstTime(url).then((fresh) => {
+      if (!fresh) return;
+      open(link).then(
+        (e) => emit(e),
+        (e: unknown) => emit({ kind: "failed", reason: authFailureOf(e, "deepLink").reason }),
+      );
+    });
   }, [url]);
 }

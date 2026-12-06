@@ -92,8 +92,11 @@ const HASH_TYPES = new Set(["magiclink", "email", "email_change", "signup"]);
  * A `goodpartner://` URL the auth server redirected to, or null (not an auth link: expo-router's). With a query
  * and a fragment, the fragment decides (the implicit flow puts the tokens there).
  */
-export function parseAuthLink(url: string): AuthLink | null {
-  if (!url.startsWith(SCHEME)) return null;
+export function parseAuthLink(raw: string): AuthLink | null {
+  if (!raw.startsWith(SCHEME)) return null;
+  // The auth server's error redirect reaches the app with its `#` percent-encoded straight after the scheme (seen on
+  // iOS, the walk's D2): read it as the fragment it is.
+  const url = raw.startsWith(`${SCHEME}%23`) ? `${SCHEME}#${raw.slice(SCHEME.length + 3)}` : raw;
   const hashAt = url.indexOf("#");
   const fragment = hashAt >= 0 ? url.slice(hashAt + 1) : "";
   const beforeHash = hashAt >= 0 ? url.slice(0, hashAt) : url;
@@ -299,4 +302,33 @@ export function adoptedFits(input: {
   const { expected, user, heldSub, pending, now } = input;
   if (!expected || !user || expected.sub === null || user.sub !== expected.sub) return false;
   return linkFits({ claims: { sub: user.sub, email: user.email }, heldSub, pending, now });
+}
+
+// ── Incoming URLs (the by-hand walk, D2) ──
+// The app has one route (`app/index.tsx`, the shell); every screen is the shell's. A URL the system hands the app
+// (an auth callback with its `#` fragment, a spent link, anything else) is routed there, never to expo-router's
+// "Unmatched Route". Whether an auth link is honoured is `use-auth-link`'s, unchanged (rulings 17, 21, 25).
+
+/** The route an incoming URL opens: always the app's one route. */
+export function incomingRoute(_url: string): "/" {
+  return "/";
+}
+
+/** How many handled auth links are remembered. iOS hands the same initial URL back after the sign-out reload. */
+export const HANDLED_LINKS_MAX = 20;
+
+/** The stored list of handled links, or [] when it is not one. */
+export function handledLinksOf(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const v: unknown = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The list with `url` first, once, bounded by `HANDLED_LINKS_MAX`. */
+export function handledLinksAfter(list: string[], url: string): string[] {
+  return [url, ...list.filter((u) => u !== url)].slice(0, HANDLED_LINKS_MAX);
 }
