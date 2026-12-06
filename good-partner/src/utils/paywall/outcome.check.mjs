@@ -31,3 +31,16 @@ test("gainedAccess: the same set, an unrelated key and a lost key are not", () =
   assert.equal(gainedAccess([], ["something_else"]), false);
   assert.equal(gainedAccess(["premium", "program_2"], ["program_2"]), false);
 });
+
+test("gainedTarget: a log-in before buy is 'held' only when the keys it brought cover what was pressed (review 18 M4)", async () => {
+  const { gainedTarget } = await import("./outcome.ts");
+  // Once bought program 3; the launch log-in failed; program 4's one-shot is pressed: the log-in brings program_3.
+  assert.equal(gainedTarget([], ["program_3"], { kind: "oneShot", programId: 4 }), false);
+  assert.equal(gainedTarget([], ["program_4"], { kind: "oneShot", programId: 4 }), true);
+  assert.equal(gainedTarget([], ["premium"], { kind: "oneShot", programId: 4 }), true);
+  for (const kind of ["annual", "monthly", "upgrade"]) {
+    assert.equal(gainedTarget([], ["premium"], { kind }), true);
+    assert.equal(gainedTarget([], ["program_3"], { kind }), false);
+    assert.equal(gainedTarget(["premium"], ["premium"], { kind }), false);
+  }
+});

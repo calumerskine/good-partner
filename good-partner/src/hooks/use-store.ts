@@ -3,7 +3,7 @@ import { createContext, createElement, use, type ReactNode } from "react";
 import Purchases, { type CustomerInfo, type PurchasesPackage } from "react-native-purchases";
 import { packageIdOf, type BuyTarget } from "@/utils/paywall/model";
 import { readOffering, snapshotOf, type StorePackage, type StoreSnapshot } from "@/utils/paywall/offer";
-import { entitlementKeys, gainedAccess, purchaseOutcome } from "@/utils/paywall/outcome";
+import { entitlementKeys, gainedAccess, gainedTarget, purchaseOutcome } from "@/utils/paywall/outcome";
 import { useAuth } from "@/contexts/auth-context";
 import { ensurePurchaser, isRevenueCatConfigured, type StoreOfferings } from "@/utils/revenuecat";
 import { useOverrides } from "./overrides";
@@ -108,17 +108,19 @@ async function restoreAdded(qc: QueryClient, before: string[]): Promise<boolean 
 
 /**
  * The store's customer is this user's, logging in again when it is not (M4). `failed` when that fails; `held` when
- * the log-in brought access the screen did not know of (a subscriber whose launch log-in failed), so nothing is
- * bought twice; else `ok`.
+ * the log-in brought the access that was pressed for (a subscriber whose launch log-in failed), so nothing is bought
+ * twice; else `ok`, and the purchase goes on: another program once bought is not what was pressed (review 18 M4).
  */
-async function purchaserFor(qc: QueryClient, userId: string | null): Promise<"ok" | "held" | "failed"> {
+async function purchaserFor(qc: QueryClient, userId: string | null, target: BuyTarget | null): Promise<"ok" | "held" | "failed"> {
   const before = storeKeys(qc.getQueryData<CustomerInfo | null>(customerInfoQueryKey));
   try {
     if (!(await ensurePurchaser(userId))) return "ok";
   } catch {
     return "failed";
   }
-  return gainedAccess(before, storeKeys(qc.getQueryData<CustomerInfo | null>(customerInfoQueryKey))) ? "held" : "ok";
+  const after = storeKeys(qc.getQueryData<CustomerInfo | null>(customerInfoQueryKey));
+  // A restore (no target) counts any access it brings.
+  return (target ? gainedTarget(before, after, target) : gainedAccess(before, after)) ? "held" : "ok";
 }
 
 async function buy(qc: QueryClient, pkg: PurchasesPackage): Promise<PurchaseOutcome> {
@@ -153,7 +155,7 @@ export function usePurchase(): UseMutationResult<PurchaseOutcome, never, BuyTarg
       inFlight = true;
       try {
         // A log-in that failed at launch left the store's customer anonymous: log in first, or fail (M4).
-        const purchaser = await purchaserFor(qc, userId);
+        const purchaser = await purchaserFor(qc, userId, target);
         if (purchaser === "failed") return { kind: "failed" };
         if (purchaser === "held") {
           await refreshCustomerInfo(qc);
@@ -177,7 +179,7 @@ export function useRestore(): UseMutationResult<RestoreOutcome, never, void> {
       if (inFlight || sandbox || !isRevenueCatConfigured) return { kind: "failed" };
       inFlight = true;
       try {
-        const purchaser = await purchaserFor(qc, userId);
+        const purchaser = await purchaserFor(qc, userId, null);
         if (purchaser === "failed") return { kind: "failed" };
         if (purchaser === "held") {
           await refreshCustomerInfo(qc);
