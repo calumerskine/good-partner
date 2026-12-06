@@ -9,21 +9,12 @@ Completions drive a Postgres-backed event queue that triggers celebration screen
 - **Database/Auth:** Supabase (Postgres + RLS + triggers) — `supabase/`
 - **CMS:** Sanity Studio v5 — `studio-gp/`
 
-**Workspace layout** — a **single git repo rooted at `gp/`** (branch `main`). Consolidated on
+**Workspace layout** — a **single git repo rooted at `gp/`** (branch `master`). Consolidated on
 2026-07-27 from two separate repos (`good-partner`, `studio-gp`) plus previously unversioned
 root content (`supabase/`, `docs/`, this file). Each package's full history was rewritten
 under its subdirectory, so `git log`/`git blame` work across the whole timeline rather than
 stopping at the merge. There is no workspace tooling: each package keeps its own
 `package.json` and is installed and run independently.
-
-```
-gp/                 # ← the git repo (branch: main)
-├── good-partner/   # Expo client        (own package.json, own .gitignore)
-├── studio-gp/      # Sanity Studio      (own package.json, own .gitignore)
-├── design-gp/      # Next.js site sharing the Ledge design system from docs/design/ledge
-├── supabase/       # Local Supabase config + migrations + seed
-└── docs/           # Workspace-level plans & specs
-```
 
 > Consolidation rewrote every commit SHA, so any SHA noted before 2026-07-27 is stale.
 > Pre-merge archives of both original `.git` directories live in `.backup-pre-monorepo/`
@@ -65,7 +56,6 @@ framework** and adding one is a deliberate non-goal; see `docs/commands.md` for 
 
 # Code Style Guidelines
 
-- **TypeScript strict mode** (already enabled in `good-partner/tsconfig.json`). Keep it green.
 - **Path aliases:** `@/*` → `good-partner/src/*`, `@/assets/*` → `good-partner/assets/*`. Use them; no deep relative imports.
 - **File naming:** kebab-case (`use-user-progress.ts`, `account-creation-step.tsx`).
 - **Styling:** NativeWind (Tailwind classes via `className`). Use the existing semantic theme tokens with dark variants — e.g. `bg-canvas dark:bg-canvas-dark`, `text-content-muted dark:text-content-muted-dark`. Reach for raw `StyleSheet`/inline styles only where NativeWind can't (Skia, Reanimated worklets).
@@ -74,5 +64,5 @@ framework** and adding one is a deliberate non-goal; see `docs/commands.md` for 
 - **Sanity access:** import the client from `@/utils/sanity/client.ts`. GROQ queries live in `@/utils/sanity/queries/*`, fetch wrappers in `@/utils/sanity/api/*`, and types in `@/utils/sanity/types/*`. Never ship a Sanity *write* (`sk…`) token in the client — read-only/public token only.
 - **Supabase access:** import from `@/utils/supabase/client.ts`. The `Database` type in `@/utils/supabase/types/database.ts` is **hand-written on purpose** — generation widens check-constrained columns to `string` and `dimension_scores` to `Json`, losing unions the app depends on. When the schema changes, generate to a temp file and **diff**, then hand-apply.
 - **Relationship-state vocabulary is `thriving` / `drifting` / `strained`** everywhere — Supabase check constraint, Sanity `action.relationshipStateTag` (plus `all`), and `program.eligibilityCriteria`. Do not reintroduce `healthy/tension/crisis`.
-- **No committed secrets.** Keys come from `EXPO_PUBLIC_*` env vars, not source — see `good-partner/.env.example` for the canonical list; copy it to `.env.local` (gitignored) for local dev and push it to EAS with `eas env:push <env> --path .env.local`. Note that `EXPO_PUBLIC_*` is **inlined into the JS bundle**, so only publishable keys may ever be named that way — a real secret needs a server, not an EAS secret. The app expects `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_SANITY_PROJECT_ID`, `EXPO_PUBLIC_SANITY_DATASET`, `EXPO_PUBLIC_SANITY_API_VERSION`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (must be the reverse of `iosUrlScheme` in `app.json`), and optionally `EXPO_PUBLIC_SANITY_TOKEN` (read-only; omit for a public dataset). Paywall adds `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` and optionally `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID` (defaults to `premium`); with no key the SDK stays unconfigured and the paywall degrades to a skippable screen.
+- **No committed secrets.** Keys come from `EXPO_PUBLIC_*` env vars, not source — see `good-partner/.env.example` for the canonical list; copy it to `.env.local` (gitignored) for local dev and push it to EAS with `eas env:push <env> --path .env.local`. Note that `EXPO_PUBLIC_*` is **inlined into the JS bundle**, so only publishable keys may ever be named that way — a real secret needs a server, not an EAS secret.
 
