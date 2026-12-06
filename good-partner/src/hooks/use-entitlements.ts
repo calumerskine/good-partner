@@ -58,7 +58,8 @@ function fromStore(info: CustomerInfoLike | null | undefined, failed: boolean): 
     keyed: isRevenueCatConfigured,
     info: !!info,
     failed,
-    cachedEver: customerCachedEver(),
+    // A synchronous device read: only made when it can decide anything.
+    cachedEver: failed && !info ? customerCachedEver() : false,
   });
   if (source === "store" && info) return { ...entitlementsOf(info), source: "store" };
   return source === "open" ? OPEN : source === "unread" ? UNREAD : LOADING;
