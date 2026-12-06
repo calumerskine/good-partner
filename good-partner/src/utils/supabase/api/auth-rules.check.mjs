@@ -16,6 +16,7 @@ import {
   claimConfirmedFits,
   isClaimTaken,
   isClaimUnarmed,
+  isSessionGone,
   mayClaim,
   pendingClaimOf,
   signOutLeftSession,
@@ -468,4 +469,11 @@ test("keptClaimStep: a confirmed claim's kept session is adopted only for the us
   // No session (signed out): only where the user is in the claim flow, never at a bare foreground.
   assert.equal(keptClaimStep("g", null, true), "adopt");
   assert.equal(keptClaimStep("g", null, false), "wait");
+});
+
+test("isSessionGone: the auth server naming no session for the token (a confirmed claim whose answer was lost, review 19 M2)", () => {
+  assert.equal(isSessionGone({ status: 403, code: "session_not_found", message: "Session from session_id claim in JWT does not exist" }), true);
+  assert.equal(isSessionGone({ status: 0, name: "AuthRetryableFetchError", message: "Network request failed" }), false);
+  assert.equal(isSessionGone({ status: 401, code: "bad_jwt" }), false);
+  assert.equal(isSessionGone(null), false);
 });

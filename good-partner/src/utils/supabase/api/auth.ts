@@ -12,6 +12,7 @@ import {
   type HeldUser,
   keptClaimStep,
   isClaimUnarmed,
+  isSessionGone,
   isTaken,
   linkStep,
   mayClaim,
@@ -248,6 +249,11 @@ export function confirmClaim(code: string): Promise<void> {
     if (armed.error) throw armed.error;
     const side = createSideClient();
     const verified = await side.auth.verifyOtp({ email: address, token: code.trim(), type: "email_change" });
+    if (verified.error && authFailureOf(verified.error, "code").reason === "network" && (await sessionGone())) {
+      // The server confirmed and ended the guest's session, and only the answer was lost (review 19 M2). The pending
+      // sign-in already names the address (`claimEmail`, `claimDifferentAddress`): the user is told, and signs in by code.
+      throw new AuthFailure("confirmedSignIn", "session_not_found");
+    }
     if (verified.error) {
       // The auth server answers every failure inside the confirmation with this bare 500, not only the arm's refusal, so
       // a real server fault reads as a wrong code too (review 19 M4). Counted, so a spike of them is visible.
@@ -283,6 +289,13 @@ export function claimInFlight(): boolean {
 export function onClaimSettled(listener: () => void): () => void {
   settledListeners.add(listener);
   return () => void settledListeners.delete(listener);
+}
+
+/** After a verify whose answer was lost: the server no longer knows the session this device holds (it was ended).
+ *  Any other answer, a lost connection included, is not that. */
+async function sessionGone(): Promise<boolean> {
+  const { error } = await supabase.auth.getUser();
+  return isSessionGone(error);
 }
 
 /**

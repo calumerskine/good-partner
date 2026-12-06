@@ -44,6 +44,7 @@ export const profileMeFields = [
     copy('signOutOthersBody', 'Any other phone signed in to this account is signed out. This one stays signed in.', 'DRAFT. Under that title.'),
     copy('signOutOthersCta', 'Sign out other devices', 'DRAFT. The sheet\'s main button.'),
     copy('signOutOthersDone', 'Your other devices are signed out.', 'DRAFT. Under the foot once it worked.'),
+    copy('confirmedSignIn', 'That address is confirmed. Sign in with a code.', 'DRAFT. In the code sheet when the address was confirmed but the answer never reached the phone (the connection dropped). The phone then signs out and the address signs in by code.'),
     copy('signOutOthersFailed', 'Couldn\'t sign out your other devices. Try again.', 'The notice in that sheet when it failed.'),
   ]),
   section('settings', 'Settings', G, [

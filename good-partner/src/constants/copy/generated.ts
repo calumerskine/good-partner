@@ -312,6 +312,7 @@ export type Copy = {
       signOutOthersBody: string
       signOutOthersCta: string
       signOutOthersDone: string
+      confirmedSignIn: string
       signOutOthersFailed: string
     }
     settings: {
@@ -849,6 +850,7 @@ export const COPY_FALLBACK: Copy = {
       "signOutOthersBody": "Any other phone signed in to this account is signed out. This one stays signed in.",
       "signOutOthersCta": "Sign out other devices",
       "signOutOthersDone": "Your other devices are signed out.",
+      "confirmedSignIn": "That address is confirmed. Sign in with a code.",
       "signOutOthersFailed": "Couldn't sign out your other devices. Try again."
     },
     "settings": {
@@ -1126,4 +1128,4 @@ export const SINGLETON_FIELDS: Record<'config' | 'todayPage' | 'paywallPage' | '
     "signIn"
   ]
 }
-// sha256: cb7096c2b51b298f4bdca8267ed695e561685c5b66685919fb2c5583eb99eb63
+// sha256: dc0e860939b03670eb0a70d6db8cac093b6ebb523935515d58d2f62e7c412258

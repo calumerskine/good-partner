@@ -24,6 +24,7 @@ const reasonOf = (e: unknown): AuthFailureReason => (e instanceof AuthFailure ? 
 
 /** A failure's line: the claim's own `taken`, else the account step's lines (10 §4.7). */
 function lineOf(reason: AuthFailureReason, copy: Copy): string {
+  if (reason === "confirmedSignIn") return copy.me.identity.confirmedSignIn;
   return reason === "taken" ? copy.me.identity.addressTaken : failureLine(reason, copy.onboarding);
 }
 

@@ -6,8 +6,10 @@ import type { UserLike } from "@/hooks/account-of";
 /** The `emailRedirectTo` of every mail; the exact entry in the auth server's redirect list. */
 export const AUTH_REDIRECT = "goodpartner://";
 
-/** `taken`: the address a guest claimed now belongs to another account (another claim was confirmed first). */
-export type AuthFailureReason = "network" | "noAccount" | "badCode" | "expired" | "rateLimited" | "unavailable" | "taken" | "unknown";
+/** `taken`: the address a guest claimed now belongs to another account (another claim was confirmed first).
+ *  `confirmedSignIn`: the claim was confirmed on the server but its answer was lost, so the session it would have brought
+ *  is not held (review 19 M2): the address signs in by code. */
+export type AuthFailureReason = "network" | "noAccount" | "badCode" | "expired" | "rateLimited" | "unavailable" | "taken" | "confirmedSignIn" | "unknown";
 
 /** Every function in `auth.ts` throws this, never a raw Supabase error. `code` keeps the server's, when any. */
 export class AuthFailure extends Error {
@@ -80,6 +82,11 @@ export function isClaimUnarmed(e: unknown): boolean {
   if (!e || typeof e !== "object") return false;
   const o = e as { status?: unknown; message?: unknown };
   return o.status === 500 && o.message === "Error confirm email";
+}
+
+/** The auth server names no session for the token held: the session was ended (a claim confirmed, review 19 M2). */
+export function isSessionGone(e: unknown): boolean {
+  return codeOf(e) === "session_not_found";
 }
 
 /** A thrown value as the reason the screen shows (10 §4.7). */
