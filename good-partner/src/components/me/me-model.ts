@@ -51,6 +51,7 @@ export type MeModel = {
   pro: boolean;
   stats: {
     done: string;
+    /** The whole figure as one string ("3 of 5"): what a screen reader says for the week tile. */
     week: string;
     /** `week` split around the count: the lab sets the count at 26 Black and the rest at 15 Bold. */
     weekParts: WeekParts;
