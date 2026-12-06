@@ -5,7 +5,7 @@ import { useCopy } from "@/hooks/use-copy";
 import { useAskHost } from "@/hooks/use-notification-ask";
 import { ensureChannel, prepareDevice, registerCategories } from "@/utils/notifications/device";
 import { AskSheet } from "./ask-sheet";
-import { useNotificationSync } from "./use-notification-sync";
+import { useClearOnSessionLoss, useNotificationSync } from "./use-notification-sync";
 import { useNotificationTaps } from "./use-notification-taps";
 
 /**
@@ -36,4 +36,10 @@ export function NotificationsHost(): ReactNode {
   useNotificationTaps();
   const ask = useAskHost();
   return <AskSheet {...ask} />;
+}
+
+/** Draws nothing: clears the device's notifications when a session is lost without a sign-out. Mounted at the root. */
+export function NotificationSessionWatch(): ReactNode {
+  useClearOnSessionLoss();
+  return null;
 }

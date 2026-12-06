@@ -662,3 +662,9 @@ gallery stills were type-checked, not looked at: no Metro or simulator in this s
   fields (spec 04).
 - **The plan previews** in the gallery clear the status bar (`components/dev/scenarios/notifications.tsx`),
   a capture fix; the app's own screens are unchanged.
+
+### Last fix round (the final review; 2026-12-06)
+
+| Finding | As built now |
+| --- | --- |
+| M3, a session lost without sign-out | `NotificationSessionWatch` (mounted under `AuthProvider` in `app/_layout.tsx`, since the home scene and `NotificationsHost` are gone by then) runs `useClearOnSessionLoss`: when the session goes from a user to none and the device is not already halted by a sign-out or delete (`sessionLossClears`, `device-list.ts`, checked), `clearDeviceNotifications()` leaves nothing scheduled, delivered or stored. The next host to mount for a user un-halts the device as before. Not done: the first half of M3 (a time-zone change with the app closed still fires at the old zone's instants until the next open) |

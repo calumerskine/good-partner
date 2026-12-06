@@ -75,3 +75,13 @@ export function scheduledToday(items: DeviceItem[], now: number, key: DayKey): n
 export function sentTypes(items: DeviceItem[], now: number): NotificationType[] {
   return [...new Set(items.filter((i) => i.fireAt <= now).map((i) => i.type))];
 }
+
+/**
+ * The session went from a user to none outside a sign-out or a delete (a refresh token refused, the account gone):
+ * the device must drop that user's reminders, whose taps are already ignored but whose banners would still show
+ * (final review M3). A sign-out or delete has cleared and halted the device already; a user switch is
+ * `prepareDevice`'s.
+ */
+export function sessionLossClears(s: { before: string | null; after: string | null; halted: boolean }): boolean {
+  return s.before !== null && s.after === null && !s.halted;
+}
