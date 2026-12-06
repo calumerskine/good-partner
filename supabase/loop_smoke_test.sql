@@ -1083,6 +1083,14 @@ begin
 
   assert not has_function_privilege('authenticated', 'private.end_other_sessions()', 'execute'),
     '22: authenticated can execute end_other_sessions';
+  assert not has_function_privilege('anon', 'private.end_other_sessions()', 'execute'),
+    '22: anon can execute end_other_sessions';
+  assert (select prosecdef and proconfig = array['search_path=""'] from pg_proc
+           where oid = 'private.end_other_sessions()'::regprocedure),
+    '22: end_other_sessions is not security definer with an empty search_path';
+  assert (select tgenabled = 'O' and (tgtype & 1) = 1 and (tgtype & 2) = 0 and (tgtype & 16) = 16 from pg_trigger
+           where tgname = 'on_claim_confirmed' and tgrelid = 'auth.users'::regclass),
+    '22: on_claim_confirmed is not an enabled AFTER UPDATE row trigger on auth.users';
   raise notice '22 claim ends other sessions passed';
 end $$;
 
