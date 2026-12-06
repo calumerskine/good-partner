@@ -6,7 +6,8 @@ import type { UserLike } from "@/hooks/account-of";
 /** The `emailRedirectTo` of every mail; the exact entry in the auth server's redirect list. */
 export const AUTH_REDIRECT = "goodpartner://";
 
-export type AuthFailureReason = "network" | "noAccount" | "badCode" | "expired" | "rateLimited" | "unavailable" | "unknown";
+/** `taken`: the address a guest claimed now belongs to another account (another claim was confirmed first). */
+export type AuthFailureReason = "network" | "noAccount" | "badCode" | "expired" | "rateLimited" | "unavailable" | "taken" | "unknown";
 
 /** Every function in `auth.ts` throws this, never a raw Supabase error. `code` keeps the server's, when any. */
 export class AuthFailure extends Error {
@@ -52,9 +53,21 @@ function isNetwork(e: unknown): boolean {
   return o.name === "TypeError" && typeof o.message === "string" && /network request failed|failed to fetch/i.test(o.message);
 }
 
+/**
+ * The claim code's answer when another guest's claim on the same address was confirmed first. Two guests may hold
+ * the same unconfirmed address (the phase A spike); the second code then breaks the auth server's unique index and
+ * comes back as a 500 that auth-js hands over as a retryable fetch error with the database's message.
+ */
+export function isClaimTaken(e: unknown): boolean {
+  if (!e || typeof e !== "object") return false;
+  const o = e as { status?: unknown; message?: unknown };
+  return o.status === 500 && typeof o.message === "string" && /users_email_partial_key/.test(o.message);
+}
+
 /** A thrown value as the reason the screen shows (10 §4.7). */
-export function authFailureOf(e: unknown, during: "link" | "claim" | "send" | "code" | "deepLink"): AuthFailure {
+export function authFailureOf(e: unknown, during: "link" | "claim" | "send" | "code" | "deepLink" | "signOut"): AuthFailure {
   if (e instanceof AuthFailure) return e;
+  if (isClaimTaken(e)) return new AuthFailure("taken", "23505");
   const code = codeOf(e);
   if (code !== undefined) {
     if (RATE_LIMITED.has(code)) return new AuthFailure("rateLimited", code);
@@ -119,6 +132,40 @@ export function sessionKind(user: UserLike | null): SessionKind {
   if (!user) return "none";
   if (user.is_anonymous && !user.email && !user.new_email) return "guest";
   return "settled";
+}
+
+// ── The claim (ledger ruling 30) ──
+// A guest's address is confirmed only by the six-digit code typed on the device that claimed it: never by a link.
+
+/** The address a guest has claimed and not confirmed (lower-cased), or null. A real account's pending change is not one. */
+export function pendingClaimOf(user: UserLike | null): string | null {
+  if (!user?.is_anonymous || user.email || !user.new_email) return null;
+  return normalizeEmail(user.new_email);
+}
+
+/** A claim may be made, or made again with another address: an anonymous user with no confirmed address. */
+export function mayClaim(user: UserLike | null): boolean {
+  return !!user && user.is_anonymous === true && !user.email;
+}
+
+/** The user a claim code confirmed is the one this device holds; another (a second claim on the same address) is refused. */
+export function claimConfirmedFits(heldId: string | null, returnedId: string | null): boolean {
+  return heldId !== null && returnedId !== null && heldId === returnedId;
+}
+
+// ── Signing out (final review I2) ──
+
+/** supabase-js's default storage key for a project URL (`SupabaseClient`'s `sb-<first label>-auth-token`). */
+export function authStorageKeyOf(url: string): string {
+  return `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
+}
+
+/**
+ * After `signOut`, the stored session is still there: auth-js returns early, without removing it, when it cannot
+ * load the session (an expired token and no network). Anything left under the key is then removed by hand.
+ */
+export function signOutLeftSession(storedAfter: string | null): boolean {
+  return storedAfter !== null;
 }
 
 /** The user a session holds, as the link flows read it. */

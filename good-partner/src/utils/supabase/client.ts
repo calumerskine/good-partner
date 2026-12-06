@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import Constants from "expo-constants";
 import { AppState, Platform } from "react-native";
+import { authStorageKeyOf } from "@/utils/supabase/api/auth-rules";
 import type { Database } from "./types/database";
 
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
@@ -55,6 +56,10 @@ function fetchWithTimeout(
   }).finally(() => clearTimeout(timer));
 }
 
+/** Where the session is kept: supabase-js's own default for this URL, named so sign-out can remove it by hand
+ *  when auth-js leaves it behind (final review I2). Passing the default changes nothing on a device. */
+export const AUTH_STORAGE_KEY = authStorageKeyOf(supabaseUrl);
+
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   global: { fetch: fetchWithTimeout },
   auth: {
@@ -62,12 +67,24 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
     // explicitly or it is lost on app restart. On web, supabase-js already
     // defaults to localStorage.
     ...(isWeb ? {} : { storage: AsyncStorage }),
+    storageKey: AUTH_STORAGE_KEY,
     persistSession: true,
     autoRefreshToken: true,
     // Only web receives the OAuth callback in the URL fragment.
     detectSessionInUrl: isWeb,
   },
 });
+
+/**
+ * A client that keeps its session in memory only, for one call whose session must be judged before the app holds
+ * it (a claim code: `confirmClaim` in `api/auth.ts`). Nothing it signs in is stored, refreshed or seen by the app.
+ */
+export function createSideClient() {
+  return createClient<Database>(supabaseUrl, supabaseAnonKey, {
+    global: { fetch: fetchWithTimeout },
+    auth: { storageKey: "gp-side", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
 
 if (!isWeb) {
   // supabase-js cannot observe app backgrounding on its own; without this the

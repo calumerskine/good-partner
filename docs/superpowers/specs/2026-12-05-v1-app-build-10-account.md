@@ -295,11 +295,17 @@ account that is not onboarded, S3a goes back to the account step if every answer
 `link-events.ts` is a tiny external store (`subscribe`, `emit`, a `useLinkEvent(handler)` hook built
 on `useEffect` + `subscribe`). Nobody listening is fine: the session change alone routes the app.
 
-The link in the mail is F1's `{{ .ConfirmationURL }}` (https, to the auth server's verify endpoint),
-which redirects to `goodpartner://#access_token=…&refresh_token=…` in the implicit flow. A claim link
-opened on a laptop still confirms the address server-side; the phone's session sees it on its next
-refresh (`USER_UPDATED`). A sign-in link opened on a laptop consumes the token, which also spends the
-code: the copy already tells the user to use one or the other.
+The sign-in mail's link is F1's `{{ .ConfirmationURL }}` (https, to the auth server's verify endpoint),
+which redirects to `goodpartner://#access_token=…&refresh_token=…` in the implicit flow. A sign-in link
+opened on a laptop consumes the token, which also spends the code: the copy already tells the user to
+use one or the other.
+
+**Amended 2026-12-06 (final review C1, ledger ruling 30).** The claim mail (`email-change.html`) carries
+the six-digit code and **no link**: a GET on its verify link confirmed the claim on the server before the
+app could judge it, so the address's owner (or a mail gateway's scan) confirmed a claim another device
+had made, and that device kept its session. A claim is now confirmed only by `confirmClaim(code)`, typed
+in Me on the device that claimed (see "As built", "The claim by code"). Nothing a link carries confirms
+a claim.
 
 ### 4.7 Failures and the lines that show them
 
@@ -1083,3 +1089,73 @@ does nothing; the function's `late` path and the model's shortened timeout on th
   (spec 05).
 - **Copy:** `constants/copy-gaps/account.ts` is empty since wave 4's content pass; its lines are CMS fields
   (spec 04). `Copy.onboarding.account.appleCta` is now read, as `AppleButton`'s `disabledLabel`.
+
+### The claim by code (2026-12-06, final review C1, I1 and I2; ledger ruling 30)
+
+On `feat/v1-claim`. Phase A: code, mail template and migration written; the migration is **not applied** and the
+stack not restarted (phase B). Where this section and anything above differ, this section wins.
+
+**The spike, by HTTP against the local auth server (GoTrue v2.198.0, F1's config).** Throwaway guests, each deleted
+after.
+
+| Question | What the server did |
+| --- | --- |
+| A guest's `PUT /user {email}` | 200, `{ email: "", new_email, is_anonymous: true }`; one mail, subject "Confirm your email for The Good Partner", the **email_change** template: the code and (before this change) a `/auth/v1/verify` link |
+| `POST /verify {type: email_change, email, token}` with the guest's bearer | 200: the same user id, now `is_anonymous: false`, `email` set and confirmed, providers `["email"]`, and a **new** session |
+| The same with no session (only the publishable key) | 200, the same: the server needs only address and code (auth-js sends no session on `verifyOtp` anyway) |
+| The claiming session afterwards | **Kept**: its access token still answers `GET /user` and its refresh token still refreshes (the review's C1 premise, now observed) |
+| Order in the confirming transaction | The new session's `created_at` follows the user's `email_confirmed_at` by about 3 ms; a later update of the user (last sign-in) follows the insert |
+| A second guest claims the same address while the first is pending | Allowed (200); each gets its own mail and code |
+| The second guest's code after the first confirmed | **500**, body `{ code: "23505", message: "duplicate key … users_email_partial_key" }`; auth-js turns a 500 into a retryable fetch error. The app reads it as `taken` |
+| A new guest claims the address once confirmed | 422 `email_exists`, no mail |
+| A guest with a pending claim claims a different address | Allowed after `max_frequency` (inside 1 s: 429 `over_email_send_rate_limit`); the first code is void (403 `otp_expired`) |
+| The same address claimed again (the app's resend) | A new mail; the earlier code is void (403), the newest confirms |
+| `POST /resend {type: email_change}` with the guest's session | 200 and **no mail** (as the first spike found) |
+| A wrong code | 403 `otp_expired`, "Token has expired or is invalid": a wrong code and an expired one cannot be told apart |
+
+**What was built.**
+
+- `api/auth-rules.ts`: `pendingClaimOf(user)` (an anonymous user's unconfirmed `new_email`), `mayClaim(user)` (an
+  anonymous user with no confirmed address: a bare guest, or one whose only address is unconfirmed),
+  `claimConfirmedFits(heldId, returnedId)`, `isClaimTaken(e)` and the reason `taken` (checked before the network
+  rule), `authStorageKeyOf(url)`, `signOutLeftSession(stored)`, and `during: "signOut"`. Cases in
+  `auth-rules.check.mjs`, seen failing first.
+- `api/auth.ts`: `claimEmail` keeps Branch A and review 10's pins (the guest from `ensureGuestSession`, `getUser` and
+  `getSession` naming it, `updateUser` answering for it) but accepts a guest with an unconfirmed claim
+  (`mayClaim`). `claimDifferentAddress(email)` (Me): the same claim, with a taken address an `AuthFailure('taken')`
+  rather than a sign-in, which would leave the account. **`confirmClaim(code)`**: reads the held user, takes its
+  pending address, verifies `{ type: 'email_change' }` on a side client that keeps nothing (`createSideClient` in
+  `utils/supabase/client.ts`), and only when the user it returns is the one held does it `setSession` on the app's
+  client and check the returned user again (rulings 21 and 25); otherwise it ends the side session and refuses
+  (`not_ours`), signing nothing in. `resendConfirmation` is the code sheet's "Send a new code". `signOutOthers()` is
+  `scope: 'others'`. `signOut()` reads what auth-js left: if a session is still stored after it (an expired token
+  offline, final review I2), the key is removed by hand before the caller's reload.
+- `utils/supabase/client.ts`: `AUTH_STORAGE_KEY` (supabase-js's own default for the URL, passed explicitly, so no
+  device loses its session) and `createSideClient()`.
+- The account step is unchanged: a claim still lets the user in at once (the product decision stands), and the code
+  is entered later from Me (spec 11, "The claim by code").
+- `supabase/templates/email-change.html`: the code, no `{{ .ConfirmationURL }}`. No other template is sent by a claim
+  (the spike: only `email_change`); `confirmation.html` (sign-up, never used by the app) and `magic-link.html`
+  (sign-in, rulings 17 and 21) keep their links.
+- `supabase/migrations/20261206000001_claim_ends_other_sessions.sql` (**not applied**): `private.end_other_sessions()`,
+  security definer, `search_path ''`, execute revoked from `public, anon, authenticated`; an `AFTER UPDATE OF
+  is_anonymous, email, email_confirmed_at` row trigger on `auth.users` that deletes the user's sessions when it
+  stops being anonymous or its address becomes confirmed. It runs inside the confirming update, before the auth
+  server inserts the confirming session, so that session survives. `check:db` case 22 (skips with a notice until the
+  migration is applied): a pending claim ends nothing; the confirmation ends both earlier sessions; the session
+  inserted after survives the later last-sign-in update; another user and an unrelated update are untouched; a guest
+  linked to a provider ends the same way; `authenticated` cannot execute the function. Run with the migration
+  inside the same rolled-back transaction it passes; with a no-op body it fails. The `Database` type is unchanged
+  (nothing client-callable).
+
+**Residual.** Access tokens already issued to the ended sessions still read the database until they expire (at most
+`jwt_expiry`, an hour); the auth server refuses them at once and they cannot be refreshed. If the confirming
+response is lost after the server confirmed, the old session is gone and the code is spent: the user signs in with
+the now-confirmed address by code.
+
+**Left for phase B.** Apply the migration; restart the stack from a checkout holding the new template (the running
+gateway mounts the templates from the `v1-app` worktree); prove end to end with Mailpit that the claim mail has no
+link, that `confirmClaim` keeps the confirming session and the claiming device's other session is gone, that a second
+guest's code is `taken`, and that the Apple or Google link onto a guest still leaves the device signed in; see the
+screens on the simulator.
+

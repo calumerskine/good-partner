@@ -1,7 +1,10 @@
 import { Pressable, View } from "react-native";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Colors } from "@/theme";
 import { cn } from "@/utils/cn";
 import { objectType, ThemedText } from "../themed-text";
 import { useOnNavy } from "./navy";
+import { Spinner } from "./spinner";
 
 export type LinkTone = "accent" | "quiet" | "danger";
 
@@ -14,6 +17,9 @@ type LinkProps = {
   tone?: LinkTone;
   /** Dimmed, no press, announced as disabled. */
   disabled?: boolean;
+  /** Its request is running: no press, announced as busy, a spinner beside the words (what `Button`'s `loading`
+   *  shows). `quiet` and `danger` only. */
+  busy?: boolean;
   /** `accent` only: the link inside a quiet row (the lab's `.quietrow .link`), 14/20 SemiBold and underlined. */
   underline?: boolean;
 };
@@ -37,10 +43,13 @@ export function Link({
   className,
   tone = "accent",
   disabled = false,
+  busy = false,
   underline = false,
 }: LinkProps) {
   const onNavy = useOnNavy();
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const quietish = tone !== "accent";
+  const spinning = busy && quietish;
   return (
     <Pressable
       onPress={onPress}
@@ -55,12 +64,14 @@ export function Link({
       className={cn(
         "items-center active:opacity-60",
         quietish && "min-h-[40px] justify-center px-[2px]",
-        disabled && "opacity-50",
+        spinning && "flex-row gap-[8px]",
+        disabled && !busy && "opacity-50",
         className,
       )}
-      disabled={disabled}
-      accessibilityState={{ disabled }}
+      disabled={disabled || busy}
+      accessibilityState={{ disabled: disabled || busy, busy }}
     >
+      {spinning ? <Spinner color={tone === "danger" ? Colors[scheme].danger : Colors[scheme].contentMuted} /> : null}
       {tone === "accent" && underline ? (
         <ThemedText
           className={cn(

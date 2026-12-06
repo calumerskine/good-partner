@@ -6,6 +6,7 @@ import { ScreenShell } from "@/components/onboarding/screen-shell";
 import { useAppNav } from "@/components/shell/nav";
 import { StateView } from "@/components/state-view";
 import { ChoiceRow } from "@/components/ui/choice-row";
+import { Notice } from "@/components/ui/notice";
 import { AfterSkeleton, useLoadHandoff } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/auth-context";
 import { useAccount } from "@/hooks/use-account";
@@ -26,11 +27,11 @@ import { copyQueryKey } from "@/utils/sanity/api/copy";
 import { programsQueryKey } from "@/utils/sanity/api/programs";
 import { completionsQueryKey } from "@/utils/supabase/api/completions";
 import { daysQueryKey } from "@/utils/supabase/api/days";
-import { resendConfirmation } from "@/utils/supabase/api/auth";
 import { profileQueryKey } from "@/utils/supabase/api/profile";
 import { runsQueryKey } from "@/utils/supabase/api/runs";
 import { swapsQueryKey } from "@/utils/supabase/api/swaps";
 import { AccountFoot } from "./account-foot";
+import { ClaimSheet } from "./claim-sheet";
 import { ConfirmRow } from "./confirm-row";
 import { DeleteAccountSheet } from "./delete-account-sheet";
 import { EmptyScores } from "./empty-scores";
@@ -41,6 +42,7 @@ import { MeGraph } from "./me-graph";
 import { meModel, type MeInputs, type MeSheet } from "./me-model";
 import { MeSkeleton } from "./me-skeleton";
 import { SettingsSection } from "./settings-section";
+import { SignOutOthersSheet } from "./sign-out-others-sheet";
 import { SignOutSheet } from "./sign-out-sheet";
 
 /** What a gallery scenario fixes that no fixture holds: the permission, a state, an open sheet, and (`atSettings`)
@@ -68,11 +70,9 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
   const { sheet: sheetOverride, atSettings = false, ...inputOverrides } = overrides ?? {};
   const [sheet, setSheet] = useState<MeSheet>(sheetOverride ?? null);
   const [retrying, setRetrying] = useState(false);
-  const [resend, setResend] = useState<{ sent: boolean; pending: boolean; failed: boolean }>({
-    sent: false,
-    pending: false,
-    failed: false,
-  });
+  // What the region says once a sheet's request worked: the claim confirmed, the other devices signed out.
+  const [confirmed, setConfirmed] = useState(false);
+  const [othersOut, setOthersOut] = useState(false);
 
   const configFailed = config.isError && !config.data;
   const status: MeInputs["status"] =
@@ -139,25 +139,16 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
     }
   };
 
-  const sendAgain = async () => {
-    if (resend.pending || resend.sent) return;
-    setResend({ sent: false, pending: true, failed: false });
-    try {
-      await resendConfirmation();
-      setResend({ sent: true, pending: false, failed: false });
-    } catch {
-      haptics.warn();
-      setResend({ sent: false, pending: false, failed: true });
-    }
-  };
-
   const foot = (
     <AccountFoot
       manage={m.manage ? kept.manage : null}
       signOut={kept.signOut}
+      signOutOthers={m.signOutOthers ? copy.me.identity.signOutOthersLink : null}
       deleteAccount={copy.me.account.deleteLink}
+      done={othersOut ? copy.me.identity.signOutOthersDone : null}
       onManage={() => void manage()}
       onSignOut={() => setSheet("signout")}
+      onSignOutOthers={() => setSheet("signoutOthers")}
       onDelete={() => setSheet("delete")}
     />
   );
@@ -175,12 +166,13 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
   const confirm = m.confirm ? (
     <ConfirmRow
       text={copy.me.identity.confirmEmail}
-      link={copy.me.identity.confirmResend}
-      sent={resend.sent ? fill(copy.me.identity.confirmSent, { email: inputs.account?.email ?? "" }) : null}
-      pending={resend.pending}
-      failed={resend.failed ? copy.me.identity.resendFailed : null}
-      onResend={() => void sendAgain()}
+      enterCode={copy.me.identity.confirmEnterCode}
+      otherAddress={copy.me.identity.confirmOther}
+      onEnterCode={() => setSheet("claimCode")}
+      onOtherAddress={() => setSheet("claimAddress")}
     />
+  ) : confirmed ? (
+    <Notice text={copy.me.identity.confirmDone} />
   ) : null;
 
   const settings = (
@@ -274,6 +266,14 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
         </ScreenShell>
       </AfterSkeleton>
       <SignOutSheet open={sheet === "signout"} loses={m.signOutLoses} onClose={close} />
+      <SignOutOthersSheet open={sheet === "signoutOthers"} onClose={close} onDone={() => setOthersOut(true)} />
+      <ClaimSheet
+        open={sheet === "claimCode" || sheet === "claimAddress"}
+        start={sheet === "claimAddress" ? "address" : "code"}
+        email={inputs.account?.email ?? ""}
+        onClose={close}
+        onConfirmed={() => setConfirmed(true)}
+      />
       <DeleteAccountSheet open={sheet === "delete"} subscriber={m.subscriberWarning} onClose={close} />
       {m.letterRow && inputs.letter.text ? (
         <LetterSheet open={sheet === "letter"} date={m.letterRow.date} text={inputs.letter.text} onClose={close} />

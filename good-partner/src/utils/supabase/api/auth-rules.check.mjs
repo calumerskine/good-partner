@@ -4,6 +4,12 @@ import { Buffer } from "node:buffer";
 import { test } from "node:test";
 import {
   adoptedFits,
+  authStorageKeyOf,
+  claimConfirmedFits,
+  isClaimTaken,
+  mayClaim,
+  pendingClaimOf,
+  signOutLeftSession,
   AUTH_REDIRECT,
   AuthFailure,
   authFailureOf,
@@ -283,4 +289,81 @@ test("linkStep: a link is made only onto the guest the flow began with (review 1
   // No guest at the start: a plain sign-in, as before.
   assert.equal(linkStep(null, null), "signIn");
   assert.equal(linkStep({ id: "sam", isAnonymous: false }, { id: "sam", isAnonymous: false }), "signIn");
+});
+
+// ── The claim by code (ledger ruling 30; final review C1, I1, I2). Server answers from the phase A spike. ──
+
+const GUEST = { id: "g1", is_anonymous: true, email: "", new_email: null };
+const CLAIMED = { id: "g1", is_anonymous: true, email: "", new_email: "Sam@Example.com" };
+const CONFIRMED = { id: "g1", is_anonymous: false, email: "sam@example.com", new_email: null, email_confirmed_at: "2026-12-06T00:00:00Z" };
+
+test("pendingClaimOf: the address a guest claimed and has not confirmed, lower-cased; nothing else", () => {
+  assert.equal(pendingClaimOf(CLAIMED), "sam@example.com");
+  assert.equal(pendingClaimOf(GUEST), null);
+  assert.equal(pendingClaimOf(CONFIRMED), null);
+  assert.equal(pendingClaimOf(null), null);
+  // A confirmed account changing its address is not a claim (the app never does it, and it is not ours to confirm here).
+  assert.equal(pendingClaimOf({ is_anonymous: false, email: "sam@example.com", new_email: "other@example.com" }), null);
+});
+
+test("mayClaim: a bare guest, or a guest whose only address is unconfirmed (Use a different address); never a real account", () => {
+  assert.equal(mayClaim(GUEST), true);
+  assert.equal(mayClaim(CLAIMED), true);
+  assert.equal(mayClaim(CONFIRMED), false);
+  assert.equal(mayClaim({ is_anonymous: false, email: "", app_metadata: { providers: ["apple"] } }), false);
+  assert.equal(mayClaim(null), false);
+});
+
+test("claimConfirmedFits: the code confirms only the user this device holds (rulings 21, 25, 30)", () => {
+  assert.equal(claimConfirmedFits("g1", "g1"), true);
+  // Another guest's claim on the same address (two claims can be pending at once): its code returns that guest.
+  assert.equal(claimConfirmedFits("g1", "g2"), false);
+  assert.equal(claimConfirmedFits("g1", null), false);
+  assert.equal(claimConfirmedFits(null, "g1"), false);
+  assert.equal(claimConfirmedFits(null, null), false);
+});
+
+// The four outcomes a typed claim code can meet, as auth-js hands them over.
+const retryable = (status, message) => Object.assign(new Error(message), { name: "AuthRetryableFetchError", status });
+const TAKEN_500 = retryable(500, 'duplicate key value violates unique constraint "users_email_partial_key"');
+
+test("authFailureOf: a wrong code and an expired one are the same 403 otp_expired, so one line (badCode)", () => {
+  assert.equal(authFailureOf({ code: "otp_expired", status: 403 }, "code").reason, "badCode");
+});
+test("authFailureOf: the address confirmed by another account first is taken, not a lost connection", () => {
+  assert.equal(isClaimTaken(TAKEN_500), true);
+  assert.equal(authFailureOf(TAKEN_500, "code").reason, "taken");
+  // At submit, a taken address is email_exists: taken where the caller cannot sign in instead (Me).
+  assert.equal(authFailureOf({ code: "email_exists", status: 422 }, "claim").reason, "unknown");
+  assert.equal(isClaimTaken(retryable(500, "something else")), false);
+  assert.equal(isClaimTaken(retryable(0, "Network request failed")), false);
+  assert.equal(authFailureOf(retryable(500, "something else"), "code").reason, "network");
+});
+test("authFailureOf: offline while confirming is network; too many tries is rateLimited", () => {
+  assert.equal(authFailureOf(new TypeError("Network request failed"), "code").reason, "network");
+  assert.equal(authFailureOf(retryable(0, "Failed to fetch"), "code").reason, "network");
+  assert.equal(authFailureOf({ code: "over_request_rate_limit", status: 429 }, "code").reason, "rateLimited");
+  assert.equal(authFailureOf({ code: "over_email_send_rate_limit", status: 429 }, "signOut").reason, "rateLimited");
+});
+
+test("authStorageKeyOf: supabase-js's own default key, so passing it changes nothing on a device", () => {
+  assert.equal(authStorageKeyOf("http://127.0.0.1:54321"), "sb-127-auth-token");
+  assert.equal(authStorageKeyOf("http://192.168.1.20:54321"), "sb-192-auth-token");
+  assert.equal(authStorageKeyOf("https://abcdefgh.supabase.co"), "sb-abcdefgh-auth-token");
+});
+
+test("signOutLeftSession: a session still stored after sign-out (offline, token expired) is dropped by hand (final review I2)", () => {
+  assert.equal(signOutLeftSession(JSON.stringify({ access_token: "a", refresh_token: "r" })), true);
+  assert.equal(signOutLeftSession("{"), true);
+  assert.equal(signOutLeftSession(null), false);
+});
+
+test("signOut reads its result and drops a session left behind; the claim confirms through a side client", async () => {
+  const { readFileSync } = await import("node:fs");
+  const auth = readFileSync(new URL("./auth.ts", import.meta.url), "utf8");
+  const body = auth.slice(auth.indexOf("export async function signOut"));
+  assert.match(body, /signOutLeftSession\(/, "signOut asks the rule");
+  assert.doesNotMatch(auth, /drops the stored session even when the call fails/, "the stale comment is gone");
+  assert.match(auth, /type: "email_change"/, "a claim is confirmed by its code");
+  assert.match(auth, /scope: "others"/, "other devices can be signed out");
 });
