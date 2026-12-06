@@ -4,7 +4,6 @@ import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming
 import { fadeAway, nudgeIn } from "@/components/animation";
 import { ThemedText, objectType } from "@/components/themed-text";
 import { useRegionHeading } from "@/components/stage/region";
-import { Icon } from "@/components/ui/icon";
 import { InlineNotice } from "@/components/ui/inline-notice";
 import type { Copy } from "@/constants/copy";
 import { Motion } from "@/constants/motion";
@@ -57,19 +56,25 @@ function FocusRing({ focused, error }: { focused: boolean; error: boolean }) {
   );
 }
 
-/** The line under a field in error: a warning glyph and danger text, so colour is never the only cue. */
+/**
+ * The line under a field in error: the lab's `.fielderr`, a plain danger `meta` line (no glyph: the field's own
+ * border turns danger too, and the words say what is wrong). It stands where the lab's stack puts it: 12 under the
+ * email field (`.stack.g12`), 8 under the code (`.stack`).
+ */
 export function FieldError({ message, center = false }: { message: string | null; center?: boolean }) {
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   if (!message) return null;
   return (
     <Animated.View
       entering={nudgeIn}
       exiting={fadeAway}
       accessibilityLiveRegion="polite"
-      className={cn("mt-[4px] flex-row items-center gap-[4px]", center && "justify-center")}
+      className={center ? "mt-[8px]" : "mt-[12px]"}
     >
-      <Icon name="warn" size={14} color={Colors[scheme].danger} />
-      <ThemedText type="meta" role="alert" className="shrink text-danger dark:text-danger-dark">
+      <ThemedText
+        type="meta"
+        role="alert"
+        className={cn("text-danger dark:text-danger-dark", center && "text-center")}
+      >
         {message}
       </ThemedText>
     </Animated.View>
@@ -109,6 +114,8 @@ export function EmailField({ value, onChange, onSubmit, placeholder, error, edit
           textContentType="emailAddress"
           returnKeyType="go"
           editable={editable}
+          // Dimmed by the caller while it cannot be used (a request out, a failed save): said, not only shown.
+          accessibilityState={{ disabled: !editable }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           className={fieldClasses(!!error, "font-gabarito text-[16px] leading-[24px]")}
@@ -148,6 +155,8 @@ export function CodeField({ value, onChange, label, placeholder, error, editable
           autoComplete="one-time-code"
           autoFocus
           editable={editable}
+          // Dimmed by the caller while it cannot be used (a request out, a failed save): said, not only shown.
+          accessibilityState={{ disabled: !editable }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           className={fieldClasses(!!error, cn(objectType.stepperFigure, "tracking-[10px]"))}
