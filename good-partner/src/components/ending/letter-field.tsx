@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { TextInput } from "react-native";
+import { Platform, TextInput } from "react-native";
 import { cancelAnimation, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { Motion } from "@/constants/motion";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
@@ -22,6 +22,14 @@ export function useNoteLean(straight: boolean): SharedValue<number> {
   }, [straight, reduceMotion, lean]);
   return lean;
 }
+
+/**
+ * How far iOS sets a multiline `TextInput`'s words below where CSS (and the read-only letter's `Text`) sets them
+ * at 19/34: it puts the whole extra leading above the glyphs, not half. Measured on the simulator, 6 below the
+ * lab's baseline, the rules through the letters (iOS; unmeasured on Android). The field is drawn this much higher
+ * (a transform, so the card keeps the lab's size).
+ */
+const INPUT_DROP = Platform.OS === "ios" ? 6 : 0;
 
 /**
  * The letter's field: a multiline `TextInput` on the note card's lines, the words at 19/34 so each line sits on a
@@ -67,6 +75,7 @@ export function LetterField({
         minHeight,
         padding: 0,
         includeFontPadding: false,
+        transform: [{ translateY: -INPUT_DROP }],
       }}
     />
   );

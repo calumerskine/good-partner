@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { TextInput, View } from "react-native";
+import { Platform, TextInput, View } from "react-native";
 import { objectType, ThemedText } from "@/components/themed-text";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Colors } from "@/theme";
@@ -21,6 +21,13 @@ export type LinedFieldProps = {
 };
 
 const BORDER = 2;
+/**
+ * How far iOS sets a multiline `TextInput`'s words below where CSS (and a `Text`) sets them at the same line
+ * height: it puts the whole extra leading above the glyphs rather than half above and half below. At 17/33 that
+ * is (33 - 1.2 x 17) / 2 = 6.3; measured on the simulator, 6.3 below the lab's baseline, the rules running
+ * through the letters. iOS only (unmeasured on Android). The field is drawn this much higher (a transform, so the box keeps the lab's size).
+ */
+const INPUT_DROP = Platform.OS === "ios" ? 6.3 : 0;
 const PAD = {
   page: { minHeight: 236, paddingTop: 5, paddingHorizontal: 16, paddingBottom: 12 },
   sheet: { minHeight: 104, paddingTop: 4, paddingHorizontal: 14, paddingBottom: 12 },
@@ -79,7 +86,7 @@ export function LinedField({
           accessibilityLabel={accessibilityLabel}
           selectionColor={Colors[scheme].accent}
           className={cn(objectType.linedInput, "text-content dark:text-content-dark")}
-          style={{ ...pad, minHeight: pad.minHeight - BORDER * 2 }}
+          style={{ ...pad, minHeight: pad.minHeight - BORDER * 2, transform: [{ translateY: -INPUT_DROP }] }}
         />
       </View>
       {counter ? (
