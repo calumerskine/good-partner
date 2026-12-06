@@ -34,7 +34,8 @@ guards which flow: `docs/flows.md`.
 | `npm run typecheck` / `npm run lint` | types, React rules | nothing | zero errors, zero warnings |
 | `npm run check` | every `src/**/*.check.mjs` | nothing | 850 pass |
 | `npm run check:content` | the live `revision` dataset against every rule the app assumes of it | network, `.env.local` | **fails by design**: 54 of 9371 (below) |
-| `npm run check:db` | the schema, its triggers, RLS, the analysis cap, the sweep | the local stack, `psql` | 21 cases pass |
+| `npm run check:db` | the schema, its triggers, RLS, the analysis cap, the sweep, the claim's arm, ended sessions | the local stack, `psql` | 24 cases pass |
+| `npm run check:auth` | the claim and the session rules over HTTP against the local auth server (`scripts/auth-http.check.mjs`, review 18 M10): the claim mail, the arm, two guests on one address, Sign out of other devices, an ended session reading nothing; it deletes every user it makes | the local stack with Mailpit, `psql` | 5 pass |
 | `npm run check:all` | all of the above, in order | both | stops at `check:content` until the dataset is written |
 
 - **`npm run check`** runs every `*.check.mjs` under `src/` through Node's `--test` runner. Node 24
