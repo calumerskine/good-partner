@@ -30,7 +30,8 @@ export function ConfirmRow({ text, enterCode, otherAddress, onEnterCode, onOther
       </View>
       <View className="flex-1 items-start gap-[4px]">
         <ThemedText type="label">{text}</ThemedText>
-        <View className="flex-row flex-wrap gap-x-[20px] gap-y-[4px]">
+        {/* 20 pt between wrapped lines: each link's 10 pt vertical hitSlop must not reach the other's (review 18 M9). */}
+        <View className="flex-row flex-wrap gap-x-[20px] gap-y-[20px]">
           <Link underline onPress={onEnterCode}>
             {enterCode}
           </Link>
