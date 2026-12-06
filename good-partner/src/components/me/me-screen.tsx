@@ -43,8 +43,9 @@ import { MeSkeleton } from "./me-skeleton";
 import { SettingsSection } from "./settings-section";
 import { SignOutSheet } from "./sign-out-sheet";
 
-/** What a gallery scenario fixes that no fixture holds: the permission, a state, an open sheet. */
-export type MeOverrides = Partial<MeInputs> & { sheet?: MeSheet };
+/** What a gallery scenario fixes that no fixture holds: the permission, a state, an open sheet, and (`atSettings`)
+ *  opening scrolled to the end, where the settings are, for a still that exists for them. */
+export type MeOverrides = Partial<MeInputs> & { sheet?: MeSheet; atSettings?: boolean };
 
 /**
  * The Me tab (D §13; the lab's `v1-revision-me.js`): reads every hook, applies a scenario's overrides, and hands one
@@ -64,7 +65,7 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
   const qc = useQueryClient();
   const { userId } = useAuth();
 
-  const { sheet: sheetOverride, ...inputOverrides } = overrides ?? {};
+  const { sheet: sheetOverride, atSettings = false, ...inputOverrides } = overrides ?? {};
   const [sheet, setSheet] = useState<MeSheet>(sheetOverride ?? null);
   const [retrying, setRetrying] = useState(false);
   const [resend, setResend] = useState<{ sent: boolean; pending: boolean; failed: boolean }>({
@@ -220,7 +221,7 @@ export function MeScreen({ overrides }: { overrides?: MeOverrides }): ReactNode 
   return (
     <>
       <AfterSkeleton after={handoff}>
-        <ScreenShell>
+        <ScreenShell keepEndInView={atSettings}>
           {m.kind === "error" ? (
             <>
               <View className="flex-1 justify-center">

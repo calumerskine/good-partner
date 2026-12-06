@@ -110,7 +110,7 @@ export const scenarios: Scenario[] = [
     fixture: "subscriberMid",
     edit: (f) => mid(withProfile({ morningTime: "07:30", morningTimeChangedOn: keyOf(f.now) })(f)),
     region: "profile",
-    render: () => <MeScreen overrides={GRANTED} />,
+    render: () => <MeScreen overrides={{ ...GRANTED, atSettings: true }} />,
   },
   {
     id: "sheet.evening-time",
@@ -128,7 +128,7 @@ export const scenarios: Scenario[] = [
     fixture: "subscriberMid",
     edit: mid,
     region: "profile",
-    render: () => <MeScreen overrides={{ permission: "denied" }} />,
+    render: () => <MeScreen overrides={{ permission: "denied", atSettings: true }} />,
   },
   {
     id: "sheet.sign-out · email not confirmed",
@@ -173,6 +173,7 @@ export const scenarios: Scenario[] = [
     fixture: "waiting",
     edit: withProfile({ baselineScores: null }),
     region: "profile",
-    render: () => <MeScreen />,
+    // The lab's still has notifications allowed.
+    render: () => <MeScreen overrides={GRANTED} />,
   },
 ];

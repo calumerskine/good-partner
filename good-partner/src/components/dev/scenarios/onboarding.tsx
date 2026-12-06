@@ -101,6 +101,8 @@ const at = (b: Build, kind: OnboardingStep["kind"], o: Partial<FlowState> = {}):
 const results = (b: Build, k: PersonaKey): FlowState => at(b, "results", { ...b.person(k), dir: "forward" });
 const written = (k: PersonaKey) => (): Analysis => ({ status: "ready", text: STAND_INS[k] });
 
+// The program step's ids carry `onboarding · `: the same states as the program screen's own (program.tsx), and an
+// id names one scenario (START, NAME, the gallery's key).
 export const scenarios: Scenario[] = [
   still("start", "welcome", () => fresh()),
   still("start", "setup · nothing set", (b) => at(b, "setup")),
@@ -118,8 +120,8 @@ export const scenarios: Scenario[] = [
   still("results", "results · drifting", (b) => results(b, "drifting"), written("drifting")),
   still("results", "results · analysis being written", (b) => results(b, "drifting"), () => ({ status: "loading", text: "" })),
   still("results", "results · fallback", (b) => results(b, "drifting"), (b, s) => ({ status: "fallback", text: b.fallback(s) })),
-  still("program", "program · locked form", (b) => at(b, "program", b.person("thriving"))),
-  still("program", "program · strained", (b) => at(b, "program", b.person("strained"))),
-  still("program", "sheet.other-programs", (b) => at(b, "program", { ...b.person("thriving"), sheet: "others" })),
-  still("program", "program · another one picked", (b) => at(b, "program", { ...b.person("thriving"), programId: 4 })),
+  still("program", "onboarding · program · locked form", (b) => at(b, "program", b.person("thriving"))),
+  still("program", "onboarding · program · strained", (b) => at(b, "program", b.person("strained"))),
+  still("program", "onboarding · sheet.other-programs", (b) => at(b, "program", { ...b.person("thriving"), sheet: "others" })),
+  still("program", "onboarding · program · another one picked", (b) => at(b, "program", { ...b.person("thriving"), programId: 4 })),
 ];
