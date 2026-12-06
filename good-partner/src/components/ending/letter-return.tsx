@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from "react-native-reanimated";
-import { longDate } from "@/components/me/me-model";
+import { longDate } from "@/utils/content/format";
 import { FullScreenFrame } from "@/components/shell/full-screen-frame";
 import { useClip } from "@/components/stage/use-clip";
 import { arrivePose, openCues, openPose } from "@/components/table/note-pose";

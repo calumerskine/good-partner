@@ -5,6 +5,7 @@ import type { Copy } from "@/constants/copy";
 import type { Account } from "@/hooks/account-of";
 import type { Clock, DayKey, DimensionId, Instant, LivingSituation, Scores } from "@/types/domain";
 import type { Dimension } from "@/utils/sanity/types/app-config";
+import { longDate } from "../../utils/content/format.ts";
 import { fill } from "../../utils/fill.ts";
 import { hiddenEmail, needsConfirm } from "../../utils/loop/account.ts";
 import { bandOf, blindSpotFact, together } from "../../utils/loop/me-facts.ts";
@@ -253,7 +254,3 @@ export function signOutLoses(account: Account | null): boolean {
   return needsConfirm(account) || account?.via === "guest";
 }
 
-/** "6 December": the local day an instant falls on, en-GB. */
-export function longDate(at: Instant): string {
-  return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-}

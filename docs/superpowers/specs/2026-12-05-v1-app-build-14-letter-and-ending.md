@@ -782,3 +782,10 @@ From `docs/superpowers/reviews/2026-12-05-v1-app-build-code-review-14-letter-and
   wave 4); the `useLetter` row above predates that.
 - **A same-user landing goes to Today at once** unless the loop is ready on another run (ledger
   ruling 25).
+
+### Last fix round (review 17, the final review; 2026-12-06)
+
+| Finding | As built now |
+| --- | --- |
+| Review 17 M1, the rule above the sealed letter's empty foot | `FullScreenFrame` takes `footerRule` (default on). `LetterWriteContent` passes `footerRule={writing}`: from the press of Seal the rule is transparent (its 2 pt of room stays, so nothing moves), so sealing and sealed are the lab's `full bare`. The rule is cut at the press while the foot's contents fade. The other frames are unaffected: the moment and the letter coming back are on the night ground, which has no rule, and the paywall's foot never fades |
+| Review 17 M6, the date's home | `longDate` lives in `utils/content/format.ts` (checked there), read by the Me model and by `letter-return.tsx`; the ending no longer imports the Me slice |

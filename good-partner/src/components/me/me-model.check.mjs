@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COPY_FALLBACK as copy } from "../../constants/copy/generated.ts";
 import { onboardingProfilePatch } from "../../hooks/onboarding-patch.ts";
+import { longDate } from "../../utils/content/format.ts";
 import { fill } from "../../utils/fill.ts";
 import { position } from "../../utils/loop/position.ts";
 import { scores as scoresOf } from "../../utils/loop/scores.ts";
@@ -11,7 +12,6 @@ import {
   chartLabel,
   identityHeading,
   identityLine,
-  longDate,
   fillAround,
   ME_MAX_TOGETHER_MONTHS,
   meModel,
