@@ -55,13 +55,11 @@ export function SignOutSheet({ open, loses, onClose }: { open: boolean; loses: b
           <Button onPress={onClose} disabled={pending}>
             {kept.cancel}
           </Button>
-          {/* The lab's quiet red link (`.r1links .danger`); inert and half faded while it runs. */}
+          {/* The lab's quiet red link (`.r1links .danger`); busy, with its spinner, while it runs. */}
           <LinkRow>
-            <View pointerEvents={pending ? "none" : "auto"} style={pending ? { opacity: 0.5 } : undefined}>
-              <Link tone="danger" onPress={() => void go()}>
-                {kept.signOut}
-              </Link>
-            </View>
+            <Link tone="danger" busy={pending} onPress={() => void go()}>
+              {kept.signOut}
+            </Link>
           </LinkRow>
         </View>
       ) : (
@@ -70,11 +68,9 @@ export function SignOutSheet({ open, loses, onClose }: { open: boolean; loses: b
             {kept.signOut}
           </Button>
           <LinkRow>
-            <View pointerEvents={pending ? "none" : "auto"} style={pending ? { opacity: 0.5 } : undefined}>
-              <Link tone="quiet" onPress={onClose}>
-                {kept.cancel}
-              </Link>
-            </View>
+            <Link tone="quiet" disabled={pending} onPress={onClose}>
+              {kept.cancel}
+            </Link>
           </LinkRow>
         </View>
       )}

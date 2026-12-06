@@ -61,13 +61,11 @@ export function DeleteAccountSheet({
         <Button onPress={onClose} disabled={pending}>
           {copy.me.kept.cancel}
         </Button>
-        {/* The lab's quiet red link (`.r1links .danger`); inert and half faded while it runs. */}
+        {/* The lab's quiet red link (`.r1links .danger`); busy, with its spinner, while it runs. */}
         <LinkRow>
-          <View pointerEvents={pending ? "none" : "auto"} style={pending ? { opacity: 0.5 } : undefined}>
-            <Link tone="danger" onPress={() => void go()}>
-              {account.deleteCta}
-            </Link>
-          </View>
+          <Link tone="danger" busy={pending} onPress={() => void go()}>
+            {account.deleteCta}
+          </Link>
         </LinkRow>
       </View>
     </Sheet>
