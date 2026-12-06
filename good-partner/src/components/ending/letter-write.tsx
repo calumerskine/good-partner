@@ -273,7 +273,8 @@ export function LetterWriteContent({
   );
 
   return (
-    <FullScreenFrame footer={foot}>
+    // Sealing and sealed are the lab's `full bare`: no foot, so no rule above the faded one (review 17 M1).
+    <FullScreenFrame footer={foot} footerRule={writing}>
       <View
         ref={body}
         className="flex-1"
