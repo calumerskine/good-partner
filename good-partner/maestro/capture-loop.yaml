@@ -39,8 +39,17 @@ appId: com.goodpartner.app
       - tapOn:
           id: "ui-capture-next"
           optional: true
-      - waitForAnimationToEnd:
-          timeout: 1000
+      # Wait for the label to leave the state just shot before reading it: a read
+      # that came before the label updated looked like a stuck state, and the
+      # fallback below pressed next again, skipping one. (Text matches literally
+      # as well as by regex.) Optional: a sheet over the chrome keeps the label,
+      # and the fallback handles that.
+      - extendedWaitUntil:
+          notVisible:
+            id: "ui-capture-current"
+            text: ${output.cur}
+          timeout: 5000
+          optional: true
       # A scenario that opens a native sheet (with a focused input and the
       # keyboard) covers the gallery chrome, so the tap above lands on the sheet
       # and the label does not change. Close the sheet from its backdrop, then
@@ -64,8 +73,12 @@ appId: com.goodpartner.app
             - tapOn:
                 id: "ui-capture-next"
                 optional: true
-            - waitForAnimationToEnd:
-                timeout: 1000
+            - extendedWaitUntil:
+                notVisible:
+                  id: "ui-capture-current"
+                  text: ${output.cur}
+                timeout: 5000
+                optional: true
             # Still on the same state (a keyboard the sheet left behind covers
             # the chrome): stop, so the run can be resumed past it with START.
             - copyTextFrom:
