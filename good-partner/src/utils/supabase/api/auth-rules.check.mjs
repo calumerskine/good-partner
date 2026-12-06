@@ -472,7 +472,9 @@ test("keptClaimStep: a confirmed claim's kept session is adopted only for the us
 });
 
 test("isSessionGone: the auth server naming no session for the token (a confirmed claim whose answer was lost, review 19 M2)", () => {
-  assert.equal(isSessionGone({ status: 403, code: "session_not_found", message: "Session from session_id claim in JWT does not exist" }), true);
+  // The shape auth-js 2.116.0 really throws for the server's session_not_found (read live: no code, status 400).
+  assert.equal(isSessionGone({ name: "AuthSessionMissingError", status: 400, code: undefined, message: "Auth session missing!" }), true);
+  assert.equal(isSessionGone({ status: 403, code: "session_not_found" }), true);
   assert.equal(isSessionGone({ status: 0, name: "AuthRetryableFetchError", message: "Network request failed" }), false);
   assert.equal(isSessionGone({ status: 401, code: "bad_jwt" }), false);
   assert.equal(isSessionGone(null), false);

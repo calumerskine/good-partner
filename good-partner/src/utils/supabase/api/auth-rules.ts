@@ -86,7 +86,10 @@ export function isClaimUnarmed(e: unknown): boolean {
 
 /** The auth server names no session for the token held: the session was ended (a claim confirmed, review 19 M2). */
 export function isSessionGone(e: unknown): boolean {
-  return codeOf(e) === "session_not_found";
+  // auth-js turns the server's `session_not_found` into `AuthSessionMissingError` and drops the code (read live, 2.116.0);
+  // the code itself is kept as a second form for a client that hands it over.
+  const name = e && typeof e === "object" ? (e as { name?: unknown }).name : undefined;
+  return name === "AuthSessionMissingError" || codeOf(e) === "session_not_found";
 }
 
 /** A thrown value as the reason the screen shows (10 §4.7). */
