@@ -1027,4 +1027,63 @@ begin
   end if;
 end $$;
 
+
+-- 22. A confirmed claim ends the user's other sessions (migration 20261206000001, ruling 30) ---------------
+-- Skipped with a notice until that migration is applied (phase B). Written as the auth server acts: the user
+-- update runs first, then the confirming request inserts its own session; the later last_sign_in_at update must
+-- not fire again. Run as postgres here (it may not take supabase_auth_admin's role); phase B proves the trigger
+-- under the auth server itself.
+do $$
+declare
+  g   uuid;
+  r   uuid;
+  n   int;
+  mk  text := $f$insert into auth.sessions (id, user_id, created_at, updated_at) values (gen_random_uuid(), $1, now(), now())$f$;
+begin
+  if to_regprocedure('private.end_other_sessions()') is null then
+    raise notice '22 claim ends other sessions skipped (migration 20261206000001 not applied)';
+    return;
+  end if;
+
+  g := pg_temp.mk_user(null, true);
+  r := pg_temp.mk_user('smoke22-real@test.local');
+  execute mk using g;  -- the device that claimed
+  execute mk using g;  -- another device of the same guest
+  execute mk using r;
+
+  -- The claim itself: still anonymous, the address pending. Nothing ends.
+  update auth.users set email_change = 'smoke22@test.local', email_change_sent_at = now() where id = g;
+  select count(*) into n from auth.sessions where user_id = g;
+  assert n = 2, format('22: a pending claim ended sessions (%s of 2 left)', n);
+
+  -- Confirmed by its code: one update, then the confirming request's own session.
+  update auth.users
+     set email = 'smoke22@test.local', email_change = '', email_confirmed_at = now(), is_anonymous = false
+   where id = g;
+  select count(*) into n from auth.sessions where user_id = g;
+  assert n = 0, format('22: the confirmation left %s earlier sessions', n);
+  execute mk using g;
+  update auth.users set last_sign_in_at = now() where id = g;
+  select count(*) into n from auth.sessions where user_id = g;
+  assert n = 1, format('22: the confirming session did not survive the later update (%s)', n);
+
+  -- Another user's sessions are untouched; a confirmed user's unrelated update ends nothing.
+  select count(*) into n from auth.sessions where user_id = r;
+  assert n = 1, '22: another user''s session went';
+  update auth.users set raw_user_meta_data = '{"x":1}' where id = r;
+  select count(*) into n from auth.sessions where user_id = r;
+  assert n = 1, '22: an unrelated update ended a session';
+
+  -- A guest linked to Apple or Google stops being anonymous: earlier sessions end the same way.
+  g := pg_temp.mk_user(null, true);
+  execute mk using g;
+  update auth.users set is_anonymous = false where id = g;
+  select count(*) into n from auth.sessions where user_id = g;
+  assert n = 0, '22: a link onto a guest left its earlier session';
+
+  assert not has_function_privilege('authenticated', 'private.end_other_sessions()', 'execute'),
+    '22: authenticated can execute end_other_sessions';
+  raise notice '22 claim ends other sessions passed';
+end $$;
+
 rollback;
