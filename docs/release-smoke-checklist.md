@@ -35,9 +35,8 @@ on an iOS 26.3 simulator; they show layout, not feel.
 - [x] The `revision` dataset written (2026-12-06) and `npm run check:content` clean: 9500 of 9500. (04 AB)
 - [ ] A development build, not Expo Go (local notifications and purchases are unreliable there).
 - [ ] For the paywall items: the RevenueCat objects exist since 2026-12-06 (`launch` is current, Test
-      Store products only), so `EXPO_PUBLIC_REVENUECAT_IOS_KEY` in
-      `.env.local` set to the Test Store app's `test_` key; without it the paywall only shows its
-      no-offering form. (13 AB)
+      Store products only). Set `EXPO_PUBLIC_REVENUECAT_IOS_KEY` in `.env.local` to the Test Store
+      app's `test_` key; without it the paywall only shows its no-offering form. (13 AB)
 - [ ] For a release (production) build: `eas env:list production` shows both
       `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`. A build without them opens
       every stage and sells nothing; the app can only log "RELEASE BUILD WITHOUT A REVENUECAT KEY" at
