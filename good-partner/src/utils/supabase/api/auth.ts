@@ -9,6 +9,7 @@ import {
   authFailureOf,
   claimConfirmedFits,
   type HeldUser,
+  keptClaimStep,
   isTaken,
   linkStep,
   mayClaim,
@@ -232,7 +233,7 @@ export function confirmClaim(code: string): Promise<void> {
   claimsInFlight++;
   return guarded("code", async () => {
     // A confirmation whose session was not adopted (its answer lost): adopt that, and the code is not asked again.
-    if (await adoptConfirmedClaim()) return;
+    if (await adoptConfirmedClaim(true)) return;
     const { data, error } = await supabase.auth.getUser();
     if (error) throw error;
     const held = data.user;
@@ -298,9 +299,14 @@ async function adoptUnadopted(held: { heldId: string; accessToken: string; refre
 }
 
 /** Adopts a confirmed claim's session left over from a lost answer; true when it did. Never throws. */
-export async function adoptConfirmedClaim(): Promise<boolean> {
+export async function adoptConfirmedClaim(fromClaim = false): Promise<boolean> {
   const held = unadopted;
   if (!held) return false;
+  // Only for the user the tokens belong to (review 19 M1): a device signed out or signed in as someone else since does
+  // not take them.
+  const step = keptClaimStep(held.heldId, (await heldUser())?.id ?? null, fromClaim);
+  if (step === "drop") unadopted = null;
+  if (step !== "adopt") return false;
   try {
     await adoptUnadopted(held);
     return true;
@@ -368,6 +374,7 @@ async function dropStoredSession(): Promise<void> {
  * sign-out clears the SDK's cached account, so the next Google sign-in offers the account picker.
  */
 export async function signOut(): Promise<void> {
+  unadopted = null;
   await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
   if (signOutLeftSession(await storedSession())) await dropStoredSession();
   await clearPendingAuth();

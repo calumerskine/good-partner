@@ -175,6 +175,19 @@ export function claimConfirmedFits(heldId: string | null, returnedId: string | n
   return heldId !== null && returnedId !== null && heldId === returnedId;
 }
 
+/**
+ * What to do with the verified tokens of a confirmed claim kept after a lost `setSession` (review 19 M1; rulings 21 and
+ * 25: a session is adopted only for the held guest). `sessionUserId`: the user the device holds now. The guest's own
+ * session (the same user, ended on the server) adopts. Another user signed in since drops the tokens. No session
+ * adopts only from the claim's own screens (`fromClaim`), never at a bare foreground, so a signed-out device is not
+ * signed back in without a tap.
+ */
+export function keptClaimStep(heldId: string, sessionUserId: string | null, fromClaim: boolean): "adopt" | "wait" | "drop" {
+  if (sessionUserId === heldId) return "adopt";
+  if (sessionUserId !== null) return "drop";
+  return fromClaim ? "adopt" : "wait";
+}
+
 // ── Signing out (final review I2) ──
 
 /** supabase-js's default storage key for a project URL (`SupabaseClient`'s `sb-<first label>-auth-token`). */

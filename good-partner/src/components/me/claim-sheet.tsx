@@ -63,7 +63,7 @@ export function ClaimSheet({
   // A claim confirmed while its answer was lost (review 18 M3): opening the sheet adopts it, and Me then shows the
   // address confirmed instead of asking for a code already spent. Nothing to adopt in the gallery.
   useEffect(() => {
-    if (open) void adoptConfirmedClaim();
+    if (open) void adoptConfirmedClaim(true);
   }, [open]);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {

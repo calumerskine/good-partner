@@ -7,6 +7,7 @@ import {
   HANDLED_LINKS_MAX,
   handledLinksAfter,
   handledLinksOf,
+  keptClaimStep,
   incomingRoute,
   authStorageKeyOf,
   claimConfirmedFits,
@@ -432,4 +433,16 @@ test("handledLinks: a handled auth link is remembered across the sign-out reload
   for (let i = 0; i < HANDLED_LINKS_MAX + 5; i++) list = handledLinksAfter(list, `u${i}`);
   assert.equal(list.length, HANDLED_LINKS_MAX);
   assert.equal(list[0], `u${HANDLED_LINKS_MAX + 4}`);
+});
+
+test("keptClaimStep: a confirmed claim's kept session is adopted only for the user it belongs to (review 19 M1)", () => {
+  // The guest's own session is still held (ended on the server, same user): adopt, from anywhere.
+  assert.equal(keptClaimStep("g", "g", false), "adopt");
+  assert.equal(keptClaimStep("g", "g", true), "adopt");
+  // Another user signed in since: never, and the kept tokens are forgotten.
+  assert.equal(keptClaimStep("g", "other", true), "drop");
+  assert.equal(keptClaimStep("g", "other", false), "drop");
+  // No session (signed out): only where the user is in the claim flow, never at a bare foreground.
+  assert.equal(keptClaimStep("g", null, true), "adopt");
+  assert.equal(keptClaimStep("g", null, false), "wait");
 });
