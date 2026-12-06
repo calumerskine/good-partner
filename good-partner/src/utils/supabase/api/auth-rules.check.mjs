@@ -477,3 +477,13 @@ test("isSessionGone: the auth server naming no session for the token (a confirme
   assert.equal(isSessionGone({ status: 401, code: "bad_jwt" }), false);
   assert.equal(isSessionGone(null), false);
 });
+
+test("+native-intent exports redirectSystemPath and sends every path through incomingRoute (review 19 M8, the walk's D2)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../../../app/+native-intent.tsx", import.meta.url), "utf8");
+  assert.match(src, /import \{ incomingRoute \} from "@\/utils\/supabase\/api\/auth-rules"/);
+  assert.match(src, /export function redirectSystemPath\(\{ path \}: \{ path: string; initial: boolean \}\): string/);
+  assert.match(src, /return incomingRoute\(path\)/);
+  // Whatever goes wrong inside, the answer is still the one route.
+  assert.match(src, /catch \{\s*return "\/";/);
+});

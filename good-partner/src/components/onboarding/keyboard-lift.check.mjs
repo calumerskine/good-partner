@@ -38,3 +38,13 @@ test("roomLift: a second frame change with the footer already lifted keeps the l
   assert.equal(roomLift({ y: 387, h: 423 }, 509, 16), 317);
   assert.equal(roomLift({ y: 387, h: 423 }, null, 16), 0);
 });
+
+test("KeyboardRoom is wired to roomLift with the room as measured, never less the lift it already holds (review 19 M8, the walk's D3)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("./onboarding-hud.tsx", import.meta.url), "utf8");
+  assert.match(src, /import \{ roomLift \} from "@\/components\/onboarding\/keyboard-lift"/);
+  assert.match(src, /measureInWindow\(\(_x, y, _w, h\) =>\s*\{\s*const next = roomLift\(\{ y, h \}, keyboardTop, Spacing\.md\)/s);
+  // The measure is passed whole: no lift is taken off it before the call (that collapsed the lift on the second frame).
+  assert.doesNotMatch(src, /roomLift\(\{[^}]*liftRef/);
+  assert.doesNotMatch(src, /roomLift\([^)]*-\s*lift/);
+});
