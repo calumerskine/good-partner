@@ -1153,6 +1153,33 @@ after.
 response is lost after the server confirmed, the old session is gone and the code is spent: the user signs in with
 the now-confirmed address by code.
 
+**Phase B: the server holds "on the device that claimed" (ruling 34, review 18-C1).** Both migrations are applied
+to the local stack (only there: `20261206000001` was never pushed, but it is recorded in the local history, so the
+arm is a second file rather than a rewrite of the first).
+- `supabase/migrations/20261206000002_claim_needs_its_own_arm.sql`: `private.claim_arms(user_id, armed_at)` (no
+  client grant); `public.arm_claim()`, security definer, `search_path ''`, `authenticated` only, which arms the caller's
+  own pending claim (refused with no pending claim, `22023`, or no user, `42501`); and a `BEFORE UPDATE OF email,
+  email_change` row trigger `claim_needs_arm` that refuses (`42501 claim_not_armed`) the update in which the email
+  takes the pending `email_change` and the pending address is cleared, unless that user armed in the last two
+  minutes; the arm is spent by the confirmation. Which update that is was logged column by column on a real `/verify`
+  (v2.198.0: `is_anonymous`, then the email from `email_change` with `email_change` cleared, then
+  `email_confirmed_at`, then metadata and last sign-in, one transaction) and read in `linkIdentityToUser` (the email
+  alone, then every pending token cleared in a later update): an Apple or Google identity proves its own address and
+  matches neither; sign-in by code, refresh, metadata, admin updates and deletion change no email from a pending one.
+- The auth server answers a refused confirmation with a bare 500 `Error confirm email`; `isClaimUnarmed(e)` reads it
+  as `badCode`, the wrong-code line. Nothing tells the user whose code it was.
+- `confirmClaim` calls `supabase.rpc('arm_claim')` on the app's client (the held guest's session) right before
+  `verifyOtp`; the returned-user checks stay as a second lock. The `Database` type gains `arm_claim`.
+- Proved over HTTP (phase B report): armed, the code confirms and the arm is spent; the same code with no arm, from
+  no session and from the other guest's session, is refused and both guests are unchanged, sessions and refresh
+  tokens included; B's arm does not let A's code through, and B's own code then confirms B; an arm 121 s old is
+  refused and a fresh one lets the same code through; no claim, or the anon key, cannot arm. `check:db` cases 22
+  (rewritten to the server's order, review 18 M10) and 23.
+- Review 18 M1: only a lost request, status 0 or 502 to 504 is `network`; any other 5xx is `unknown` (the general
+  failure line). M2: "Send a new code" re-claims through `claimOn` and its pins, a taken address is `taken`, and the
+  `signup` branch that could mail a link is gone. `claimDifferentAddress` records the new address as the pending
+  sign-in (M3's half).
+
 **Left for phase B.** Apply the migration; restart the stack from a checkout holding the new template (the running
 gateway mounts the templates from the `v1-app` worktree); prove end to end with Mailpit that the claim mail has no
 link, that `confirmClaim` keeps the confirming session and the claiming device's other session is gone, that a second

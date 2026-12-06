@@ -73,8 +73,13 @@ in; an address that already has an account answers `email_exists`, and the app s
 code instead. **A claim is confirmed only by its six-digit code, typed in the app on the device that
 claimed** (ledger ruling 30): the claim mail carries the code and no link, and the code is entered
 later from Me's confirm row ("Enter the code"), where a guest whose only address is unconfirmed can
-also claim a different one. `confirmClaim` verifies the code on a side client and adopts the session
-only when its user is the guest held. When a claim is confirmed (or a guest is linked to Apple or
+also claim a different one. **The server holds the same rule** (ruling 34, review 18-C1): the held
+guest's own session arms its claim (`arm_claim()`) just before the code is sent, and a trigger on
+`auth.users` refuses to confirm an email change on a user not armed in the last two minutes, so a
+code typed on another guest's phone confirms nothing and ends nothing, and reads as a wrong code
+(migration `20261206000002`; an Apple or Google identity proves its own address and needs no arm).
+`confirmClaim` then verifies the code on a side client and adopts the session only when its user is
+the guest held. When a claim is confirmed (or a guest is linked to Apple or
 Google), the database ends every other session of that user (migration `20261206000001`), so a
 device that claimed an address it does not own holds nothing once the owner confirms. Sign-in from
 Welcome (code, Apple or Google) leads to the account step when every answer is in, else to Setup. A
@@ -88,6 +93,7 @@ deletion clear the local data, the device's notifications and the pending sign-i
 `linkStep`, the teardown wiring, the claim's rules and outcomes, the offline sign-out), `components/onboarding/account/machine.check.mjs` (the state
 machine, walked over every effective sequence up to seven events), `control-look.check.mjs`,
 `hooks/account-of.check.mjs`, `enrol-plan.check.mjs`, `utils/loop/account.check.mjs`, and `check:db`
+(cases 22 and 23: the confirmation in the auth server's own order, the arm)
 cases 1, 20, 21 and 22 (signup defaults, `delete_account`, the nightly sweep of old guests, a
 confirmed claim ending the other sessions; 22 skips until its migration is applied). Real Apple and
 Google identities, the mail, the claim code end to end and the links on a phone are manual (§3).

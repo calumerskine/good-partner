@@ -1029,10 +1029,11 @@ end $$;
 
 
 -- 22. A confirmed claim ends the user's other sessions (migration 20261206000001, ruling 30) ---------------
--- Skipped with a notice until that migration is applied (phase B). Written as the auth server acts: the user
--- update runs first, then the confirming request inserts its own session; the later last_sign_in_at update must
--- not fire again. Run as postgres here (it may not take supabase_auth_admin's role); phase B proves the trigger
--- under the auth server itself.
+-- Written as the auth server acts (phase B: every column it changes, logged on auth.users during a real /verify and a
+-- real identity link; review 18 M10). The code's confirmation is separate updates in one transaction: is_anonymous,
+-- then the email taken from email_change (armed first, case 23), then email_confirmed_at and metadata; then the
+-- confirming request inserts its own session, and last_sign_in_at must not fire again. Run as postgres here (it may
+-- not take supabase_auth_admin's role); phase B proves both triggers under the auth server itself over HTTP.
 do $$
 declare
   g   uuid;
@@ -1040,8 +1041,8 @@ declare
   n   int;
   mk  text := $f$insert into auth.sessions (id, user_id, created_at, updated_at) values (gen_random_uuid(), $1, now(), now())$f$;
 begin
-  if to_regprocedure('private.end_other_sessions()') is null then
-    raise notice '22 claim ends other sessions skipped (migration 20261206000001 not applied)';
+  if to_regprocedure('private.end_other_sessions()') is null or to_regprocedure('public.arm_claim()') is null then
+    raise notice '22 claim ends other sessions skipped (migrations 20261206000001/2 not applied)';
     return;
   end if;
 
@@ -1052,20 +1053,29 @@ begin
   execute mk using r;
 
   -- The claim itself: still anonymous, the address pending. Nothing ends.
-  update auth.users set email_change = 'smoke22@test.local', email_change_sent_at = now() where id = g;
+  update auth.users set email_change = 'smoke22@test.local', email_change_sent_at = now(),
+                        email_change_token_new = 'h22' where id = g;
   select count(*) into n from auth.sessions where user_id = g;
   assert n = 2, format('22: a pending claim ended sessions (%s of 2 left)', n);
 
-  -- Confirmed by its code: one update, then the confirming request's own session.
-  update auth.users
-     set email = 'smoke22@test.local', email_change = '', email_confirmed_at = now(), is_anonymous = false
-   where id = g;
+  -- The device that claimed arms it (case 23), then the code: the auth server's own sequence.
+  perform pg_temp.claims(g);
+  set local role authenticated;
+  perform public.arm_claim();
+  reset role;
+  perform pg_temp.claims(null);
+  update auth.users set is_anonymous = false where id = g;
+  update auth.users set email = email_change, email_change = '', email_change_token_new = '' where id = g;
+  update auth.users set email_confirmed_at = now() where id = g;
+  update auth.users set raw_user_meta_data = '{"email_verified": true}' where id = g;
   select count(*) into n from auth.sessions where user_id = g;
   assert n = 0, format('22: the confirmation left %s earlier sessions', n);
   execute mk using g;
   update auth.users set last_sign_in_at = now() where id = g;
   select count(*) into n from auth.sessions where user_id = g;
   assert n = 1, format('22: the confirming session did not survive the later update (%s)', n);
+  assert (select email = 'smoke22@test.local' and email_confirmed_at is not null and not is_anonymous
+            from auth.users where id = g), '22: the claim was not confirmed';
 
   -- Another user's sessions are untouched; a confirmed user's unrelated update ends nothing.
   select count(*) into n from auth.sessions where user_id = r;
@@ -1074,12 +1084,19 @@ begin
   select count(*) into n from auth.sessions where user_id = r;
   assert n = 1, '22: an unrelated update ended a session';
 
-  -- A guest linked to Apple or Google stops being anonymous: earlier sessions end the same way.
+  -- Apple or Google linked onto a guest, as linkIdentityToUser writes it: is_anonymous, then the email alone from the
+  -- identity, then every pending token cleared in a later update. The earlier sessions end; no arm is asked for, even
+  -- with a claim pending on the same address (the provider's identity proves it).
   g := pg_temp.mk_user(null, true);
   execute mk using g;
+  update auth.users set email_change = 'smoke22-apple@test.local', email_change_token_new = 'h22a' where id = g;
   update auth.users set is_anonymous = false where id = g;
+  update auth.users set email = 'smoke22-apple@test.local' where id = g;
+  update auth.users set email_change = '', email_change_token_new = '', email_change_sent_at = null where id = g;
+  update auth.users set email_confirmed_at = now() where id = g;
   select count(*) into n from auth.sessions where user_id = g;
   assert n = 0, '22: a link onto a guest left its earlier session';
+  assert (select email = 'smoke22-apple@test.local' from auth.users where id = g), '22: the link''s email was refused';
 
   assert not has_function_privilege('authenticated', 'private.end_other_sessions()', 'execute'),
     '22: authenticated can execute end_other_sessions';
@@ -1092,6 +1109,106 @@ begin
            where tgname = 'on_claim_confirmed' and tgrelid = 'auth.users'::regclass),
     '22: on_claim_confirmed is not an enabled AFTER UPDATE row trigger on auth.users';
   raise notice '22 claim ends other sessions passed';
+end $$;
+
+-- 23. A claim is confirmed only when its own session armed it (migration 20261206000002, rulings 30 and 34) ------
+-- Review 18-C1: guest A and guest B hold the same pending address; a code typed on B's phone may be A's. The
+-- confirmation (the update that takes the email from email_change) is refused unless the user it confirms armed it in
+-- the last two minutes; the refusal undoes the whole confirmation, sessions included (the auth server runs it in one
+-- transaction: a subtransaction stands in for it here).
+do $$
+declare
+  a   uuid := pg_temp.mk_user(null, true);
+  b   uuid := pg_temp.mk_user(null, true);
+  c   uuid := pg_temp.mk_user(null, true);
+  n   int;
+  st  text;
+  mk  text := $f$insert into auth.sessions (id, user_id, created_at, updated_at) values (gen_random_uuid(), $1, now(), now())$f$;
+  confirm text := $f$
+    update auth.users set is_anonymous = false where id = $1;
+    update auth.users set email = email_change, email_change = '', email_change_token_new = '' where id = $1;
+  $f$;
+begin
+  if to_regprocedure('public.arm_claim()') is null then
+    raise notice '23 a claim needs its own arm skipped (migration 20261206000002 not applied)';
+    return;
+  end if;
+  execute mk using a;
+  execute mk using b;
+  update auth.users set email_change = 'smoke23@test.local', email_change_token_new = 'ha' where id = a;
+  update auth.users set email_change = 'smoke23@test.local', email_change_token_new = 'hb' where id = b;
+
+  -- No arm: refused, and nothing of the confirmation is left (A is still a guest, pending, with its session).
+  begin
+    execute replace(replace(confirm, '$1', quote_literal(a)), E'\n', ' ');
+    assert false, '23: an unarmed confirmation went through';
+  exception when sqlstate '42501' then
+    get stacked diagnostics st = message_text;
+    assert st = 'claim_not_armed', format('23: refused with %s', st);
+  end;
+  assert (select is_anonymous and email is null and email_change = 'smoke23@test.local' from auth.users where id = a),
+    '23: the refused confirmation changed the guest';
+  select count(*) into n from auth.sessions where user_id = a;
+  assert n = 1, '23: the refused confirmation ended a session';
+
+  -- B arms its own claim; A's code still cannot confirm A.
+  perform pg_temp.claims(b);
+  set local role authenticated;
+  perform public.arm_claim();
+  reset role;
+  perform pg_temp.claims(null);
+  begin
+    execute replace(replace(confirm, '$1', quote_literal(a)), E'\n', ' ');
+    assert false, '23: B''s arm let A''s claim be confirmed';
+  exception when sqlstate '42501' then null;
+  end;
+  assert (select is_anonymous from auth.users where id = a), '23: A was confirmed on B''s arm';
+
+  -- B's own: confirmed, and the arm is spent (a second confirmation would need a second arm).
+  execute replace(replace(confirm, '$1', quote_literal(b)), E'\n', ' ');
+  assert (select email = 'smoke23@test.local' from auth.users where id = b), '23: B''s armed claim was not confirmed';
+  assert not exists (select 1 from private.claim_arms where user_id = b), '23: the arm was not spent';
+
+  -- An arm older than two minutes is refused.
+  update auth.users set email_change = 'smoke23c@test.local', email_change_token_new = 'hc' where id = c;
+  insert into private.claim_arms (user_id, armed_at) values (c, now() - interval '121 seconds');
+  begin
+    execute replace(replace(confirm, '$1', quote_literal(c)), E'\n', ' ');
+    assert false, '23: a stale arm let a claim through';
+  exception when sqlstate '42501' then null;
+  end;
+
+  -- Who may arm: a signed-in user with a pending claim, for itself only. Not without a claim, not anon.
+  perform pg_temp.claims(a);
+  set local role authenticated;
+  perform public.arm_claim();
+  reset role;
+  assert exists (select 1 from private.claim_arms where user_id = a), '23: A could not arm its own claim';
+  perform pg_temp.claims(b);  -- B's claim is confirmed: nothing pending
+  set local role authenticated;
+  begin
+    perform public.arm_claim();
+    assert false, '23: a user with no pending claim armed one';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform count(*) from private.claim_arms;
+    assert false, '23: authenticated can read the arms';
+  exception when sqlstate '42501' then null;
+  end;
+  reset role;
+  perform pg_temp.claims(null);
+  assert not has_function_privilege('anon', 'public.arm_claim()', 'execute'), '23: anon can execute arm_claim';
+  assert has_function_privilege('authenticated', 'public.arm_claim()', 'execute'), '23: authenticated cannot arm';
+  assert not has_function_privilege('authenticated', 'private.claim_needs_arm()', 'execute'),
+    '23: authenticated can execute claim_needs_arm';
+  assert (select bool_and(prosecdef and proconfig = array['search_path=""']) from pg_proc
+           where oid in ('public.arm_claim()'::regprocedure, 'private.claim_needs_arm()'::regprocedure)),
+    '23: arm_claim or claim_needs_arm is not security definer with an empty search_path';
+  assert (select tgenabled = 'O' and (tgtype & 1) = 1 and (tgtype & 2) = 2 and (tgtype & 16) = 16 from pg_trigger
+           where tgname = 'claim_needs_arm' and tgrelid = 'auth.users'::regclass),
+    '23: claim_needs_arm is not an enabled BEFORE UPDATE row trigger on auth.users';
+  raise notice '23 a claim needs its own arm passed';
 end $$;
 
 rollback;

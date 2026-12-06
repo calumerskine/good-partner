@@ -326,6 +326,8 @@ export type Database = {
     }
     Views: Record<string, never>
     Functions: {
+      /** Ruling 34: the held guest's own session arms its claim just before the code is sent (migration 20261206000002). */
+      arm_claim: { Args: Record<string, never>; Returns: undefined }
       delete_account: { Args: Record<string, never>; Returns: undefined }
     }
     Enums: Record<string, never>

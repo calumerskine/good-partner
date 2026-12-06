@@ -45,12 +45,18 @@ const UNAVAILABLE = new Set(["anonymous_provider_disabled", "manual_linking_disa
 const RATE_LIMITED = new Set(["over_email_send_rate_limit", "over_request_rate_limit"]);
 const NO_ACCOUNT = new Set(["otp_disabled", "signup_disabled"]);
 
+const GATEWAY = new Set([502, 503, 504]);
+
+/** The request did not reach the server, or a gateway in front of it failed. auth-js hands over every 5xx as a
+ *  retryable fetch error, but a 500 is the server's own answer: not a lost connection (review 18 M1). */
 function isNetwork(e: unknown): boolean {
   if (!e || typeof e !== "object") return false;
   const o = e as { name?: unknown; message?: unknown; status?: unknown };
-  if (o.name === "AbortError" || o.name === "AuthRetryableFetchError") return true;
+  if (o.name === "AbortError") return true;
   if (o.status === 0) return true;
-  return o.name === "TypeError" && typeof o.message === "string" && /network request failed|failed to fetch/i.test(o.message);
+  if (o.name === "AuthRetryableFetchError") return o.status === undefined || (typeof o.status === "number" && GATEWAY.has(o.status));
+  // A fetch error as thrown, or as postgrest-js folds it into a message ("TypeError: Network request failed").
+  return typeof o.message === "string" && /network request failed|failed to fetch/i.test(o.message);
 }
 
 /**
@@ -64,10 +70,23 @@ export function isClaimTaken(e: unknown): boolean {
   return o.status === 500 && typeof o.message === "string" && /users_email_partial_key/.test(o.message);
 }
 
+/**
+ * The claim code's answer when the user it confirms was not armed by its own session just before (ruling 34, review
+ * 18-C1: migration `20261206000002`). The database refuses the confirmation, and the auth server answers a bare 500
+ * "Error confirm email" without the database's message. It is shown as a wrong code: the code is not this guest's,
+ * and nothing may say whose it is.
+ */
+export function isClaimUnarmed(e: unknown): boolean {
+  if (!e || typeof e !== "object") return false;
+  const o = e as { status?: unknown; message?: unknown };
+  return o.status === 500 && o.message === "Error confirm email";
+}
+
 /** A thrown value as the reason the screen shows (10 §4.7). */
 export function authFailureOf(e: unknown, during: "link" | "claim" | "send" | "code" | "deepLink" | "signOut"): AuthFailure {
   if (e instanceof AuthFailure) return e;
   if (isClaimTaken(e)) return new AuthFailure("taken", "23505");
+  if (isClaimUnarmed(e)) return new AuthFailure("badCode", "claim_not_armed");
   const code = codeOf(e);
   if (code !== undefined) {
     if (RATE_LIMITED.has(code)) return new AuthFailure("rateLimited", code);

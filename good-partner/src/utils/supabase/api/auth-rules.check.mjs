@@ -11,6 +11,7 @@ import {
   authStorageKeyOf,
   claimConfirmedFits,
   isClaimTaken,
+  isClaimUnarmed,
   mayClaim,
   pendingClaimOf,
   signOutLeftSession,
@@ -341,7 +342,26 @@ test("authFailureOf: the address confirmed by another account first is taken, no
   assert.equal(authFailureOf({ code: "email_exists", status: 422 }, "claim").reason, "unknown");
   assert.equal(isClaimTaken(retryable(500, "something else")), false);
   assert.equal(isClaimTaken(retryable(0, "Network request failed")), false);
-  assert.equal(authFailureOf(retryable(500, "something else"), "code").reason, "network");
+  // Review 18 M1: any other 500 is the server's, not the connection: the general failure line, not "no connection".
+  assert.equal(authFailureOf(retryable(500, "something else"), "code").reason, "unknown");
+});
+test("authFailureOf: only a lost request, a 0 status or a 502 to 504 is network (review 18 M1)", () => {
+  for (const status of [502, 503, 504]) assert.equal(authFailureOf(retryable(status, "Bad Gateway"), "code").reason, "network");
+  assert.equal(authFailureOf(retryable(500, "Database error saving new user"), "claim").reason, "unknown");
+  assert.equal(authFailureOf(retryable(undefined, "Failed to fetch"), "send").reason, "network");
+  // A PostgREST call that never reached the server (arm_claim): postgrest-js folds the fetch error into a message.
+  assert.equal(authFailureOf({ message: "TypeError: Network request failed", code: "" }, "code").reason, "network");
+});
+// Ruling 34 (review 18-C1): a code that is not the held guest's own claim is refused by the server (claim_needs_arm),
+// which the auth server answers as a bare 500 "Error confirm email". It reads as a wrong code: never "this code is
+// someone else's".
+const UNARMED_500 = retryable(500, "Error confirm email");
+test("authFailureOf: a confirmation the server refused for want of this device's arm is the wrong-code line", () => {
+  assert.equal(isClaimUnarmed(UNARMED_500), true);
+  assert.equal(authFailureOf(UNARMED_500, "code").reason, "badCode");
+  assert.equal(isClaimUnarmed(TAKEN_500), false);
+  assert.equal(isClaimUnarmed(retryable(0, "Error confirm email")), false);
+  assert.equal(isClaimUnarmed({ status: 500, message: "Error confirm email" }), true);
 });
 test("authFailureOf: offline while confirming is network; too many tries is rateLimited", () => {
   assert.equal(authFailureOf(new TypeError("Network request failed"), "code").reason, "network");

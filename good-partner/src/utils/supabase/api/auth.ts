@@ -213,16 +213,20 @@ export function claimDifferentAddress(email: string): Promise<void> {
     const { data } = await supabase.auth.getSession();
     const guestId = data.session?.user.id;
     if (!guestId) throw new AuthFailure("unknown", "not_a_guest");
-    if (await claimOn(normalizeEmail(email), guestId)) throw new AuthFailure("taken", "email_exists");
+    const address = normalizeEmail(email);
+    if (await claimOn(address, guestId)) throw new AuthFailure("taken", "email_exists");
+    // The address a sign-in must offer if this claim is confirmed and its answer lost (review 18 M3).
+    await setPendingAuth(address);
   });
 }
 
 /**
  * The six-digit code from the claim mail, typed in Me on the device that claimed (ruling 30). The code is verified
  * on a side client that keeps nothing, so the user it confirms is judged before this device holds its session: only
- * the guest held is adopted (rulings 21 and 25). Two guests can hold the same unconfirmed address, and the other's
- * code would return the other guest: refused, and its session ended. The server then ends every other session of
- * the user (migration `20261206000001`), and the session adopted here is the one it keeps.
+ * the guest held is adopted (rulings 21 and 25). Two guests can hold the same unconfirmed address: the server
+ * confirms only a claim its own session armed (ruling 34, migration `20261206000002`), so the other guest's code is
+ * refused there, and the returned-user checks below stay as a second lock. The server then ends every other session
+ * of the user (migration `20261206000001`), and the session adopted here is the one it keeps.
  */
 export function confirmClaim(code: string): Promise<void> {
   return guarded("code", async () => {
@@ -231,6 +235,11 @@ export function confirmClaim(code: string): Promise<void> {
     const held = data.user;
     const address = pendingClaimOf(held);
     if (!held || !address) throw new AuthFailure("unknown", "no_pending_claim");
+    // Ruling 34 (review 18-C1): the held guest's own session arms its claim, and the server refuses to confirm an
+    // email change on a user that is not armed. A code that is another guest's is refused there, before anything is
+    // confirmed or any session ended, and reads as a wrong code (`isClaimUnarmed`).
+    const armed = await supabase.rpc("arm_claim");
+    if (armed.error) throw armed.error;
     const side = createSideClient();
     const verified = await side.auth.verifyOtp({ email: address, token: code.trim(), type: "email_change" });
     if (verified.error) throw verified.error;
@@ -273,26 +282,19 @@ export function verifyEmailCode(email: string, code: string): Promise<AuthOutcom
 }
 
 /**
- * The claim code again (Me's code sheet). A guest's claim is re-sent by claiming again under the session: the spike
- * showed `resend({ type: 'email_change' })` sends nothing for an anonymous user (review B, 10 row 6), and the phase A
- * spike that the new mail's code voids the one before.
+ * The claim code again (Me's code sheet). A guest's claim is re-sent by claiming again under the session, through
+ * `claimOn` and its pins (review 18 M2): the spike showed `resend({ type: 'email_change' })` sends nothing for an
+ * anonymous user (review B, 10 row 6), and the phase A spike that the new mail's code voids the one before. An address
+ * confirmed by another account since is `taken`. Only a guest's pending claim is re-sent: no other mail here.
  */
 export function resendConfirmation(): Promise<void> {
   return guarded("send", async () => {
     const { data, error } = await supabase.auth.getUser();
     if (error) throw error;
     const user = data.user;
-    if (user?.new_email) {
-      const again = await supabase.auth.updateUser({ email: user.new_email }, { emailRedirectTo: AUTH_REDIRECT });
-      if (again.error) throw again.error;
-      return;
-    }
-    if (user?.email && !user.email_confirmed_at) {
-      const sent = await supabase.auth.resend({ type: "signup", email: user.email, options: { emailRedirectTo: AUTH_REDIRECT } });
-      if (sent.error) throw sent.error;
-      return;
-    }
-    throw new AuthFailure("unknown", "no_pending_address");
+    const address = pendingClaimOf(user);
+    if (!user || !address) throw new AuthFailure("unknown", "no_pending_address");
+    if (await claimOn(address, user.id)) throw new AuthFailure("taken", "email_exists");
   });
 }
 
