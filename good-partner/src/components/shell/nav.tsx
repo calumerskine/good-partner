@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { keyOfStamp, stampForKey } from "@/hooks/loop/adapt";
 import { customerInfoQueryKey } from "@/hooks/query-keys";
 import { enrolProgram } from "@/hooks/use-enrol";
+import { readEntitlements } from "@/hooks/use-entitlements";
 import { readLoop, useLoop } from "@/hooks/use-loop";
 import { useLoopActions } from "@/hooks/use-loop-actions";
 import { eventsQuery } from "@/hooks/use-milestones";
@@ -281,6 +282,7 @@ export function NavProvider({
       view: loop.view,
       runStatus: status === "active" || status === "completed" ? status : null,
       entitlements: loop.entitlements,
+      storeUnread: readEntitlements(qc).source === "unread",
       access: loop.access,
       key: loop.key,
       anchorKey: loop.run

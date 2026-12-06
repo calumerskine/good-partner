@@ -195,3 +195,13 @@ test("held stamps: the server's own value wins, and nothing held or no row chang
   assert.equal(heldStamps(row, {}), row);
   assert.equal(heldStamps(null, { softOfferSeenAt: "x" }), null);
 });
+
+test("planPaywall: the store-trouble paywall (the store unread) stamps nothing, so tomorrow is not 'return' (review 18 M7)", () => {
+  const f = { ...F("locked"), storeUnread: true };
+  const p = planPaywall("gate", f);
+  assert.equal(p.open, true);
+  assert.equal(p.stamp, null);
+  assert.equal(planPaywall("reminder", { ...f, anchorKey: f.key }).stamp, null);
+  // Read, the same paywall stamps as before.
+  assert.deepEqual(planPaywall("gate", { ...f, storeUnread: false }).stamp, { firstSeenOn: f.key });
+});

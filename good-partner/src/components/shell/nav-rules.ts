@@ -27,6 +27,8 @@ export type NavFacts = {
   view: TodayView;
   runStatus: "active" | "completed" | null;
   entitlements: Entitlements;
+  /** The store cannot be read (`source: 'unread'`): the paywall shows its store-trouble panel and sells nothing. */
+  storeUnread?: boolean;
   access(slot: number): Access;
   key: DayKey;
   /** `sequenceAnchor`'s. */
@@ -78,7 +80,8 @@ export function planPaywall(trigger: PaywallTrigger, f: NavFacts, internal = fal
         open: true,
         variant: variant(),
         presentation: "full",
-        stamp: f.firstSeenOn === null ? { firstSeenOn: f.key } : null,
+        // Unread, nothing can be sold: no stamp, so the next real paywall is launch or standard, not return (M7).
+        stamp: f.firstSeenOn === null && !f.storeUnread ? { firstSeenOn: f.key } : null,
       };
     }
     case "reminder": {
@@ -87,7 +90,7 @@ export function planPaywall(trigger: PaywallTrigger, f: NavFacts, internal = fal
         open: true,
         variant: variant(),
         presentation: "full",
-        stamp: f.firstSeenOn === null ? { firstSeenOn: f.anchorKey } : null,
+        stamp: f.firstSeenOn === null && !f.storeUnread ? { firstSeenOn: f.anchorKey } : null,
       };
     }
     case "finished": {
