@@ -883,3 +883,12 @@ the baseline; every part in dark against the lab's dark stills (the gallery's sw
 - **`TextAction` is a kit part,** `components/ui/text-action.tsx`, moved from S2's folder in wave 4's
   tidy pass (it serves the program screen, its done sheet and the next-program screen).
 - **The sheet keeps its close control** (ledger ruling 28), a declared departure from the lab.
+
+### Last fix round (review 17, the final review; 2026-12-06)
+
+- **`Link` has no `external` prop** (review 17 M2). It had no caller: the only presses that leave the app for a URL
+  are the paywall's terms and privacy, drawn by `LegalRow` (its own `Pressable`, announced as a link), and Me's
+  Manage, a `Button` that opens the Customer Center. Every `Link` is announced as a button.
+- **`StatTiles` sizes through `statTileWidth`** (review 17 I1; spec 11's As built), and `StatItem` takes `spoken`,
+  the figure as a screen reader says it when `children` replace it.
+- **`FullScreenFrame` takes `footerRule`** (review 17 M1; spec 14's As built).

@@ -33,12 +33,18 @@ export function FullScreenFrame({
   onClose,
   night = false,
   footer,
+  footerRule = true,
   children,
 }: {
   /** Absent: no way back. */
   onClose?: () => void;
   night?: boolean;
   footer?: ReactNode;
+  /**
+   * The footer's rule. A screen whose foot fades away (the sealed letter: the lab's `full bare`) turns it off; the
+   * rule's room stays, so nothing moves.
+   */
+  footerRule?: boolean;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -110,8 +116,8 @@ export function FullScreenFrame({
       {footer != null ? (
         <View
           // The lab's `.r1phone .foot`: a 2 rule in the border token on top, 10 under it; none on the night ground
-          // (`.stagephone .foot`).
-          className={`px-5 pt-[10px] ${night ? "" : "border-t-2 border-border dark:border-border-dark"} ${groundClass}`}
+          // (`.stagephone .foot`), and transparent when the screen turns it off.
+          className={`px-5 pt-[10px] ${night ? "" : footerRule ? "border-t-2 border-border dark:border-border-dark" : "border-t-2 border-transparent"} ${groundClass}`}
           style={[{ paddingBottom: Math.max(insets.bottom, FOOTER_FLOOR) }, ground]}
         >
           {footer}

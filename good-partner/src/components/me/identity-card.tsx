@@ -61,9 +61,10 @@ export function IdentityCard({ heading, line, pro, stats, labels }: IdentityCard
           { label: labels.done, value: stats.done },
           {
             label: labels.week,
+            // One label for the tile ("3 of 5 This week"), steadier across screen readers than the three runs below.
+            spoken: stats.week,
             children: (
-              // The tile is the one accessible element: it reads this text, then its label, once. The lab's
-              // `.statval`: the count at 26 Black, the rest (" of 5") at 15 Bold beside it.
+              // The lab's `.statval`: the count at 26 Black, the rest (" of 5") at 15 Bold beside it.
               <ThemedText
                 numberOfLines={1}
                 maxFontSizeMultiplier={1.2}

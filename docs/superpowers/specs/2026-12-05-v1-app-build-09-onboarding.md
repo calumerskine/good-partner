@@ -824,3 +824,11 @@ other-programs sheet covering the HUD in the wizard region; the question card's 
   fields (spec 04).
 - **Setup's "Together for"** stepper lost its contents off screen until the stepper's buttons passed `fit`
   (spec 05).
+
+### Last fix round (review 17, the capture's differences; 2026-12-06)
+
+| Finding | As built now |
+| --- | --- |
+| Review 17 M4, the setup field's error row | `inputs/field.tsx`'s `FieldError` is the lab's `.fielderr`, as `account/field.tsx`'s: a plain danger `meta` line 12 under the field, no glyph. Nothing draws it today: `inputs/text-input.tsx` and `inputs/number-input.tsx` have no caller (the setup step uses `NumberStepper` and shows no error); they are left for a tidy pass to remove |
+| Review 17 M5, Skip as wide as the footer | `HudFooter`'s link sits in a `LinkRow`, so its press is as wide as its word |
+| The capture's account screens without a back row (frames 57 to 63) | The app already draws it: `hudFor` gives the account step and the sign-in side `top: { back: true, left: 0 }`, and the scene's `HudTop` draws Back (a press goes to the step's own back first, then to the program step; now checked in `flow.check.mjs`). The stills lacked it because the gallery renders the presentational screens with no HUD; their scenarios now pass the HUD's `HudTop` to the stage (`Scenario.hudTop`), as the lab's `top()` draws it |

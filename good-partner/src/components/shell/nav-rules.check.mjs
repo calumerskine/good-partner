@@ -6,7 +6,7 @@ import { keyOfStamp } from "../../hooks/loop/adapt.ts";
 import { deriveLoop } from "../../hooks/loop/derive-loop.ts";
 import { sequenceAnchor } from "../../utils/loop/notification-plan.ts";
 import { fixture } from "../dev/fixtures.ts";
-import { planBack, planNotification, planPaywall, planReplay } from "./nav-rules.ts";
+import { heldStamps, planBack, planNotification, planPaywall, planReplay } from "./nav-rules.ts";
 
 process.env.TZ = "Europe/London";
 
@@ -178,4 +178,20 @@ test("planBack: the five regions", () => {
   assert.equal(planBack({ region: "next" }), "goToday");
   assert.equal(planBack({ region: "today" }), "system");
   assert.equal(planBack({ region: "wizard" }), "system");
+});
+
+// Final review M6: a stamp whose write has not landed survives a refetch that does not have it yet.
+test("held stamps: a refetched row without the stamp gets it back", () => {
+  const row = { id: "u", softOfferSeenAt: null, paywallFirstSeenAt: null };
+  assert.deepEqual(heldStamps(row, { softOfferSeenAt: "2026-12-06T10:00:00.000Z" }), {
+    ...row,
+    softOfferSeenAt: "2026-12-06T10:00:00.000Z",
+  });
+});
+test("held stamps: the server's own value wins, and nothing held or no row changes nothing", () => {
+  const row = { id: "u", softOfferSeenAt: "2026-12-01T10:00:00.000Z" };
+  assert.equal(heldStamps(row, { softOfferSeenAt: "2026-12-06T10:00:00.000Z" }), row);
+  assert.equal(heldStamps(row, undefined), row);
+  assert.equal(heldStamps(row, {}), row);
+  assert.equal(heldStamps(null, { softOfferSeenAt: "x" }), null);
 });

@@ -973,3 +973,9 @@ fixed except minor 11, which is the kit gap of item 4.
   skips the deal ends it.
 - **Copy:** `constants/copy-gaps/today.ts` is empty since wave 4's content pass; the lines listed above
   are CMS fields read through `useCopy()` (spec 04).
+
+### Last fix round (the final review; 2026-12-06)
+
+| Finding | As built now |
+| --- | --- |
+| M5, the CMS's swaps per program above the database's 2 | `mergeCopy` takes `ceilings` (`COPY_CEILINGS` in `merge-copy.ts`, `today.swap.perProgram`: 2, checked); a CMS figure inside the Studio's bounds (0 to 5) but above 2 is clamped to 2, so the link and its "left" count never offer a swap the trigger refuses (GP102). The swap itself stays two writes (the swap row, then the day back to Waiting), as the review allows: a failed second write leaves the card on the replacement until the next refetch |

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { canRemindLater } from "../loop/notification-plan.ts";
-import { listOwner, parseDeviceList, pruneDeviceList, scheduledToday, sentToday, sentTypes, serializeDeviceList } from "./device-list.ts";
+import { listOwner, parseDeviceList, sessionLossClears, pruneDeviceList, scheduledToday, sentToday, sentTypes, serializeDeviceList } from "./device-list.ts";
 
 const H = 3_600_000;
 const TODAY = "2026-12-02";
@@ -62,4 +62,15 @@ test("list: today's morning passed and a reminder pending: no Later today for a 
 test("list: sentTypes names each type that went out, once", () => {
   const items = [item("day1", -48, "2026-11-30"), item("day1", -47, "2026-11-30"), morning, reminder];
   assert.deepEqual(sentTypes(items, NOW).sort(), ["day1", "morning"]);
+});
+
+// Final review M3: a session lost without sign-out (a refresh token refused) leaves no reminders of the old user.
+test("session loss: a user's session going to none clears the device", () => {
+  assert.equal(sessionLossClears({ before: "u1", after: null, halted: false }), true);
+});
+test("session loss: a sign-out or delete already cleared it; a cold start, a switch or a stay clear nothing", () => {
+  assert.equal(sessionLossClears({ before: "u1", after: null, halted: true }), false);
+  assert.equal(sessionLossClears({ before: null, after: null, halted: false }), false);
+  assert.equal(sessionLossClears({ before: "u1", after: "u2", halted: false }), false);
+  assert.equal(sessionLossClears({ before: "u1", after: "u1", halted: false }), false);
 });

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { hashKey, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { RegionId, StageController } from "@/components/stage/stage";
 import { Motion } from "@/constants/motion";
@@ -19,7 +19,7 @@ import { programEndStep } from "@/utils/loop/program-end";
 import type { NotificationType, PaywallTrigger, PaywallVariant } from "@/utils/loop/types";
 import { acknowledgeEvents, eventsQueryKey, type MilestoneEvent } from "@/utils/supabase/api/event-queue";
 import { profileQueryKey, updateProfile, type ProfileRow } from "@/utils/supabase/api/profile";
-import { planNotification, planPaywall, planReplay, type NavFacts } from "./nav-rules";
+import { heldStamps, planNotification, planPaywall, planReplay, type NavFacts } from "./nav-rules";
 
 /** The evening notification's Did it. */
 export type NavIntent = { kind: "didIt" };
@@ -170,8 +170,26 @@ type Latest = {
   held: (() => void) | null;
 };
 
-/** A profile stamp: into the cache at once, then written in the background (retried once, never blocking). */
+/**
+ * Stamps whose write has not landed yet, by user. `NavProvider` puts them back into every profile row the cache
+ * takes until a write succeeds (`heldStamps`), so a refetch cannot raise the soft offer again (final review M6).
+ */
+const heldByUser = new Map<string, Partial<ProfileRow>>();
+
+/** A written stamp is no longer held (only the values this write carried: a later stamp stays). */
+function settle(userId: string, patch: Partial<ProfileRow>) {
+  const held: Record<string, unknown> = { ...heldByUser.get(userId) };
+  for (const [k, v] of Object.entries(patch)) if (held[k] === v) delete held[k];
+  if (Object.keys(held).length === 0) heldByUser.delete(userId);
+  else heldByUser.set(userId, held as Partial<ProfileRow>);
+}
+
+/**
+ * A profile stamp: into the cache at once, then written in the background (retried once, never blocking). It is
+ * held until a write succeeds, on this launch.
+ */
 function stamp(qc: QueryClient, userId: string, patch: Partial<ProfileRow>, field: string) {
+  heldByUser.set(userId, { ...heldByUser.get(userId), ...patch });
   qc.setQueryData<ProfileRow | null>(profileQueryKey(userId), (p) => (p ? { ...p, ...patch } : p));
   const write = () => updateProfile(userId, patch);
   write()
@@ -181,7 +199,10 @@ function stamp(qc: QueryClient, userId: string, patch: Partial<ProfileRow>, fiel
           setTimeout(() => write().then(resolve, reject), STAMP_RETRY_MS);
         }),
     )
-    .catch(() => track("stamp_failed", { field }));
+    .then(
+      () => settle(userId, patch),
+      () => track("stamp_failed", { field }),
+    );
 }
 
 /** Two instants in order, whatever their textual form. */
@@ -422,6 +443,19 @@ export function NavProvider({
   }, [userId]);
   // A held tap's watch ends with the provider.
   useEffect(() => () => m.current.held?.(), []);
+
+  // A refetched profile that does not have a held stamp yet gets it back (M6).
+  useEffect(() => {
+    if (!userId) return;
+    const key = profileQueryKey(userId);
+    const hash = hashKey(key);
+    return qc.getQueryCache().subscribe((e) => {
+      if (e.type !== "updated" || e.action.type !== "success" || e.query.queryHash !== hash) return;
+      const row = e.query.state.data as ProfileRow | null | undefined;
+      const next = heldStamps(row, heldByUser.get(userId));
+      if (next !== row) qc.setQueryData(key, next);
+    });
+  }, [qc, userId]);
 
   /** The launch's one look at the milestone queue: the moment left unplayed, and older runs' events cleared. */
   const replay = () => {

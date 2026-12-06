@@ -16,9 +16,6 @@ type LinkProps = {
   disabled?: boolean;
   /** `accent` only: the link inside a quiet row (the lab's `.quietrow .link`), 14/20 SemiBold and underlined. */
   underline?: boolean;
-  /** The press leaves the app for a URL: announced as a link. Otherwise it is an action (Not today, Swap, Sign
-   *  out), announced as a button. */
-  external?: boolean;
 };
 
 /** Complete literals, so Tailwind can read each class. */
@@ -41,14 +38,15 @@ export function Link({
   tone = "accent",
   disabled = false,
   underline = false,
-  external = false,
 }: LinkProps) {
   const onNavy = useOnNavy();
   const quietish = tone !== "accent";
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole={external ? "link" : "button"}
+      // Every `Link` is an action (Not today, Swap, Sign out), announced as a button. The ways out to a URL (terms,
+      // privacy) are the paywall's `LegalRow`, which announces them as links.
+      accessibilityRole="button"
       hitSlop={
         quietish
           ? { top: 2, bottom: 2, left: 11, right: 11 }

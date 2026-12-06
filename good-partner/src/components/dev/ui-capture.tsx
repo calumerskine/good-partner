@@ -84,6 +84,7 @@ function ScenarioView({ scenario, content }: { scenario: Scenario; content: Fixt
       region={scenario.region}
       bare={scenario.bare}
       nav={scenario.nav}
+      top={scenario.hudTop?.()}
     >
       {scenario.render()}
     </FixtureProvider>

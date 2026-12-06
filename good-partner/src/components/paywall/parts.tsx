@@ -74,7 +74,7 @@ function StagePips({ stage }: { stage: number }) {
   );
 }
 
-/** Whose program this is about: its name, one line, and on launch and standard the four pips. */
+/** Whose program this is about: its name, one line, and (soft, launch, standard) the four pips. */
 export function ProgramChip({ name, line, stage }: { name: string; line: string; stage: number | null }) {
   return (
     <View className="flex-row items-center gap-[14px] rounded-[20px] bg-card px-[18px] py-[14px] dark:bg-card-dark">

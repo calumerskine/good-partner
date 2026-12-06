@@ -26,6 +26,7 @@ export function FixtureProvider({
   region = "today",
   bare = false,
   nav,
+  top,
   children,
 }: {
   fixture: Fixture;
@@ -33,6 +34,8 @@ export function FixtureProvider({
   region?: RegionId;
   bare?: boolean;
   nav?: Partial<AppNav>;
+  /** The stage's HUD top row. */
+  top?: ReactNode;
   children: ReactNode;
 }) {
   const [qc] = useState(() => createSandboxClient(fixture, content));
@@ -63,7 +66,7 @@ export function FixtureProvider({
         <OverridesCtx value={overrides}>
           <FixtureCtx value={fixture}>
             <InertNavProvider region={region} nav={nav}>
-              {bare ? children : <OneRegion region={region}>{children}</OneRegion>}
+              {bare ? children : <OneRegion region={region} top={top}>{children}</OneRegion>}
             </InertNavProvider>
           </FixtureCtx>
         </OverridesCtx>
@@ -72,10 +75,10 @@ export function FixtureProvider({
   );
 }
 
-function OneRegion({ region, children }: { region: RegionId; children: ReactNode }) {
+function OneRegion({ region, top, children }: { region: RegionId; top?: ReactNode; children: ReactNode }) {
   const controller = useStageController(region);
   return (
-    <Stage controller={controller}>
+    <Stage controller={controller} top={top}>
       <Region id={region}>{children}</Region>
     </Stage>
   );

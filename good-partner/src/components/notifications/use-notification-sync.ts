@@ -13,8 +13,8 @@ import type { Entitlements } from "@/utils/loop/types";
 import { sequenceAnchor } from "@/utils/loop/notification-plan";
 import { fromWall } from "@/utils/loop/time";
 import { REMINDERS_NEED_OFFERS, SYNC_DEBOUNCE_MS } from "@/utils/notifications/config";
-import { apply, deviceHalted, enqueue, pendingIds, type PermissionRead } from "@/utils/notifications/device";
-import { pruneDeviceList } from "@/utils/notifications/device-list";
+import { apply, clearDeviceNotifications, deviceHalted, enqueue, pendingIds, type PermissionRead } from "@/utils/notifications/device";
+import { pruneDeviceList, sessionLossClears } from "@/utils/notifications/device-list";
 import { currentItems, deviceSnapshot, loadDeviceList, subscribeDevice, writeDeviceList } from "@/utils/notifications/device-store";
 import { diffPlan, keptAfterApply, type DeviceItem } from "@/utils/notifications/diff-plan";
 import { linesOf, longDate, signatureOf, toDeviceItems, wantedPlan, type NotificationLines } from "@/utils/notifications/plan-device";
@@ -168,4 +168,21 @@ export function useNotificationSync(): void {
       if (timer.current) clearTimeout(timer.current);
     };
   }, [qc, sandbox]);
+}
+
+/**
+ * Clears the device's notifications when the session goes from a user to none outside a sign-out or a delete
+ * (`sessionLossClears`, final review M3). Mounted above the scenes (`NotificationSessionWatch`), because the home
+ * scene and its `NotificationsHost` are gone by the time a lost session is seen.
+ */
+export function useClearOnSessionLoss(): void {
+  const { userId } = useAuth();
+  const before = useRef<string | null>(null);
+  useEffect(() => {
+    const was = before.current;
+    before.current = userId;
+    if (sessionLossClears({ before: was, after: userId, halted: deviceHalted() })) {
+      void clearDeviceNotifications().catch(() => undefined);
+    }
+  }, [userId]);
 }

@@ -35,7 +35,8 @@ export function SoftOfferHost(): ReactNode {
       region: nav.region,
       full: nav.full,
       appActive: active,
-      store: store.status,
+      // An unread customer (ruling 31) may have paid: the paywall would only show the store-trouble panel.
+      store: entitlements.source === "unread" ? "none" : store.status,
     });
   const still = useStillness(softOfferWait(copy.paywall.variants.soft.waitSeconds), armed);
 

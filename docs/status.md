@@ -34,7 +34,8 @@ app before the rebuild and are history. Plan and record: the specs
       frames each, on an iOS 26.3 simulator (ledger, 2026-12-06).
 - [x] The screen reviews' fixes and the runtime fixes merged on the branch; three checks added for
       the crashes the simulator found (`docs/commands.md`).
-- [x] `npm run check` 850 pass, typecheck and lint clean, `check:db` 21 cases pass.
+- [x] `npm run check` 876 pass (854 at the docs pass, then the last fix round), typecheck and lint clean,
+      `check:db` 21 cases pass.
 
 ### What is left
 - [ ] **The iOS 27 / Xcode 27 launch blocker** (blocked row 7): a build from Xcode 27 ends at launch

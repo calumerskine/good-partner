@@ -21,14 +21,24 @@ export function wallToInstant(ms: WallMs): Instant {
   return fromWall(ms).toISOString();
 }
 
-/** A day key crosses a timestamp column as local noon of that day, so any zone reads the same date back. */
+/**
+ * A day key crosses a timestamp column as its noon in UTC, read back as UTC, so every zone reads the same date
+ * (final review M2: the old form, local noon, read as the day before or after more than 12 hours away).
+ */
 export function stampForKey(key: DayKey): Instant {
-  return wallToInstant(msOfKey(key) + NOON);
+  return new Date(msOfKey(key) + NOON).toISOString();
 }
 
-/** The calendar date a stamp was written for. */
+/**
+ * The calendar date a stamp was written for. A stamp at exactly noon UTC is the current form, read as UTC. Any other
+ * instant is a row written in the old form (the writer's local noon) and is read as before, on this device's wall
+ * clock; an old row written at UTC itself is noon UTC and reads the same either way.
+ */
 export function keyOfStamp(i: Instant | null): DayKey | null {
-  return i ? keyOf(instantToWall(i)) : null;
+  if (!i) return null;
+  const d = new Date(i);
+  const utcNoon = d.getTime() % (24 * 60 * 60 * 1000) === NOON;
+  return utcNoon ? d.toISOString().slice(0, 10) : keyOf(instantToWall(i));
 }
 
 /** The rules' settings from the profile, or the copy's defaults before there is one. */

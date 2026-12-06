@@ -1333,3 +1333,10 @@ over the frame's ground, so on stubs only the status bar shows night).
   removed; it was restarted from the `v1-app` worktree, and after the merge to `master` it should be
   restarted from the main checkout (`docs/commands.md`).
 - An app built with Xcode 27 does not launch on iOS 27 (UIScene life cycle); blocked list row 7.
+
+### Last fix round (the final review; 2026-12-06)
+
+| Finding | As built now |
+| --- | --- |
+| M2, `stampForKey` not zone-proof | A day key is stored as its noon in UTC (`2026-12-06T12:00:00.000Z`) and a stamp at exactly noon UTC is read as UTC, so every zone reads the same date (`adapt-zone-east` at UTC+14 and `adapt-zone-west` at UTC-12, each seen failing first). Any other instant is a row in the old form (the writer's local noon) and is read on the device's wall clock as before. The only stamp written this way is `paywall_first_seen_at`; the reminders' anchor is a completion's day key and never crosses a timestamp column. Replaces §5.2's `wallToInstant(msOfKey(key) + 12 h)` |
+| M6, `nav.stamp()` lost to a refetch | A stamp is held (by user, for the launch) until a write succeeds; `NavProvider` watches the query cache and puts a held stamp back into any profile row that arrives without it (`heldStamps`, `nav-rules.ts`, checked: the server's own value wins). After both writes fail it stays held, so the soft offer cannot rise again before the next launch; `stamp_failed` is still tracked |

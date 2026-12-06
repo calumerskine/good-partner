@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { COPY_FALLBACK } from '../../constants/copy/generated.ts'
-import { actionMeta, stageTitle } from './format.ts'
+import { actionMeta, longDate, stageTitle } from './format.ts'
 
 const copy = { ...COPY_FALLBACK, formats: { stageLine: 'S{n}: {theme}', meta: '{minutes}m, {moment}' } }
 const action = (moment, estimatedMinutes = 7) => ({ actionId: 'a', title: 't', description: 'd', rationale: '', sources: [],
@@ -21,4 +21,8 @@ test("actionMeta uses the action's minutes and the moment word for each moment",
 
 test('an unknown token in the template is left visible', () => {
   assert.equal(stageTitle({ ...copy, formats: { ...copy.formats, stageLine: '{n} {oops}' } }, 3, 'x'), '3 {oops}')
+})
+
+test('longDate is the day and the month, en-GB, with no year (Me and the letter coming back share it)', () => {
+  assert.equal(longDate('2026-12-06T12:00:00Z'), '6 December')
 })

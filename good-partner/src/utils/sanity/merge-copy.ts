@@ -8,8 +8,19 @@ export type Bounds = { min?: number; max?: number; integer?: boolean }
 /** What the fallback alone cannot say, both generated from the schema: each number's bounds and each list's
  *  entry fields, by path from the root (`today.swap.perProgram`, `paywall.body.quotes`). Required, both halves:
  *  without them a CMS number is taken unbounded and every CMS list entry is dropped. The app passes
- *  `{ bounds: COPY_BOUNDS, lists: COPY_LISTS }`. */
-export type CopyShape = { bounds: Record<string, Bounds>; lists: Record<string, readonly string[]> }
+ *  `{ bounds: COPY_BOUNDS, lists: COPY_LISTS, ceilings: COPY_CEILINGS }`. `ceilings`: figures the database also
+ *  enforces; a CMS value inside its bounds but above the ceiling is clamped to it. */
+export type CopyShape = {
+  bounds: Record<string, Bounds>
+  lists: Record<string, readonly string[]>
+  ceilings?: Record<string, number>
+}
+
+/**
+ * The database's own limits on CMS figures (final review M5). `today.swap.perProgram`: the swap trigger refuses a
+ * third swap in a run (GP102), whatever the Studio allows (its schema's max is 5).
+ */
+export const COPY_CEILINGS: Record<string, number> = { 'today.swap.perProgram': 2 }
 
 const isObj = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v)
 const isChoice = (v: unknown): v is { value: string; label: string } =>
@@ -28,7 +39,11 @@ function leaf(fallback: unknown, raw: unknown, path: string, shape: CopyShape): 
     if (CLOCK.test(fallback)) return typeof raw === 'string' && CLOCK.test(raw) ? raw : fallback
     return filled(raw) ? raw : fallback
   }
-  if (typeof fallback === 'number') return inBounds(raw, shape.bounds[path]) ? raw : fallback
+  if (typeof fallback === 'number') {
+    const n = inBounds(raw, shape.bounds[path]) ? raw : fallback
+    const ceiling = shape.ceilings?.[path]
+    return ceiling === undefined ? n : Math.min(n, ceiling)
+  }
   if (Array.isArray(fallback)) {
     // A list of entries (its fallback is empty): keep each entry whose fields are all filled, by name, without _key.
     if (fallback.length === 0) {

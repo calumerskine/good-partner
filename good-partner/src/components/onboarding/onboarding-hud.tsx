@@ -4,7 +4,7 @@ import { keyboardLift } from "@/components/onboarding/keyboard-lift";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { Link } from "@/components/ui/link";
+import { Link, LinkRow } from "@/components/ui/link";
 import { OnNavyProvider } from "@/components/ui/navy";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { Spacing } from "@/theme";
@@ -68,10 +68,13 @@ export function HudFooter({
       </Button>
       {link ? (
         // The accent link stands 6 under the button (Welcome's `padding-top: 6px`); the quiet one is the lab's
-        // `.r1links` row, already 40 tall.
-        <Link onPress={link.onPress} tone={link.tone} className={link.tone === "accent" ? "pt-[6px]" : undefined}>
-          {link.label}
-        </Link>
+        // `.r1links` row, already 40 tall. In a `LinkRow`, so the press is as wide as the word, not the footer
+        // (review 17 M5).
+        <LinkRow>
+          <Link onPress={link.onPress} tone={link.tone} className={link.tone === "accent" ? "pt-[6px]" : undefined}>
+            {link.label}
+          </Link>
+        </LinkRow>
       ) : null}
     </View>
   );
