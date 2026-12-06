@@ -794,3 +794,48 @@ Format: what was decided, why, what it costs if wrong.
 - 04:05 Dispatched, together: the by-hand walk through the real app with Maestro against the
   local stack; a review of the four fix waves' code, which no reviewer has read
   (`5832e67..HEAD`); and the final whole-branch review. One fix wave follows all three.
+- 05:10 **The fix waves' code review** (review 17, `5832e67..HEAD`): spec compliance passes with
+  two fixes, quality good; 0 critical, 2 important (the Me stat row at large text sizes; the
+  red links in the sign-out and delete sheets announce no state while they run), 7 minor, 10
+  items only a device can judge. It read the line-height rule and the dimensions' reorder and
+  found both sound.
+- 05:25 **The final whole-branch review** (`docs/superpowers/reviews/2026-12-06-v1-app-build-final-review.md`):
+  **ready with the listed fixes.** The seams hold: types, day keys, query keys, retries and who
+  owns each transition, on every path it followed. 1 critical, 4 important, 6 minor, 8
+  release-readiness items the lists did not carry.
+  - **C1, the email claim.** A guest can claim any address and is let in; the genuine mail's link
+    confirms it on the server with one click (or a mail gateway's), and the device that claimed
+    keeps its session. A partner who types the other's address ends up able to read their notes
+    and sealed letter once they confirm and sign in. Rulings 17 and 21 guard the app's handling
+    of links; this is the server's. No slice review could see it: it needs the template, the
+    claim, Me's row, ruling 22 and the sign-out scope read together.
+  - I1: an unconfirmed claim is a dead end (the mail asks for a code the app has no field for; a
+    mistyped address can never be changed). I2: signing out offline with an expired token does
+    not sign out. I3: a Sanity write token is in `origin`'s history. I4: the quiz answers and the
+    free text go to a model provider with nothing said to the user.
+- 05:35 Dispatched the last fix wave, two builders: `feat/v1-claim` (C1, I1, I2, and review 17's
+  I2 in the same files; phase A changes nothing in the shared stack, phase B applies the
+  migration and proves the flow once the walk has let go of the stack and the simulator) and
+  `feat/v1-last` (review 17's I1 and minors, the final review's minors, and three differences
+  from the lab the last capture left). The walk is still running. The blocked list gained rows
+  9 to 16 for Calum and 8 to 10 for Valentin.
+
+## Rulings (continued)
+
+30. **A claim is confirmed only by its code, typed in the app on the device that claimed.** No
+    link confirms a claim (the mail carries the code alone); confirming ends that user's other
+    sessions; Me offers "sign out of other devices"; an unconfirmed claim can be confirmed later
+    from Me, and its address changed. The user is still let in at once. Why: C1. This amends
+    spec 10 §4.6, which relied on a link opened on a laptop confirming for the phone, and settles
+    product question 6 as "both". Cost: a user who reads the mail on a laptop types six digits;
+    a third migration.
+31. **Access is open with an unreadable store only on a device that has ever cached a customer**
+    (final review M1, narrowing design M §4.7). With none, a locked stage shows the store-trouble
+    panel with Retry. Why: a first launch behind a filtering network gave every stage to someone
+    who never paid. A build with no RevenueCat key stays open (development) and warns.
+32. **The notice that answers go to an AI service is not built tonight, and the key waits for
+    it.** Why: the words and the form of the choice are Valentin's, and with no key nothing goes
+    to a model, so holding the key holds the disclosure problem. Cost: Results shows the authored
+    fallback until both exist.
+33. **The claim's fix lands before the merge to `master`,** as the final review advises: it
+    amends a spec and adds a migration, and both are cheaper before `master` moves.
