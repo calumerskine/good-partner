@@ -153,3 +153,18 @@ export function planBack(f: Pick<NavFacts, "region">): "closeProgram" | "goToday
   if (f.region === "next" || f.region === "profile") return "goToday";
   return "system";
 }
+
+/**
+ * A profile row with the stamps still waiting for their write (final review M6): each held field the row has not
+ * got yet is put back, so a refetch before the write lands does not raise the soft offer again. The server's own
+ * value wins. The row itself, unchanged, when there is nothing to put back.
+ */
+export function heldStamps<R extends object>(row: R | null | undefined, held: Partial<R> | undefined): R | null | undefined {
+  if (!row || !held) return row;
+  let out: Record<string, unknown> | null = null;
+  const current = row as Record<string, unknown>;
+  for (const [k, v] of Object.entries(held)) {
+    if (v != null && current[k] == null) (out ??= { ...current })[k] = v;
+  }
+  return out ? (out as R) : row;
+}
