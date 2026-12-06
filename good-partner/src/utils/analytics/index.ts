@@ -47,6 +47,7 @@ export type AnalyticsEvent =
   | "signed_out"
   | "account_deleted"
   | "auth_failed"
+  | "claim_confirm_refused"
   // Onboarding
   | "onboarding_started"
   | "onboarding_step_viewed"

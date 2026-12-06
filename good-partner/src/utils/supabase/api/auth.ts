@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } from "@react-native-google-signin/google-signin";
 import { Platform } from "react-native";
+import { track } from "@/utils/analytics";
 import { AUTH_STORAGE_KEY, createSideClient, supabase } from "@/utils/supabase/client";
 import {
   AUTH_REDIRECT,
@@ -10,6 +11,7 @@ import {
   claimConfirmedFits,
   type HeldUser,
   keptClaimStep,
+  isClaimUnarmed,
   isTaken,
   linkStep,
   mayClaim,
@@ -246,7 +248,12 @@ export function confirmClaim(code: string): Promise<void> {
     if (armed.error) throw armed.error;
     const side = createSideClient();
     const verified = await side.auth.verifyOtp({ email: address, token: code.trim(), type: "email_change" });
-    if (verified.error) throw verified.error;
+    if (verified.error) {
+      // The auth server answers every failure inside the confirmation with this bare 500, not only the arm's refusal, so
+      // a real server fault reads as a wrong code too (review 19 M4). Counted, so a spike of them is visible.
+      if (isClaimUnarmed(verified.error)) track("claim_confirm_refused");
+      throw verified.error;
+    }
     const session = verified.data.session;
     if (!session || !claimConfirmedFits(held.id, verified.data.user?.id ?? null)) {
       await side.auth.signOut({ scope: "local" }).catch(() => undefined);
