@@ -44,6 +44,7 @@ import {
   type StartOutcome,
   type StartRecord,
 } from "./rules";
+import { spokenJoin } from "@/utils/spoken";
 
 const STATES: RelationshipState[] = ["thriving", "drifting", "strained"];
 /** Actions in a stage. */
@@ -395,7 +396,7 @@ function PickCard({ program, reason }: { program: Program; reason: string }) {
             <View
               key={i}
               accessible
-              accessibilityLabel={`${title}. ${copy.chrome.effortLabels[s.intensity]}`}
+              accessibilityLabel={spokenJoin([title, copy.chrome.effortLabels[s.intensity]])}
               className="flex-row items-center justify-between gap-[12px]"
             >
               <ThemedText className={`shrink ${objectType.link}`}>{title}</ThemedText>

@@ -9,6 +9,7 @@ import type { Program } from "@/utils/sanity/types/program";
 import { resolveDimension } from "@/utils/theme/dimension-style";
 import { FAMILY } from "@/utils/theme/family";
 import { rowTone } from "./row-tone";
+import { spokenJoin } from "@/utils/spoken";
 
 /**
  * A program in the other-programs sheet (the lab's `programRowR1` with `dim`, round 2 §4): a piece in its
@@ -39,7 +40,7 @@ export function ProgramRow({
       depth="control"
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${program.name}. ${reason}`}
+      accessibilityLabel={spokenJoin([program.name, reason])}
       faceClassName="min-h-[64px] flex-row items-center gap-[14px] px-[16px] py-[12px]"
     >
       <Icon name={glyph} size={26} color={ink} />
@@ -75,7 +76,7 @@ export function LockedRow({
   return (
     <View
       accessible
-      accessibilityLabel={`${program.name}. ${label}`}
+      accessibilityLabel={spokenJoin([program.name, label])}
       accessibilityState={{ disabled: true }}
       className="min-h-[64px] flex-row items-center gap-[12px] rounded-[16px] border-2 border-dashed border-border-strong px-[16px] py-[10px] dark:border-border-strong-dark"
     >

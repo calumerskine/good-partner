@@ -10,6 +10,7 @@ import type { BeatPose } from "@/components/table/stamp-pose";
 import { Families } from "@/theme";
 import type { BeatForm } from "./beat";
 import { Burst } from "./burst";
+import { spokenJoin } from "@/utils/spoken";
 
 /** The beat as the card draws it: its pose, its clock (the burst) and its form. */
 export type DoneBeat = {
@@ -79,7 +80,7 @@ export function DoneShape({
       accessible
       accessibilityRole="summary"
       accessibilityLiveRegion="polite"
-      accessibilityLabel={`${top}. ${line}. ${foot}`}
+      accessibilityLabel={spokenJoin([top, line, foot])}
     >
       <View className="gap-[14px] overflow-hidden rounded-[20px] border-[2px] border-done-ledge bg-done-face px-[18px] pb-[16px] pt-[18px] dark:border-done-ledge-dark dark:bg-done-face-dark">
         <Animated.View
