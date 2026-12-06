@@ -55,8 +55,13 @@ export function clock(hhmm: Clock): string {
   return `${Number(h)}:${m}`;
 }
 
-/** A WallMs's time of day, "9:00". */
-export function clockOf(ms: WallMs): string {
+/** A WallMs's time of day as a `Clock` value, "09:00" (a value, not for display: `clockOf` shows it). */
+export function clockAt(ms: WallMs): Clock {
   const d = new Date(ms);
-  return `${d.getUTCHours()}:${pad(d.getUTCMinutes())}`;
+  return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}` as Clock;
+}
+
+/** A WallMs's time of day as shown, "9:00": the one display form, `clock`'s (the walk, D7). */
+export function clockOf(ms: WallMs): string {
+  return clock(clockAt(ms));
 }

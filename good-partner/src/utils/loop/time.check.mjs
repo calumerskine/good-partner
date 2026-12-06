@@ -55,3 +55,29 @@ test("day keys, Mondays and clock times", () => {
   assert.equal(clock("18:30"), "18:30");
   assert.equal(clockOf(at("2026-12-02T07:15")), "7:15");
 });
+
+test("one time formatter (the walk, D7): every shown time is clock()'s 24-hour H:MM, the lab's form", async () => {
+  const { clockAt } = await import("./time.ts");
+  const ms = at("2026-12-02T04:55");
+  assert.equal(clockAt(ms), "04:55");
+  assert.equal(clockOf(ms), clock(clockAt(ms)));
+  assert.equal(clockOf(ms), "4:55");
+  assert.equal(clock("18:30"), "18:30");
+  assert.equal(clock("09:00"), "9:00");
+  // No other file builds a time of day from hours and minutes.
+  const { readdirSync, readFileSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const root = new URL("../../", import.meta.url).pathname;
+  const builders = [];
+  const walk = (dir) => {
+    for (const f of readdirSync(dir)) {
+      const p = join(dir, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(ts|tsx)$/.test(f) && !/check/.test(f)) {
+        if (/get(UTC)?Hours\(\)\)?\}?:\$\{|\$\{pad\(\w*\.?get(UTC)?Hours/.test(readFileSync(p, "utf8"))) builders.push(p.slice(root.length));
+      }
+    }
+  };
+  walk(root);
+  assert.deepEqual(builders.filter((p) => p !== "utils/loop/time.ts" && !p.startsWith("components/dev/")), []);
+});

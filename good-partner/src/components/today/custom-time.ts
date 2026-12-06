@@ -3,7 +3,7 @@
 import type { Clock, WallMs } from "@/types/domain";
 import { parseClock } from "../../utils/loop/clock.ts";
 import { typedLater } from "../../utils/loop/later-options.ts";
-import { keyOf, MIN, pad } from "../../utils/loop/time.ts";
+import { clockAt, keyOf, MIN } from "../../utils/loop/time.ts";
 
 const QUARTER = 15 * MIN;
 
@@ -48,8 +48,7 @@ export function onNextDate(at: WallMs, now: WallMs): boolean {
   return keyOf(at) > keyOf(now);
 }
 
-/** A WallMs's time of day as the stepper's "HH:MM". */
+/** A WallMs's time of day as the stepper's "HH:MM" (`clockAt`, the one place a time is built). */
 export function clockValue(ms: WallMs): Clock {
-  const d = new Date(ms);
-  return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  return clockAt(ms);
 }
