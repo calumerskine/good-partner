@@ -22,12 +22,13 @@ import { localTeardown } from "@/hooks/use-sign-out";
 import { track } from "@/utils/analytics";
 import { bumpClock, nowDate } from "@/utils/local/clock";
 import { nukeLocalDatabase } from "@/utils/sqlite/client";
-import { adoptConfirmedClaim } from "@/utils/supabase/api/auth";
+import { adoptConfirmedClaim, claimInFlight, onClaimSettled } from "@/utils/supabase/api/auth";
 import { fetchProfile, profileQueryKey, updateProfile } from "@/utils/supabase/api/profile";
 import type { RunRow } from "@/utils/supabase/api/runs";
 import { supabase } from "@/utils/supabase/client";
 import { releaseHandOff, useHandOff } from "./hand-off";
 import { MilestoneReplay, NavProvider } from "./nav";
+import { planDeadSession } from "./nav-rules";
 import { noteTouch } from "./touch";
 
 type Scene = "onboarding" | "home";
@@ -188,14 +189,28 @@ function useShellEffects({ anyRun, held }: { anyRun: boolean; held: boolean }) {
   // rows at all, review 18-I1). Sign this device out and wipe it as sign-out does, SQLite included, so that account's
   // answers cannot carry into the next onboarding here. The read is made again first: one sent with a session just
   // replaced (a claim confirmed here adopts a new session for the same user) must not sign out the new one.
+  // A claim being confirmed here makes the effect stand down (review 19 I1): the server ends the guest's old session at
+  // the moment it confirms, before the verify answer brings the new one, and a read in that gap is empty. The reads are
+  // made again when the claim settles, and the sign-out needs the session to be the one the empty read was made with.
   const dead = !!session && profile.isSuccess && profile.data === null;
   const deadAt = dead ? profile.dataUpdatedAt : 0;
+  useEffect(() => onClaimSettled(() => void qc.invalidateQueries({ queryKey: ["db"] })), [qc]);
   useEffect(() => {
-    if (!deadAt || !userId) return;
+    if (!deadAt || !userId || claimInFlight()) return;
     void (async () => {
       if (await adoptConfirmedClaim()) return void qc.invalidateQueries({ queryKey: ["db"] });
+      const tokenNow = async () => (await supabase.auth.getSession()).data.session?.access_token ?? null;
+      const readWith = await tokenNow();
       const again = await fetchProfile(userId).catch(() => undefined);
-      if (again !== null) {
+      const plan = planDeadSession({
+        claimInFlight: claimInFlight(),
+        read: again === undefined ? "failed" : again === null ? "empty" : "row",
+        readWith,
+        current: await tokenNow(),
+      });
+      if (plan === "wait") return;
+      if (plan === "recheck") return void qc.invalidateQueries({ queryKey: ["db"] });
+      if (plan === "keep") {
         if (again) qc.setQueryData(profileQueryKey(userId), again);
         return;
       }

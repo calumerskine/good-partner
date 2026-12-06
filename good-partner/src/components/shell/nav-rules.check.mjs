@@ -6,7 +6,7 @@ import { keyOfStamp } from "../../hooks/loop/adapt.ts";
 import { deriveLoop } from "../../hooks/loop/derive-loop.ts";
 import { sequenceAnchor } from "../../utils/loop/notification-plan.ts";
 import { fixture } from "../dev/fixtures.ts";
-import { heldStamps, planBack, planNotification, planPaywall, planReplay } from "./nav-rules.ts";
+import { heldStamps, planBack, planDeadSession, planNotification, planPaywall, planReplay } from "./nav-rules.ts";
 
 process.env.TZ = "Europe/London";
 
@@ -204,4 +204,22 @@ test("planPaywall: the store-trouble paywall (the store unread) stamps nothing, 
   assert.equal(planPaywall("reminder", { ...f, anchorKey: f.key }).stamp, null);
   // Read, the same paywall stamps as before.
   assert.deepEqual(planPaywall("gate", { ...f, storeUnread: false }).stamp, { firstSeenOn: f.key });
+});
+
+// ── planDeadSession (review 19 I1) ──
+test("planDeadSession: a claim in flight waits, whatever the read said (its own old session reads empty)", () => {
+  for (const read of ["empty", "row", "failed"]) {
+    assert.equal(planDeadSession({ claimInFlight: true, read, readWith: "a", current: "a" }), "wait");
+  }
+});
+test("planDeadSession: a genuinely ended session (empty read, same session, no claim) signs out", () => {
+  assert.equal(planDeadSession({ claimInFlight: false, read: "empty", readWith: "a", current: "a" }), "signOut");
+});
+test("planDeadSession: an empty read made with a session since replaced reads again, never signs out the new one", () => {
+  assert.equal(planDeadSession({ claimInFlight: false, read: "empty", readWith: "old", current: "new" }), "recheck");
+});
+test("planDeadSession: a row, a failed read, and no session left to end all keep", () => {
+  assert.equal(planDeadSession({ claimInFlight: false, read: "row", readWith: "a", current: "a" }), "keep");
+  assert.equal(planDeadSession({ claimInFlight: false, read: "failed", readWith: "a", current: "a" }), "keep");
+  assert.equal(planDeadSession({ claimInFlight: false, read: "empty", readWith: "a", current: null }), "keep");
 });

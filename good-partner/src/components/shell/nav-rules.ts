@@ -171,3 +171,22 @@ export function heldStamps<R extends object>(row: R | null | undefined, held: Pa
   }
   return out ? (out as R) : row;
 }
+
+/**
+ * What the shell's dead-session effect does with its second profile read (review 19 I1). `read`: the read made again
+ * ("row", "empty" for no row, or "failed"); `readWith` and `current`: the access token the session held before the read
+ * and after it. A claim in flight waits: the server ends the guest's old session the moment it confirms, and the new one
+ * is not adopted until the verify answer is in, so an empty read then is the claim's own, not an ended session.
+ * Otherwise it signs out only when the empty read was made with the session still held; a session replaced since
+ * (the claim's, a refresh) is read again.
+ */
+export function planDeadSession(f: {
+  claimInFlight: boolean;
+  read: "row" | "empty" | "failed";
+  readWith: string | null;
+  current: string | null;
+}): "wait" | "keep" | "recheck" | "signOut" {
+  if (f.claimInFlight) return "wait";
+  if (f.read !== "empty" || f.current === null) return "keep";
+  return f.readWith === f.current ? "signOut" : "recheck";
+}

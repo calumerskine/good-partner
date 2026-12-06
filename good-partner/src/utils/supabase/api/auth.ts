@@ -229,6 +229,7 @@ export function claimDifferentAddress(email: string): Promise<void> {
  * of the user (migration `20261206000001`), and the session adopted here is the one it keeps.
  */
 export function confirmClaim(code: string): Promise<void> {
+  claimsInFlight++;
   return guarded("code", async () => {
     // A confirmation whose session was not adopted (its answer lost): adopt that, and the code is not asked again.
     if (await adoptConfirmedClaim()) return;
@@ -253,7 +254,27 @@ export function confirmClaim(code: string): Promise<void> {
     // The server has confirmed, and the guest's own session is gone: from here this session is the only way back in.
     unadopted = { heldId: held.id, accessToken: session.access_token, refreshToken: session.refresh_token };
     await adoptUnadopted(unadopted);
+  }).finally(() => {
+    claimsInFlight--;
+    if (claimsInFlight === 0) for (const listener of [...settledListeners]) listener();
   });
+}
+
+// A claim being confirmed (review 19 I1): from before the arm to the adoption. The server ends the guest's old session
+// the moment it confirms, so a read made with that session in this window comes back empty although the user is
+// signed in as ever. The shell's dead-session effect stands down while one is in flight and is told when it settles.
+let claimsInFlight = 0;
+const settledListeners = new Set<() => void>();
+
+/** A claim is being confirmed on this device. */
+export function claimInFlight(): boolean {
+  return claimsInFlight > 0;
+}
+
+/** Calls `listener` each time the last claim in flight settles, wherever it ended; returns the unsubscribe. */
+export function onClaimSettled(listener: () => void): () => void {
+  settledListeners.add(listener);
+  return () => void settledListeners.delete(listener);
 }
 
 /**
