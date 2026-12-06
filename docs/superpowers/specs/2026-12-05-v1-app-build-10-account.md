@@ -1161,7 +1161,7 @@ arm is a second file rather than a rewrite of the first).
   own pending claim (refused with no pending claim, `22023`, or no user, `42501`); and a `BEFORE UPDATE OF email,
   email_change` row trigger `claim_needs_arm` that refuses (`42501 claim_not_armed`) the update in which the email
   takes the pending `email_change` and the pending address is cleared, unless that user armed in the last two
-  minutes; the arm is spent by the confirmation. Which update that is was logged column by column on a real `/verify`
+  minutes (30 seconds since review 19 M3); the arm is spent by the confirmation. Which update that is was logged column by column on a real `/verify`
   (v2.198.0: `is_anonymous`, then the email from `email_change` with `email_change` cleared, then
   `email_confirmed_at`, then metadata and last sign-in, one transaction) and read in `linkIdentityToUser` (the email
   alone, then every pending token cleared in a later update): an Apple or Google identity proves its own address and
@@ -1172,7 +1172,7 @@ arm is a second file rather than a rewrite of the first).
   `verifyOtp`; the returned-user checks stay as a second lock. The `Database` type gains `arm_claim`.
 - Proved over HTTP (phase B report): armed, the code confirms and the arm is spent; the same code with no arm, from
   no session and from the other guest's session, is refused and both guests are unchanged, sessions and refresh
-  tokens included; B's arm does not let A's code through, and B's own code then confirms B; an arm 121 s old is
+  tokens included; B's arm does not let A's code through, and B's own code then confirms B; an arm 121 s old (31 s since review 19 M3) is
   refused and a fresh one lets the same code through; no claim, or the anon key, cannot arm. `check:db` cases 22
   (rewritten to the server's order, review 18 M10) and 23.
 - Review 18 M1: only a lost request, status 0 or 502 to 504 is `network`; any other 5xx is `unknown` (the general
@@ -1206,3 +1206,31 @@ link, that `confirmClaim` keeps the confirming session and the claiming device's
 guest's code is `taken`, and that the Apple or Google link onto a guest still leaves the device signed in; see the
 screens on the simulator.
 
+
+**Review 19 (phase B fixes).**
+- I1: while `confirmClaim` is in flight (`claimInFlight()`), the shell's dead-session effect stands down: the server ends
+  the guest's old session at the moment it confirms, before the verify answer brings the new one, and a read in that gap
+  is empty although the user is signed in. `onClaimSettled` makes the shell read `['db']` again when the last claim
+  ends, so a claim that failed reads as it should. The effect's second read is judged by `planDeadSession`
+  (`nav-rules.ts`): it signs out only when the empty read was made with the session still held, and reads again when
+  the session was replaced. A session ended from another device (no claim here, same session) still signs out and
+  lands on Welcome.
+- M1: `keptClaimStep` rules the kept claim session of a lost `setSession`. Sign-out forgets it; another user held
+  drops it; a device with no session takes it only from the claim sheet or `confirmClaim`, never at a bare foreground.
+- M2: on a network failure from the verify, `confirmClaim` asks the server who it is (`getUser`). If the session is gone
+  (`session_not_found`) it throws `AuthFailure('confirmedSignIn')` and the sheet shows `me.identity.confirmedSignIn`
+  (fallback: "That address is confirmed. Sign in with a code."; draft wording for the product owner). Nothing is signed
+  out here; the shell's dead-session path does that as before, and the pending sign-in already names the address.
+- M3: the arm lasts 30 seconds (`20261206000004_claim_arm_thirty_seconds.sql`, applied to the local stack). A failed
+  attempt still leaves the arm until it expires: a refused confirmation rolls back the trigger's delete.
+- M4: the auth server answers every failure inside the confirmation with the bare 500 `Error confirm email`, so a real
+  server fault reads as a wrong code, and the app cannot tell the two apart (it must not say whose code it is). Each such
+  answer is sent as the analytics event `claim_confirm_refused`, so a spike of them on a hosted project is visible.
+- M5: `paidMarkOf` carries the earlier build's device-wide flag over, only at a customer read that has a purchase, for the
+  user held, and only while the launch log-in has failed (no store user); never from the old flag alone.
+- M6, M7: the handled-links list remembers only links that carry a credential, and only as the first 16 hex characters of
+  the URL's SHA-256 (`linkMark`); an error redirect is shown every time. Entries stored as URLs by the earlier build are
+  dropped on first read.
+- M8: source-text cases that `+native-intent` exports `redirectSystemPath` through `incomingRoute` and that `KeyboardRoom`
+  calls `roomLift` with the measure whole; the dead-session decision is `planDeadSession`'s cases.
+- M9: the release checklist now holds the hosted two-guest run (nothing points a script at a hosted project).

@@ -238,6 +238,14 @@ on an iOS 26.3 simulator; they show layout, not feel.
 - [ ] "Nothing left that fits" (program 7 in the CMS, strained, programs 2 and 7 done) and "it feels
       better now". (14 AB)
 
+## 11. After the hosted push and each Supabase auth upgrade
+
+- [ ] Run `check:auth`'s two-guest case (guest B's arm must not let guest A's code through, and the refusal must change
+      neither guest) against a hosted scratch project, once after the push of migrations `20261206000002` to `4` and after
+      every Supabase auth upgrade. The script refuses a hosted `API_URL` on purpose and nothing here points it at one: a
+      later auth server that splits the confirmation into two updates would stop the trigger matching, and nothing else
+      would say so. (review 19 M9)
+
 ---
 
 ## Known gaps this checklist does not cover
