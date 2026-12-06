@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Keyboard, LayoutAnimation, Platform, View, type KeyboardEvent } from "react-native";
-import { keyboardLift } from "@/components/onboarding/keyboard-lift";
+import { roomLift } from "@/components/onboarding/keyboard-lift";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -83,7 +83,7 @@ export function HudFooter({
 
 /**
  * The footer rides above the keyboard: it grows by as much as the keyboard
- * covers of it (`keyboardLift`), so the stage measures a taller HUD and the
+ * covers of it (`roomLift`), so the stage measures a taller HUD and the
  * step's body shrinks to end above it. Only for the free text, whose body then
  * leaves its own keyboard insets off (`keyboardPlan`). Ported from `master`.
  *
@@ -106,7 +106,7 @@ function KeyboardRoom({ children }: { children: ReactNode }) {
     const ios = Platform.OS === "ios";
     const place = (keyboardTop: number | null, e: KeyboardEvent) => {
       ref.current?.measureInWindow((_x, y, _w, h) => {
-        const next = keyboardLift(y + h - liftRef.current, keyboardTop, Spacing.md);
+        const next = roomLift({ y, h }, keyboardTop, Spacing.md);
         if (next === liftRef.current) return;
         if (ios && e.duration > 0 && !reduceRef.current) {
           LayoutAnimation.configureNext({

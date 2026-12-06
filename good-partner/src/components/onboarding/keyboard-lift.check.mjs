@@ -29,3 +29,12 @@ test('a keyboard that does not reach the footer lifts nothing (a window that res
 test('whole points only', () => {
   assert.equal(keyboardLift(748.2, 460, 16), 305)
 })
+
+test("roomLift: a second frame change with the footer already lifted keeps the lift (the walk, D3)", async () => {
+  const { roomLift } = await import("./keyboard-lift.ts");
+  // Measured on device (390x844): the room's frame, unlifted, then lifted by 317 (it grows upward from a fixed bottom).
+  assert.equal(roomLift({ y: 704, h: 106 }, 509, 16), 317);
+  // Typing changes the keyboard's frame (its suggestion bar): the same keyboard, the room now 423 tall, same bottom.
+  assert.equal(roomLift({ y: 387, h: 423 }, 509, 16), 317);
+  assert.equal(roomLift({ y: 387, h: 423 }, null, 16), 0);
+});
