@@ -7,7 +7,7 @@ import { clearLocal } from "@/utils/local/clear";
 import { setDevClockOffset, setDevEntitlements } from "@/utils/local/dev-overrides";
 import { clearDeviceNotifications } from "@/utils/notifications/device";
 import { nukeLocalDatabase } from "@/utils/sqlite/client";
-import { signOut } from "@/utils/supabase/api/auth";
+import { signOut, signOutOthers } from "@/utils/supabase/api/auth";
 import { clearPendingAuth } from "@/utils/supabase/api/pending-auth";
 import { useOverrides, refuseInSandbox } from "./overrides";
 
@@ -29,8 +29,8 @@ export async function localTeardown(userId: string | null): Promise<void> {
 /**
  * Signs out and starts the app over from nothing. The reload (`nukeLocalDatabase`) is the point: the stage, the
  * query cache and the SQLite onboarding answers all belong to the account that left, and a fresh JS context is
- * the one reset that cannot miss any of them. `signOut()` is S3b's and, as it stands, ends the session on every
- * device (Rulings row 74 gives S3b the change to `local`).
+ * the one reset that cannot miss any of them. `signOut()` ends the session on this device only (`scope: 'local'`,
+ * Rulings row 74), and removes a stored session that auth-js left behind offline (final review I2).
  */
 export function useSignOut() {
   const db = useSQLiteContext();
@@ -44,6 +44,20 @@ export function useSignOut() {
       await localTeardown(userId);
       await signOut();
       await nukeLocalDatabase(db);
+    },
+  });
+}
+
+/**
+ * Signs out every other device of this account (ruling 30): this one stays signed in, so nothing here is torn down.
+ * Throws an `AuthFailure` the sheet shows.
+ */
+export function useSignOutOthers() {
+  const o = useOverrides();
+  return useMutation<void, Error, void>({
+    mutationFn: async () => {
+      refuseInSandbox(o);
+      await signOutOthers();
     },
   });
 }

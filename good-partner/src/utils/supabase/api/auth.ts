@@ -1,12 +1,28 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } from "@react-native-google-signin/google-signin";
-import { supabase } from "@/utils/supabase/client";
-import { AUTH_REDIRECT, AuthFailure, authFailureOf, type HeldUser, isTaken, linkStep, normalizeEmail, sessionKind } from "./auth-rules";
+import { Platform } from "react-native";
+import { AUTH_STORAGE_KEY, createSideClient, supabase } from "@/utils/supabase/client";
+import {
+  AUTH_REDIRECT,
+  AuthFailure,
+  authFailureOf,
+  claimConfirmedFits,
+  type HeldUser,
+  isTaken,
+  linkStep,
+  mayClaim,
+  normalizeEmail,
+  pendingClaimOf,
+  signOutLeftSession,
+} from "./auth-rules";
 import { clearPendingAuth, setPendingAuth } from "./pending-auth";
 
 // Every call here (10 §4.4) throws `AuthFailure`, never a raw Supabase error. A cancelled native prompt is not a
 // failure: it resolves `{ kind: 'cancelled' }`. Claiming an email is Branch A of the spike (As built): the auth
 // server answers a taken address with `email_exists` at submit and sends nothing (so `email_in_use` was dropped).
+// A claim is confirmed only by its six-digit code, typed on the device that claimed (ledger ruling 30): the claim
+// mail carries no link, and `confirmClaim` is the one way in.
 
 export { AuthFailure } from "./auth-rules";
 
@@ -151,34 +167,86 @@ export function ensureGuestSession(): Promise<string> {
 // ── Email ──
 
 /**
- * Claims the address on the guest: `linked`, and the mail's code or link confirms it later. An address that has
- * an account gets the sign-in code instead: `needsCode`. Refuses (`unknown`) when the session held is not a bare
- * guest, so a real account's address is never changed from here (review B, 10 row 3).
+ * Puts `address` on the guest held as its claim. The guest this claim began under, and only it (code review 10,
+ * finding 5): a link that settled the device in the meantime changes the session's user, and the claim is refused
+ * rather than made on that account. A guest whose only address is still unconfirmed may claim again with another
+ * (`mayClaim`, ruling 30): the server voids the first code. Answers whether the address is taken.
+ */
+async function claimOn(address: string, guestId: string): Promise<boolean> {
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  if (data.user?.id !== guestId || !mayClaim(data.user)) throw new AuthFailure("unknown", "not_a_guest");
+  const { data: held } = await supabase.auth.getSession();
+  if (held.session?.user.id !== guestId) throw new AuthFailure("unknown", "not_a_guest");
+  const claimed = await supabase.auth.updateUser({ email: address }, { emailRedirectTo: AUTH_REDIRECT });
+  if (!claimed.error) {
+    if (claimed.data.user?.id !== guestId) throw new AuthFailure("unknown", "not_a_guest");
+    return false;
+  }
+  if (isTaken(claimed.error)) return true;
+  throw claimed.error;
+}
+
+/**
+ * Claims the address on the guest: `linked`, and the user goes on at once; the mail's code, typed later in Me,
+ * confirms it (`confirmClaim`). An address that has an account gets the sign-in code instead: `needsCode`. Refuses
+ * (`unknown`) when the session held is not a guest without a confirmed address, so a real account's address is never
+ * changed from here (review B, 10 row 3).
  */
 export async function claimEmail(email: string): Promise<AuthOutcome> {
   const address = normalizeEmail(email);
-  // The claim's link is the guest's own, but a taken address turns into a sign-in mail: record it either way.
+  // A taken address turns into a sign-in mail, whose link is honoured for the address recorded here.
   await setPendingAuth(address);
   const guestId = await ensureGuestSession();
-  const taken = await guarded("claim", async () => {
-    // The guest this claim began under, and only it (code review 10, finding 5): a link that settled the device in
-    // the meantime changes the session's user, and the claim is then refused rather than made on that account.
-    const { data, error } = await supabase.auth.getUser();
-    if (error) throw error;
-    if (data.user?.id !== guestId || sessionKind(data.user) !== "guest") throw new AuthFailure("unknown", "not_a_guest");
-    const { data: held } = await supabase.auth.getSession();
-    if (held.session?.user.id !== guestId) throw new AuthFailure("unknown", "not_a_guest");
-    const claimed = await supabase.auth.updateUser({ email: address }, { emailRedirectTo: AUTH_REDIRECT });
-    if (!claimed.error) {
-      if (claimed.data.user?.id !== guestId) throw new AuthFailure("unknown", "not_a_guest");
-      return false;
-    }
-    if (isTaken(claimed.error)) return true;
-    throw claimed.error;
-  });
+  const taken = await guarded("claim", () => claimOn(address, guestId));
   if (!taken) return { kind: "linked" };
   await sendSignInEmail(address);
   return { kind: "needsCode" };
+}
+
+/**
+ * Me's "Use a different address": the guest held, with an unconfirmed claim, claims `email` instead, and a new code
+ * goes to it. An address that already has an account is `taken` here: signing in to it would leave this account.
+ */
+export function claimDifferentAddress(email: string): Promise<void> {
+  return guarded("claim", async () => {
+    const { data } = await supabase.auth.getSession();
+    const guestId = data.session?.user.id;
+    if (!guestId) throw new AuthFailure("unknown", "not_a_guest");
+    if (await claimOn(normalizeEmail(email), guestId)) throw new AuthFailure("taken", "email_exists");
+  });
+}
+
+/**
+ * The six-digit code from the claim mail, typed in Me on the device that claimed (ruling 30). The code is verified
+ * on a side client that keeps nothing, so the user it confirms is judged before this device holds its session: only
+ * the guest held is adopted (rulings 21 and 25). Two guests can hold the same unconfirmed address, and the other's
+ * code would return the other guest: refused, and its session ended. The server then ends every other session of
+ * the user (migration `20261206000001`), and the session adopted here is the one it keeps.
+ */
+export function confirmClaim(code: string): Promise<void> {
+  return guarded("code", async () => {
+    const { data, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    const held = data.user;
+    const address = pendingClaimOf(held);
+    if (!held || !address) throw new AuthFailure("unknown", "no_pending_claim");
+    const side = createSideClient();
+    const verified = await side.auth.verifyOtp({ email: address, token: code.trim(), type: "email_change" });
+    if (verified.error) throw verified.error;
+    const session = verified.data.session;
+    if (!session || !claimConfirmedFits(held.id, verified.data.user?.id ?? null)) {
+      await side.auth.signOut({ scope: "local" }).catch(() => undefined);
+      throw new AuthFailure("unknown", "not_ours");
+    }
+    const adopted = await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+    if (adopted.error) throw adopted.error;
+    if (!claimConfirmedFits(held.id, adopted.data.user?.id ?? null)) {
+      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      throw new AuthFailure("unknown", "not_ours");
+    }
+    await clearPendingAuth();
+  });
 }
 
 /** The sign-in mail (link and six-digit code) to an address that has an account; `noAccount` otherwise. */
@@ -205,8 +273,9 @@ export function verifyEmailCode(email: string, code: string): Promise<AuthOutcom
 }
 
 /**
- * The Me tab's "Send the link again". A guest's claim is re-sent by claiming again under the session: the spike
- * showed `resend({ type: 'email_change' })` sends nothing for an anonymous user (review B, 10 row 6).
+ * The claim code again (Me's code sheet). A guest's claim is re-sent by claiming again under the session: the spike
+ * showed `resend({ type: 'email_change' })` sends nothing for an anonymous user (review B, 10 row 6), and the phase A
+ * spike that the new mail's code voids the one before.
  */
 export function resendConfirmation(): Promise<void> {
   return guarded("send", async () => {
@@ -227,13 +296,37 @@ export function resendConfirmation(): Promise<void> {
   });
 }
 
+async function storedSession(): Promise<string | null> {
+  if (Platform.OS === "web") return globalThis.localStorage?.getItem(AUTH_STORAGE_KEY) ?? null;
+  return AsyncStorage.getItem(AUTH_STORAGE_KEY).catch(() => null);
+}
+
+async function dropStoredSession(): Promise<void> {
+  if (Platform.OS === "web") return globalThis.localStorage?.removeItem(AUTH_STORAGE_KEY);
+  await AsyncStorage.removeItem(AUTH_STORAGE_KEY).catch(() => undefined);
+}
+
 /**
- * Ends the session on this device only (`scope: 'local'`, Rulings row 74): other devices stay signed in. Supabase
- * drops the stored session even when the call fails (offline). The Google sign-out clears the SDK's cached account,
- * so the next Google sign-in offers the account picker.
+ * Ends the session on this device only (`scope: 'local'`, Rulings row 74): other devices stay signed in. With an
+ * expired token and no network, auth-js cannot load the session and returns without removing it (final review I2):
+ * whatever is still stored afterwards is removed here, and the caller's reload drops the copy in memory. The Google
+ * sign-out clears the SDK's cached account, so the next Google sign-in offers the account picker.
  */
 export async function signOut(): Promise<void> {
-  await supabase.auth.signOut({ scope: "local" });
+  await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+  if (signOutLeftSession(await storedSession())) await dropStoredSession();
   await clearPendingAuth();
   await GoogleSignin.signOut().catch(() => {});
+}
+
+/**
+ * Ends every other session of the user held (`scope: 'others'`, ruling 30): other phones are signed out on their
+ * next request to the auth server; this one stays. Their access tokens already issued still read the database until
+ * they expire (at most `jwt_expiry`, an hour).
+ */
+export function signOutOthers(): Promise<void> {
+  return guarded("signOut", async () => {
+    const { error } = await supabase.auth.signOut({ scope: "others" });
+    if (error) throw error;
+  });
 }
