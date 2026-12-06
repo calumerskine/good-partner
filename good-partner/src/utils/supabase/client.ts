@@ -43,17 +43,21 @@ const isWeb = Platform.OS === "web";
 
 const REQUEST_TIMEOUT_MS = 20_000;
 
-/** React Native's fetch never times out; a dropped connection hangs forever. */
+/** React Native's fetch never times out; a dropped connection hangs forever. `AbortSignal.timeout` is not relied on
+ *  (Hermes may lack it): an `AbortController` and a timer stand in, and a signal the caller passes aborts it too, so a
+ *  caller's own signal can no longer switch the timeout off (review 19 N3). */
 function fetchWithTimeout(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  return fetch(input, {
-    ...init,
-    signal: init?.signal ?? controller.signal,
-  }).finally(() => clearTimeout(timer));
+  const theirs = init?.signal;
+  if (theirs) {
+    if (theirs.aborted) controller.abort();
+    else theirs.addEventListener("abort", () => controller.abort(), { once: true });
+  }
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
 }
 
 /** Where the session is kept: supabase-js's own default for this URL, named so sign-out can remove it by hand
