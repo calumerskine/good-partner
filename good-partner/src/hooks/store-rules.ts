@@ -117,3 +117,16 @@ export function storeAccess(s: {
 export function purchaserNeedsLogIn(p: { userId: string | null; appUserId: string }): boolean {
   return p.userId !== null && p.appUserId !== p.userId;
 }
+
+/** The device's mark that this user once paid here (ledger ruling 31, review 18 M5). Per user: another user on the
+ *  same phone who never paid is not let through an unreadable store by it. */
+export function paidMarkKey(userId: string): string {
+  return `gp:customer-paid:${userId}`;
+}
+
+/** The mark a customer read sets: for the user the store is logged in as (the app's, not the store's own anonymous
+ *  id, which an alias can keep as `originalAppUserId`), and only when that customer has ever bought something. */
+export function paidMarkOf(userId: string | null, info: { allPurchasedProductIdentifiers: string[] }): string | null {
+  if (!userId || info.allPurchasedProductIdentifiers.length === 0) return null;
+  return paidMarkKey(userId);
+}

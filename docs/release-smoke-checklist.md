@@ -37,6 +37,10 @@ on an iOS 26.3 simulator; they show layout, not feel.
 - [ ] For the paywall items: the RevenueCat objects created and `EXPO_PUBLIC_REVENUECAT_IOS_KEY` in
       `.env.local` set to the Test Store app's `test_` key; without it the paywall only shows its
       no-offering form. (13 AB)
+- [ ] For a release (production) build: `eas env:list production` shows both
+      `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`. A build without them opens
+      every stage and sells nothing; the app can only log "RELEASE BUILD WITHOUT A REVENUECAT KEY" at
+      error level at start: look for it in the device log on the first launch. (review 18 M6)
 - [ ] For the analysis items: the second migration and the function on the hosted project, the
       Anthropic workspace's spend limit, then the key. (10 AB, blocked list rows 2, 2a)
 - [ ] `maestro test maestro/shell-smoke.yaml` passes against the local stack (never run yet). (06 AB)

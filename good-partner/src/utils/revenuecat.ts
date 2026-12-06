@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import Purchases, { LOG_LEVEL, type CustomerInfo, type PurchasesOfferings } from "react-native-purchases";
 import { customerInfoQueryKey } from "@/hooks/query-keys";
-import { purchaserNeedsLogIn } from "@/hooks/store-rules";
+import { paidMarkKey, paidMarkOf, purchaserNeedsLogIn } from "@/hooks/store-rules";
 import { getItem, setItem } from "@/utils/local/kv";
 import { queryClient } from "@/utils/query-client";
 
@@ -21,16 +21,24 @@ export const isRevenueCatConfigured = Boolean(apiKey);
 export type StoreOfferings = PurchasesOfferings;
 export type StoreCustomerInfo = CustomerInfo;
 
-/** Set once a customer has been read on this device; never cleared (ledger ruling 31). Not a user's flag. */
-const CUSTOMER_CACHED_KEY = "gp:device:customer-cached";
+/** The app user the store is logged in as, after a log-in that went through: whose customer reads may mark. */
+let loggedInAs: string | null = null;
+/** The app user held, from the moment its log-in is asked for, gone through or not: whose mark is read (an offline
+ *  launch fails the log-in, and that is when a payer must not be trapped). */
+let heldUser: string | null = null;
 
-/** A customer was ever read on this device: an unreadable store then leaves access open (`storeAccess`). */
+/**
+ * The user held once paid on this device: an unreadable store then leaves access open (`storeAccess`, ledger ruling
+ * 31), so a payer is never trapped. Per user and set only by a customer who has paid (review 18 M5): a second user on
+ * the same phone who never paid is not let through by it. Never cleared.
+ */
 export function customerCachedEver(): boolean {
-  return getItem(CUSTOMER_CACHED_KEY) === "1";
+  return heldUser !== null && getItem(paidMarkKey(heldUser)) === "1";
 }
 
 function cached(info: CustomerInfo): CustomerInfo {
-  if (!customerCachedEver()) setItem(CUSTOMER_CACHED_KEY, "1");
+  const mark = paidMarkOf(loggedInAs, info);
+  if (mark && getItem(mark) !== "1") setItem(mark, "1");
   return info;
 }
 
@@ -40,6 +48,9 @@ export function configureRevenueCat(): void {
     // Not an error: development builds run this way. Said once, loudly, because a release build without the key
     // would ship with everything free (final review M1).
     if (__DEV__) console.warn("[revenuecat] No RevenueCat key in this build: every stage is open and no paywall sells.");
+    // A release build cannot be failed from here, so it says so at error level, where a crash reporter or the device
+    // log will show it (review 18 M6). The release checklist holds the rest: the keys are checked before a build.
+    else console.error("[revenuecat] RELEASE BUILD WITHOUT A REVENUECAT KEY: every stage is open and nothing is sold.");
     return;
   }
   if (__DEV__) Purchases.setLogLevel(LOG_LEVEL.DEBUG);
@@ -50,7 +61,10 @@ export function configureRevenueCat(): void {
 /** Aligns RevenueCat's app user id with Supabase's, so entitlements follow the account. Seeds the cache. */
 export async function logInPurchaser(userId: string): Promise<CustomerInfo | null> {
   if (!apiKey) return null;
+  heldUser = userId;
+  loggedInAs = null;
   const { customerInfo } = await Purchases.logIn(userId);
+  loggedInAs = userId;
   queryClient.setQueryData(customerInfoQueryKey, cached(customerInfo));
   return customerInfo;
 }
@@ -69,6 +83,8 @@ export async function ensurePurchaser(userId: string | null): Promise<boolean> {
 
 /** Back to an anonymous purchaser; only an identified one can log out. */
 export async function logOutPurchaser(): Promise<null> {
+  loggedInAs = null;
+  heldUser = null;
   if (!apiKey) return null;
   if (await Purchases.isAnonymous()) return null;
   await Purchases.logOut();

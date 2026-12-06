@@ -105,3 +105,14 @@ test("purchaser: the session's own customer, or no session, needs nothing", () =
   assert.equal(purchaserNeedsLogIn({ userId: "u1", appUserId: "u1" }), false);
   assert.equal(purchaserNeedsLogIn({ userId: null, appUserId: "$RCAnonymousID:abc" }), false);
 });
+
+test("paidMarkOf: the device mark is per user, and set only by a customer who has ever paid (review 18 M5, ruling 31)", async () => {
+  const { paidMarkOf, paidMarkKey } = await import("./store-rules.ts");
+  assert.equal(paidMarkKey("u1"), "gp:customer-paid:u1");
+  assert.notEqual(paidMarkKey("u1"), paidMarkKey("u2"));
+  // A never-paying customer read on this device marks nothing.
+  assert.equal(paidMarkOf("u1", { allPurchasedProductIdentifiers: [] }), null);
+  assert.equal(paidMarkOf("u1", { allPurchasedProductIdentifiers: ["gp_annual"] }), "gp:customer-paid:u1");
+  // A read with no user logged in to the store (its launch log-in failed) marks no user.
+  assert.equal(paidMarkOf(null, { allPurchasedProductIdentifiers: ["gp_annual"] }), null);
+});
