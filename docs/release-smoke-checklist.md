@@ -43,7 +43,8 @@ on an iOS 26.3 simulator; they show layout, not feel.
       error level at start: look for it in the device log on the first launch. (review 18 M6)
 - [ ] For the analysis items: the second migration and the function on the hosted project, the
       Anthropic workspace's spend limit, then the key. (10 AB, blocked list rows 2, 2a)
-- [ ] `maestro test maestro/shell-smoke.yaml` passes against the local stack (never run yet). (06 AB)
+- [ ] `maestro test maestro/shell-smoke.yaml` passes against the local stack (it passes on the iOS 26.3
+      simulator, three runs in three on 2026-12-06; never run on a phone). (06 AB)
 - [ ] Watch Metro's log through the pass for "Can't perform a React state update on a component that
       hasn't mounted yet" (seen twice in the first capture, not reproduced since). (runtime)
 

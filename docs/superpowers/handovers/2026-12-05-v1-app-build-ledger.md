@@ -947,3 +947,81 @@ Format: what was decided, why, what it costs if wrong.
 - 14:05 Review 19 dispatched: phase B's code (`9df4aaf..1281f19`), which no reviewer has read,
   with the two migrations, the order of arm, verify and adopt, the dead-session path and the
   link handling named as where to read hardest.
+- 14:15 **Review 19** (phase B, `9df4aaf..1281f19`; `docs/superpowers/reviews/2026-12-06-v1-app-build-code-review-19-phase-b.md`):
+  spec compliance yes, quality **changes needed**: 0 critical, 1 important, 9 minor. The two
+  migrations were attacked (another guest's arm, an expired arm, an arm used twice, arm against
+  verify) and no way round the arm was found; the trigger refuses nothing it should not; ruling
+  35 holds on all six tables. Important, 19-I1: the shell could sign a live user out and wipe the
+  device in the one round trip in which its own claim is confirmed (the server ends the old
+  session before the verify answer brings the new one, and a profile read in that gap is empty).
+  Minors: the kept claim session outlived sign-out; a lost verify answer was still unhandled; the
+  arm outlived a wrong code for two minutes; any 500 from the confirmation read as a wrong code;
+  the per-user paid mark had no carry-over from the old device flag; a second spent link showed
+  nothing; the handled-links list kept whole URLs, tokens included; four checks did not prove
+  their wiring; the hosted auth server is the unknown the trigger depends on.
+- 14:25 Fix round 1 for review 19 (`8d1d54c..a2f8f93`, nine commits, on `feat/v1-app` itself): all
+  ten fixed. A fourth claim migration, `20261206000004` (the arm lasts thirty seconds), applied
+  to the local stack. One new copy field, `profilePage.identity.confirmedSignIn` ("That address is
+  confirmed. Sign in with a code.", a draft for Valentin). `npm run check` 914.
+- 14:35 The re-review (appended to review 19): **not yet.** Two important defects in the round
+  itself: 19-N1, the lost-answer detection never matched, because auth-js gives
+  `AuthSessionMissingError` with no code (seen with the real client against a deleted session),
+  and its check fed a shape the client never produces; 19-N2, migration `…04` re-created
+  `arm_claim()` from migration 2's text and so dropped the live-session check migration 3 had
+  added (an ended session could arm again, against ruling 35). Three minors (a verify that never
+  settles; the paid-mark carry from another payer's cached customer; no local wipe when auth-js
+  had already removed the session).
+- 14:45 Fix round 2 (`7cd6325..8fc3e5a`): all five fixed. A fifth claim migration,
+  `20261206000005` (`arm_claim` asks for a live session again), with a `check:db` assertion that
+  failed before it and passes after; the lost-answer rule proved with the real client against the
+  local stack. Closed by the controller under ruling 14 (each fix is a few lines with its own
+  case; the diffs were read and every check run): typecheck 0, lint 0, `npm run check` 915,
+  `check:db` 24 cases, `check:auth` 5, Studio `tsc` clean. `check:content` fails 72 of 9389 by
+  design (70 empty new fields, one removed field, the dimensions' order) until the dataset is
+  written. **Review 19 is closed.**
+- 14:50 **`maestro/shell-smoke.yaml` failed two runs in three, and the fault was the flow's.** It
+  tapped a chip in the dev panel while the sheet was still rising, and the tap landed one row
+  down: "moment" for "paywall full" (the failure's screenshot is, pixel for pixel, the forced
+  moment with a run that does not exist). The flow now waits for the sheet to settle after each
+  tap that opens the panel (`6463252`), and passed three runs in
+  three on the final code against the local stack.
+
+## Rulings (continued)
+
+36. **Review 19's fixes went to one builder on `feat/v1-app` itself, and its second round was
+    closed by the controller** (ruling 14), not by a third reviewer pass. Why: every slice
+    worktree is gone, nothing else writes to the branch, and the second round is five small
+    fixes each with its case. Cost if wrong: a defect in one of them reaches `master`; the two
+    that matter most (the session check in `arm_claim`, the lost-answer rule) were each proved
+    against the running stack, not only read.
+37. **Claim migrations are never rewritten, even though none has left this machine:** each
+    correction is a new file (`20261206000004`, `…05`). Why: the earlier builder set the
+    convention, the local history already holds them, and a rewrite would need a database reset
+    on a stack that had just been recovered from a disk failure. Cost: five small migrations
+    where two would do; they can be squashed before the first `supabase db push` if wanted.
+- 15:10 **The claim by code, walked through the app on the simulator after review 19's fixes**
+  (an agent with Maestro, the local stack and Mailpit; its frames were scratch). Through the real
+  first run to an account step with an email, then: Me shows the confirm row; a wrong code shows
+  "That code didn't match. Check it and try again." and the app stays signed in; the right code
+  closes the sheet, Me shows "Your email is confirmed.", and Today still holds the run (as it
+  happened, a second guest was pending on the same address, so this was ruling 34's two-guest
+  case with the app's own code); the app sent to the background and brought back is still signed
+  in; "sign out of other devices" sent from a second session over HTTP lands the app on Welcome at
+  its next foreground, with no error screen; signing in again by code brings the run back. **Not
+  seen:** the instant of the confirmation itself (the frames taken fast ended before the tap
+  landed), so "no flash of a signed-out state" rests on the planner's cases and on every frame
+  before and after showing the signed-in app. No JS error in Metro's log from the walk. One
+  warning to look at on a device, not chased here: `[onboarding] Failed to save the onboarding
+  row … Access to closed resource` (the local SQLite save running after the database was closed,
+  most likely at sign-out or relaunch; nineteen times in a log that spans two days, and it broke
+  nothing). The walk's throwaway users are still in the local database (the agent's delete was
+  refused by the session's permissions and was not retried): one confirmed
+  `walk-…@example.com`, one guest pending on the same address, and a few door guests. They harm
+  nothing; `supabase db reset` clears them.
+- 15:15 **Where the build stands.** `feat/v1-app` is clean and every check is green at its head:
+  typecheck 0, lint 0, `npm run check` 915, `check:db` 24 cases, `check:auth` 5, the shell smoke
+  three runs in three, 247 frames current but for nothing drawn since (review 19's fixes add one
+  line to an error state and change no still). Every review is closed. What is left is the
+  owner's: the merge to `master` (blocked row 15: the uncommitted `CLAUDE.md` edit in the main
+  checkout stops it), then the stack restarted from the main checkout (row 16), the hosted steps
+  (row 8), and the rest of the blocked list.
