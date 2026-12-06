@@ -36,8 +36,11 @@ export function customerCachedEver(): boolean {
   return heldUser !== null && getItem(paidMarkKey(heldUser)) === "1";
 }
 
+/** Set by the build before the per-user mark, on any customer read; only read now, to carry a payer over (review 19 M5). */
+const OLD_DEVICE_FLAG = "gp:device:customer-cached";
+
 function cached(info: CustomerInfo): CustomerInfo {
-  const mark = paidMarkOf(loggedInAs, info);
+  const mark = paidMarkOf(loggedInAs, info, { oldFlag: getItem(OLD_DEVICE_FLAG) === "1", heldUser });
   if (mark && getItem(mark) !== "1") setItem(mark, "1");
   return info;
 }

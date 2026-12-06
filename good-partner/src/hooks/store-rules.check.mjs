@@ -116,3 +116,17 @@ test("paidMarkOf: the device mark is per user, and set only by a customer who ha
   // A read with no user logged in to the store (its launch log-in failed) marks no user.
   assert.equal(paidMarkOf(null, { allPurchasedProductIdentifiers: ["gp_annual"] }), null);
 });
+
+test("paidMarkOf: the earlier build's device-wide flag carries over to the user held, only at a read that has a purchase (review 19 M5)", async () => {
+  const { paidMarkOf } = await import("./store-rules.ts");
+  const paid = { allPurchasedProductIdentifiers: ["gp_annual"] };
+  const none = { allPurchasedProductIdentifiers: [] };
+  // The launch log-in failed (no store user) with the old flag set: the read with a purchase marks the user held.
+  assert.equal(paidMarkOf(null, paid, { oldFlag: true, heldUser: "u1" }), "gp:customer-paid:u1");
+  // Never from the old flag alone: a read with no purchase, or no old flag, or no user held, marks nothing.
+  assert.equal(paidMarkOf(null, none, { oldFlag: true, heldUser: "u1" }), null);
+  assert.equal(paidMarkOf(null, paid, { oldFlag: false, heldUser: "u1" }), null);
+  assert.equal(paidMarkOf(null, paid, { oldFlag: true, heldUser: null }), null);
+  // A log-in that went through names the user itself, as before.
+  assert.equal(paidMarkOf("u2", paid, { oldFlag: true, heldUser: "u1" }), "gp:customer-paid:u2");
+});
