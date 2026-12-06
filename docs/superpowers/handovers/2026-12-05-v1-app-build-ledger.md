@@ -768,3 +768,29 @@ Format: what was decided, why, what it costs if wrong.
   line. What this does not measure is the model's own time against the app's 4 s limit: that
   needs the key, which is the owner's to set (blocked list, row 2). The three throwaway guests
   the test made were deleted.
+- 03:55 **Line heights fixed at the root, and every frame captured again** (head `dcc7b5f`).
+  Cause: `react-native-css` 3.0.7 compiles `leading-[24px]` to a descriptor its own runtime
+  resolver cannot read (an array where it tests for a number), and drops the style, so the whole
+  app set text at the font's natural 1.2 em. Fix, in one place: `global.css` re-emits
+  `leading-*` as a `calc()` form, which survives; no package version changed.
+  `theme/line-height.check.mjs` compiles the CSS as Metro does and asserts every role's line
+  height reaches the native style (all 31 roles failed before). Measured after: body 24, meta 18,
+  subhead 26, letter 34. A multiline `TextInput` on iOS puts the extra leading above the glyphs,
+  so the lined field and the letter field carry one named offset each; words sit 1 pt above
+  their rules, as in the lab. Also in: the 2 pt rule above every pinned footer; `Link` is a
+  button unless it leaves the app; the email field says it is disabled; the gallery's scenarios
+  have unique ids (frames 53 to 56 renamed) and show the state they exist for; the capture loop
+  waits for the label to change. 120 light and 120 dark frames, none skipped, each in its scheme.
+  Left differing from the lab, for the last fix wave to judge: the account screens have no back
+  row; the paywall's body scrolls under its pinned button where the lab scrolls the page; frame
+  96's program row has no progress dots; the card back's body is 15/22 by the lab's rule and
+  16/24 in the lab's own render.
+- 04:00 The docs pass merged (`feat/v1-docs`, 18 files: flows, commands, status, the device
+  checklist, design system, product gaps, `CLAUDE.md`, and "As built" in specs 03 and 05 to
+  14), and `CLAUDE.md`'s overview corrected (SDK 57, the program's shape). Typecheck 0, lint 0,
+  `npm run check` 854, `check:db` passes. Worktree and branch removed. **The owner's main
+  checkout has an uncommitted edit to `CLAUDE.md`; the merge to `master` will stop on it** until
+  it is committed or set aside (the docs pass kept off the lines it changes).
+- 04:05 Dispatched, together: the by-hand walk through the real app with Maestro against the
+  local stack; a review of the four fix waves' code, which no reviewer has read
+  (`5832e67..HEAD`); and the final whole-branch review. One fix wave follows all three.
