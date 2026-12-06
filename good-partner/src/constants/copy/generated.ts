@@ -296,6 +296,23 @@ export type Copy = {
       identityLine: string
       resendFailed: string
       signOutFailed: string
+      confirmEnterCode: string
+      confirmOther: string
+      confirmDone: string
+      codeTitle: string
+      codeBody: string
+      codeCta: string
+      codeResend: string
+      addressTitle: string
+      addressBody: string
+      addressCta: string
+      addressTaken: string
+      signOutOthersLink: string
+      signOutOthersTitle: string
+      signOutOthersBody: string
+      signOutOthersCta: string
+      signOutOthersDone: string
+      signOutOthersFailed: string
     }
     settings: {
       title: string
@@ -815,7 +832,24 @@ export const COPY_FALLBACK: Copy = {
       "signOutUnconfirmed": "This account only lives on this phone until you confirm your email. Sign out and it is gone.",
       "identityLine": "{living} · {together}",
       "resendFailed": "Couldn't send the link. Try again.",
-      "signOutFailed": "Couldn't sign out. Try again."
+      "signOutFailed": "Couldn't sign out. Try again.",
+      "confirmEnterCode": "Enter the code",
+      "confirmOther": "Use a different address",
+      "confirmDone": "Your email is confirmed.",
+      "codeTitle": "Enter your code",
+      "codeBody": "We sent a 6-digit code to {email}. It works for an hour.",
+      "codeCta": "Confirm",
+      "codeResend": "Send a new code",
+      "addressTitle": "Use a different address",
+      "addressBody": "We'll send a 6-digit code to the new address.",
+      "addressCta": "Send the code",
+      "addressTaken": "That email already has an account. Use a different address.",
+      "signOutOthersLink": "Sign out other devices",
+      "signOutOthersTitle": "Sign out your other devices?",
+      "signOutOthersBody": "Any other phone signed in to this account is signed out. This one stays signed in.",
+      "signOutOthersCta": "Sign out other devices",
+      "signOutOthersDone": "Your other devices are signed out.",
+      "signOutOthersFailed": "Couldn't sign out your other devices. Try again."
     },
     "settings": {
       "title": "Notifications",
@@ -1092,4 +1126,4 @@ export const SINGLETON_FIELDS: Record<'config' | 'todayPage' | 'paywallPage' | '
     "signIn"
   ]
 }
-// sha256: 974f7dabc4a5f5243e3d8de8fdca145f985245081b73e2efb22d1718bec66f9f
+// sha256: 3893bc0b0a20a635c2521bee2ca0ecb4584c620a02edad744e11df8021e1cb81
