@@ -1,7 +1,7 @@
 // node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/hooks/store-rules.check.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { entitlementsOf, storeOfferFromQuery, storeOfferOf } from "./store-rules.ts";
+import { entitlementsOf, purchaserNeedsLogIn, storeAccess, storeOfferFromQuery, storeOfferOf } from "./store-rules.ts";
 
 const info = (active, purchased = [], managementURL = null) => ({
   entitlements: { active: Object.fromEntries(active.map((k) => [k, {}])) },
@@ -73,4 +73,35 @@ test("offer from the query: no key is none; no data is loading, or none after a 
   assert.equal(storeOfferFromQuery({ configured: true, data: undefined, failed: false }).status, "loading");
   assert.equal(storeOfferFromQuery({ configured: true, data: undefined, failed: true }).status, "none");
   assert.equal(storeOfferFromQuery({ configured: true, data: null, failed: false }).status, "none");
+});
+
+// Final review M1, ledger ruling 31: open on an unread store only where a customer was ever cached on this device.
+test("access source: no key is open, whatever else (development builds)", () => {
+  for (const cachedEver of [true, false])
+    for (const failed of [true, false])
+      assert.equal(storeAccess({ keyed: false, info: false, failed, cachedEver }), "open");
+});
+test("access source: the store's own answer is read whenever there is one", () => {
+  assert.equal(storeAccess({ keyed: true, info: true, failed: false, cachedEver: false }), "store");
+  assert.equal(storeAccess({ keyed: true, info: true, failed: true, cachedEver: true }), "store");
+});
+test("access source: an unread store with a customer cached here stays open", () => {
+  assert.equal(storeAccess({ keyed: true, info: false, failed: true, cachedEver: true }), "open");
+});
+test("access source: an unread store with no customer ever cached here is unread, not open", () => {
+  assert.equal(storeAccess({ keyed: true, info: false, failed: true, cachedEver: false }), "unread");
+});
+test("access source: before the first answer it is loading", () => {
+  assert.equal(storeAccess({ keyed: true, info: false, failed: false, cachedEver: true }), "loading");
+  assert.equal(storeAccess({ keyed: true, info: false, failed: false, cachedEver: false }), "loading");
+});
+
+// Final review M4: a log-in that failed at launch leaves the SDK on an anonymous customer; a purchase must not.
+test("purchaser: an anonymous or another user's store customer is logged in before a purchase", () => {
+  assert.equal(purchaserNeedsLogIn({ userId: "u1", appUserId: "$RCAnonymousID:abc" }), true);
+  assert.equal(purchaserNeedsLogIn({ userId: "u1", appUserId: "u0" }), true);
+});
+test("purchaser: the session's own customer, or no session, needs nothing", () => {
+  assert.equal(purchaserNeedsLogIn({ userId: "u1", appUserId: "u1" }), false);
+  assert.equal(purchaserNeedsLogIn({ userId: null, appUserId: "$RCAnonymousID:abc" }), false);
 });

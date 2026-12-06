@@ -86,3 +86,34 @@ export function storeOfferFromQuery(q: {
   if (q.data !== undefined) return storeOfferOf(q.data);
   return q.failed ? NO_OFFER : { ...NO_OFFER, status: "loading" };
 }
+
+/**
+ * Where access comes from (M §4.7 as narrowed by ledger ruling 31). `open`: everything open, with no RevenueCat key
+ * (development builds run this way), or with the store unreadable on a device that has ever cached a customer, so a
+ * paying user is never trapped by a network error. `store`: the store's own answer. `loading`: before the first
+ * answer. `unread`: the store cannot be read and no customer was ever cached here, so nothing proves a purchase;
+ * stage 1 stays open, a locked stage shows the store-trouble panel with Retry.
+ */
+export function storeAccess(s: {
+  /** A RevenueCat key is in the build. */
+  keyed: boolean;
+  /** The store's customer info is in hand. */
+  info: boolean;
+  /** The last read of it failed. */
+  failed: boolean;
+  /** A customer was ever read on this device. */
+  cachedEver: boolean;
+}): "open" | "store" | "loading" | "unread" {
+  if (!s.keyed) return "open";
+  if (s.info) return "store";
+  if (!s.failed) return "loading";
+  return s.cachedEver ? "open" : "unread";
+}
+
+/**
+ * The store's customer is not this session's user (a log-in that failed at launch left it anonymous, or another
+ * user's), so a purchase or restore must log in first or it attaches to the wrong customer (final review M4).
+ */
+export function purchaserNeedsLogIn(p: { userId: string | null; appUserId: string }): boolean {
+  return p.userId !== null && p.appUserId !== p.userId;
+}

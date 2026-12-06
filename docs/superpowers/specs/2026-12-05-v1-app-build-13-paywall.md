@@ -902,3 +902,10 @@ and the real terms and privacy URLs (both currently point at the site's home pag
   (spec 04).
 - **M6 / J3:** the dimensions' order is fixed in content by the studio import (ledger ruling 27); the app
   shows the old order until the `revision` dataset is written.
+
+### Last fix round (the final review; 2026-12-06)
+
+| Finding | As built now |
+| --- | --- |
+| M1, access open on an unread store (ledger ruling 31, narrowing M §4.7) | One pure decision, `storeAccess` (`hooks/store-rules.ts`, five cases): no key, `open`; the store's answer, `store`; before it, `loading`; the store unreadable, `open` only when a customer was ever read on this device (the device flag `gp:device:customer-cached`, set on every customer read and never cleared), else `unread`. `unread` holds nothing: stage 1 and the free slots are untouched, a locked stage's Locked card opens the paywall, which shows the store-trouble panel (`store.noOfferingTitle`, `noOfferingBody`) whatever the offering, with Retry reading the customer and the offering again; the soft offer does not arm. The profile mirror writes nothing for it. A build with no key keeps everything open, and says so once at start in development (`console.warn` from `configureRevenueCat`). Opening the paywall in that state still stamps `paywall_first_seen_at`, as any showing does |
+| M4, a failed `logIn` at launch | `purchaserReady` is not held (that would leave access `loading`, and a paying user offline stuck). Instead a purchase or a restore first checks the SDK's app user id against the session's (`purchaserNeedsLogIn`, checked) and logs in again when they differ (`ensurePurchaser`); if that fails the press is `failed`, and if the log-in brings access the screen did not know of, the press ends as bought (restored) without buying again |

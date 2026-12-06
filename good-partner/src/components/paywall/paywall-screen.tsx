@@ -1,3 +1,4 @@
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Linking, ScrollView, View, type Text } from "react-native";
 import { FullScreenFrame } from "@/components/shell/full-screen-frame";
@@ -9,6 +10,7 @@ import { useCopy } from "@/hooks/use-copy";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLoop } from "@/hooks/use-loop";
 import { useNextOffer } from "@/hooks/use-next-offer";
+import { customerInfoQueryKey } from "@/hooks/query-keys";
 import { useStore } from "@/hooks/use-store";
 import type { PaywallVariant } from "@/utils/loop/types";
 import { paywallModel } from "@/utils/paywall/model";
@@ -46,6 +48,11 @@ export function PaywallScreen(p: {
   const store = useStore();
   const loop = useLoop();
   const entitlements = useEntitlements();
+  const qc = useQueryClient();
+  const readingCustomer = useIsFetching({ queryKey: customerInfoQueryKey }) > 0;
+  // The store cannot say what this customer holds and nothing was ever cached here (ruling 31): sell nothing, show
+  // the store-trouble panel, and let Retry read the customer as well as the offering.
+  const unread = entitlements.source === "unread";
   const next = useNextOffer();
   const copy = useCopy();
   const config = useAppConfig();
@@ -68,7 +75,7 @@ export function PaywallScreen(p: {
   const model = paywallModel({
     variant: p.variant,
     copy: P,
-    offer: store,
+    offer: unread ? { ...store, status: "none" } : store,
     pricesFinished,
     pricesNext: pricesFor({ snapshot: store.snapshot, oneShotProgram: recommended?.programId ?? null }),
     programId,
@@ -149,7 +156,13 @@ export function PaywallScreen(p: {
         <View className="items-center gap-[4px]">
           {/* A copy fault (review 13, N1): the offering is healthy, so a refetch would change nothing. */}
           {isRevenueCatConfigured && model.noneReason === "store" ? (
-            <Button onPress={() => store.refetch()} disabled={store.refetching}>
+            <Button
+              onPress={() => {
+                store.refetch();
+                if (unread) void qc.refetchQueries({ queryKey: customerInfoQueryKey, exact: true });
+              }}
+              disabled={store.refetching || readingCustomer}
+            >
               {copy.chrome.retryCta}
             </Button>
           ) : null}

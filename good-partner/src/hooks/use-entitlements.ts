@@ -3,21 +3,29 @@ import { useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/auth-context";
 import type { Entitlements } from "@/utils/loop/types";
 import { getDevOverrides, useDevOverrides, type DevEntitlements } from "@/utils/local/dev-overrides";
-import { fetchCustomerInfo, isRevenueCatConfigured } from "@/utils/revenuecat";
+import { customerCachedEver, fetchCustomerInfo, isRevenueCatConfigured } from "@/utils/revenuecat";
 import { profileQueryKey, updateProfile, type ProfileRow } from "@/utils/supabase/api/profile";
 import type { RunRow } from "@/utils/supabase/api/runs";
 import { useOverrides } from "./overrides";
 import { customerInfoQueryKey } from "./query-keys";
-import { entitlementsOf } from "./store-rules";
+import { entitlementsOf, storeAccess } from "./store-rules";
 import { useProfile, useRuns } from "./use-profile";
 
-export type EntitlementsRead = Entitlements & { managementUrl: string | null; source: "store" | "open" | "override" };
+/**
+ * `unread`: the store cannot be read and no customer was ever cached on this device (`storeAccess`). Nothing is
+ * held; a locked stage's paywall shows the store-trouble panel with Retry, and nothing sells or offers over it.
+ */
+export type EntitlementsRead = Entitlements & {
+  managementUrl: string | null;
+  source: "store" | "open" | "override" | "unread";
+};
 
 type CustomerInfoLike = Parameters<typeof entitlementsOf>[0];
 
-/** No RevenueCat key, or the store unreachable with nothing cached: access is open (M §4.7). */
+/** No RevenueCat key, or the store unreadable on a device that has cached a customer: access is open (ruling 31). */
 const OPEN: EntitlementsRead = { loading: false, premium: true, programs: [], everPurchased: false, managementUrl: null, source: "open" };
 const LOADING: EntitlementsRead = { loading: true, premium: false, programs: [], everPurchased: false, managementUrl: null, source: "store" };
+const UNREAD: EntitlementsRead = { loading: false, premium: false, programs: [], everPurchased: false, managementUrl: null, source: "unread" };
 
 /** The dev override's entitlements; null for `store`. `oneShot` holds the run in hand's program. */
 function devEntitlements(v: DevEntitlements, inHand: number | null): EntitlementsRead | null {
@@ -44,9 +52,16 @@ function inHandProgram(runs: RunRow[] | undefined): number | null {
   return (active[active.length - 1] ?? completed[completed.length - 1])?.programId ?? null;
 }
 
+/** The store's answer as it stands, through `storeAccess` (the one place the decision is made). */
 function fromStore(info: CustomerInfoLike | null | undefined, failed: boolean): EntitlementsRead {
-  if (info) return { ...entitlementsOf(info), source: "store" };
-  return failed ? OPEN : LOADING;
+  const source = storeAccess({
+    keyed: isRevenueCatConfigured,
+    info: !!info,
+    failed,
+    cachedEver: customerCachedEver(),
+  });
+  if (source === "store" && info) return { ...entitlementsOf(info), source: "store" };
+  return source === "open" ? OPEN : source === "unread" ? UNREAD : LOADING;
 }
 
 /** What the customer holds, by the precedence of 06 §4.8: a fixture's, a dev override, open with no key, the store. */
@@ -63,7 +78,6 @@ export function useEntitlements(): EntitlementsRead {
   if (o) return { ...o.entitlements, managementUrl: null, source: "override" };
   const override = devEntitlements(dev.entitlements, inHandProgram(runs.data));
   if (override) return override;
-  if (!isRevenueCatConfigured) return OPEN;
   return fromStore(q.data as CustomerInfoLike | null | undefined, q.isError);
 }
 
@@ -72,7 +86,6 @@ export function readEntitlements(qc: QueryClient): EntitlementsRead {
   const runs = qc.getQueriesData<RunRow[]>({ queryKey: ["db", "runs"] })[0]?.[1];
   const override = devEntitlements(getDevOverrides().entitlements, inHandProgram(runs));
   if (override) return override;
-  if (!isRevenueCatConfigured) return OPEN;
   const info = qc.getQueryData(customerInfoQueryKey) as CustomerInfoLike | null | undefined;
   return fromStore(info, qc.getQueryState(customerInfoQueryKey)?.status === "error");
 }

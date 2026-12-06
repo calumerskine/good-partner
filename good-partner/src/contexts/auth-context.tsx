@@ -46,7 +46,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const mine = ++generation;
         setPurchaserReady(false);
         dropUserQueries();
-        // A failed log-in (offline at launch) still enables the query, which reads the SDK's cached customer.
+        // A failed log-in (offline at launch) still enables the query, which reads the SDK's cached customer. A
+        // purchase or restore logs in again first (`ensurePurchaser`), so nothing is bought on that customer.
         void logInPurchaser(nextUserId)
           .catch(() => null)
           .finally(() => {

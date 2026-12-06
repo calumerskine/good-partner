@@ -4,7 +4,8 @@ import Purchases, { type CustomerInfo, type PurchasesPackage } from "react-nativ
 import { packageIdOf, type BuyTarget } from "@/utils/paywall/model";
 import { readOffering, snapshotOf, type StorePackage, type StoreSnapshot } from "@/utils/paywall/offer";
 import { entitlementKeys, gainedAccess, purchaseOutcome } from "@/utils/paywall/outcome";
-import { isRevenueCatConfigured, type StoreOfferings } from "@/utils/revenuecat";
+import { useAuth } from "@/contexts/auth-context";
+import { ensurePurchaser, isRevenueCatConfigured, type StoreOfferings } from "@/utils/revenuecat";
 import { useOverrides } from "./overrides";
 import { customerInfoQueryKey, storeOfferingsQueryKey } from "./query-keys";
 import { entitlementsOf } from "./store-rules";
@@ -105,6 +106,21 @@ async function restoreAdded(qc: QueryClient, before: string[]): Promise<boolean 
   }
 }
 
+/**
+ * The store's customer is this user's, logging in again when it is not (M4). `failed` when that fails; `held` when
+ * the log-in brought access the screen did not know of (a subscriber whose launch log-in failed), so nothing is
+ * bought twice; else `ok`.
+ */
+async function purchaserFor(qc: QueryClient, userId: string | null): Promise<"ok" | "held" | "failed"> {
+  const before = storeKeys(qc.getQueryData<CustomerInfo | null>(customerInfoQueryKey));
+  try {
+    if (!(await ensurePurchaser(userId))) return "ok";
+  } catch {
+    return "failed";
+  }
+  return gainedAccess(before, storeKeys(qc.getQueryData<CustomerInfo | null>(customerInfoQueryKey))) ? "held" : "ok";
+}
+
 async function buy(qc: QueryClient, pkg: PurchasesPackage): Promise<PurchaseOutcome> {
   const before = storeKeys(qc.getQueryData<CustomerInfo | null>(customerInfoQueryKey));
   let kind: PurchaseOutcome["kind"];
@@ -126,6 +142,7 @@ async function buy(qc: QueryClient, pkg: PurchasesPackage): Promise<PurchaseOutc
  *  or any call under a fixture or a `StoreOverride`, is `failed` without calling the SDK. */
 export function usePurchase(): UseMutationResult<PurchaseOutcome, never, BuyTarget> {
   const qc = useQueryClient();
+  const { userId } = useAuth();
   // A fixture or a `StoreOverride` above: the screen shows stand-in prices, so nothing real is ever bought.
   const sandbox = useOverrides() !== null || use(OverrideCtx) !== null;
   return useMutation<PurchaseOutcome, never, BuyTarget>({
@@ -135,6 +152,13 @@ export function usePurchase(): UseMutationResult<PurchaseOutcome, never, BuyTarg
       if (!pkg) return { kind: "failed" };
       inFlight = true;
       try {
+        // A log-in that failed at launch left the store's customer anonymous: log in first, or fail (M4).
+        const purchaser = await purchaserFor(qc, userId);
+        if (purchaser === "failed") return { kind: "failed" };
+        if (purchaser === "held") {
+          await refreshCustomerInfo(qc);
+          return { kind: "bought" };
+        }
         return await buy(qc, pkg);
       } finally {
         inFlight = false;
@@ -146,12 +170,19 @@ export function usePurchase(): UseMutationResult<PurchaseOutcome, never, BuyTarg
 /** Restores. `restored` when it added access, `nothing` when it added none, `failed` on an error or with no key. */
 export function useRestore(): UseMutationResult<RestoreOutcome, never, void> {
   const qc = useQueryClient();
+  const { userId } = useAuth();
   const sandbox = useOverrides() !== null || use(OverrideCtx) !== null;
   return useMutation<RestoreOutcome, never, void>({
     mutationFn: async () => {
       if (inFlight || sandbox || !isRevenueCatConfigured) return { kind: "failed" };
       inFlight = true;
       try {
+        const purchaser = await purchaserFor(qc, userId);
+        if (purchaser === "failed") return { kind: "failed" };
+        if (purchaser === "held") {
+          await refreshCustomerInfo(qc);
+          return { kind: "restored" };
+        }
         const before = storeKeys(qc.getQueryData<CustomerInfo | null>(customerInfoQueryKey));
         const added = await restoreAdded(qc, before);
         await refreshCustomerInfo(qc);
