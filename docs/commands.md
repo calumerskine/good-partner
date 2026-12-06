@@ -33,7 +33,7 @@ guards which flow: `docs/flows.md`.
 | --- | --- | --- | --- |
 | `npm run typecheck` / `npm run lint` | types, React rules | nothing | zero errors, zero warnings |
 | `npm run check` | every `src/**/*.check.mjs` | nothing | 850 pass |
-| `npm run check:content` | the live `revision` dataset against every rule the app assumes of it | network, `.env.local` | **fails by design**: 54 of 9371 (below) |
+| `npm run check:content` | the live `revision` dataset against every rule the app assumes of it | network, `.env.local` | **fails by design**: 71 of 9388 (below) |
 | `npm run check:db` | the schema, its triggers, RLS, the analysis cap, the sweep, the claim's arm, ended sessions | the local stack, `psql` | 24 cases pass |
 | `npm run check:auth` | the claim and the session rules over HTTP against the local auth server (`scripts/auth-http.check.mjs`, review 18 M10): the claim mail, the arm, two guests on one address, Sign out of other devices, an ended session reading nothing; it deletes every user it makes | the local stack with Mailpit, `psql` | 5 pass |
 | `npm run check:all` | all of the above, in order | both | stops at `check:content` until the dataset is written |
@@ -55,13 +55,13 @@ guards which flow: `docs/flows.md`.
   design's order (J3), and that the app's own normalisers drop nothing (K1). It reuses the app's GROQ
   and normalisers and builds its own client (`utils/sanity/client.ts` reads `__DEV__`). Reports
   every failure in one run, then exits 1. Excluded from `npm run check` so an offline run stays
-  green. **It fails until the `revision` dataset is written:** the wave 4 content pass added 52 copy
-  fields the dataset does not hold yet (B1, the app shows the same words from its fallbacks),
+  green. **It fails until the `revision` dataset is written:** the wave 4 content pass and the claim by code added 69
+  copy fields the dataset does not hold yet (B1, the app shows the same words from its fallbacks),
   removed `profilePage.kept.loadError` from the schema (B2), and fixed the dimensions' order in
   content (J3). The write is the owner's step below; after it the check should be clean.
 - **`npm run check:db`** runs `supabase/loop_smoke_test.sql` through `psql` against the local
   stack's database, as one transaction that ends in `rollback`: it leaves no rows behind. Each of its
-  21 cases ends with a notice.
+  24 cases ends with a notice.
 - **The edge function** has no tier of its own: its pure parts (`accept.ts`, `cap.ts`, `input.ts`,
   `prompt.ts`) are covered by `src/utils/supabase/api/analysis.check.mjs` under `npm run check`, and
   `deno check index.ts` from `supabase/functions/results-analysis/` type-checks the whole of it.
