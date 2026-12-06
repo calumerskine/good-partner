@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { COPY_BOUNDS, COPY_FALLBACK, COPY_LISTS } from '../../constants/copy/generated.ts'
-import { mergeCopy } from './merge-copy.ts'
+import { COPY_CEILINGS, mergeCopy } from './merge-copy.ts'
 
 const FALLBACK = {
   s: { line: 'Hello', at: '18:30', limit: 4 },
@@ -89,4 +89,17 @@ test("a key the fallback lacks is dropped; a nested section missing in the CMS i
 
 test('over the real COPY_FALLBACK, a full CMS merges to itself', () => {
   assert.deepEqual(mergeCopy(COPY_FALLBACK, structuredClone(COPY_FALLBACK), { bounds: COPY_BOUNDS, lists: COPY_LISTS }), COPY_FALLBACK)
+})
+
+// Final review M5: the swap trigger refuses a third swap (GP102), so a CMS figure above 2 is clamped to it, not shown
+// as a link that fails.
+test('the swaps per program are clamped to the database\'s 2; a lower figure stands', () => {
+  const shape = { bounds: COPY_BOUNDS, lists: COPY_LISTS, ceilings: COPY_CEILINGS }
+  const raw = structuredClone(COPY_FALLBACK)
+  raw.today.swap.perProgram = 5
+  assert.equal(mergeCopy(COPY_FALLBACK, raw, shape).today.swap.perProgram, 2)
+  raw.today.swap.perProgram = 1
+  assert.equal(mergeCopy(COPY_FALLBACK, raw, shape).today.swap.perProgram, 1)
+  raw.today.swap.perProgram = 0
+  assert.equal(mergeCopy(COPY_FALLBACK, raw, shape).today.swap.perProgram, 0)
 })
