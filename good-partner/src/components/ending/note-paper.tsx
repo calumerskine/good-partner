@@ -63,7 +63,22 @@ export function NotePaper({
       ]}
       onLayout={(e) => setHeight(e.nativeEvent.layout.height - NOTE_PAPER.border * 2)}
     >
-      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+      {/* Clipped to the card's inner curves, as the lab's ruled background is: a rule near an edge stops at it. */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          overflow: "hidden",
+          borderTopLeftRadius: NOTE_PAPER.corner - NOTE_PAPER.border,
+          borderTopRightRadius: NOTE_PAPER.radius - NOTE_PAPER.border,
+          borderBottomRightRadius: NOTE_PAPER.radius - NOTE_PAPER.border,
+          borderBottomLeftRadius: NOTE_PAPER.radius - NOTE_PAPER.border,
+        }}
+      >
         {ruleOffsets(height, LETTER.first, LETTER.every).map((y) => (
           <View
             key={y}

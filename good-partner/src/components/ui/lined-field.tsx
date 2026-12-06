@@ -62,7 +62,11 @@ export function LinedField({
         style={{ borderWidth: BORDER }}
         onLayout={(e) => setHeight(e.nativeEvent.layout.height - BORDER * 2)}
       >
-        <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+        {/* Clipped to the box's inner curve, as the lab's ruled background is: a rule near an edge stops at it. */}
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden", borderRadius: 16 - BORDER }}
+        >
           {ruleOffsets(height, LINED.first, LINED.every).map((y) => (
             <View
               key={y}
