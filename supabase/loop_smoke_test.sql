@@ -1129,7 +1129,7 @@ end $$;
 -- 23. A claim is confirmed only when its own session armed it (migration 20261206000002, rulings 30 and 34) ------
 -- Review 18-C1: guest A and guest B hold the same pending address; a code typed on B's phone may be A's. The
 -- confirmation (the update that takes the email from email_change) is refused unless the user it confirms armed it in
--- the last two minutes; the refusal undoes the whole confirmation, sessions included (the auth server runs it in one
+-- the last thirty seconds (migration 20261206000004); the refusal undoes the whole confirmation, sessions included (the auth server runs it in one
 -- transaction: a subtransaction stands in for it here).
 do $$
 declare
@@ -1184,9 +1184,9 @@ begin
   assert (select email = 'smoke23@test.local' from auth.users where id = b), '23: B''s armed claim was not confirmed';
   assert not exists (select 1 from private.claim_arms where user_id = b), '23: the arm was not spent';
 
-  -- An arm older than two minutes is refused.
+  -- An arm older than thirty seconds is refused.
   update auth.users set email_change = 'smoke23c@test.local', email_change_token_new = 'hc' where id = c;
-  insert into private.claim_arms (user_id, armed_at) values (c, now() - interval '121 seconds');
+  insert into private.claim_arms (user_id, armed_at) values (c, now() - interval '31 seconds');
   begin
     execute replace(replace(confirm, '$1', quote_literal(c)), E'\n', ' ');
     assert false, '23: a stale arm let a claim through';

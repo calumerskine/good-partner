@@ -151,13 +151,13 @@ test("two guests on one address: a code with no arm, or another guest's arm, con
   assert.equal((await auth("GET", "/user", { bearer: a.at })).status, 200, "the losing guest stays signed in");
 });
 
-test("an arm two minutes old is refused; only a signed-in user with a pending claim can arm", async () => {
+test("an arm thirty seconds old is refused; only a signed-in user with a pending claim can arm", async () => {
   const e = addr("stale");
   const g = await guest();
   await claim(g, e);
   const code = (await mail(e, 1)).code;
   await arm(g);
-  psql(`update private.claim_arms set armed_at = now() - interval '121 seconds' where user_id = '${g.id}'`);
+  psql(`update private.claim_arms set armed_at = now() - interval '31 seconds' where user_id = '${g.id}'`);
   assert.equal((await verify(e, code)).status, 500);
   await arm(g);
   assert.equal((await verify(e, code)).status, 200);

@@ -75,7 +75,7 @@ claimed** (ledger ruling 30): the claim mail carries the code and no link, and t
 later from Me's confirm row ("Enter the code"), where a guest whose only address is unconfirmed can
 also claim a different one. **The server holds the same rule** (ruling 34, review 18-C1): the held
 guest's own session arms its claim (`arm_claim()`) just before the code is sent, and a trigger on
-`auth.users` refuses to confirm an email change on a user not armed in the last two minutes, so a
+`auth.users` refuses to confirm an email change on a user not armed in the last thirty seconds, so a
 code typed on another guest's phone confirms nothing and ends nothing, and reads as a wrong code
 (migration `20261206000002`; an Apple or Google identity proves its own address and needs no arm).
 `confirmClaim` then verifies the code on a side client and adopts the session only when its user is
