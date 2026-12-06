@@ -109,7 +109,9 @@ export function FullScreenFrame({
       </View>
       {footer != null ? (
         <View
-          className={`px-5 pt-3.5 ${groundClass}`}
+          // The lab's `.r1phone .foot`: a 2 rule in the border token on top, 10 under it; none on the night ground
+          // (`.stagephone .foot`).
+          className={`px-5 pt-[10px] ${night ? "" : "border-t-2 border-border dark:border-border-dark"} ${groundClass}`}
           style={[{ paddingBottom: Math.max(insets.bottom, FOOTER_FLOOR) }, ground]}
         >
           {footer}

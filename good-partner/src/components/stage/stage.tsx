@@ -498,6 +498,12 @@ export function Stage({
   const groundStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(night.get(), [0, 1], [day, navy]),
   }));
+  // The pinned footer's rule (the lab's `.r1phone .foot`): the border token by day, gone into the ground at night
+  // (`.stagephone .foot { border-top: 0 }`).
+  const rule = Colors[scheme].border;
+  const footRuleStyle = useAnimatedStyle(() => ({
+    borderTopColor: interpolateColor(night.get(), [0, 1], [rule, navy]),
+  }));
 
   const worldStyle = useAnimatedStyle(() => {
     const s = sizeValue.get();
@@ -713,9 +719,10 @@ export function Stage({
                 <Animated.View
                   pointerEvents={footerLeaving ? "none" : "auto"}
                   className={
+                    // The lab's `.r1phone .foot`: a 2 rule on top, 10 under it.
                     tabs != null
-                      ? "gap-[8px] px-[20px] pb-[14px] pt-[14px]"
-                      : "gap-[8px] px-[20px] pt-[14px]"
+                      ? "gap-[8px] border-t-2 px-[20px] pb-[14px] pt-[10px]"
+                      : "gap-[8px] border-t-2 px-[20px] pt-[10px]"
                   }
                   style={[
                     tabs != null
@@ -735,6 +742,7 @@ export function Stage({
                         }
                       : null,
                     groundStyle,
+                    footRuleStyle,
                     footerStyle,
                   ]}
                 >

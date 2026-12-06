@@ -132,8 +132,13 @@ export function ScreenShell({
           {children}
         </ScrollView>
         {footer != null ? (
+          // The lab's `.r1phone .foot`: a 2 rule in the border token on top, 10 under it (none on the night ground).
           <View
-            className="gap-[12px]"
+            className={
+              night
+                ? "gap-[12px] pt-[10px]"
+                : "gap-[12px] border-t-2 border-border pt-[10px] dark:border-border-dark"
+            }
             style={{ paddingHorizontal: ScreenGutter, paddingBottom: Spacing.md }}
           >
             {footer}
