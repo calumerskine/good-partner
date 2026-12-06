@@ -1025,3 +1025,115 @@ Format: what was decided, why, what it costs if wrong.
   owner's: the merge to `master` (blocked row 15: the uncommitted `CLAUDE.md` edit in the main
   checkout stops it), then the stack restarted from the main checkout (row 16), the hosted steps
   (row 8), and the rest of the blocked list.
+
+## Merged and deployed, 2026-12-06 from 15:00
+
+The owner's message in this session: "merge all to master, deploy everything fully to prod, resolve
+ios build". That is the go rulings 16 and 20 wait for, and it clears blocked row 8. (The two entries
+above stamped 15:10 and 15:15 were written at about 14:55; the times below are the wall clock.)
+
+- 15:01 **Merged.** The owner's pending `CLAUDE.md` edit committed on `master` as `4845399`, then
+  `git merge --no-ff feat/v1-app` as `dec7e5f`, no conflicts. No other branch was unmerged. Nothing
+  is pushed to `origin` (ruling 43).
+- 15:02 **Sanity `revision` written.** Backup first
+  (`.backup-pre-monorepo/sanity-revision-2026-12-06/revision-before-wave4.tar.gz`, in the main
+  checkout, gitignored); the dry run listed the copy fills in five singletons, the dimensions'
+  order and the removal of `profilePage.kept.loadError`; `APPLY=1` committed transaction
+  `lKqDzsYlHtb2ygXHAhOTqK`; the second dry run printed "Nothing to do."; `npx sanity schema deploy`
+  deployed 1 of 1. **`check:content` is clean for the first time: 9500 of 9500.** `production` was
+  not touched. No hosted Studio was deployed (ruling 42).
+- 15:04 **Hosted Supabase (`lnqlcvijfccdikyojdct`): the seven pending migrations pushed**
+  (`20261205000001` to `20261206000005`), no seed. Backup first:
+  `.backup-pre-monorepo/supabase-hosted-2026-12-06/{schema,data,roles}.sql`. The project held 15
+  users from the earlier app; ruling 39 says what the push did to them. Read back afterwards: no
+  migration unapplied; `claim_needs_arm`, `on_claim_confirmed` and `on_auth_user_created` are on
+  `auth.users` (so `postgres` may create a trigger there, blocked row 6); `pg_cron` is installed
+  and `gp-sweep-anonymous-users` is scheduled at 03:17; 20 policies; `arm_claim`, `delete_account`
+  and `session_alive` are security definer with an empty `search_path`.
+- 15:07 **Hosted auth settings pushed, the three mail templates not** (ruling 40). Now on: anonymous
+  sign-ins, manual linking, email confirmations, six-digit codes, `goodpartner://**` as a redirect;
+  SMS confirmations off. `supabase config diff` still reports three differences, the templates'
+  subjects.
+- 15:08 **`results-analysis` deployed** (version 1, active, `verify_jwt` on). No `ANTHROPIC_API_KEY`
+  is set (blocked row 2 stands), so it answers the authored fallback.
+- 15:09 **The EAS `production` environment pointed at `revision`** (it said `production`, which the
+  v1 app cannot read). Its other eight values were already there and were left: the hosted
+  Supabase URL and anon key, the Sanity project and API version, the Google iOS client id, the two
+  RevenueCat keys and the entitlement id. Nothing was pushed from `.env.local`. `preview` and
+  `development` already said `revision`. `.env.production.local` (gitignored) was brought in line
+  in both checkouts. Not in any EAS environment: `EXPO_PUBLIC_POSTHOG_KEY` (so a production build
+  sends no analytics and records no session; blocked row 10 is still the owner's to decide).
+- 15:12 **The RevenueCat objects of spec 13 created** (project `projf019a934`, by an agent with the
+  RevenueCat tools, nothing existed before): entitlements `program_1` to `program_8`; Test Store
+  products `gp_annual_launch` (USD 34.99), `gp_annual_standard` (49.99) and `gp_program_1` to
+  `gp_program_8` (14.99 each), prices applied by store-state plan
+  `eec7b9c0-134e-435c-a243-4417c5130993`; the two annual products attached to `premium`, each
+  program product to its entitlement; offerings `launch` (`ofrngedc069f873`) and `standard`
+  (`ofrng840ff342e0`) with their metadata and nine packages each, verified with
+  `get-offering-prices`. `launch` is now the current offering (ruling 41). `default`, its two
+  packages and its paywall are as they were (read back: the paywall is still attached). One
+  difference from the runbook: the API stored `program_1` at position 1, tied with `$rc_annual`,
+  and the rest at 2 to 8; the app finds packages by identifier and never by position, so nothing
+  reads it.
+- 15:20 **Hosted, smoked as a throwaway guest over HTTP:** an anonymous sign-in returns a session;
+  the guest reads its own profile and nobody else's rows; the function refuses a call with no
+  token (401) and answers a signed one; `arm_claim` refuses with "no pending claim";
+  `delete_account` removes the guest (204) and its token then reads nothing. Not run against
+  hosted: the two-guest claim case and anything that sends mail (blocked rows 4 and 6).
+- 15:35 **The iOS 27 launch blocker is cleared** (blocked row 7; `a0fb8f8`). Expo's own switch for
+  SDK 57: `expo-build-properties` 57.0.24 with `ios.enableSceneSupport` (ruling 44). Prebuild now
+  makes the app delegate an `ExpoReactNativeFactoryProvider`, leaves the window to
+  `EXExpoAppSceneDelegate` and writes `UIApplicationSceneManifest` into `Info.plist`. Built with
+  Xcode 27.2 and run on the iPhone 17e simulators: on iOS 27.2 it launches (it was ended at start
+  before), loads from a cold start through its link, shows Welcome, and passes
+  `maestro/shell-smoke.yaml`; on iOS 26.3 the same build passes the same flow. Typecheck 0, lint 0,
+  `npm run check` 915. On a fresh simulator the dev client draws its floating tools button over the app's
+  own "Dev" chip until the `EXDevMenu*` defaults are written, which `scripts/capture-ui.sh` does
+  and a bare `maestro test` does not (the smoke's first run there failed on exactly that).
+- 15:38 **The local stack runs from the main checkout again** (blocked row 16): `supabase stop` in
+  `v1-app`, `supabase start` in `gp/`; the gateway mounts the main checkout's templates.
+  `check:db` 24 cases and `check:auth` 5 pass against it. The `v1-app` worktree can now be removed
+  without taking the stack with it. The main checkout's `good-partner/node_modules` is still the
+  old app's; install there (`bun install`) before running anything from it.
+
+## Rulings (continued)
+
+38. **The hosted steps were run in the order of `docs/commands.md`, each behind a backup or a dry
+    run, on the owner's one message.** Why: he asked for all of it, and each step has a way back
+    (the Sanity export, the SQL dump, the RevenueCat ids, the EAS value). Cost if wrong: a step he
+    would have held; every one is listed above with what to undo.
+39. **The hosted database was migrated in place, and the 15 earlier users lost their runs.** The v1
+    migration drops and recreates the loop tables on purpose ("nothing in them is worth keeping")
+    and reshapes `profiles` in place. After the push: 15 users and 15 profiles remain, and
+    `user_programs`, `user_action_completions`, `user_event_queue` are empty. Why go ahead: the
+    migration says so, the ledger says no service is in public use, the old app cannot read the new
+    schema whatever is kept, and the dump holds every row. Cost: an installed build of the 26
+    November app no longer works against hosted, and a tester's old run exists only in
+    `.backup-pre-monorepo/supabase-hosted-2026-12-06/data.sql`.
+40. **The mail templates are not on hosted, and the repo's config was not changed to hide that.**
+    Supabase refuses template changes on a free project that uses the built-in mailer
+    (`entitlement_required`, `auth.email_templates`), and one refusal fails the whole auth push. So
+    the settings were pushed from a scratch copy of `config.toml` without the template sections,
+    and the repo's file still declares them. Hosted therefore still sends the earlier template
+    (subject "Your sign-in link"), which most likely carries a link and no code, so **email sign-in
+    and the claim by code will not complete on hosted until the templates are pushed.** That needs
+    custom SMTP (blocked row 4) or a paid plan; then `supabase config push` from the repo root
+    finishes it. Guest and Google sign-in do not depend on mail.
+41. **`launch` was made the current RevenueCat offering now**, though spec 13 held that until no
+    `master` build was with testers. Why: ruling 39 already ends those builds, and the v1 app reads
+    the current offering. To put it back: `update-offering` on `ofrng59f2506883` (`default`) with
+    `is_current` true. The products are Test Store only: a build with the App Store key sees an
+    offering with nothing to sell and shows the paywall's no-offering form until the store products
+    exist (blocked row 3).
+42. **No hosted Studio was created.** `npx sanity deploy` needs a hostname and the project has
+    never had one; a new public address is the owner's to name (`studioHost` in
+    `studio-gp/sanity.cli.ts`, then `npx sanity deploy`). Editors use `bun dev` meanwhile; the
+    deployed schema is current.
+43. **Not done, on purpose:** no push to `origin` (not asked for, and blocked row 9's token is
+    still to revoke); no `ANTHROPIC_API_KEY` (blocked rows 2, 2a and Valentin's row 8); no store
+    products and no submission (blocked row 3); nothing sent to Valentin (blocked row 1).
+44. **The scene life cycle comes from `expo-build-properties`, not from a move to SDK 58 or a
+    hand-written scene delegate.** Why: it is Expo's supported path for SDK 57 (it needs expo
+    57.0.23, the app has 57.0.25), it changes two generated files and no JS, and it is a no-op to
+    remove at SDK 58. A hand-written delegate is reported to lose cold-start links with expo-router;
+    this one rebuilds the launch options, and the cold start through a link was seen to work.

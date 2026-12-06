@@ -33,10 +33,10 @@ guards which flow: `docs/flows.md`.
 | --- | --- | --- | --- |
 | `npm run typecheck` / `npm run lint` | types, React rules | nothing | zero errors, zero warnings |
 | `npm run check` | every `src/**/*.check.mjs` | nothing | 915 pass |
-| `npm run check:content` | the live `revision` dataset against every rule the app assumes of it | network, `.env.local` | **fails by design**: 72 of 9389 (below) |
+| `npm run check:content` | the live `revision` dataset against every rule the app assumes of it | network, `.env.local` | 9500 pass (the dataset was written on 2026-12-06) |
 | `npm run check:db` | the schema, its triggers, RLS, the analysis cap, the sweep, the claim's arm, ended sessions | the local stack, `psql` | 24 cases pass |
 | `npm run check:auth` | the claim and the session rules over HTTP against the local auth server (`scripts/auth-http.check.mjs`, review 18 M10): the claim mail, the arm, two guests on one address, Sign out of other devices, an ended session reading nothing; it deletes every user it makes | the local stack with Mailpit, `psql` | 5 pass |
-| `npm run check:all` | all of the above, in order | both | stops at `check:content` until the dataset is written |
+| `npm run check:all` | all of the above, in order | both | passes with the network and the local stack up |
 
 - **`npm run check`** runs every `*.check.mjs` under `src/` through Node's `--test` runner. Node 24
   strips types on import, so a check imports the real `.ts` module: no build step, no duplicated
@@ -55,10 +55,8 @@ guards which flow: `docs/flows.md`.
   design's order (J3), and that the app's own normalisers drop nothing (K1). It reuses the app's GROQ
   and normalisers and builds its own client (`utils/sanity/client.ts` reads `__DEV__`). Reports
   every failure in one run, then exits 1. Excluded from `npm run check` so an offline run stays
-  green. **It fails until the `revision` dataset is written:** the wave 4 content pass and the claim by code added 70
-  copy fields the dataset does not hold yet (B1, the app shows the same words from its fallbacks),
-  removed `profilePage.kept.loadError` from the schema (B2), and fixed the dimensions' order in
-  content (J3). The write is the owner's step below; after it the check should be clean.
+  green. It was red by design until the `revision` dataset was written on 2026-12-06 and has passed
+  since; a new copy field makes it fail again (B1) until the import below has run.
 - **`npm run check:db`** runs `supabase/loop_smoke_test.sql` through `psql` against the local
   stack's database, as one transaction that ends in `rollback`: it leaves no rows behind. Each of its
   24 cases ends with a notice.
@@ -117,8 +115,9 @@ script terminates the app, writes five `EXDevMenu*` defaults into the simulator
 the dev-client link to Metro (`exp+good-partner://expo-development-client/?url=...`) and taps "Open"
 on iOS's prompt with `maestro/accept-open.yaml`. On Android it force-stops the app and reopens it
 through the same link (Metro at `10.0.2.2`). The walk itself is `maestro/capture-ui.yaml` and
-`capture-loop.yaml`. The v1 captures were made on an iOS 26.3 simulator, because a build from
-Xcode 27 does not launch on iOS 27 (`docs/status.md`, blocked).
+`capture-loop.yaml`. The v1 captures were made on an iOS 26.3 simulator, because at the time a
+build from Xcode 27 did not launch on iOS 27; since 2026-12-06 it does (`ios.enableSceneSupport`),
+and the shell smoke passes on an iOS 27.2 simulator.
 
 **Supabase (from the repo root: the local stack)**
 - Start / stop: `supabase start` / `supabase stop`. One Docker stack serves every worktree.
@@ -129,8 +128,8 @@ Xcode 27 does not launch on iOS 27 (`docs/status.md`, blocked).
   `supabase start` from the main checkout; the data is kept.
 - **Never `supabase db reset` from a worktree**: the stack is shared, and a reset applies that
   worktree's migrations to everyone's database. Apply a new migration with `supabase migration up`.
-- The migrations end at `20261205000002_analysis_calls.sql` (the analysis spend cap; `email_in_use`
-  dropped). The seed (`supabase/seed.sql`) holds the two users the dev door signs in as. Auth runs
+- The migrations end at `20261206000005_arm_claim_needs_live_session.sql` (the five claim-by-code
+  migrations follow `20261205000002_analysis_calls.sql`, the analysis spend cap). The seed (`supabase/seed.sql`) holds the two users the dev door signs in as. Auth runs
   locally as the hosted project will: anonymous sign-ins, manual linking, email confirmations on,
   six-digit codes, the three templates; mail lands in Mailpit.
 - Generate DB types for comparison (do **not** pipe straight over `database.ts`; see `CLAUDE.md`):
@@ -148,13 +147,19 @@ Xcode 27 does not launch on iOS 27 (`docs/status.md`, blocked).
   and a 3.5 s budget per request that skips a call with under a second left. The caps are a second
   line: set a monthly spend limit on the Anthropic workspace before the key. Deploy:
   `supabase functions deploy results-analysis` (keep the gateway's `verify_jwt` on).
-- Hosted changes (`supabase db push`, `supabase config push` for the auth settings in
-  `[remotes.production]`, the function's deploy and secret) wait for the owner; run
-  `supabase config diff` first.
+- **Hosted** (`lnqlcvijfccdikyojdct`, linked from the main checkout; the database password is
+  `SUPABASE_DB_PASSWORD`). The migrations, the auth settings and the function were pushed on
+  2026-12-06. For the next change: `supabase db push --dry-run`, then `supabase db push` (never
+  `--include-seed`); `supabase config diff`, then `supabase config push`;
+  `supabase functions deploy results-analysis`. Each asks before it writes (`--yes` when not at a
+  terminal). **`supabase config push` fails whole while the mail templates are refused:** a free
+  project on the built-in mailer may not change templates, so until custom SMTP is configured
+  `config diff` reports the three template subjects and a push from the repo's file writes
+  nothing (ledger ruling 40 says how the other settings were pushed).
 
 **Sanity Studio (`studio-gp/`)**
-- Dev: `bun dev` (or `npx sanity dev`). Deploy schema: `npx sanity schema deploy`. Deploy the hosted
-  Studio: `npx sanity deploy`.
+- Dev: `bun dev` (or `npx sanity dev`). Deploy schema: `npx sanity schema deploy`. There is no hosted
+  Studio yet: `npx sanity deploy` needs a `studioHost` in `sanity.cli.ts` first (blocked row 18).
 - **Two datasets.** The app, the Studio and the scripts read `revision`, the v1 content model
   (stages, `programSequence`, the v1 copy sections). `production` is what installed builds of the
   26 November app read; nothing in this repo writes to it.
@@ -169,15 +174,14 @@ Xcode 27 does not launch on iOS 27 (`docs/status.md`, blocked).
   fields, removes keys the schema does not define, puts the dimensions in the design's order, and is
   idempotent (a second run prints `Nothing to do.`). It writes only to `revision`; any other dataset
   must be named in `ALLOW_DATASET=<name>`. `DUMP=1` prints the singletons it would write.
-- **The owner's order for the pending content write** (from `studio-gp/`, `SANITY_STUDIO_DATASET`
-  unset):
+- **The order for a content write** (from `studio-gp/`, `SANITY_STUDIO_DATASET` unset; last run on
+  2026-12-06):
   1. `npx sanity dataset export revision <somewhere durable>/revision-before-wave4.tar.gz` (a backup);
-  2. the dry run, and check it lists the 52 new fields, the one removal and the reordered dimensions;
+  2. the dry run, and read every change it lists;
   3. `APPLY=1 npx sanity exec scripts/import-revision.ts --with-user-token`;
   4. the dry run again: `Nothing to do.`;
   5. `npx sanity schema deploy`;
-  6. `npx sanity deploy`, so editors see the new fields (until then the hosted Studio shows the old
-     schema, and anything written there is invisible to the app);
+  6. `npx sanity deploy`, once a hosted Studio exists, so editors there see the new fields;
   7. from `good-partner/`: `npm run check:content`, expecting no failures.
 
 **The v1 revision lab (`docs/design/ledge/v1-revision-lab.html`, `/lab/v1-revision` on the site)**

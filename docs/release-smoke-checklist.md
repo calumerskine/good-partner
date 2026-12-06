@@ -24,17 +24,18 @@ on an iOS 26.3 simulator; they show layout, not feel.
 
 ## 0. Preconditions
 
-- [ ] **iOS 27 launch blocker cleared.** A build from Xcode 27 ends at launch on iOS 27 ("UIScene
-      life cycle is required for apps built with this SDK"); the same build runs on iOS 26.3. Before
-      any TestFlight build, check which Xcode the EAS image uses, and move to an Expo SDK patch that
-      adopts the scene life cycle, or add a config plugin for it, then rebuild and launch on iOS 27.
-      (blocked list row 7, ledger 20:30)
+- [ ] **The build launches on an iOS 27 phone.** The launch blocker ("UIScene life cycle is required
+      for apps built with this SDK") was cleared on 2026-12-06 with `expo-build-properties` and
+      `ios.enableSceneSupport`, and seen on the iOS 27.2 and 26.3 simulators only. On the phone also
+      open the app from cold through a `goodpartner://` link and through the Google sign-in return:
+      under the scene life cycle those arrive by a different route. (blocked list row 7, ledger
+      ruling 44)
 - [ ] From `good-partner/`: `npm run typecheck`, `npm run lint`, `npm run check` green; `npm run check:db`
       green against a local stack started from the main checkout. (commands)
-- [ ] The `revision` dataset written in the owner's order (`docs/commands.md`) and `npm run check:content`
-      clean; until then the app shows the fallbacks' words and the old dimension order. (04 AB)
+- [x] The `revision` dataset written (2026-12-06) and `npm run check:content` clean: 9500 of 9500. (04 AB)
 - [ ] A development build, not Expo Go (local notifications and purchases are unreliable there).
-- [ ] For the paywall items: the RevenueCat objects created and `EXPO_PUBLIC_REVENUECAT_IOS_KEY` in
+- [ ] For the paywall items: the RevenueCat objects exist since 2026-12-06 (`launch` is current, Test
+      Store products only), so `EXPO_PUBLIC_REVENUECAT_IOS_KEY` in
       `.env.local` set to the Test Store app's `test_` key; without it the paywall only shows its
       no-offering form. (13 AB)
 - [ ] For a release (production) build: `eas env:list production` shows both

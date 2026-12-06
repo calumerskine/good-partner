@@ -48,7 +48,7 @@ when it applies — read the one you need, not all of them.
 > One repo, **no workspace tooling** — `cd` into the package first.
 
 - App (`good-partner/`): `npx expo start` · `npm run lint` · `npm run typecheck`
-- Checks (`good-partner/`): `npm run check` (offline) · `npm run check:content` (network; fails by design until the `revision` dataset is written) · `npm run check:db` (local Supabase) · `npm run check:all` (all of them)
+- Checks (`good-partner/`): `npm run check` (offline) · `npm run check:content` (network; the live `revision` dataset) · `npm run check:db` (local Supabase) · `npm run check:all` (all of them)
 - UI capture (`good-partner/`): `npm run capture:ui` (options in `docs/commands.md`)
 - Supabase (repo root): `supabase start` **from the main checkout, never a worktree** (the gateway mounts the email templates from where it started and dies with that worktree) · **never `supabase db reset` from a worktree** (the stack is shared)
 - Studio import (`studio-gp/`): `npx sanity exec scripts/import-revision.ts --with-user-token` is a dry run; `APPLY=1` writes

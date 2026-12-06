@@ -5,15 +5,18 @@ description: What the v1 app build delivered and what is left (blocked rows, hos
 
 # Current Status & Progress
 
-## The v1 app (2026-12-05 to 12-06, `feat/v1-app`): built, not yet seen on a device
+## The v1 app (2026-12-05 to 12-06): merged and deployed, not yet seen on a device
 
-The app was rebuilt from the v1 revision (the Ledge design and the lab's loop). **All of it is local:**
-on the branch `feat/v1-app`, against the local Supabase stack and the Sanity `revision` dataset as it
-stood. Nothing is merged to `master`, pushed, or deployed. The sections below this one describe the
-app before the rebuild and are history. Plan and record: the specs
-`docs/superpowers/specs/2026-12-05-v1-app-build-00-architecture.md` to `-14-letter-and-ending.md`
-(each with an "As built" section), the ledger
-`docs/superpowers/handovers/2026-12-05-v1-app-build-ledger.md` (rulings 1 to 37), and the blocked list
+The app was rebuilt from the v1 revision (the Ledge design and the lab's loop). It is on `master`
+(merged 2026-12-06) and **the hosted services are on it too**: the Sanity `revision` dataset is
+written and its schema deployed, the hosted Supabase project has the v1 schema, auth settings and
+the `results-analysis` function, RevenueCat has the paywall's offerings, and the EAS `production`
+environment points at all of it. Not pushed to `origin`, not built for the store, not on a phone.
+The sections below this one describe the app before the rebuild and are history. Plan and record:
+the specs `docs/superpowers/specs/2026-12-05-v1-app-build-00-architecture.md` to
+`-14-letter-and-ending.md` (each with an "As built" section), the ledger
+`docs/superpowers/handovers/2026-12-05-v1-app-build-ledger.md` (rulings 1 to 44; "Merged and
+deployed" says what each hosted step changed and how to undo it), and the blocked list
 `docs/superpowers/handovers/2026-12-05-v1-app-build-blocked.md`.
 
 ### What the build delivered
@@ -39,22 +42,27 @@ app before the rebuild and are history. Plan and record: the specs
       `check:db` 24 cases pass, `check:auth` 5 pass.
 
 ### What is left
-- [ ] **The iOS 27 / Xcode 27 launch blocker** (blocked row 7): a build from Xcode 27 ends at launch
-      on iOS 27. Clear it before any TestFlight build.
+- [x] **The iOS 27 / Xcode 27 launch blocker** (blocked row 7): cleared 2026-12-06 with
+      `expo-build-properties` and `ios.enableSceneSupport`; the build launches and passes the shell
+      smoke on the iOS 27.2 and iOS 26.3 simulators. Not yet seen on an iOS 27 phone.
+- [x] **The merge and the hosted steps** (blocked row 8), 2026-12-06. `check:content` passes 9500 of
+      9500 against the written dataset.
+- [ ] **Email sign-in on hosted** (blocked row 4, ledger ruling 40): the code-carrying mail
+      templates could not be pushed, because Supabase refuses template changes on a free project
+      with the built-in mailer. Custom SMTP (or a paid plan), then `supabase config push`. Until
+      then only guest and Google sign-in complete on hosted.
+- [ ] **Real store products** (blocked row 3): RevenueCat holds Test Store products only, so a build
+      with the App Store key has nothing to sell and shows the paywall's no-offering form.
 - [ ] **The device pass:** `docs/release-smoke-checklist.md`. Nothing has been run on a phone;
-      `maestro/shell-smoke.yaml` passes on the simulator against the local stack (the by-hand walk, ledger
-      2026-12-06) and has never run on a device.
-- [ ] **Hosted steps, each waiting for the owner's go-ahead** (blocked row 8, rulings 16 and 20):
-      the content write to `revision` and the schema and Studio deploys (the order is in
-      `docs/commands.md`; until then `check:content` fails 72 of 9389 by design); `supabase db push`
-      and the auth config; the function's deploy; the RevenueCat objects; the EAS environment.
+      `maestro/shell-smoke.yaml` passes on both simulators against the local stack and has never
+      run on a device.
 - [ ] Owner rows of the blocked list: round 4 replies to Valentin (1), `ANTHROPIC_API_KEY` (2) after a
-      spend limit on the Anthropic workspace (2a), real store products (3), custom SMTP (4), the push
-      to `origin` (5), the hosted migration and auth config (6), and rows 9 to 17: the Sanity write
-      token in `origin`'s history (revoke it), session replay, the Apple token on account deletion,
-      the EAS environment, captcha and rate limits on hosted auth, the seed never run remotely, the
-      uncommitted `CLAUDE.md` edit that stops the merge, the local stack's home, and a filesystem
-      check of the Docker VM's disk.
+      spend limit on the Anthropic workspace (2a), the push to `origin` (5), the two-guest claim
+      case against hosted (6), the Sanity write token in `origin`'s history (9, revoke it), session
+      replay (10), the Apple token on account deletion (11), captcha and rate limits on hosted auth
+      (13), the seed never run remotely (14), a filesystem check of the Docker VM's disk (17), a
+      hosted Studio, which needs a hostname (18), and the earlier app's 15 users, whose runs the
+      migration emptied (19; the dump is in `.backup-pre-monorepo/`).
 - [ ] Product decisions with a default built (blocked list, Valentin's rows): the terms and privacy
       URLs (both point at the site's home page), real quotes, the monthly price, refund wording and
       launch end date, Ask to Buy landing with no paywall up (opens nothing), a letter straight after an
