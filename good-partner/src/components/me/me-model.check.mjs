@@ -172,6 +172,17 @@ test("confirm and signOutLoses: an unconfirmed email confirms; it and a guest lo
   assert.equal(signOutLoses({ via: "google", email: "g@x.co", confirmed: true, hidden: false }), false);
 });
 
+test("signOutOthers: offered to an account that can be signed in elsewhere, never to a guest or an unconfirmed claim (ruling 30)", () => {
+  const unconfirmed = { ...EMAIL, confirmed: false };
+  const guest = { via: "guest", email: null, confirmed: false, hidden: false };
+  assert.equal(model({ account: EMAIL }).signOutOthers, true);
+  assert.equal(model({ account: { via: "apple", email: null, confirmed: true, hidden: true } }).signOutOthers, true);
+  assert.equal(model({ account: { via: "google", email: "g@x.co", confirmed: true, hidden: false } }).signOutOthers, true);
+  assert.equal(model({ account: unconfirmed }).signOutOthers, false);
+  assert.equal(model({ account: guest }).signOutOthers, false);
+  assert.equal(model({ account: null }).signOutOthers, false);
+});
+
 test("thisWeekCount: from Monday, across runs, and the same as position's thisWeek", () => {
   const monday = "2026-12-07";
   assert.equal(thisWeekCount([{ dayKey: "2026-12-06" }], monday), 0); // a Sunday before a Monday key

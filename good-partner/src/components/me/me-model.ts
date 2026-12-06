@@ -16,7 +16,8 @@ export const ME_WEEK_TARGET = 5;
 /** Above this nothing is printed for time together: the server's bound on `relationship_age_months` (Rulings §9). */
 export const ME_MAX_TOGETHER_MONTHS = 1200;
 
-export type MeSheet = "signout" | "delete" | "letter" | null;
+/** `claimCode` and `claimAddress`: the claim sheet opened on its code or its address step (ruling 30). */
+export type MeSheet = "signout" | "signoutOthers" | "delete" | "letter" | "claimCode" | "claimAddress" | null;
 export type Permission = "granted" | "denied" | "undetermined";
 
 export type MeInputs = {
@@ -68,6 +69,8 @@ export type MeModel = {
   manage: boolean;
   subscriberWarning: boolean;
   signOutLoses: boolean;
+  /** "Sign out other devices" is in the foot: an account that can be signed in on another device. */
+  signOutOthers: boolean;
 };
 
 /** Whether the scores cover every dimension the config names. A gap is a contract break: the error state, never
@@ -160,6 +163,7 @@ export function meModel(i: MeInputs, copy: Copy): MeModel {
     manage: i.premium && settled,
     subscriberWarning: i.premium && settled,
     signOutLoses: signOutLoses(i.account),
+    signOutOthers: i.account !== null && !signOutLoses(i.account),
   };
 }
 
