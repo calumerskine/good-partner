@@ -873,3 +873,26 @@ Format: what was decided, why, what it costs if wrong.
   with Mailpit and through the app, fix the walk's defects D2 to D9, look at what the last
   builder changed blind, and capture every frame again. A reviewer reads the last wave's code
   (`6437b48..9df4aaf`) meanwhile.
+- 07:55 **Review 18** (the claim and the last wave, `6437b48..9df4aaf`): the final review's I1
+  and I2 are closed; **C1 is closed for its two scenarios and not against ruling 30**: the
+  server confirms an email change for anyone who sends the address and the code, so a code typed
+  on another guest's phone confirms the other guest's claim before the app's check refuses it
+  (two partners claim one address, one types the other's code, and later lands in the other's
+  account). 1 critical, 1 important (an ended session still passes RLS until its token expires,
+  up to an hour, so "sign out of other devices" is not yet true: this overturns my acceptance of
+  that window at 06:40), 10 minor. Rulings 17, 21, 22, 25, 31 and every other finding of review
+  17 and the final review hold. Sent to the claim's builder, who is in phase B, ahead of the
+  capture.
+
+## Rulings (continued)
+
+34. **A claim is armed by the claimer's own session, on the server.** The held guest calls
+    `arm_claim()` just before it verifies, and a trigger refuses the confirmation of an email
+    change on a user with no live arm, so nothing is confirmed and no session ends. Why: review
+    18's C1; ruling 30's "on the device that claimed" was held only by the app. Cost: one more
+    round trip before a verify, and a trigger on `auth.users` that must refuse exactly this and
+    nothing else.
+35. **RLS checks that the session is alive** (`private.session_alive()`, one restrictive policy
+    per table). Why: review 18's I1; ending a session must end its access at once, or the claim's
+    fix and "sign out of other devices" both leave an hour open. Cost: an indexed lookup on every
+    request; an ended session sees empty results until the client notices.
