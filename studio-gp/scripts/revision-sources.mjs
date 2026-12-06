@@ -236,6 +236,8 @@ export const SUPERSEDED = {
   'paywallPage.variants.return.line': ['Your program is still here. Stage 2 is waiting.'],
   // Lab feedback round 4: the owner's own line for the free block.
   'todayPage.programScreen.freeBlock': ['Stage 1 is free: your first 5 actions. You decide after that. No card needed today.'],
+  // Ledger ruling 30: an email claim is confirmed by its code; the mail no longer carries a link.
+  'onboardingFlow.account.body': ["We'll email you a sign-in link. No password to remember."],
 }
 
 export const REASON_IN_DIFFICULTY = {

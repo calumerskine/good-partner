@@ -966,7 +966,7 @@ export const COPY_FALLBACK: Copy = {
     },
     "account": {
       "title": "Create your account",
-      "body": "We'll email you a sign-in link. No password to remember.",
+      "body": "We'll email you a 6-digit code. No password to remember.",
       "appleCta": "Continue with Apple",
       "googleCta": "Continue with Google",
       "divider": "or",
@@ -1126,4 +1126,4 @@ export const SINGLETON_FIELDS: Record<'config' | 'todayPage' | 'paywallPage' | '
     "signIn"
   ]
 }
-// sha256: 3893bc0b0a20a635c2521bee2ca0ecb4584c620a02edad744e11df8021e1cb81
+// sha256: cb7096c2b51b298f4bdca8267ed695e561685c5b66685919fb2c5583eb99eb63

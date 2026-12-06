@@ -122,7 +122,7 @@ export const onboardingV1Fields = [
 
   section('account', 'Account', G, [
     copy('title', 'Create your account'),
-    copy('body', 'We\'ll email you a sign-in link. No password to remember.', 'DRAFT. Under the title.'),
+    copy('body', 'We\'ll email you a 6-digit code. No password to remember.', 'DRAFT. Under the title. An email address is confirmed by the code in that email, typed in the app.'),
     copy('appleCta', 'Continue with Apple', 'DRAFT.'),
     copy('googleCta', 'Continue with Google', 'DRAFT.'),
     copy('divider', 'or'),
