@@ -11,6 +11,8 @@
 /design-gp/.next
 /design-gp/public/ledge
 /design-gp/*.tsbuildinfo
+# The site installs with npm (package-lock.json). A stray pnpm lockfile makes Vercel switch to pnpm and fail.
+/design-gp/pnpm-lock.yaml
 .DS_Store
 /design-gp/.feedback
 /design-gp/.env*
