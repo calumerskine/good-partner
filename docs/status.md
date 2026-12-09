@@ -11,7 +11,7 @@ The app was rebuilt from the v1 revision (the Ledge design and the lab's loop). 
 (merged 2026-12-06) and **the hosted services are on it too**: the Sanity `revision` dataset is
 written and its schema deployed, the hosted Supabase project has the v1 schema, auth settings and
 the `results-analysis` function, RevenueCat has the paywall's offerings, and the EAS `production`
-environment points at all of it. Not pushed to `origin`, not built for the store, not on a phone.
+environment points at all of it. Pushed to `origin` on 2026-12-09; not built for the store, not on a phone.
 The sections below this one describe the app before the rebuild and are history. Plan and record:
 the specs `docs/superpowers/specs/2026-12-05-v1-app-build-00-architecture.md` to
 `-14-letter-and-ending.md` (each with an "As built" section), the ledger
@@ -57,7 +57,7 @@ deployed" says what each hosted step changed and how to undo it), and the blocke
       `maestro/shell-smoke.yaml` passes on both simulators against the local stack and has never
       run on a device.
 - [ ] Owner rows of the blocked list: round 4 replies to Valentin (1), `ANTHROPIC_API_KEY` (2) after a
-      spend limit on the Anthropic workspace (2a), the push to `origin` (5), the two-guest claim
+      spend limit on the Anthropic workspace (2a), the two-guest claim
       case against hosted (6), the Sanity write token in `origin`'s history (9, revoke it), session
       replay (10), the Apple token on account deletion (11), captcha and rate limits on hosted auth
       (13), the seed never run remotely (14), a filesystem check of the Docker VM's disk (17), a
