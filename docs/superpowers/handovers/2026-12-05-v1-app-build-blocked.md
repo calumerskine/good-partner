@@ -36,6 +36,11 @@ takes to replace the default. Kept current as slices land; the ledger
 
 ## Needs Valentin (product)
 
+Put to him on 2026-12-09 as a page he answers by pinning notes: `/lab/launch-questions` on the design site
+(`docs/design/ledge/launch-questions-lab.html`), with the store questions, the mail sender and the open
+questions of the two analytics specs beside the rows below. His answers:
+`node design-gp/scripts/feedback.mjs pull launch-questions` (`docs/lab-feedback/README.md`).
+
 | # | What | The default built | Where to change it |
 | --- | --- | --- | --- |
 | 1 | Terms and privacy URLs | Both point at the site's home page, which store review will not accept as terms or a privacy policy | `paywallPage` legal fields in Sanity `revision` |

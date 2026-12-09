@@ -63,7 +63,8 @@ deployed" says what each hosted step changed and how to undo it), and the blocke
       (13), the seed never run remotely (14), a filesystem check of the Docker VM's disk (17), a
       hosted Studio, which needs a hostname (18), and the earlier app's 15 users, whose runs the
       migration emptied (19; the dump is in `.backup-pre-monorepo/`).
-- [ ] Product decisions with a default built (blocked list, Valentin's rows): the terms and privacy
+- [ ] Product decisions with a default built (blocked list, Valentin's rows; put to him on 2026-12-09 at
+      `/lab/launch-questions` on the design site, answered by pinned notes): the terms and privacy
       URLs (both point at the site's home page), real quotes, the monthly price, refund wording and
       launch end date, Ask to Buy landing with no paywall up (opens nothing), a letter straight after an
       upgrade purchase at a run's end, the notice that answers go to an AI service (row 8, which holds

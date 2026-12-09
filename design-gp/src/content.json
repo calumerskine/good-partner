@@ -6,7 +6,8 @@
     { "src": "docs/design/ledge/v1-revision-lab.html", "href": "/lab/v1-revision", "title": "v1 revision lab", "blurb": "Temporary. The 1 December revision before it is built: onboarding, the Today loop, the paywall, the end of a program, the Me tab and every notification, playable on the real content and rules." },
     { "src": "docs/design/ledge/next-program-lab.html", "href": "/lab/next-program", "title": "Next program lab", "blurb": "Temporary. The screens and flows the next-program and locks plan adds, with the offer computed live." },
     { "src": "docs/design/ledge/inner-app-lab.html", "href": "/lab/inner-app", "title": "Inner app lab", "blurb": "Temporary. Nine ways to bulk out the app after onboarding, from the product-gaps review, with the side deck live." },
-    { "src": "docs/design/ledge/onboarding-arrivals-lab.html", "href": "/lab/onboarding-arrivals", "title": "Onboarding arrivals lab", "blurb": "Temporary. No deck before program selection: three ways a quiz card can arrive instead, playable side by side, and the deck's debut." }
+    { "src": "docs/design/ledge/onboarding-arrivals-lab.html", "href": "/lab/onboarding-arrivals", "title": "Onboarding arrivals lab", "blurb": "Temporary. No deck before program selection: three ways a quiz card can arrive instead, playable side by side, and the deck's debut." },
+    { "src": "docs/design/ledge/launch-questions-lab.html", "href": "/lab/launch-questions", "title": "Launch questions", "blurb": "Temporary. What is still the product owner's to decide before the app goes to the stores: the store products, the sign-in emails, store review and analytics, each with its default, answered by pinning a note." }
   ],
   "docs": [
     { "src": "docs/design/ledge/handover.md", "slug": "rules", "title": "Design rules", "group": "Design", "blurb": "Where each value lives; colour, component and screen rules." },

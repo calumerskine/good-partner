@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ledge · Launch questions (temporary)</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="ledge.css">
+<link rel="stylesheet" href="launch-questions-lab.css">
+<link rel="stylesheet" href="lab-feedback.css">
+</head>
+<!-- A document for the product owner: what is still his to decide before the app goes to the stores.
+     Every question is a .shot with a stable id, so a note pinned to it survives a rewording
+     (docs/lab-feedback/README.md). Pull his answers with: node design-gp/scripts/feedback.mjs pull launch-questions -->
+<body data-theme="light" data-label="deep" data-dir="v2" data-type="r1" data-lab="launch-questions">
+<div class="toolbar labbar">
+  <a class="back" href="index.html">← Design system</a>
+  <b class="ttl">Launch questions</b>
+  <span class="labtag">Temporary</span>
+  <div class="grp"><span class="t-meta">Theme</span><button data-set="theme:light">Light</button><button data-set="theme:dark">Dark</button></div>
+  <div class="grp jump"><a href="#store">What we sell</a><a href="#mail">Sign-in emails</a><a href="#review">Store review</a><a href="#learn">Learning what works</a><a href="#rest">Also in the way</a></div>
+</div>
+<main class="labpage" id="page">
+
+<div class="lab-pitch">
+  <span class="date">9 December 2026 · for Valentin</span>
+  <h1>Before launch: what needs your word</h1>
+  <p>The rebuilt app is merged and runs on the live backend. Nothing on this page is about how a screen looks. These are the decisions and the words that stand between that build and the stores: 29 questions in five groups.</p>
+  <p>Every question ends with what happens if you say nothing. Three have no default and hold the launch until you answer.</p>
+  <div class="lq-top">
+    <section>
+      <h3>How to answer</h3>
+      <ol>
+        <li>Press <b>Comment</b> in the bar above (or the C key), then click the question.</li>
+        <li>Write your answer and pick <span class="v">Agreed</span> (the default stands), <span class="v">Change</span> (do this instead) or <span class="v">Question</span>.</li>
+        <li>When a whole group is right as written, <b>Sign off this section</b> accepts every default in it.</li>
+      </ol>
+      <p class="fine">It is the same notes layer as the v1 revision lab. If the bar shows only a Feedback button, press it and paste the feedback link you already have.</p>
+    </section>
+    <section>
+      <h3>The three that hold the launch</h3>
+      <ul>
+        <li><a href="#q-store-accounts">1 · The developer accounts and the paperwork for selling</a></li>
+        <li><a href="#q-mail-sender">13 · The address sign-in mail comes from, and who manages the domain</a></li>
+        <li><a href="#q-legal-pages">18 · Terms of use and privacy policy, each at its own address</a></li>
+      </ul>
+      <p class="fine">Everything else ships with the default written on its card unless you change it.</p>
+    </section>
+  </div>
+</div>
+
+<!-- ═══ 1. What we sell ═══ -->
+<section class="lab-sec" id="store">
+  <header><h2>What we sell <small>App Store and Google Play</small></h2></header>
+  <p class="lead">The paywall is built and takes every price from the store, never from the app. Today the catalogue holds test products only, so a real App Store build has nothing to sell and shows the paywall's "nothing to buy yet" form. To go live, <b>ten products</b> are created in App Store Connect and again in Google Play: two annual subscriptions (launch and standard) and one one-time purchase for each of the eight programs. Calum creates them. These are the things he has to type in.</p>
+  <div class="lq-list">
+
+    <article class="shot q" id="q-store-accounts">
+      <header><span class="n">1</span><b>The developer accounts and the paperwork for selling</b><span class="tag blocks">Holds the launch</span></header>
+      <p class="ask">Apple sells nothing, not even a test purchase, until the account holder has accepted the Paid Apps agreement and entered bank and tax details in App Store Connect. Google asks for a payments profile in the same way.</p>
+      <p class="ask">Who is the account holder on each store, and is this done? If it is you and it is not done, this one is yours to do. If it is already done, mark it Agreed.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>No default. Products cannot be sold or tested until it is done on both stores.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-store-prices">
+      <header><span class="n">2</span><b>The prices typed into the stores</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">From your pricing doc of 30 November. Confirm these as the US dollar prices.</p>
+      <table class="lq-t">
+        <tr><th>Product</th><th>Store id</th><th>Price</th></tr>
+        <tr><td>Annual, launch</td><td><code>gp_annual_launch</code></td><td class="num">$34.99 a year</td></tr>
+        <tr><td>Annual, standard</td><td><code>gp_annual_standard</code></td><td class="num">$49.99 a year</td></tr>
+        <tr><td>One program (eight of them)</td><td><code>gp_program_1</code> to <code>gp_program_8</code></td><td class="num">$14.99 each</td></tr>
+        <tr><td>Monthly</td><td>not created</td><td>question 7</td></tr>
+        <tr><td>Upgrade after one program</td><td>not created</td><td>question 8</td></tr>
+      </table>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>These three prices, as written.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-store-currencies">
+      <header><span class="n">3</span><b>Other countries and currencies</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">Your doc asks for a localised price grid, the euro in particular. The stores can set every other country's price from the dollar price, tax included, at the nearest local price point. The euro price will be close to the dollar figure, not always the same digits.</p>
+      <p class="ask">Or give exact prices for the currencies you care about (for example €34.99, €49.99 and €14.99) and the stores convert the rest. And say if any country should be left out at launch.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>Sold in every country the stores offer, each price set by the store from the dollar price.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-store-names">
+      <header><span class="n">4</span><b>The names on the purchase sheet</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">Apple shows a name and one line of description when someone pays, and again in their subscription settings. The limits are 30 characters for the name and 45 for the line.</p>
+      <div class="draft">
+        <small>Proposed</small>
+        <span>Subscription group: <b>The Good Partner</b></span>
+        <span>Launch annual: <b>Annual, early access</b> · "All 8 programs for a year."</span>
+        <span>Standard annual: <b>Annual</b> · "All 8 programs for a year."</span>
+        <span>One program: <b>the program's own name</b> · "Stages 2 to 4 of this program."</span>
+      </div>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>These, with a program name shortened where it passes 30 characters.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-launch-end">
+      <header><span class="n">5</span><b>When launch pricing ends</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">Your doc leaves this open: the first 500 subscribers, or the first 3 months. Either way it is a switch Calum flips by hand, with no app update.</p>
+      <p class="ask">A date has one advantage. The notification that says launch pricing is about to end is built, and it can only be sent if the end date is known in advance. A count of 500 cannot be announced ahead.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>Launch pricing stays on with no end announced, and that notification is not sent, until you choose.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-renewal-price">
+      <header><span class="n">6</span><b>Do early subscribers keep $34.99 when they renew?</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">The launch note says "Lock it in now", which promises it. As built it is true: the launch plan is its own product, and its price stays where it is for the people already on it.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>Yes. They renew at $34.99 for as long as they stay subscribed. If the answer is no, the note needs new words.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-monthly">
+      <header><span class="n">7</span><b>A monthly plan</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">Your doc: price to set, hidden behind "See other options". What is the price, or is there no monthly plan at launch?</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>No monthly plan at launch. The "See other options" link does not appear.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-upgrade-credit">
+      <header><span class="n">8</span><b>The $35 upgrade after one program</b><span class="tag later">Can wait</span></header>
+      <p class="ask">Screen 4 promises: $14.99 already paid, $35 more today, then $49.99 a year. As your doc suspected, the stores do not credit a one-time purchase against a subscription. What they do allow is an annual plan with a first-year price ("$35 for the first year, then $49.99"), offered only on screen 4. That gives your sentence exactly. It has not been proven with a test purchase yet.</p>
+      <ul class="opts">
+        <li>Is that route a yes?</li>
+        <li>While launch pricing is on, the normal plan is $34.99 and stays $34.99 at renewal. An upgrade at $35 and then $49.99 would be the worse deal of the two. What should screen 4 offer during launch?</li>
+      </ul>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>No credit yet. Screen 4 offers the annual plan at the current price, and the "$14.99 in, $35 more" box stays hidden. Nobody reaches screen 4 before buying and finishing a whole program, so this is some weeks after launch at the earliest.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-reassurance">
+      <header><span class="n">9</span><b>The reassurance line under the button</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">"Cancel anytime · No commitment after year one · 7-day refund if it's not for you." Two of the three need your decision, as your doc says. Refunds on iPhone are decided by Apple, so we cannot promise seven days. And the plan renews every year until it is cancelled, so "No commitment after year one" can be read as "it stops after a year".</p>
+      <div class="draft"><small>One possibility</small><span>Cancel anytime · Renews yearly until you cancel</span></div>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>The line reads "Cancel anytime" and nothing else.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-quotes">
+      <header><span class="n">10</span><b>Quotes on the paywall</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">The quotes in the mockup were placeholders. Real ones need the person's consent. Send them when you have them, with how each person wants to be named.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>The quotes block stays off.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-ask-to-buy">
+      <header><span class="n">11</span><b>A purchase that is approved later</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">On a child's account a purchase waits for a parent ("Ask to Buy"). The approval can arrive hours later, with the paywall long closed. What should the app show when it arrives?</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>Nothing opens: no thank-you, no letter. Their program is unlocked.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-letter-after-upgrade">
+      <header><span class="n">12</span><b>The letter, straight after an upgrade</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">Someone finishes a program they bought on its own, then takes the annual plan on screen 4. As built, if they were never asked to write their letter, the letter screen opens straight after that payment, before they choose the next program. Is that the right moment?</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>It stays as built.</dd></dl>
+    </article>
+
+  </div>
+</section>
+
+<!-- ═══ 2. Sign-in emails ═══ -->
+<section class="lab-sec" id="mail">
+  <header><h2>Sign-in emails</h2></header>
+  <p class="lead">Signing in by email works with a 6-digit code sent to the address. On the live backend that email cannot go out yet: the built-in mailer only reaches team addresses and does not accept our own wording. Until the mail goes through a provider of our own, <b>only guest and Google sign-in can be completed</b> on the live app. Connecting the provider is Calum's job. These five things in it are yours.</p>
+  <div class="lq-list">
+
+    <article class="shot q" id="q-mail-sender">
+      <header><span class="n">13</span><b>The address the mail comes from, and who manages the domain</b><span class="tag blocks">Holds the launch</span></header>
+      <p class="ask">The code should come from an address on our own domain, for example The Good Partner &lt;hello@bethegoodpartner.com&gt;. For that, a few records have to be added where bethegoodpartner.com is managed.</p>
+      <ul class="opts">
+        <li>What name and address should people see?</li>
+        <li>Who has the login for the domain? If it is you, Calum will send the records to add, or you can give him access.</li>
+      </ul>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>No default. Email sign-in on the live app waits on this.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-mail-replies">
+      <header><span class="n">14</span><b>Where replies and support requests go</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">People reply to sign-in mail, and both stores require a support address on the store page. Which mailbox, and who reads it?</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>Replies go to the sender address of question 13, which then has to be a real inbox that someone reads.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-mail-words">
+      <header><span class="n">15</span><b>The words of the three emails</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">Written by the builder. These words live with the mail and not in the CMS, so a change comes through a note here.</p>
+      <div class="draft">
+        <small>Signing in</small>
+        <span>Subject: Your sign-in code for The Good Partner</span>
+        <span>Enter this code in the app to sign in.</span>
+        <span><b>123456</b></span>
+        <span>The code works for an hour.</span>
+        <span>Reading this on your phone? Open the app from here.</span>
+        <span>If you did not ask for this, you can ignore this email.</span>
+      </div>
+      <div class="draft">
+        <small>A new account</small>
+        <span>Subject: Confirm your email for The Good Partner</span>
+        <span>Enter this code in the app to confirm your email.</span>
+        <span>Then the same four lines as above.</span>
+      </div>
+      <div class="draft">
+        <small>A changed address</small>
+        <span>Subject: Confirm your email for The Good Partner</span>
+        <span>Enter this code in the app to confirm [the new address] as your email.</span>
+        <span>Then the code, "The code works for an hour." and the last line.</span>
+      </div>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>As drafted.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-code-words">
+      <header><span class="n">16</span><b>The words in the app around the code</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">Placeholders written by the builder. They are CMS fields, so you can also change them in Studio.</p>
+      <div class="draft">
+        <small>The account step</small>
+        <span>We'll email you a 6-digit code. No password to remember.</span>
+      </div>
+      <div class="draft">
+        <small>Entering the code, from Me</small>
+        <span><b>Enter your code</b></span>
+        <span>We sent a 6-digit code to [email]. It works for an hour.</span>
+        <span>Buttons: Confirm · Send a new code</span>
+        <span>After: Your email is confirmed.</span>
+      </div>
+      <div class="draft">
+        <small>A different address</small>
+        <span><b>Use a different address</b></span>
+        <span>We'll send a 6-digit code to the new address.</span>
+        <span>Button: Send the code</span>
+        <span>If taken: That email already has an account. Use a different address.</span>
+      </div>
+      <div class="draft">
+        <small>Other devices, and signing out</small>
+        <span><b>Sign out your other devices?</b> · Button: Sign out other devices</span>
+        <span>After: Your other devices are signed out.</span>
+        <span>Signing out before confirming: This account only lives on this phone until you confirm your email. Sign out and it is gone.</span>
+        <span>A confirmation whose answer was lost: That address is confirmed. Sign in with a code.</span>
+      </div>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>As drafted.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-existing-account">
+      <header><span class="n">17</span><b>Signing in to an address that already has a program</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">Someone does the quiz as a guest, then signs in with an address that already has an account and a program under way. They land in that existing program, and the answers they have just given are set aside. Nothing on screen says so.</p>
+      <p class="ask">Should a line say it? If yes, the words are yours.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>Nothing is said.</dd></dl>
+    </article>
+
+  </div>
+</section>
+
+<!-- ═══ 3. Store review ═══ -->
+<section class="lab-sec" id="review">
+  <header><h2>Store review <small>the legal links, the store page, privacy</small></h2></header>
+  <p class="lead">Apple and Google read these before the app is let in. The first has no default: the app cannot be submitted without it.</p>
+  <div class="lq-list">
+
+    <article class="shot q" id="q-legal-pages">
+      <header><span class="n">18</span><b>Terms of use and privacy policy</b><span class="tag blocks">Holds the launch</span></header>
+      <p class="ask">The paywall links to both. Today both links open the home page of bethegoodpartner.com, which review does not accept. Each needs its own page at its own address.</p>
+      <p class="ask">The privacy policy has to name the services that handle people's data: Supabase (accounts, answers and notes), RevenueCat (purchases), PostHog (which screens are used, question 21) and Anthropic if the AI-written analysis is switched on (question 20).</p>
+      <p class="ask">Who writes them, and when can the two addresses exist?</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>No default. The app cannot be submitted without them.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-listing">
+      <header><span class="n">19</span><b>The store page itself</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">The name (30 characters), a subtitle (30), the description, keywords (100 characters in all on Apple), a category, the age rating and the screenshots. The repo holds no draft of any of it.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>Calum drafts the words from your product docs and takes the screenshots from the build, and you edit them. Say so if you would rather write it.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-ai-notice">
+      <header><span class="n">20</span><b>Telling people their answers go to an AI service</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">Results can show an analysis written by an AI model (Anthropic) from the person's quiz answers and what they typed. Apple requires that people are told, and can say no, before personal data goes to an AI service. Today nothing is said: the free-text step only reads "This helps us personalise your program". So the AI analysis is switched off and everyone gets the analysis written in advance.</p>
+      <p class="ask">To switch it on: one line on the free-text step or just before Results, and how someone declines. A person who declines sees the pre-written analysis, which exists.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>It stays off. Launch does not wait on it: everyone sees the pre-written analysis.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-usage-data">
+      <header><span class="n">21</span><b>The "Share usage data" switch and a line on the welcome screen</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">We plan to count which screens people open, never what they answer or write, to see where onboarding loses them. It is designed and not built. People would see two new things:</p>
+      <ul class="opts">
+        <li>A switch in Me, in the account section, above Delete account.</li>
+        <li>One quiet line at the foot of the welcome screen, linking the privacy policy. The welcome has no such line today, and its wording is not drafted.</li>
+      </ul>
+      <div class="draft"><small>The switch, placeholder words</small><span><b>Share usage data</b></span><span>Counts of which screens are used. Never your answers, notes or letter.</span></div>
+      <p class="ask">Whether the switch starts on, or people in the UK and the EU are asked first, is a legal question Calum is checking. Your answers here hold either way.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>Both appear where described, with the placeholder words and a plain line on the welcome screen for you to reword.</dd></dl>
+    </article>
+
+  </div>
+</section>
+
+<!-- ═══ 4. Learning what works ═══ -->
+<section class="lab-sec" id="learn">
+  <header><h2>Learning what works <small>analytics; none of it holds the launch</small></h2></header>
+  <p class="lead">The question behind this: are the actions useful, and when? Most of the answer is already in what people do: done, swapped with a reason, "Not today", and the feedback after an action. Those are counted in our own database and never leave it. This is designed and not yet built. Seven things in it are yours.</p>
+  <div class="lq-list">
+
+    <article class="shot q" id="q-ask-users">
+      <header><span class="n">22</span><b>One question, asked once in the app</b><span class="tag later">Can wait</span></header>
+      <p class="ask">What people are hoping for cannot be seen in what they tap. It has to be asked. The proposal: one short question, once per person, skippable, the answer kept in our own database only.</p>
+      <div class="draft">
+        <small>Placeholder words</small>
+        <span><b>What were you hoping this would do for you?</b></span>
+        <span>Talk to each other more · Feel closer · Fix something specific · Just try it · Something else (with an optional line of their own)</span>
+      </div>
+      <p class="ask">The moment proposed: the first time Today opens after the third action is done. Never on the day of a celebration, and well before the paywall at action 6.</p>
+      <ul class="opts">
+        <li>Ask at all?</li>
+        <li>Is that the right moment?</li>
+        <li>The question and the choices, in your words.</li>
+      </ul>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>It is not built. This one needs your yes.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-locked-taps">
+      <header><span class="n">23</span><b>Should a locked stage respond to a tap?</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">On the program screen a locked stage does nothing when pressed, so we cannot count how often people try one. The locked card on Today already has a button that opens the paywall, and that is counted.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>No change. A locked stage stays unpressable.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-partner-noticed">
+      <header><span class="n">24</span><b>"Did your partner notice?", the day after</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">A possible extra question a day after an action: yes, no, not sure. The feedback after an action already asks about the partner's reaction or how it felt.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>Not added.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-scorecard">
+      <header><span class="n">25</span><b>Would you open an action scorecard yourself?</b><span class="tag later">Can wait</span></header>
+      <p class="ask">A table of the actions with how each one is doing. How often would you look, and where would you want it: a page you bookmark, a tab on each action in Studio, or a short note from Calum each week?</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>A weekly note from Calum for now, and a page once there are enough people for the numbers to mean something.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-scorecard-columns">
+      <header><span class="n">26</span><b>What do you need to know before rewriting an action?</b><span class="tag later">Can wait</span></header>
+      <p class="ask">How many people were shown it, how many did it, how many swapped it and why, whether they said it landed, what they wrote about it? Name the ones you would actually use.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>The counts and the swap reasons, without people's own writing.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-scorecard-threshold">
+      <header><span class="n">27</span><b>How many people before you judge an action?</b><span class="tag later">Can wait</span></header>
+      <p class="ask">With a handful of users, one person moves every percentage. Below what number would you rather read each case than compare actions?</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>30 people shown an action before it is compared with the others.</dd></dl>
+    </article>
+
+    <article class="shot q" id="q-notes-privacy">
+      <header><span class="n">28</span><b>People's own notes stay unread unless there is a reason</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">Is it right that you see counts and reasons, but not the notes people write, unless Calum reads them with you?</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>Yes.</dd></dl>
+    </article>
+
+  </div>
+</section>
+
+<!-- ═══ 5. Also in the way ═══ -->
+<section class="lab-sec" id="rest">
+  <header><h2>Also in the way <small>not yours, so you see the whole list</small></h2></header>
+  <p class="lead">What else stands between the build and the stores. One question for you, then Calum's list. You can pin a note to any line.</p>
+  <div class="lq-list">
+
+    <article class="shot q" id="q-old-testers">
+      <header><span class="n">29</span><b>The 15 people on the earlier test build</b><span class="tag ships">Default ships</span></header>
+      <p class="ask">The earlier build no longer works with the live backend, and their progress in it was not carried over. Their accounts remain. They need the new build, and a word about starting again.</p>
+      <dl class="dflt"><dt>If you say nothing</dt><dd>Calum sends the new build through TestFlight with a short note. Say so if you would rather write to them yourself.</dd></dl>
+    </article>
+
+  </div>
+  <ul class="lq-rest">
+    <li><b>Nothing has run on a real phone yet.</b> The build passes its checks on simulators, iOS 27 included. The manual pass on devices and the first TestFlight build come next.</li>
+    <li><b>The store products</b> are created and connected once questions 1 to 4 are answered. Then one test purchase of each.</li>
+    <li><b>The mail provider</b> is connected once question 13 is answered. Then one real code is sent and used to sign in.</li>
+    <li><b>Deleting an account must also end "Sign in with Apple"</b> for that person. It is an Apple rule, and it gets built before review.</li>
+    <li><b>The privacy answers on each store page</b> (what is collected, and why) are filled in at submission, from the privacy policy of question 18.</li>
+  </ul>
+</section>
+
+</main>
+<script src="tokens.js"></script>
+<script>
+// The page is static: only the theme buttons need a script.
+(() => {
+  const sync = () => { applyTokens(); document.querySelectorAll("[data-set]").forEach((b) => { const [k, v] = b.dataset.set.split(":"); b.classList.toggle("on", document.body.dataset[k] === v); }); };
+  if (location.hash.includes("dark")) document.body.dataset.theme = "dark";
+  document.addEventListener("click", (e) => { const set = e.target.closest("[data-set]"); if (set) { const [k, v] = set.dataset.set.split(":"); document.body.dataset[k] = v; sync(); } });
+  sync();
+})();
+</script>
+<script src="lab-feedback.js"></script>
+</body>
+</html>

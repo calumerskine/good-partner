@@ -43,6 +43,11 @@ repo root.
   The key and the name are stored in his browser and removed from the address bar. Your own link is
   the same with `as=Calum`. Without the link the lab shows one **Feedback** button in its toolbar,
   which takes the link (or the key alone) and a name; nothing can be read or written without the key.
+- **The launch questions page** (2026-12-09) is a lab too: `/lab/launch-questions`, what is still Valentin's
+  to decide before the stores. Each question is a card with a fixed id (`q-…`), so a note keeps its place when
+  the words change. Same key, so his browser is already let in. Collect with
+  `node design-gp/scripts/feedback.mjs pull launch-questions`; a `Change` or a plain note on a card is his
+  answer, `Agreed` or a section sign-off means the default written on the card stands.
 - **Rotating the key:** change `FEEDBACK_KEY` on Vercel and redeploy. Old links then say "This feedback
   link is no longer valid", and the notes are untouched.
 - **Working on the layer locally:** `FEEDBACK_KEY=dev npm run dev` in `design-gp/`, open
